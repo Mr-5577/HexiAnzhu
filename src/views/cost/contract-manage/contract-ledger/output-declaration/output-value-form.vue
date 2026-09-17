@@ -107,6 +107,14 @@
                 </el-select>
               </el-form-item>
             </el-col>
+            <!-- 产值申报方式是：按进度确认时展示 -->
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6" v-if="formData.payMethod == 1">
+              <el-form-item label="款项类型">
+                <el-select v-model="cust_pay_type" placeholder="请选择" style="width: 100%" :disabled="isReadonly">
+                  <el-option v-for="item in payTypeList" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="产值期间" prop="prodValPeriod">
                 <el-date-picker v-model="formData.prodValPeriod" type="month" value-format="YYYY-MM-DD"
@@ -172,9 +180,10 @@
         <FormCard id="card-con" icon="📋" title="合同产值" v-model:collapsed="collapsedCards.con">
           <!-- 非甲供材  产值申报方式：按进度确认 -> 显示非甲供材  -->
           <div class="detail-table" v-if="formData.payMethod == 1">
-            <editable-table ref="nonSelfSupplyRef" :row-key="'uuid'" :height="'200px'" v-model="nonSelfSupplyTable"
-              :columns="prodColumns" :pagination="false" :highlight-current-row="false" :show-summary="true"
-              :summary-method="nonSelfSupplySummary" :compactEmpty="true" :on-save="handleNonSelfSupplySave">
+            <editable-table ref="nonSelfSupplyRef" :row-key="'uuid'" :height="'200px'"
+              v-model="displayNonSelfSupplyTable" :columns="prodColumns" :pagination="false"
+              :highlight-current-row="false" :show-summary="true" :summary-method="nonSelfSupplySummary"
+              :compactEmpty="true" :on-save="handleNonSelfSupplySave">
               <template #edit-buildPeriod="{ row, update }">
                 <el-date-picker v-model="row.buildPeriod" type="month" value-format="YYYY-MM-DD" format="YYYY-MM"
                   size="small" style="width: 100%" :disabled="isReadonly || !!billData.status"
@@ -505,6 +514,14 @@ const cstMData = ref({
 });
 const flowListData = ref<any>(null);
 const flowBaseData = ref<any>(null);
+// ==========自定义字段=========
+const cust_pay_type = ref<any>('all');
+const payTypeList = ref([
+  { label: '全部', value: 'all' },
+  { label: '进度款', value: 2062 },
+  { label: '验收款', value: 2063 },
+])
+
 
 // 页面模式
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -684,6 +701,40 @@ const nonSelfSupplyTable = ref([]);
 const nonSelfSupplyRef = ref();
 const billPayratesList = ref([]);
 
+
+// 当前款项类型筛选后的明细（校验 / 提交 / 汇总都用它）
+const filteredNonSelfSupplyTable = computed(() => {
+  const type = cust_pay_type.value;
+  if (type === 'all' || type === undefined || type === null) {
+    return nonSelfSupplyTable.value;
+  }
+  return nonSelfSupplyTable.value.filter((r: any) => r.payTypeId === type);
+});
+
+// 按款项类型过滤展示：all=全量；2062=进度款；2063=验收款
+const displayNonSelfSupplyTable = computed({
+  get() {
+    return filteredNonSelfSupplyTable.value;
+  },
+  set(val: any[]) {
+    const type = cust_pay_type.value;
+    if (type === 'all' || type === undefined || type === null) {
+      nonSelfSupplyTable.value = val;
+      return;
+    }
+    // 只替换当前类型的行，其余类型原样保留
+    const valMap = new Map(val.map((r: any) => [r.uuid, r]));
+    const merged = nonSelfSupplyTable.value.map((r: any) =>
+      r.payTypeId === type && valMap.has(r.uuid) ? valMap.get(r.uuid) : r
+    );
+    const existUuids = new Set(merged.map((r: any) => r.uuid));
+    val.forEach((r: any) => {
+      if (!existUuids.has(r.uuid)) merged.push(r);
+    });
+    nonSelfSupplyTable.value = merged;
+  },
+});
+
 // 非甲供材明细中是否存在「进度款」行：存在时产值只能填在进度款行，验收款不得填产值
 const hasProgressRow = computed(() => nonSelfSupplyTable.value.some((r) => r.payTypeId === PROGRESS_PAY_TYPE));
 
@@ -745,9 +796,11 @@ const recomputeNonSelfSupply = (row: any, column: string) => {
     row.prodVal = 0;
   }
 };
-const updateNonSelfSupplyRow = (rowIndex: number, data: any) => {
+const updateNonSelfSupplyRow = (row: any, data: any) => {
+  const idx = nonSelfSupplyTable.value.findIndex((item: any) => item.uuid === row.uuid);
+  if (idx === -1) return;
   const newData = [...nonSelfSupplyTable.value];
-  newData[rowIndex] = { ...nonSelfSupplyTable.value[rowIndex], ...data };
+  newData[idx] = { ...newData[idx], ...data };
   nonSelfSupplyTable.value = newData;
 };
 const handleNonSelfSupplySave = async (data: any) => {
@@ -755,7 +808,7 @@ const handleNonSelfSupplySave = async (data: any) => {
   // recomputeNonSelfSupply(row, column);
 
   if (column === 'costProdVal' || column === 'costPayAmt') {
-    updateNonSelfSupplyRow(rowIndex, { [column]: newValue });
+    updateNonSelfSupplyRow(row, { [column]: newValue });
     return
   }
   // 选择款项类型时回填应付比例、是否强控、支付周期
@@ -785,7 +838,7 @@ const handleNonSelfSupplySave = async (data: any) => {
   if (hasProgressRow.value && row.payTypeId === ACCEPT_PAY_TYPE) {
     row.prodVal = 0;
   }
-  updateNonSelfSupplyRow(rowIndex, { ...row });
+  updateNonSelfSupplyRow(row, { ...row });
 };
 
 // ============================================================
@@ -1037,7 +1090,8 @@ const clearMaterialTableMinor = async (data) => {
 // 主表只汇总「当前实际显示的那张表」，不把隐藏表的脏数据也算进来。
 const activeDetailTable = computed(() => {
   const f = formData.value;
-  if (f.payMethod == 1) return nonSelfSupplyTable.value; // 非甲供材
+  // if (f.payMethod == 1) return nonSelfSupplyTable.value; // 非甲供材
+  if (f.payMethod == 1) return filteredNonSelfSupplyTable.value;
   if (f.payMethod == 2 && f.isSelfSupply === true && f.selfSupplyType == 1)
     return materialTable.value; // 甲供材-主材
   if (
@@ -1320,6 +1374,8 @@ const getConPayTypeData = async (inputConId) => {
   try {
     const res = await contractLedgerApi.getContractPayRateList({ conId: inputConId });
     if (res.code === 200 && res.data) {
+      cust_pay_type.value = 'all';
+      let defaultList: any = [{ label: '全部', value: 'all' }];
       nonSelfSupplyTable.value = [];
       const list = res.data || [];
       // 是否有进度款
@@ -1353,6 +1409,8 @@ const getConPayTypeData = async (inputConId) => {
               .plus(baseRate)
               .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
               .toNumber();
+            // 进度款
+            defaultList.push({ label: '进度款', value: 2062 })
           } else if (item.payTypeId === ACCEPT_PAY_TYPE) {
             if (hasProgress) {
               row.hasVal = false;
@@ -1372,9 +1430,13 @@ const getConPayTypeData = async (inputConId) => {
                 .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
                 .toNumber();
             }
+            // 验收款
+            defaultList.push({ label: '验收款', value: 2063 })
           }
         }
       });
+      // 保存款项类型
+      payTypeList.value = defaultList;
     }
   } catch (error) {
     console.error("加载合同支付比例信息失败:", error);
@@ -1462,7 +1524,22 @@ const loadDetail = async () => {
     formData.value.isSelfSupply = prodVal.isMaterial;
     formData.value.selfSupplyType = prodVal.materialType;
 
+    cust_pay_type.value = 'all'; // 初始化为全部
+    let defaultList: any = [{ label: '全部', value: 'all' }];
     nonSelfSupplyTable.value = billPayrates?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
+    billPayrates.forEach(el => {
+      if (el.payTypeId == 2062) {
+        // 进度款
+        defaultList.push({ label: '进度款', value: 2062 })
+      }
+      if (el.payTypeId == 2063) {
+        // 验收款
+        defaultList.push({ label: '验收款', value: 2063 })
+      }
+    });
+    // 保存款项类型
+    payTypeList.value = defaultList;
+
     if (formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1) {
       materialTable.value = billMaterials?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
     } else {
@@ -1507,9 +1584,17 @@ const validateProdTables = async () => {
   const f = formData.value;
 
   if (f.payMethod == 1) {
-    const rows = nonSelfSupplyTable.value || [];
-    if (rows.length === 0) {
+    const allRows = nonSelfSupplyTable.value || [];              // 全量
+    const rows = filteredNonSelfSupplyTable.value || [];         // 当前筛选
+
+    // 空判断用全量
+    if (allRows.length === 0) {
       ElMessage.error("请先添加产值明细！");
+      return false;
+    }
+    // 当前筛选下没有可校验的行
+    if (rows.length === 0) {
+      ElMessage.error("当前款项类型下没有可校验的明细！");
       return false;
     }
     // 通用：每行必须有款项类型
@@ -1520,43 +1605,46 @@ const validateProdTables = async () => {
       }
     }
 
+    // ★ 是否存在进度款：以全量为准
+    const hasProgress = allRows.some((r) => r.payTypeId === PROGRESS_PAY_TYPE);
     const progressRows = rows.filter((r) => r.payTypeId === PROGRESS_PAY_TYPE);
     const acceptRows = rows.filter((r) => r.payTypeId === ACCEPT_PAY_TYPE);
-    // ✅ 使用 BigNumber
+
     let appYskAmt = new BigNumber(0);
     let yskRate = new BigNumber(0);
 
-    if (progressRows.length > 0) {
-      // 存在进度款：产值只能填在进度款行，验收款不得有产值
-      for (const row of acceptRows) {
-        if (!toBig(row.prodVal || 0).isZero()) {
+    // 有进度款时：验收款不得有产值（用 hasProgress 判断，不受筛选影响）
+    if (hasProgress) {
+      for (const row of allRows) {
+        if (row.payTypeId === ACCEPT_PAY_TYPE && !toBig(row.prodVal || 0).isZero()) {
           ElMessage.error("已存在进度款，验收款不得填写产值金额！");
           return false;
         }
       }
+    }
+
+    // 进度款行逐行校验（只校验筛选出来的）
+    if (progressRows.length > 0) {
       for (const row of progressRows) {
-        if (
-          (!row.buildPeriod || !row.prodValPeriod || !row.payDate) &&
-          (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
-        ) {
+        // 本次申报产值、本次申报应付是否有值
+        const hasAmount = !toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero();
+
+        if ((!row.buildPeriod || !row.prodValPeriod || !row.payDate) && hasAmount) {
           ElMessage.error("进度款行的施工期间、产值期间、计划付款期间均不能为空！");
           return false;
         }
-        // 拆开：月份比较 + 金额判断
-        if (dayjs(row.payDate).startOf("month").isBefore(dayjs(row.prodValPeriod).startOf("month")) && (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())) {
+        if (dayjs(row.payDate).startOf("month").isBefore(dayjs(row.prodValPeriod).startOf("month")) && hasAmount) {
           ElMessage.error("计划付款期间不能早于产值期间！");
           return false;
         }
-        if (
-          row.buildPeriod > row.prodValPeriod &&
-          (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
-        ) {
+        if (row.buildPeriod > row.prodValPeriod && hasAmount) {
           ElMessage.error("产值期间不能早于施工期间！");
           return false;
         }
       }
     }
 
+    // 验收款行逐行校验
     if (acceptRows.length > 0) {
       // 无进度款：产值必须填在验收款行
       // if (acceptRows.length === 0 && progressRows.length === 0) {
@@ -1590,18 +1678,20 @@ const validateProdTables = async () => {
         appYskAmt = appYskAmt.plus(toBig(row.payAmt || 0));
       }
 
-      if (progressRows.length > 0) {
+      // ★ 这里原来是 progressRows.length > 0，改成 hasProgress
+      if (hasProgress) {
         const yskAmt = await getContractYskAmt(formData.value.conId);
         const safeYskAmt = toBig(yskAmt ?? 0);
         const safeApplyProdVal = toBig(formData.value.applyProdVal ?? 0);
-        const safeYskRate = yskRate;
-        const safeAppYskAmt = appYskAmt;
-
-        const yskOverAmt = safeYskAmt.plus(safeApplyProdVal.times(safeYskRate).dividedBy(100)).minus(safeAppYskAmt);
-        const yskCanAmt = safeYskAmt.plus(safeApplyProdVal.times(safeYskRate).dividedBy(100));
-
+        const yskOverAmt = safeYskAmt
+          .plus(safeApplyProdVal.times(yskRate).dividedBy(100))
+          .minus(appYskAmt);
+        const yskCanAmt = safeYskAmt.plus(safeApplyProdVal.times(yskRate).dividedBy(100));
         if (yskOverAmt.isLessThan(0)) {
-          ElMessage.error("验收款申报应付金额超产值！最大可申报验收款应付额度：" + yskCanAmt.decimalPlaces(2).toString() + "元。");
+          ElMessage.error(
+            "验收款申报应付金额超产值！最大可申报验收款应付额度：" +
+            yskCanAmt.decimalPlaces(2).toString() + "元。"
+          );
           return false;
         }
       }
@@ -1712,7 +1802,8 @@ const buildSubmitParams = () => {
       materialType: formData.value.selfSupplyType,
       prodValPeriod: formData.value.prodValPeriod,
     },
-    billPayrates: formData.value.payMethod === 1 ? nonSelfSupplyTable.value : [],
+    // billPayrates: formData.value.payMethod === 1 ? nonSelfSupplyTable.value : [],
+    billPayrates: formData.value.payMethod === 1 ? filteredNonSelfSupplyTable.value : [],
     billMaterials:
       formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1
         ? materialTable.value
@@ -1835,6 +1926,7 @@ const handleSubmit = async () => {
     submitLoading.value = true;
     await syncProdValPeriod();
     const params = buildSubmitParams();
+    console.log("params", params);
     const res = await outputDeclarationApi.submitProdVal(params);
     if (res.code === 200) {
       ElMessage.success("提交成功，已发起审批！");
