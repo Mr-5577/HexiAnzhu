@@ -56,18 +56,20 @@
 
       <!-- 项目、楼栋基本信息 -->
       <div class="card-info">
-        <div class="info-item">
-          <span class="info-label">项目名称：</span>
-          <span class="info-value">{{ pageParams.projName || "" }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">事项名称：</span>
-          <span class="info-value">{{ pageParams.displayName || "" }}</span>
-        </div>
-        <div class="info-item tax-rate">
-          <span class="info-label">税率(%)：</span>
-          <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
-            style="width: 100px" :disabled="isView" />
+        <div class="info-row">
+          <div class="info-item">
+            <span class="info-label">项目名称：</span>
+            <span class="info-value">{{ pageParams.projName || "" }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">事项名称：</span>
+            <span class="info-value">{{ pageParams.displayName || "" }}</span>
+          </div>
+          <div class="info-item tax-rate">
+            <span class="info-label">税率(%)：</span>
+            <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
+              style="width: 100px" :disabled="isView" />
+          </div>
         </div>
         <div class="info-row">
           <div class="info-item half">
@@ -88,7 +90,7 @@
       <!-- 可编辑表格：只有叶子节点可编辑 -->
       <editable-table ref="editableTableRef" row-key="id" height="350px" v-model="editableSubjectData"
         :columns="subjectColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-        :compact-empty="true" :editable="true" :default-expand-level="1" :on-save="handleSave" :key="tableKey">
+        :compact-empty="true" :editable="true" :default-expand-level="6" :on-save="handleSave" :key="tableKey">
         <template #actions="{ row }" v-if="!isView">
           <el-button v-if="row.isLeaf" type="danger" link @click="handleDeleteNode(row)">
             删除
@@ -168,26 +170,14 @@ import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api.ts
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 
 interface Props {
-  projId?: number; // 项目ID
-  projName?: string; // 项目名称
-  displayName?: string; // 事项名称
   bizType?: string; // 业务类型
-  allocAmt?: number; // 分摊金额(含税)
-  allocExclAmt?: number; // 分摊金额(不含税)
   isDialogMode?: boolean; // 是否为弹窗模式
-  cstMData?: any; // 弹窗传参
   dialogMode?: string;
   bizBillId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
-  projId: undefined,
-  projName: "",
-  displayName: "",
   bizType: "",
-  allocAmt: 0,
-  allocExclAmt: 0,
   isDialogMode: false, // 页面模式，默认非弹窗模式
-  cstMData: null,
   dialogMode: "", // 弹窗模式， view  edit
   bizBillId: undefined,
 });
@@ -547,7 +537,6 @@ const handleViewAlloc = async () => {
 /**
  * 计算单次分摊预警状态
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getWarnSubAlloc = async (params: any) => {
   if (!pageParams.value.projId) return;
   try {
@@ -732,31 +721,7 @@ const processPopupData = async (cstList: any) => {
  * 弹窗打开初始化
  */
 const initPage = async () => {
-  // 解析参数，业务弹窗打开
-  pageParams.value = {
-    projId: props.projId,
-    projName: props.projName || "",
-    displayName: props.displayName || "",
-    bizType: props.bizType || "",
-    billId: undefined,
-    bizKeyId: undefined,
-    allocAmt: props.allocAmt || 0,
-    allocExclAmt: props.allocExclAmt || 0,
-  };
-  console.log("分摊弹窗参数:", pageParams.value);
-  // 获取项目产品类型列表
-  // await Promise.all([
-  //   getBusiSegList(),
-  //   getProductList(),
-  //   getBuildingListByProjId(),
-  // ]);
-  // 弹窗模式则是从erp系统打开弹窗操作，否则就是OA单独引用分摊页面
-  // if (props?.cstMData && props.cstMData?.allocDs?.length > 0) {
-  //   const detaiList = props.cstMData?.allocDs || [];
-  //   processPopupData(detaiList);
-  // }
-
-  // erp打开也能修改
+  // erp打开修改
   bizType = props.bizType;
   billId = props.bizBillId;
   loadAllocationData();
@@ -765,7 +730,6 @@ const initPage = async () => {
 /**
  * 加载OA打开的分摊数据
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const loadAllocationData = async () => {
   try {
     console.log("OA打开页面参数:", route.query, isView.value);
@@ -1002,7 +966,6 @@ const generateColumns = (products) => {
 /**
  * 合并树形科目与业态明细数据
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const mergeTreeWithDetailApiData = (treeData, prodList) => {
   // 1. 获取叶子节点
   const leafSubjects = getLeafSubjects(treeData);
@@ -1241,7 +1204,6 @@ const deleteNodeFromTree = (treeData: any[], nodeId: number): any[] => {
  * 汇总科目金额（只处理 subjectAmt 和 subjectAmtExcl）
  * 用于编辑科目金额时调用
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const summarizeSubjectAmt = (treeData) => {
   // 深拷贝数据
   const cloneData = JSON.parse(JSON.stringify(treeData));
@@ -1277,7 +1239,6 @@ const summarizeSubjectAmt = (treeData) => {
  * 完整汇总（业态金额 + 科目金额）
  * 用于编辑业态金额时调用
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const summarizeTree = (treeData, productList) => {
   const productIds = productList.map((item) => item.prodId);
   // 深拷贝数据
@@ -1348,7 +1309,6 @@ const summarizeTree = (treeData, productList) => {
  */
 let saveTimer = null;
 
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const handleSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
 
@@ -1501,7 +1461,6 @@ const buildSubmitParams = (treeData: any[]) => {
   };
 };
 // 确认时校验
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const validateTable = () => {
   if (!editableSubjectData.value?.length) {
     ElMessage.warning("没有可分摊的数据，请先选择科目并填写分摊金额");
@@ -1555,7 +1514,6 @@ const validateTable = () => {
  * @param leafNodes - 叶子节点数组
  * @returns 校验结果
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const validateLeafNodesStrict = (leafNodes: any[]) => {
   const errors: any[] = [];
 
@@ -1658,7 +1616,6 @@ const convertTreeDataToRows = (treeData: any[], products: any[]): any[] => {
   return rows;
 };
 // 后期确认参数
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getSubmitData = async () => {
   const leafSubjects = getLeafSubjects(editableSubjectData.value);
   const subList = leafSubjects.map((item) => {
@@ -1716,9 +1673,7 @@ const getSubmitData = async () => {
 onMounted(async () => {
   // 弹窗模式时初始化
   if (isDialogMode.value) {
-    if (props.projId) {
-      await initPage();
-    }
+    await initPage();
   } else {
     // OA打开
     await loadAllocationData();
@@ -1907,10 +1862,8 @@ defineExpose({
   padding: 0.5rem 1rem;
   border: 1px solid #e8edf4;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .info-row {
@@ -1922,44 +1875,25 @@ defineExpose({
   min-width: 0;
 }
 
+/* 上面一行：项目名称、合同名称、合同编号、综合税率 */
+.info-row:first-child .info-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+
 .info-item {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
+  min-width: 0;
   gap: 0.3rem;
-  white-space: nowrap;
 }
 
-/* 项目名称固定宽度 */
-.info-item:first-child {
-  flex: 0 0 180px;
-  min-width: 260px;
-}
-
-/* 事项名称固定宽度 */
-.info-item:nth-child(2) {
-  flex: 0 0 160px;
-  min-width: 260px;
-}
-
-/* 税率固定宽度 */
-.info-item.tax-rate {
-  flex: 0 0 180px;
-  min-width: 100px;
-}
-
-/* 楼栋自适应剩余空间 */
-.info-item.building-item {
-  flex: 1 1 auto;
-  min-width: 100px;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-/* 业态固定宽度 */
-.info-item:last-child {
-  flex: 0 0 140px;
-  min-width: 100px;
+.info-item-tax {
+  .info-value {
+    color: #2563eb;
+    font-weight: 700;
+  }
 }
 
 .info-label {
@@ -1976,6 +1910,9 @@ defineExpose({
   font-size: 0.88rem;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .ellipsis {

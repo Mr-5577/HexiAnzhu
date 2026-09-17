@@ -1,62 +1,69 @@
-<!-- 项目产值表 -->
+<!-- 产值申报概览 -->
 <template>
     <div class="project-output-wrapper">
         <!-- 查询卡片 -->
-        <div class="search-card">
-            <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px" class="search-form">
-                <el-form-item label="业务归属" prop="segId">
-                    <el-select v-model="queryParams.segId" placeholder="请选择业务板块" :clearable="false" style="width: 150px"
-                        @change="handleSegChange">
-                        <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-                    </el-select>
-                </el-form-item>
+        <BaseSearchCard :showExpandButton="false">
+            <template #form>
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+                    <el-form-item label="业务归属" prop="segId">
+                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" :clearable="false"
+                            style="width: 220px" @change="handleSegChange">
+                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
+                                :value="item.id" />
+                        </el-select>
+                    </el-form-item>
 
-                <el-form-item label="项目名称" prop="projId">
-                    <el-cascader v-model="queryParams.projId" :options="projectData" :show-all-levels="false" :props="{
-                        expandTrigger: 'hover',
-                        emitPath: false,
-                        checkStrictly: false,
-                        value: 'orgId',
-                        label: 'orgName',
-                        children: 'children',
-                    }" placeholder="请选择项目" style="width: 200px" :clearable="false" filterable @change="handleSearch" />
-                </el-form-item>
+                    <el-form-item label="项目名称" prop="projId" required>
+                        <el-cascader v-model="queryParams.projId" :options="projectData" :show-all-levels="false"
+                            :props="{
+                                expandTrigger: 'hover',
+                                emitPath: false,
+                                checkStrictly: false,
+                                value: 'orgId',
+                                label: 'orgName',
+                                children: 'children',
+                            }" placeholder="请选择项目" style="width: 220px" :clearable="false" filterable
+                            @change="handleSearch" />
+                    </el-form-item>
 
-                <el-form-item label="截止月份" prop="endMonth">
-                    <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
-                        placeholder="请选择截止月份" :clearable="false" style="width: 150px" @change="handleSearch" />
-                </el-form-item>
+                    <el-form-item label="截止月份" prop="endMonth">
+                        <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
+                            placeholder="请选择截止月份" :clearable="false" style="width: 150px" @change="handleSearch" />
+                    </el-form-item>
 
-                <el-form-item label="单位" prop="unit">
-                    <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false" style="width: 120px"
-                        @change="handleSearch">
-                        <el-option label="万元" value="万元" />
-                        <el-option label="元" value="元" />
-                    </el-select>
-                </el-form-item>
+                    <el-form-item label="单位" prop="unit">
+                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
+                            style="width: 150px" @change="handleSearch">
+                            <el-option label="万元" value="万元" />
+                            <el-option label="元" value="元" />
+                        </el-select>
+                    </el-form-item>
+                </el-form>
+            </template>
+            <template #actions>
+                <el-input v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" clearable style="width:636px" />
+                <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
+                    <el-icon>
+                        <Search />
+                    </el-icon>
+                    搜索
+                </el-button>
+                <el-button @click="handleReset" class="btn-reset" :loading="submitLoading">
+                    <el-icon>
+                        <Refresh />
+                    </el-icon>
+                    重置
+                </el-button>
+                <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+                    :disabled="!menuStore.hasExactPermission(PERMISSIONS.PROJECT_OUTPUT_EXPORT)">
+                    <el-icon>
+                        <Download />
+                    </el-icon>
+                    导出
+                </el-button>
 
-                <el-form-item class="action-buttons">
-                    <el-button type="primary" @click="handleSearch" class="btn-search">
-                        <el-icon>
-                            <Search />
-                        </el-icon>
-                        搜索
-                    </el-button>
-                    <el-button @click="handleReset" class="btn-reset">
-                        <el-icon>
-                            <Refresh />
-                        </el-icon>
-                        重置
-                    </el-button>
-                    <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain>
-                        <el-icon>
-                            <Download />
-                        </el-icon>
-                        导出
-                    </el-button>
-                </el-form-item>
-            </el-form>
-        </div>
+            </template>
+        </BaseSearchCard>
 
         <!-- 统计卡片 -->
         <div class="statistics-card">
@@ -119,9 +126,9 @@
 
         <!-- 表格卡片 -->
         <div class="table-card">
-            <base-table :columns="columns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'uuid'"
-                :total="total" :current-page="currentPage" :page-size="pageSize"
-                @pagination-change="handlePaginationChange" class="custom-table" />
+            <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+                :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+                :current-page="currentPage" @pagination-change="handlePaginationChange" />
         </div>
     </div>
 </template>
@@ -129,21 +136,28 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, nextTick } from "vue";
 import { Calendar, Document, Files, TrendCharts, Money, Search, Refresh, Download } from '@element-plus/icons-vue';
-import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { BigNumber, formatThousandWithPlaces, toBig } from "@/utils/big-number";
+import { BigNumber, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
+import { PERMISSIONS } from "@/constants/permission";
+import { useMenuStore } from "@/stores/menu-store";
+import { useRoute, useRouter } from "vue-router";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
 
 defineOptions({ name: "project-output" });
+
+const menuStore = useMenuStore();
+const router = useRouter();
 
 const queryParams = ref({
     segId: undefined,
     projId: undefined,
     endMonth: dayjs().format("YYYY-MM"),
-    unit: '元',
+    unit: '万元',
+    keyWord: undefined,
 });
 
 const projectOptions = ref([]);
@@ -154,6 +168,7 @@ const tableData = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
+const submitLoading = ref(false);
 const exportLoading = ref(false);
 
 const statistics = computed(() => {
@@ -215,12 +230,12 @@ const columns: any = computed(() => {
         { prop: "supName", label: "供应商", width: 150, fixed: "left" },
         { prop: "conName", label: "合同名称", width: 180, fixed: "left" },
         { prop: "conSysNo", label: "合同编号", width: 150 },
-        { prop: "taxRate", label: "税率", width: 80, formatter: (row) => row.taxRate ? `${row.taxRate}%` : '-' },
+        { prop: "taxRate", label: "税率", width: 80, formatter: (value) => value ? `${value}%` : '-' },
         {
             prop: "conAmt",
             label: `合同金额(${unit})`,
-            width: 120,
-            formatter: (row) => formatThousandWithPlaces(row.conAmt, decimalPlaces),
+            width: 130,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
             headerTip: {
                 icon: "QuestionFilled",
                 content: "合同金额= 签约金额+补充金额",
@@ -230,31 +245,37 @@ const columns: any = computed(() => {
         },
         {
             prop: "completeRatio",
-            label: `累计完成比例%`,
-            width: 150,
+            label: `累计完成比例`,
+            width: 120,
             headerTip: {
                 icon: "QuestionFilled",
                 content: "累计产值/(签约+补充)",
                 placement: "top",
                 width: "200px",
             },
+            // 四舍五入并且增加百分符号%
+            formatter: (value) => `${roundToTwo(value)}%`,
         },
         {
             prop: "lastMonthProdVal",
             label: `截止上月累计产值(${unit})`,
-            width: 180,
-            formatter: (row) => formatThousandWithPlaces(row.lastMonthProdVal, decimalPlaces),
+            width: 160,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
         },
         {
             prop: "curMonthProdVal",
             label: `本月产值(${unit})`,
             width: 120,
-            formatter: (row) => formatThousandWithPlaces(row.curMonthProdVal, decimalPlaces),
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            clickable: true, // 点击单元格触发 onClick 事件
+            onClick: (data) => {
+                handleCellEventClick(data);
+            },
         },
         {
             prop: "curMonthProdCnt",
             label: `本月产值(份数)`,
-            width: 140,
+            width: 130,
             headerTip: {
                 icon: "QuestionFilled",
                 content: "产值审批完成的单据数",
@@ -265,24 +286,45 @@ const columns: any = computed(() => {
         {
             prop: "curMonthTotalProdVal",
             label: `至本月累计产值(${unit})`,
-            width: 170,
-            formatter: (row) => formatThousandWithPlaces(row.curMonthTotalProdVal, decimalPlaces),
+            width: 150,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            clickable: true, // 点击单元格触发 onClick 事件
+            onClick: (data) => {
+                handleCellEventClick(data);
+            },
         },
         {
             prop: "settleAmt",
             label: `结算金额(${unit})`,
-            width: 140,
-            formatter: (row) => formatThousandWithPlaces(row.settleAmt, decimalPlaces),
+            width: 110,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
         },
         {
             prop: "latestProdVal",
             label: `最新合同产值(${unit})`,
-            width: 150,
-            formatter: (row) => formatThousandWithPlaces(row.latestProdVal, decimalPlaces),
+            width: 140,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
         },
     ]
 });
-
+const handleCellEventClick = (row: any) => {
+    if (row) {
+        const timestamp = new Date().getTime();
+        const params = {
+            segId: row.segId,
+            projId: row.projId,
+            conId: row.conId,
+            unit: queryParams.value.unit,
+        };
+        router.push({
+            path: "/report/output-detail",
+            query: {
+                data: JSON.stringify(params),
+                _t: timestamp.toString(),
+            },
+        });
+    }
+}
 // 获取项目数据
 const getProjectOptions = async () => {
     try {
@@ -322,13 +364,14 @@ const selectedDefaultSeg = () => {
         if (firstSeg) {
             queryParams.value.segId = firstSeg.id;
             // 切换板块后，自动选中该板块下的第一个项目
-            updateFirstProject();
+            // updateFirstProject();
         }
     }
 }
 const handleSegChange = async (val: number) => {
+    queryParams.value.projId = undefined;
     // 切换板块后自动选中该板块下的第一个项目
-    updateFirstProject();
+    // updateFirstProject();
     await nextTick();
     handleSearch();
 };
@@ -369,9 +412,9 @@ const buildParams = () => {
     let segIdList = []
     const { segId, ...rest } = queryParams.value;
     if (segId) {
-        // 如果板块选择全部，则获取所有板块的id去掉9999
         if (segId == 9999) {
-            segIdList = segOptions.value.map((item) => item.id).filter((vi) => vi != 9999);
+            // 全部传空数组
+            segIdList = [];
         } else {
             segIdList = [segId];
         }
@@ -384,7 +427,15 @@ const buildParams = () => {
 }
 // 获取列表数据
 const getDataList = async () => {
+    if (!queryParams.value.projId) {
+        tableData.value = [];
+        total.value = 0;
+        ElMessage.warning("请先选择项目");
+        return
+    }
+    if (submitLoading.value) return;
     try {
+        submitLoading.value = true;
         tableLoading.value = true;
         const params = buildParams();
         const res = await reportManageApi.getProdValReport(params);
@@ -396,6 +447,7 @@ const getDataList = async () => {
     } catch (error) {
         console.error("获取项目产值列表失败:", error);
     } finally {
+        submitLoading.value = false;
         tableLoading.value = false;
     }
 };
@@ -415,7 +467,8 @@ const handleReset = () => {
     // 2. 截止月份 → 当前月
     queryParams.value.endMonth = dayjs().format("YYYY-MM");
     // 3. 单位 → 万元
-    queryParams.value.unit = '元';
+    queryParams.value.unit = '万元';
+    queryParams.value.keyWord = undefined;
     // 最后刷新表格
     getDataList();
 
@@ -427,7 +480,13 @@ const handlePaginationChange = (params: any) => {
 };
 
 const handleExport = async () => {
-    if (!queryParams.value.projId) return;
+    if (!queryParams.value.projId) {
+        tableData.value = [];
+        total.value = 0;
+        ElMessage.warning("请先选择项目");
+        return
+    }
+    if (exportLoading.value) return;
     try {
         exportLoading.value = true;
         const params = buildParams();
@@ -466,53 +525,6 @@ onMounted(async () => {
     box-sizing: border-box;
     background: #f5f7fa;
     overflow-y: auto;
-
-    // ===== 查询卡片 =====
-    .search-card {
-        background: #ffffff;
-        border-radius: 12px;
-        padding: 18px 24px 12px 24px;
-        margin-bottom: 16px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
-        flex-shrink: 0;
-        border: 1px solid #edf2f7;
-
-        .search-form {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 4px 0;
-
-            :deep(.el-form-item) {
-                margin-bottom: 8px;
-                margin-right: 16px;
-
-                .el-form-item__label {
-                    font-size: 13px;
-                    color: #4a5568;
-                    font-weight: 500;
-                    padding-right: 8px;
-                }
-            }
-
-            :deep(.el-input__wrapper),
-            :deep(.el-select .el-input__wrapper),
-            :deep(.el-cascader .el-input__wrapper),
-            :deep(.el-date-editor .el-input__wrapper) {
-                border-radius: 8px;
-                box-shadow: 0 0 0 1px #e2e8f0 inset;
-                transition: box-shadow 0.2s;
-
-                &:hover {
-                    box-shadow: 0 0 0 1px #b7c0d0 inset;
-                }
-
-                &.is-focus {
-                    box-shadow: 0 0 0 2px rgba(79, 110, 247, 0.25), 0 0 0 1px #4f6ef7 inset !important;
-                }
-            }
-        }
-    }
 
     // ===== 统计卡片 =====
     .statistics-card {
@@ -638,7 +650,7 @@ onMounted(async () => {
         min-height: 0;
         background: #ffffff;
         border-radius: 12px;
-        padding: 15px 15px 8px 15px;
+        // padding: 15px 15px 8px 15px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
         border: 1px solid #edf2f7;
         display: flex;

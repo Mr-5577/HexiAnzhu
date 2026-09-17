@@ -3,26 +3,26 @@
   <div class="basic-form-content">
     <BillHeader :title="'费用报销审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isDetail || !!billData.status"
-      :submit-disabled="isDetail || !!billData.status" :delete-disabled="isDetail || isAdd || !!billData.status"
-      :void-disabled="isDetail || isAdd || !!billData.status" :view-disabled="isAdd" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
+      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
+      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess">
     </BillHeader>
 
     <div class="form-scroll-area">
       <el-form ref="feePaymentFormRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <!-- 基本信息 -->
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- 报销事项 -->
-        <div class="item-card">
+        <div class="item-card" ref="feeInfoCardRef">
           <div class="section-title">报销事项</div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="归属月份" prop="belongMonth" required>
                 <el-date-picker v-model="formData.belongMonth" type="month" value-format="YYYY-MM-DD"
-                  placeholder="请选择归属月份" :disabled="isDetail || !!billData.status" />
+                  placeholder="请选择归属月份" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -34,16 +34,15 @@
                   value: 'id',
                   label: 'finaTypeName',
                   children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isDetail || !!billData.status" />
+                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款类型" prop="reqType" required>
-                <el-select v-model="formData.reqType" placeholder="请选择" style="width: 100%"
-                  :disabled="isDetail || !!billData.status">
-                  <el-option label="正常请款" :value="0" />
-                  <el-option label="来票冲账" :value="1" />
+                <el-select v-model="formData.reqType" placeholder="请选择" style="width: 100%" :disabled="isReadonly"
+                  @change="changeReqType">
+                  <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -51,7 +50,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款金额" prop="reqAmt" required>
                 <el-input-number v-model="formData.reqAmt" :precision="2" :controls="false" style="width: 100%"
-                  :disabled="isDetail || !!billData.status" />
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -62,7 +61,7 @@
                   v-model="formData.processNo"
                   placeholder="付款单号"
                   style="width: 100%"
-                  :disabled="isDetail || !!billData.status"
+                  :disabled="isReadonly"
                 />
               </el-form-item>
             </el-col> -->
@@ -71,16 +70,16 @@
             <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
               <el-form-item label="请款说明" prop="reqDesc">
                 <el-input v-model="formData.reqDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入" :disabled="isDetail || !!billData.status" />
+                  placeholder="请输入" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
         </div>
 
         <!-- 扣款事项明细 -->
-        <div class="item-card" v-if="showDeductionAndPayWay">
+        <div class="item-card" ref="dedCardRef" v-if="!isOffsetByInvoice">
           <div class="section-title">款项调整</div>
-          <template v-if="isDetail || !!billData.status">
+          <template v-if="isReadonly">
             <base-table ref="dedTableRef" :columns="dedDetailColumns" :table-data="dedTable" :row-key="'uuid'"
               :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
             </base-table>
@@ -108,19 +107,19 @@
           </div>
         </div>
 
-        <!-- 支付方式 -->
-        <div class="item-card" v-if="showDeductionAndPayWay">
-          <div class="section-title">支付方式</div>
+        <!-- 请款明细 -->
+        <div class="item-card" ref="payWayCardRef">
+          <div class="section-title">请款明细</div>
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE)">
+              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE) && !isOffsetByInvoice">
               财务分摊
             </el-button>
-            <el-button type="primary" size="small" @click="addPayWay" v-if="!isDetail">
-              新增支付方式
+            <el-button type="primary" size="small" @click="addPayWay" v-if="!isDetail && !isOffsetByInvoice">
+              新增请款明细
             </el-button>
           </div>
-          <template v-if="isDetail || !!billData.status">
+          <template v-if="isReadonly">
             <base-table ref="payWayTableRef" :columns="payWayDetailColumns" :table-data="payWayTable" :row-key="'uuid'"
               :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
             </base-table>
@@ -130,7 +129,7 @@
               :columns="payWayColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
               :compactEmpty="true" :editable="true" :on-save="handlePayWaySave">
               <template #actions="{ row }">
-                <el-button link type="danger" @click="deletePayWay(row)">
+                <el-button link type="danger" @click="deletePayWay(row)" v-if="!isOffsetByInvoice">
                   删除
                 </el-button>
               </template>
@@ -146,9 +145,9 @@
         </div>
 
         <!-- 发票登记 -->
-        <div class="item-card">
+        <div class="item-card" ref="invoiceCardRef">
           <div class="section-title">发票登记</div>
-          <template v-if="isDetail || !!billData.status">
+          <template v-if="isReadonly">
             <base-table ref="invoiceMTableRef" :columns="invoiceMDetailColumns" :table-data="invoiceMTable"
               :row-key="'uuid'" :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
               <template #annexName="{ row }">
@@ -211,8 +210,8 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isDetail || !!billData.status" @success="handleFileSuccess" />
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleFileSuccess" />
           </el-form-item>
         </div>
       </el-form>
@@ -223,7 +222,7 @@
 
     <!-- 发票明细 弹窗 -->
     <invoice-detail-dialog ref="invoiceDetailDialogRef" v-model="dialogVisible" :detailList="detailList"
-      :disabled="isDetail || !!billData.status" @success="handleInvoiceDetailSuccess" />
+      :disabled="isReadonly" @success="handleInvoiceDetailSuccess" />
 
     <!-- 财务分摊  :dialogMode="isDetail ? 'view' : 'edit'" -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizBillId="billData?.id"
@@ -233,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, useTemplateRef, watch } from "vue";
+import { ref, onMounted, computed, useTemplateRef, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
 import EditableTable from "@/components/base/editable-table.vue";
 import { EditableColumn } from "@/components/base/editable-table.vue";
@@ -244,6 +243,7 @@ import { useTagsStore } from "@/stores/tags-store";
 import {
   conBillStatusEnum,
   invoiceStatusEnum,
+  ReqTypeEnum,
 } from "@/constants/contract-manage/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import BaseUpload from "@/components/base/base-upload.vue";
@@ -292,7 +292,12 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const payTypeOptions = ref([]);
+// ========== 卡片 DOM 引用（定位用） ==========
+const feeInfoCardRef = ref<HTMLElement | null>(null);
+const dedCardRef = ref<HTMLElement | null>(null);
+const payWayCardRef = ref<HTMLElement | null>(null);
+const invoiceCardRef = ref<HTMLElement | null>(null);
+
 const dedTypeOptions = ref([]);
 const feePaymentFormRef = ref();
 const submitLoading = ref(false);
@@ -300,6 +305,26 @@ const annexFileList = ref([]);
 const feeTypeOptions = ref([]);
 const feeTypeFlatOptions = ref([]);
 const uploadVisibleDialog = ref(false);
+
+const payTypeOptions = computed(() => {
+  const list = getDictList(dictMapping.payType);
+  if (isOffsetByInvoice.value) {
+    return list
+  } else {
+    // 过滤掉冲账选项
+    return list.filter((item) => item.id != 2112);
+  }
+});
+
+const isReadonly = computed(() => {
+  // 超管保留编辑权限
+  if (isSuperAdmin.value) return false;
+  return isDetail.value || !!billData.value.status
+});
+// 是否是超管角色
+const isSuperAdmin = computed(() => {
+  return userStore.roleList?.some((role: any) => role.isSuper);
+});
 
 const billData = ref({
   id: undefined,
@@ -332,7 +357,7 @@ const initFormData = () => ({
   nconBillId: undefined,
   belongMonth: dateUtil().format("YYYY-MM"),
   finaTypeId: undefined,
-  reqType: 0,
+  reqType: 0, // 请款类型,默认请款==> 0:请款,1:来票冲账
   processNo: "",
   reqAmt: 0,
   factReqAmt: 0,
@@ -429,7 +454,6 @@ const payWayTable = ref([]);
 // ==================== 计算逻辑 ====================
 
 // 1. 实际请款金额 = 请款金额 + 扣款金额汇总
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const actualReqAmt = computed(() => {
   const reqAmt = toBig(formData.value.reqAmt || 0);
   let totalDedAmt = new BigNumber(0);
@@ -440,7 +464,6 @@ const actualReqAmt = computed(() => {
 });
 
 // 2. 已收发票金额 = 发票列表发票总金额汇总
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const receivedInvoiceAmt = computed(() => {
   let total = new BigNumber(0);
   invoiceMTable.value.forEach((item) => {
@@ -455,15 +478,13 @@ const receivableInvoiceAmt = computed(() => {
 });
 
 // 4. 欠票金额 = 应收发票金额 - 已收发票金额
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const oweInvoiceAmt = computed(() => {
   const receivable = toBig(receivableInvoiceAmt.value);
   const received = toBig(receivedInvoiceAmt.value);
   return receivable.minus(received).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 });
 
-// 5. 支付方式付款金额合计
-// ===== 修改：使用 toBig 替代 toDecimal =====
+// 5. 请款明细付款金额合计
 const totalPayAmt = computed(() => {
   let total = new BigNumber(0);
   payWayTable.value.forEach((item) => {
@@ -473,7 +494,6 @@ const totalPayAmt = computed(() => {
 });
 
 // ==================== Watch 监听 ====================
-// ===== 修改：使用 toBig 替代 toDecimal =====
 watch(
   actualReqAmt,
   (newVal) => {
@@ -493,7 +513,7 @@ watch(
   { immediate: true },
 );
 
-// 监听实际请款金额变化，如果只有一条支付方式则自动更新付款金额
+// 监听实际请款金额变化，如果只有一条请款明细则自动更新付款金额
 watch(
   actualReqAmt,
   (newVal) => {
@@ -503,23 +523,6 @@ watch(
     }
   },
   { immediate: true },
-);
-
-// 监听请款类型变化
-watch(
-  () => formData.value.reqType,
-  (newVal) => {
-    if (newVal === 1) {
-      // 来票冲账：清空款项调整和支付方式数据
-      dedTable.value = [];
-      payWayTable.value = [];
-    } else {
-      // 正常请款：如果没有支付方式，默认添加一条
-      if (payWayTable.value.length === 0) {
-        addPayWay();
-      }
-    }
-  },
 );
 
 // ==================== 扣款事项 ====================
@@ -608,7 +611,6 @@ const updateDedRow = (rowIndex: number, data: any) => {
   dedTable.value = newData;
 };
 
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const handleDedSave = async ({ row, column, newValue, oldValue, rowIndex }) => {
   if (column === "dedTypeId") {
     updateDedRow(rowIndex, { dedTypeId: newValue, dedAmt: 0 });
@@ -832,7 +834,7 @@ const getAnnexFileList = async (fileList: any) => {
 // 批量识别发票
 const batchInvoiceRecognition = async (invoiceDataList: any[]) => {
   const recognitionPromises = invoiceDataList.map(async (item) => {
-    return await invoiceRecognition(item.id, item.annexName);
+    return await invoiceRecognition(item.id, item.annexName); // 发票识别请求
   });
 
   try {
@@ -881,7 +883,7 @@ const invoiceRecognition = async (annexId: number, annexName: string) => {
     const res = await commonApi.recognizeAndCheckInvoice({ annexId: annexId });
     console.log("识别结果", res);
     if (res.code === 200 && res.data) {
-      const { finalData, isRepeat } = res.data;
+      const { checkData, finalData, recognizeData, isRepeat } = res.data;
       if (finalData) {
         let detailListData = [];
         if (finalData.InvoiceProducts && finalData.InvoiceProducts.length > 0) {
@@ -914,8 +916,8 @@ const invoiceRecognition = async (annexId: number, annexName: string) => {
           isValid: finalData.InvoiceValidate == 1 ? true : false,
           isRepeat: isRepeat || false,
           validateMsg: finalData.ValidateMsg,
-          ocrRes: finalData.OCRRes || "",
-          validateRes: finalData.ValidateRes || "",
+          ocrRes: recognizeData ? JSON.stringify(recognizeData) : "",
+          validateRes: checkData ? JSON.stringify(checkData) : "",
           status:
             finalData.InvoiceValidate == 1
               ? 1
@@ -1073,7 +1075,7 @@ const payWayDetailColumns: any = [
   { prop: "dedRoomAmt", label: "其中抵房金额", minWidth: 120 },
 ];
 
-const payWayColumns = computed<EditableColumn[]>(() => [
+const basePayWayColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60, editable: false },
   {
     prop: "payDesc",
@@ -1081,6 +1083,7 @@ const payWayColumns = computed<EditableColumn[]>(() => [
     editable: true,
     editType: "input",
     minWidth: 200,
+    required: true,
     showOverflowTooltip: false,
   },
   {
@@ -1141,6 +1144,34 @@ const payWayColumns = computed<EditableColumn[]>(() => [
     width: 100,
   },
 ]);
+// 动态列：来票冲账时只有摘要可编辑
+const payWayColumns = computed<EditableColumn[]>(() => {
+  const base = basePayWayColumns.value;
+  if (isOffsetByInvoice.value) {
+    return base.map(col => ({
+      ...col,
+      disabled: col.prop === 'payDesc' ? false : true
+    }));
+  }
+  return base;
+});
+
+const changeReqType = (newVal: number) => {
+  if (!isSuperAdmin.value) {
+    if (isDetail.value) return;
+  };
+
+  if (newVal === 1) {
+    // 来票冲账：清空扣款事项和请款明细，新增一条
+    dedTable.value = [];
+    payWayTable.value = [];
+    addPayWay();
+  } else {
+    // 正常请款：清空请款明细，新增一条
+    payWayTable.value = [];
+    addPayWay();
+  }
+};
 
 const getFinaList = (data) => {
   console.log("获取的财务分摊数据", data);
@@ -1167,7 +1198,8 @@ const addPayWay = () => {
     id: undefined,
     srcType: "NCON_FEE",
     nconBillId: undefined,
-    payWayId: undefined,
+    // 付款方式，2066：转账  2071：账扣  2112:冲账
+    payWayId: isOffsetByInvoice.value ? 2112 : undefined, // 请款类型为来票冲账时，支付方式默认为冲账
     bankName: "",
     accountName: "",
     bankAccount: "",
@@ -1189,7 +1221,6 @@ const updatePayWayRow = (rowIndex: number, data: any) => {
   payWayTable.value = newData;
 };
 
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const handlePayWaySave = async (data) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
   // 修改"其中抵房金额"不能大于付款金额
@@ -1378,9 +1409,28 @@ const buildSaveParams = () => {
     }
   });
 
-  const payWays = isCreditInvoice
-    ? []
-    : payWayTable.value.map((item) => ({
+  // 请款明细
+  const payWays = payWayTable.value.map((item) => {
+    let finaDs = item?.finaDs || [];
+
+    // 如果存在财务分摊明细，校验财务分摊金额合计是否等于付款金额，不等则全部置 0
+    if (finaDs.length > 0) {
+      let detailTotal = new BigNumber(0);
+      finaDs.forEach((d) => {
+        detailTotal = detailTotal.plus(toBig(d.finaSubAmt || 0));
+      });
+
+      const detailAmt = detailTotal
+        .decimalPlaces(2, BigNumber.ROUND_HALF_UP);
+      const payAmt = toBig(item.payAmt || 0)
+        .decimalPlaces(2, BigNumber.ROUND_HALF_UP);
+
+      if (!detailAmt.isEqualTo(payAmt)) {
+        finaDs = finaDs.map((d) => ({ ...d, finaSubAmt: 0 }));
+      }
+    }
+
+    return {
       id: item.id,
       srcType: item.srcType,
       nconBillId: item.nconBillId,
@@ -1391,8 +1441,9 @@ const buildSaveParams = () => {
       bankName: item.bankName || "",
       accountName: item.accountName || "",
       bankAccount: item.bankAccount || "",
-      finaDs: item?.finaDs || [], // 财务分摊
-    }));
+      finaDs: finaDs, // 财务分摊
+    };
+  });
 
   return {
     bill: bill,
@@ -1405,15 +1456,24 @@ const buildSaveParams = () => {
 };
 
 // ==================== 校验数据 ====================
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const validateData = () => {
-  // 如果是来票冲账，跳过款项调整和支付方式的校验，但是发票登记必填一条数据
-  if (formData.value.reqType === 1) {
+  // 如果是来票冲账，跳过款项调整和请款明细的校验，但是发票登记必填一条数据
+  if (isOffsetByInvoice.value) {
     // 只校验其他必要字段（如关联立项等）
     if (!invoiceMTable.value || invoiceMTable.value.length === 0) {
       ElMessage.error("来票冲账必须填写至少一条发票登记信息");
+      invoiceCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
+
+    for (const item of payWayTable.value) {
+      if (!item.payDesc) {
+        ElMessage.error("请填写支付摘要");
+        payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+      }
+    }
+
     return true;
   }
 
@@ -1422,53 +1482,63 @@ const validateData = () => {
     for (const item of dedTable.value) {
       if (!item.dedName || item.dedName.trim() === "") {
         ElMessage.error("事项名称为必填项，请完善后提交");
+        dedCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return false;
       }
       if (!item.dedTypeId) {
         ElMessage.error("调整类型为必填项，请完善后提交");
+        dedCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return false;
       }
       if (!item.dedAmt || toBig(item.dedAmt).isZero()) {
         ElMessage.error("金额不能为0，请完善后提交");
+        dedCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return false;
       }
     }
   }
 
-  // 校验支付方式金额合计必须等于实际请款金额
+  // 校验请款明细金额合计必须等于实际请款金额
   const totalPay = toBig(totalPayAmt.value);
   const actualAmt = toBig(actualReqAmt.value);
   if (!totalPay.isEqualTo(actualAmt)) {
     ElMessage.error(
-      `支付方式付款金额合计(${totalPay.decimalPlaces(2).toString()})必须等于实际请款金额(${actualAmt.decimalPlaces(2).toString()})`,
+      `请款明细付款金额合计(${totalPay.decimalPlaces(2).toString()})必须等于实际请款金额(${actualAmt.decimalPlaces(2).toString()})`,
     );
+    payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return false;
   }
 
-  // 校验支付方式
+  // 校验请款明细
   for (const item of payWayTable.value) {
     if (!item.payDesc) {
       ElMessage.error("请填写支付摘要");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     if (!item.payWayId) {
       ElMessage.error("请选择付款方式");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     if (!item.payAmt || toBig(item.payAmt).isLessThanOrEqualTo(0)) {
       ElMessage.error("付款金额必须大于0");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     if (!item.bankName) {
       ElMessage.error("请填写收款开户行");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     if (!item.accountName) {
       ElMessage.error("请填写收款账户名");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
     if (!item.bankAccount) {
       ElMessage.error("请填写收款账号");
+      payWayCardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
   }
@@ -1476,7 +1546,6 @@ const validateData = () => {
   return true;
 };
 // 获取差额（主表金额 - 明细合计）
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getDiffAmount = (row: any): number => {
   const mainAmount = toBig(row.payAmt || 0);
   if (!row.finaDs || row.finaDs.length === 0) return 0;
@@ -1484,7 +1553,6 @@ const getDiffAmount = (row: any): number => {
   return mainAmount.minus(detailTotal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 };
 // 获取明细合计
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getDetailTotal = (finaDs: any[]): number => {
   if (!finaDs || finaDs.length === 0) return 0;
   let total = new BigNumber(0);
@@ -1493,14 +1561,13 @@ const getDetailTotal = (finaDs: any[]): number => {
   });
   return total.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 };
-// 校验支付方式明细金额是否等于主数据金额
-// ===== 修改：使用 toBig 替代 toDecimal =====
+// 校验请款明细明细每一行的付款金额与财务分摊金额是否相等
 const validatePayDetail = () => {
   for (const row of payWayTable.value) {
     const diff = toBig(getDiffAmount(row));
     if (!diff.isZero()) {
       ElMessage.warning(
-        `报销事项 "${row.payDesc || ""}" 存在差额，请检查明细金额`,
+        `请款明细 "${row.payDesc || ""}" 的付款金额与财务分摊金额存在差额，请检查财务分摊明细`,
       );
       return false; // ✅ 立即终止
     }
@@ -1518,22 +1585,38 @@ const goBack = () => {
   router.go(-1);
 };
 
+// ---- 校验失败后滚动到第一个错误项并聚焦 ----
+const focusFirstError = (invalidFields?: Record<string, any>) => {
+  const firstProp = Object.keys(invalidFields ?? {})[0];
+  if (!firstProp) return;
+  const formInst = feePaymentFormRef.value as any;
+  const field = formInst?.fields?.find((f: any) => f.prop === firstProp);
+  const el = field?.$el as HTMLElement | undefined;
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  nextTick(() => {
+    const focusable = el.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), textarea, .el-select__wrapper, .el-date-editor input, [tabindex]',
+    );
+    focusable?.focus({ preventScroll: true });
+  });
+};
+
 // ==================== 保存 ====================
 const handleSave = async () => {
   if (submitLoading.value) return;
-  feePaymentFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      ElMessage.error("请检查表单！");
-      return;
-    }
+  try {
+    await feePaymentFormRef.value?.validate();
     if (!validateData()) {
       return;
     }
-    if (!validatePayDetail()) {
-      return;
-    }
+    // 校验请款明细列表每一行的请款金额是否和财务分摊金额相等
+    // if (!validatePayDetail()) {
+    //   return;
+    // }
     submitLoading.value = true;
     const params = buildSaveParams();
+    console.log("save", params);
     try {
       const res = await feePaymentApi.saveFeePayment(params);
       if (res.code === 200 && res.data) {
@@ -1543,22 +1626,23 @@ const handleSave = async () => {
     } finally {
       submitLoading.value = false;
     }
-  });
+  } catch (error) {
+    focusFirstError(error as Record<string, any>);
+    return;
+  }
 };
 
 // ==================== 提交 ====================
 const handleSubmit = async () => {
-  feePaymentFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      ElMessage.error("请检查表单！");
-      return;
-    }
+  try {
+    await feePaymentFormRef.value?.validate();
     if (!validateData()) {
       return;
     }
-    if (!validatePayDetail()) {
-      return;
-    }
+    // 校验请款明细列表每一行的请款金额是否和财务分摊金额相等
+    // if (!validatePayDetail()) {
+    //   return;
+    // }
     submitLoading.value = true;
     const params = buildSaveParams();
     try {
@@ -1579,7 +1663,10 @@ const handleSubmit = async () => {
     } finally {
       submitLoading.value = false;
     }
-  });
+  } catch (error) {
+    focusFirstError(error as Record<string, any>);
+    return;
+  }
 };
 
 // ==================== 删除 ====================
@@ -1644,18 +1731,14 @@ const handleFileSuccess = (file: any) => {
 // ==================== 初始化数据字典 ====================
 const initDictData = async () => {
   await loadDicts();
-  payTypeOptions.value = getDictList(dictMapping.payType);
   dedTypeOptions.value = getDictList(dictMapping.dedType);
 };
 // 分摊详情
 const handleAllocationDetail = () => {
   costAllocationDialogVisible.value = true;
 };
-
-// 判断是否显示款项调整和支付方式模块（来票冲账时不显示）
-const showDeductionAndPayWay = computed(() => {
-  return formData.value.reqType !== 1; // 1 为来票冲账
-});
+/** 是否「来票冲账」 1：来票冲账  0：请款 */
+const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
 
 onMounted(async () => {
   await initDictData();

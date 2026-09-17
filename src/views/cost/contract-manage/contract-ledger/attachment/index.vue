@@ -28,6 +28,9 @@
       </div>
       <base-table :columns="tableColumns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :height="'100%'"
         :pagination="false">
+        <template #linkConType="{ row }">
+          <span>{{ getEnumLabel(AnnexConTypeEnum, row?.linkConType) }}</span>
+        </template>
         <template #annexType="{ row }">
           <span>{{ getEnumLabel(AnnexTypeEnum, row?.annexType) }}</span>
         </template>
@@ -69,11 +72,12 @@ import AddAttachmentDialog from "./add-attachment-dialog.vue";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { getEnumLabel } from "@/utils/enum";
-import { FileSourceEnum, AnnexTypeEnum } from "@/constants/contract-manage/enums.ts";
+import { FileSourceEnum, AnnexTypeEnum, AnnexConTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { commonApi } from "@/api/cost/common-api.ts";
 import { buildFileUrl } from "@/utils/file-path-util.ts";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import { downloadByUrl } from "@/utils/common.ts";
 
 defineOptions({ name: "attachment" });
 
@@ -90,8 +94,10 @@ const downloading = ref(false);
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  { slot: "annexType", label: "附件类型", width: 150 },
-  { prop: "annexName", label: "附件名称" },
+  { slot: "linkConType", label: "合同类型", width: 100 },
+  { prop: "linkConNo", label: "关联合同编号", width: 150 },
+  { slot: "annexType", label: "附件类型", width: 130 },
+  { prop: "annexName", label: "附件名称", minWidth: 200 },
   { slot: "annexSrc", label: "附件来源", width: 150 },
   { prop: "createDate", label: "上传时间", width: 180 },
   {
@@ -159,41 +165,45 @@ const handleUpload = () => {
 };
 
 // 查看附件
-const handleView = async (row: ContractAnnex) => {
+const handleView = async (row: any) => {
   console.log("查看附件:", row);
-  if (!row.annexId) {
-    ElMessage.warning("当前附件无直链，无法预览");
-    return;
+  if (row.annexUrl) {
+    window.open(row.annexUrl, "_blank");
   }
-  try {
-    const res = await commonApi.getFileList({ annexId: row.annexId });
-    if (res.code === 200 && res.data) {
-      const file = res.data[0];
-      if (file && file.annexPath) {
-        const url = buildFileUrl(file.annexPath);
-        window.open(url, "_blank");
+  if (row.annexId) {
+    try {
+      const res = await commonApi.getFileList({ annexId: row.annexId });
+      if (res.code === 200 && res.data) {
+        const file = res.data[0];
+        if (file && file.annexPath) {
+          const url = buildFileUrl(file.annexPath);
+          window.open(url, "_blank");
+        }
       }
+    } catch (error) {
+      console.error("预览失败:", error);
     }
-  } catch (error) {
-    console.error("预览失败:", error);
   }
 };
-
 // 下载附件
-const handleDownload = async (row: ContractAnnex) => {
+const handleDownload = async (row: any) => {
+  console.log("下载附件:", row);
   if (downloading.value) return
-  if (!row.annexId) {
-    ElMessage.warning("当前附件无直链，无法下载");
-    return;
-  }
-  try {
+  if (row.annexUrl) {
     downloading.value = true
-    await commonApi.downloadAnnex({ annexId: row.annexId });
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-  } catch (error) {
-    console.error("预览失败:", error);
-  } finally {
+    await downloadByUrl(row.annexUrl, row.annexName)
     downloading.value = false
+  }
+  if (row.annexId) {
+    try {
+      downloading.value = true
+      await commonApi.downloadAnnex({ annexId: row.annexId });
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    } catch (error) {
+      console.error("预览失败:", error);
+    } finally {
+      downloading.value = false
+    }
   }
 };
 

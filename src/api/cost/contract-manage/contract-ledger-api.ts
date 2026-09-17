@@ -13,7 +13,7 @@ export const contractLedgerApi = {
     return http.formPost("/con/main/list", data);
   },
   /** 编辑/查看合同 */
-  getContractLedgerById: (data: { id: number; isWithFlow?: boolean }) => {
+  getContractLedgerById: (data: { id: number; isWithFlow?: boolean; isWithArch?: boolean}) => {
     return http.formPost("/con/main/get", data);
   },
   /** 录入合同 */
@@ -58,5 +58,9 @@ export const contractLedgerApi = {
   /** 查询主合同下的子项合同信息（轻量级） */
   getSubConLiteInfo: (data: { billId: number }) => {
     return http.formPost("/con/bill/subBizId", data);
+  },
+  /** 测试环境超级管理员归档操作 */
+  oaWorkflowCallBackTest: (data: any) => {
+    return http.formPost("/workflow/oaWorkflowCallBackTest", data);
   },
 };

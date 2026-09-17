@@ -186,30 +186,16 @@ import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declarat
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 
 interface Props {
-  projId?: number; // 项目ID
-  projName?: string; // 项目名称
-  displayName?: string; // 事项名称
   bizType?: string; // 业务类型
-  allocAmt?: number; // 分摊金额(含税)
-  allocExclAmt?: number; // 分摊金额(不含税)
   isDialogMode?: boolean; // 是否为弹窗模式
-  cstMData?: any; // 弹窗传参
   dialogMode?: string;
   bizBillId?: number;
-  conId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
-  projId: undefined,
-  projName: "",
-  displayName: "",
   bizType: "",
-  allocAmt: 0,
-  allocExclAmt: 0,
   isDialogMode: false, // 页面模式，默认非弹窗模式
-  cstMData: null,
   dialogMode: "", // 弹窗模式， view  edit
   bizBillId: undefined,
-  conId: undefined,
 });
 
 const emit = defineEmits<{
@@ -230,7 +216,7 @@ const isDialogMode = computed(() => {
 const isView = computed(() => {
   return route.query.mode == "view" || props.dialogMode == "view";
 });
-const defaultLevel = ref(1); // 默认展开层级
+const defaultLevel = ref(6); // 默认展开层级
 const warningVisible = ref(false); // 预警面板展开状态
 const confirmLoading = ref(false); // 自动分摊加载状态
 const dialogVisible = ref(false); // 选择科目弹窗
@@ -588,7 +574,6 @@ const handleViewAlloc = async () => {
 /**
  * 计算单次分摊预警状态
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getWarnSubAlloc = async (params: any) => {
   if (!pageParams.value.projId) return;
   try {
@@ -639,7 +624,6 @@ const getWarnSubAlloc = async (params: any) => {
  * @param apiDataList 接口返回的预警数据列表（只包含部分科目）
  * @returns 更新后的完整数据
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const mergeTreeDetailData = (currentData: any[], apiDataList: any[]) => {
   if (!currentData?.length || !apiDataList?.length) {
     return currentData;
@@ -792,55 +776,6 @@ const processPopupData = async (cstList: any) => {
     }
   }
 };
-/**
- * 弹窗打开初始化
- */
-const initPage = async () => {
-  console.log("分摊弹窗参数11:", props);
-  // 解析参数，业务弹窗打开
-  pageParams.value = {
-    ...pageParams.value,
-    projId: props.projId,
-    projName: props.projName || "",
-    displayName: props.displayName || "",
-    bizType: props.bizType || "",
-    billId: undefined,
-    bizKeyId: undefined,
-    allocAmt: toBig(props.allocAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
-    allocExclAmt: toBig(props.allocExclAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
-  };
-  console.log("分摊弹窗参数22:", pageParams.value);
-  // 获取项目产品类型列表
-  await Promise.all([
-    getBusiSegList(),
-    getProductList(),
-    getBuildingListByProjId(),
-  ]);
-  // 弹窗模式则是从erp系统打开弹窗操作，否则就是OA单独引用分摊页面
-  // if (props?.cstMData && props.cstMData?.allocDs?.length > 0) {
-  //   const detaiList = props.cstMData?.allocDs || [];
-  //   processPopupData(detaiList);
-  // }
-  switch (props.bizType) {
-    case "CON_MAIN":
-      await getConDetail(); // 主合同
-      break;
-    case "CON_ADD":
-      await getConAddDetail(); // 补充合同
-      break;
-    case "CON_BG":
-      await getConBgDetail(); // 变更
-      break;
-    case "CON_QZ":
-      await getConQzDetail(); // 签证
-      break;
-    case "CON_PROD":
-      await getConProdDetail(); // 合同产值
-      break;
-    default:
-      break;
-  }
-};
 // 获取合同信息
 const getConDetail = async () => {
   // 主合同查询轻量级详情信息
@@ -856,9 +791,11 @@ const getConDetail = async () => {
     pageParams.value.allocExclAmt = 0;
     pageParams.value.bizType = bizType;
     pageParams.value.billId = billId;
+    bizId = liteRes?.data?.id; // 合同ID
     // 保存合同楼栋信息
     conBuildingOptions.value = liteRes?.data?.bldIds?.split(",").map((ite) => Number(ite)) || [];
     console.log("主合同楼栋信息:", conBuildingOptions.value);
+    await getTaxRate(bizId); // 获取合同税率
     if (pageParams.value.projId) {
       await getBuildingListByProjId();
       await Promise.all([getBusiSegList(), getProductList()]);
@@ -887,8 +824,10 @@ const getConAddDetail = async () => {
       pageParams.value.billId = billId;
       pageParams.value.allocAmt = conAdd?.addAmt || 0;
       pageParams.value.allocExclAmt = 0;
+      bizId = conMain?.id; // 合同ID
       // 保存补充合同楼栋信息，补充合同取补充合同楼栋
       conBuildingOptions.value = conAdd?.bldIds?.split(",").map((ite) => Number(ite)) || [];
+      await getTaxRate(bizId); // 获取合同税率
       if (pageParams.value.projId) {
         await getBuildingListByProjId();
         await Promise.all([getBusiSegList(), getProductList()]);
@@ -922,8 +861,10 @@ const getConBgDetail = async () => {
       pageParams.value.billId = billId;
       pageParams.value.allocAmt = change.changeAmt || 0;
       pageParams.value.allocExclAmt = 0;
+      bizId = conMain?.id; // 合同ID
       // 保存变更合同楼栋信息，变更合同取主合同楼栋
       conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
+      await getTaxRate(bizId); // 获取合同税率
       if (pageParams.value.projId) {
         await getBuildingListByProjId();
         await Promise.all([getBusiSegList(), getProductList()]);
@@ -957,8 +898,10 @@ const getConQzDetail = async () => {
       pageParams.value.billId = billId;
       pageParams.value.allocAmt = visa.visaApplyAmt || 0;
       pageParams.value.allocExclAmt = 0;
+      bizId = conMain?.id; // 合同ID
       // 保存签证合同楼栋信息，签证合同取主合同楼栋
       conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
+      await getTaxRate(bizId); // 获取合同税率
       if (pageParams.value.projId) {
         await getBuildingListByProjId();
         await Promise.all([getBusiSegList(), getProductList()]);
@@ -994,8 +937,10 @@ const getConProdDetail = async () => {
         .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
         .toNumber();
       pageParams.value.allocExclAmt = 0;
+      bizId = conMain?.id; // 合同ID
       // 保存签证合同楼栋信息，签证合同取主合同楼栋
       conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
+      await getTaxRate(bizId); // 获取合同税率
       if (pageParams.value.projId) {
         await getBuildingListByProjId();
         await Promise.all([getBusiSegList(), getProductList()]);
@@ -1018,9 +963,8 @@ const getTaxRate = async (conId: number) => {
     console.log(error);
   }
 }
-// 加载OA打开的分摊数据
+// 加载分摊数据
 const loadAllocationData = async () => {
-  console.log("OA打开页面参数:", route.query, isView.value);
   switch (bizType) {
     case "CON_MAIN":
       await getConDetail(); // 主合同
@@ -1047,6 +991,7 @@ const getProjectAllocData = async () => {
     const allocRes = await costAllocationApi.getProjectAlloc({
       bizBillId: billId,
       bizType: bizType,
+      bizKeyId: bizKeyId ? Number(bizKeyId) : 0,
     });
     if (allocRes.code == 200) {
       if (allocRes?.data) {
@@ -1237,7 +1182,6 @@ const generateColumns = (products) => {
 /**
  * 合并树形科目与业态明细数据
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const mergeTreeWithDetailApiData = (treeData, prodList) => {
   const leafSubjects = getLeafSubjects(treeData);
 
@@ -1465,7 +1409,6 @@ const deleteNodeFromTree = (treeData: any[], nodeId: number): any[] => {
  * 汇总科目金额（只处理 subjectAmt 和 subjectAmtExcl）
  * 用于编辑科目金额时调用
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const summarizeSubjectAmt = (treeData) => {
   // 深拷贝数据
   const cloneData = JSON.parse(JSON.stringify(treeData));
@@ -1501,7 +1444,6 @@ const summarizeSubjectAmt = (treeData) => {
  * 完整汇总（业态金额 + 科目金额）
  * 用于编辑业态金额时调用
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const summarizeTree = (treeData, productList) => {
   const productIds = productList.map((item) => item.prodId);
   // 深拷贝数据
@@ -1572,7 +1514,6 @@ const summarizeTree = (treeData, productList) => {
  */
 let saveTimer = null;
 
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const handleSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
 
@@ -1628,12 +1569,11 @@ const autoAllocation = async () => {
     const paramsObj: any = buildSubmitParams(editableSubjectData.value);
     console.log("自动分摊接口参数", paramsObj)
     // 过滤掉科目金额不含税为0的数据
-    // ===== 修改：使用 toBig 替代 toDecimal =====
     const filterData = paramsObj.subList?.filter((item) => toBig(item.allocAmt).isGreaterThan(0));
     // 主合同取bizId,子合同取currSubConBizId,因为子合同从OA进入这个页面传递的bizId是合同ID
     // const currentBizId = bizType === 'CON_MAIN' ? bizId : currSubConBizId.value
     const params = {
-      conId: isDialogMode.value ? props.conId : bizId,
+      conId: bizId,
       subList: filterData,
       bldIds: selectedBuildings.value,
     }
@@ -1733,7 +1673,6 @@ const buildSubmitParams = (treeData: any[]) => {
   };
 };
 // 确认时校验
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const validateTable = () => {
   if (!editableSubjectData.value?.length) {
     ElMessage.warning("没有可分摊的数据，请先选择科目并填写分摊金额");
@@ -1791,7 +1730,6 @@ const validateTable = () => {
  * @param leafNodes - 叶子节点数组
  * @returns 校验结果
  */
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const validateLeafNodesStrict = (leafNodes: any[]) => {
   const errors: any[] = [];
 
@@ -1894,7 +1832,6 @@ const convertTreeDataToRows = (treeData: any[], products: any[]): any[] => {
   return rows;
 };
 // 后期确认参数
-// ===== 修改：使用 toBig 替代 toDecimal =====
 const getSubmitData = async () => {
   const leafSubjects = getLeafSubjects(editableSubjectData.value);
   const subList = leafSubjects.map((item) => {
@@ -1952,15 +1889,12 @@ onMounted(async () => {
   // 弹窗模式时初始化
   if (isDialogMode.value) {
     billId = props.bizBillId;
-    bizId = props.conId;
     bizType = props.bizType;
-    await getTaxRate(props.conId); // 获取合同税率
-    if (props.projId) {
-      await initPage();
-    }
+    bizKeyId = 0;
+    await loadAllocationData();
   } else {
     // OA打开
-    await getTaxRate(bizId); // 获取合同税率
+    console.log("OA打开页面参数:", route.query, isView.value);
     await loadAllocationData();
   }
 });

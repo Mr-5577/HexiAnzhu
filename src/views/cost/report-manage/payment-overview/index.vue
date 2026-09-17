@@ -2,129 +2,141 @@
 <template>
   <div class="payment-overview-wrapper">
     <!-- 查询卡片 -->
-    <div class="search-card">
-      <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px" class="search-form">
-        <el-form-item label="业务板块" prop="segId">
-          <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" filterable
-            @change="changeSeg">
-            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-          </el-select>
-        </el-form-item>
+    <BaseSearchCard>
+      <template #form>
+        <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+          <el-form-item label="业务板块" prop="segId">
+            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
+              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="项目名称" prop="projIds">
-          <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-              expandTrigger: 'hover',
-              emitPath: false,
-              checkStrictly: false,
-              value: 'orgId',
-              label: 'orgName',
-              children: 'children',
-              multiple: true,
-            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
-        </el-form-item>
+          <el-form-item label="项目名称" prop="projIds">
+            <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
+              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
+                expandTrigger: 'hover',
+                emitPath: false,
+                checkStrictly: false,
+                value: 'orgId',
+                label: 'orgName',
+                children: 'children',
+                multiple: true,
+              }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+          </el-form-item>
 
-        <el-form-item label="支付公司" prop="payCompId">
-          <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable style="width: 220px">
-            <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName" :value="item.id" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="支付公司" prop="payCompId">
+            <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable style="width: 220px">
+              <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName" :value="item.id" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="请款单号" prop="reqNo">
-          <el-input v-model="queryParams.reqNo" placeholder="请输入请款单号" clearable style="width: 220px" />
-        </el-form-item>
+          <!-- <el-form-item label="请款单号" prop="reqNo">
+            <el-input v-model="queryParams.reqNo" placeholder="请输入请款单号" clearable style="width: 220px" />
+          </el-form-item> -->
 
-        <el-form-item label="归属月份" prop="belongMonth">
-          <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至" value-format="YYYY-MM"
-            start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
-        </el-form-item>
+          <el-form-item label="归属月份" prop="belongMonth">
+            <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
+              value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+          </el-form-item>
 
-        <el-form-item label="收款方" prop="payeeName">
-          <el-input v-model="queryParams.payeeName" placeholder="请输入收款方" clearable style="width: 220px" />
-        </el-form-item>
+          <!-- <el-form-item label="收款方" prop="payeeName">
+            <el-input v-model="queryParams.payeeName" placeholder="请输入收款方" clearable style="width: 220px" />
+          </el-form-item> -->
 
-        <el-form-item label="申请人" prop="applyUserId">
-          <ChooseEmployee v-model="queryParams.applyUserId" :show-all-levels="false" placeholder="请选择" :width="220"
-            clearable filterable />
-        </el-form-item>
+          <!-- <el-form-item label="申请人" prop="applyUserId">
+            <ChooseEmployee v-model="queryParams.applyUserId" :show-all-levels="false" placeholder="请选择" :width="220"
+              clearable filterable />
+          </el-form-item> -->
 
-        <el-form-item label="申请日期" prop="applyDate">
-          <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
-            start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
-        </el-form-item>
+          <el-form-item label="申请日期" prop="applyDate">
+            <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item>
 
-        <el-form-item label="审批状态" prop="wfStatus">
-          <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" style="width: 220px">
-            <!-- <el-option label="草稿" :value="0" /> -->
-            <el-option label="审批中" :value="10" />
-            <el-option label="已审批" :value="40" />
-            <!-- <el-option label="作废" :value="80" /> -->
-          </el-select>
-        </el-form-item>
+          <el-form-item label="审批状态" prop="wfStatus">
+            <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" style="width: 220px">
+              <el-option v-for="item in reportEnum" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="入账状态" prop="isLocked">
-          <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
-            <el-option label="已入账" :value="true" />
-            <el-option label="未入账" :value="false" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="入账状态" prop="isLocked">
+            <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
+              <el-option label="已入账" :value="true" />
+              <el-option label="未入账" :value="false" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="支付状态" prop="payStatus">
-          <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
-            <el-option label="未支付" value="未支付" />
-            <el-option label="部分支付" value="部分支付" />
-            <el-option label="全部支付" value="全部支付" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="支付状态" prop="payStatus">
+            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
+              <el-option label="未支付" value="未支付" />
+              <el-option label="部分支付" value="部分支付" />
+              <el-option label="全部支付" value="全部支付" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="支付统计月" prop="statMonth">
-          <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM" placeholder="请选择支付统计月"
-            style="width: 220px" />
-        </el-form-item>
+          <el-form-item label="支付统计月" prop="statMonth">
+            <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM" placeholder="请选择支付统计月"
+              style="width: 220px" />
+          </el-form-item>
+          <el-form-item label="费用类型" prop="finaTypeIds">
+            <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
+              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
+                expandTrigger: 'hover',
+                emitPath: false,
+                checkStrictly: false,
+                value: 'id',
+                label: 'finaTypeName',
+                children: 'children',
+                multiple: true,
+              }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+          </el-form-item>
+        </el-form>
+      </template>
+      <template #actions>
+        <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" clearable
+          style="width:636px" />
+        <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
+          <el-icon>
+            <Search />
+          </el-icon>
+          搜索
+        </el-button>
+        <el-button @click="handleReset" class="btn-reset" :loading="submitLoading">
+          <el-icon>
+            <Refresh />
+          </el-icon>
+          重置
+        </el-button>
+        <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+          :disabled="!menuStore.hasExactPermission(PERMISSIONS.PAY_OVERVIEW_EXPORT)">
+          <el-icon>
+            <Download />
+          </el-icon>
+          导出
+        </el-button>
 
-        <el-form-item label="费用类型" prop="finaTypeId">
-          <el-cascader v-model="queryParams.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-            expandTrigger: 'hover',
-            emitPath: false,
-            checkStrictly: false,
-            value: 'id',
-            label: 'finaTypeName',
-            children: 'children',
-          }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
-        </el-form-item>
-
-        <el-form-item class="action-buttons">
-          <el-button type="primary" @click="handleSearch" class="btn-search">
-            <el-icon>
-              <Search />
-            </el-icon>
-            搜索
-          </el-button>
-          <el-button @click="handleReset" class="btn-reset">
-            <el-icon>
-              <Refresh />
-            </el-icon>
-            重置
-          </el-button>
-          <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain>
-            <el-icon>
-              <Download />
-            </el-icon>
-            导出
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+      </template>
+    </BaseSearchCard>
 
     <!-- 统计卡片 -->
     <div class="statistics-card">
+      <!-- 单位切换 -->
+      <div class="unit-setting">
+        <span class="unit-label">单位</span>
+        <el-radio-group v-model="unitMode" size="small">
+          <el-radio-button value="元">元</el-radio-button>
+          <el-radio-button value="万元">万元</el-radio-button>
+        </el-radio-group>
+      </div>
       <div class="stat-item stat-item-request">
         <div class="stat-icon"><el-icon>
             <Money />
           </el-icon></div>
         <div class="stat-content">
           <span class="stat-label">请款金额</span>
-          <span class="stat-value">{{ formatThousandWithPlaces(statistics.totalRequestAmt) }}</span>
+          <span class="stat-value">{{ formatAmount(statistics.totalRequestAmt) }}
+            <span class="stat-unit">{{ unitMode }}</span>
+          </span>
         </div>
       </div>
       <div class="stat-item stat-item-adjust">
@@ -133,7 +145,9 @@
           </el-icon></div>
         <div class="stat-content">
           <span class="stat-label">款项调整金额</span>
-          <span class="stat-value">{{ formatThousandWithPlaces(statistics.totalAdjustAmt) }}</span>
+          <span class="stat-value">{{ formatAmount(statistics.totalAdjustAmt) }}
+            <span class="stat-unit">{{ unitMode }}</span>
+          </span>
         </div>
       </div>
       <div class="stat-item stat-item-actual">
@@ -142,7 +156,9 @@
           </el-icon></div>
         <div class="stat-content">
           <span class="stat-label">实际请款金额</span>
-          <span class="stat-value">{{ formatThousandWithPlaces(statistics.totalActualRequestAmt) }}</span>
+          <span class="stat-value">{{ formatAmount(statistics.totalActualRequestAmt) }}
+            <span class="stat-unit">{{ unitMode }}</span>
+          </span>
         </div>
       </div>
       <div class="stat-item stat-item-paid">
@@ -151,7 +167,9 @@
           </el-icon></div>
         <div class="stat-content">
           <span class="stat-label">已付金额(累计)</span>
-          <span class="stat-value">{{ formatThousandWithPlaces(statistics.totalPaidAmt) }}</span>
+          <span class="stat-value">{{ formatAmount(statistics.totalPaidAmt) }}
+            <span class="stat-unit">{{ unitMode }}</span>
+          </span>
         </div>
       </div>
       <div class="stat-item stat-item-unpaid">
@@ -160,16 +178,19 @@
           </el-icon></div>
         <div class="stat-content">
           <span class="stat-label">未付金额</span>
-          <span class="stat-value">{{ formatThousandWithPlaces(statistics.totalUnpaidAmt) }}</span>
+          <span class="stat-value">{{ formatAmount(statistics.totalUnpaidAmt) }}
+            <span class="stat-unit">{{ unitMode }}</span>
+          </span>
         </div>
       </div>
     </div>
 
     <!-- 表格卡片 -->
     <div class="table-card">
-      <base-table :columns="columns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-        :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange"
-        class="custom-table" @cell-event="handleCellEventClick" />
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+      </vxe-editable-table>
     </div>
   </div>
 </template>
@@ -177,7 +198,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download, Money, Edit, Document, Check, Clock } from '@element-plus/icons-vue';
-import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
@@ -187,18 +207,23 @@ import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
 import { buildTree } from "@/utils/tree";
 import { useRoute, useRouter } from "vue-router";
+import { PERMISSIONS } from "@/constants/permission";
+import { useMenuStore } from "@/stores/menu-store";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { reportStatusEnum } from "../utils/common";
 
 defineOptions({ name: "payment-overview" });
 
 const router = useRouter();
+const menuStore = useMenuStore();
 
 const queryParams = ref({
   segId: undefined,
   projIds: [],
   payCompId: undefined,
-  reqNo: undefined,
+  // reqNo: undefined,
   belongMonth: [],
-  payeeName: undefined,
+  // payeeName: undefined,
   applyUserId: undefined,
   applyDate: [],
   wfStatus: [40], // 默认查询已审批通过的请款单
@@ -206,13 +231,18 @@ const queryParams = ref({
   payStatus: undefined,
   // statMonth: dayjs().format("YYYY-MM"),
   statMonth: undefined,
-  finaTypeId: undefined,
+  finaTypeIds: [],
+  keyWord: undefined,
 });
 
 const segOptions = ref([]);
 const projectOptions = ref([]);
 const companyOptions = ref([]);
 const feeTypeOptions = ref([]);
+
+const reportEnum = computed(() => {
+  return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
+})
 
 const projectData = computed(() => {
   const segId = queryParams.value.segId;
@@ -233,8 +263,9 @@ const tableData = ref([]);
 const currentPage = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
+const submitLoading = ref(false);
 const exportLoading = ref(false);
-
+const unitMode = ref<'元' | '万元'>('万元');
 const statistics = ref({
   totalRequestAmt: 0,
   totalAdjustAmt: 0,
@@ -242,7 +273,7 @@ const statistics = ref({
   totalPaidAmt: 0,
   totalUnpaidAmt: 0,
 });
-const columns: TableColumnItem[] = [
+const columns: any = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
   { prop: "reqNo", label: "请款单号", width: 150, fixed: "left" },
   { prop: "reqTitle", label: "请款标题", width: 180, fixed: "left" },
@@ -264,50 +295,54 @@ const columns: TableColumnItem[] = [
     prop: "reqAmt",
     label: "请款金额",
     width: 100,
-    formatter: (row) => formatThousandWithPlaces(row.reqAmt || 0),
+    formatter: (v) => formatThousandWithPlaces(v),
   },
   {
     prop: "dedAmt",
     label: "其中抵房款",
     width: 110,
-    formatter: (row) => formatThousandWithPlaces(row.dedAmt || 0),
+    formatter: (v) => formatThousandWithPlaces(v),
   },
   {
     prop: "changeAmt",
     label: "款项调整金额",
     width: 120,
-    formatter: (row) => formatThousandWithPlaces(row.changeAmt || 0),
+    formatter: (v) => formatThousandWithPlaces(v),
   },
   {
     prop: "factReqAmt",
     label: "实际请款金额",
     width: 120,
-    formatter: (row) => formatThousandWithPlaces(row.factReqAmt || 0),
-    clickable: true, // 允许触发单元格事件
-    clickEvent: "factReqAmt-click", // 事件名称
+    formatter: (v) => formatThousandWithPlaces(v),
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      handleCellEventClick(data)
+    },
   },
   {
     prop: "paidAmt",
     label: "已付金额(累计)",
     width: 130,
-    formatter: (row) => formatThousandWithPlaces(row.paidAmt || 0),
-    clickable: true, // 允许触发单元格事件
-    clickEvent: "paidAmt-click", // 事件名称
+    formatter: (v) => formatThousandWithPlaces(v),
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      handleCellEventClick(data)
+    },
   },
   {
     prop: "monthPaidAmt",
     label: "统计月支付",
     width: 110,
-    formatter: (row) => formatThousandWithPlaces(row.monthPaidAmt || 0),
+    formatter: (v) => formatThousandWithPlaces(v),
   },
   { prop: "lastPayDate", label: "最近支付时间", width: 160 },
   {
     prop: "unpaidAmt",
     label: "未付金额",
     width: 120,
-    formatter: (row) => formatThousandWithPlaces(row.unpaidAmt || 0),
+    formatter: (v) => formatThousandWithPlaces(v),
   },
-  { prop: "auditStatusName", label: "审核状态", width: 90 },
+  { prop: "auditStatusName", label: "审批状态", width: 90 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
   { prop: "confirmStatusName", label: "入账状态", width: 90 },
 ];
@@ -317,7 +352,20 @@ const paginatedData = computed(() => {
   const end = start + pageSize.value;
   return tableData.value.slice(start, end);
 });
-
+/**
+ * 根据单位模式格式化金额
+ * @param value 原始金额（单位：元）
+ * @returns 格式化后的字符串（含单位）
+ */
+const formatAmount = (value: number): string => {
+  if (value === undefined || value === null || isNaN(value)) return '0';
+  let num = value;
+  if (unitMode.value === '万元') {
+    num = value / 10000;
+  }
+  // 保留两位小数
+  return formatThousandWithPlaces(num, 2);
+};
 // ============ 计算统计数据 ============
 const calcStatistics = (data: any[]) => {
   if (!data || data.length === 0) {
@@ -358,9 +406,9 @@ const buildParams = () => {
   let segIdList = []
   const { belongMonth, applyDate, segId, ...rest } = queryParams.value;
   if (segId) {
-    // 如果板块选择全部，则获取所有板块的id去掉9999
     if (segId == 9999) {
-      segIdList = segOptions.value.map((item) => item.id).filter((vi) => vi != 9999);
+      // 全部传空数组
+      segIdList = [];
     } else {
       segIdList = [segId];
     }
@@ -378,6 +426,7 @@ const buildParams = () => {
 // 获取列表数据
 const getDataList = async () => {
   try {
+    submitLoading.value = true;
     tableLoading.value = true;
     const params = buildParams();
     const res = await reportManageApi.getReportMain({ ...params });
@@ -391,6 +440,7 @@ const getDataList = async () => {
   } catch (error) {
     console.error("获取请款执行概览列表失败:", error);
   } finally {
+    submitLoading.value = false;
     tableLoading.value = false;
   }
 };
@@ -439,16 +489,16 @@ const handleExport = async () => {
     exportLoading.value = false;
   }
 };
-// 单元格点击点击
-const handleCellEventClick = (data: any) => {
-  const { eventName, row } = data;
-  if (eventName === "factReqAmt-click" || eventName === "paidAmt-click") {
+// 单元格点击查看某个请款单的明细
+const handleCellEventClick = (row: any) => {
+  if (row) {
     const timestamp = new Date().getTime();
     const params = {
       segId: row.segId,
       projId: row.projId,
-      compId: row.compId,
-      reqNo: row.reqNo,
+      // reqNo: row.reqNo,
+      bizType: row.bizType,
+      billId: row.billId,
     };
     router.push({
       path: "/report/pay-detail",
@@ -458,7 +508,7 @@ const handleCellEventClick = (data: any) => {
       },
     });
   }
-};
+}
 
 // 项目数据
 const getProjectOptions = async () => {
@@ -507,7 +557,7 @@ const changeSeg = (val: number) => {
   queryParams.value.projIds = [];        // 清空项目
   queryParams.value.payCompId = undefined;
   companyOptions.value = [];
-  queryParams.value.finaTypeId = undefined;
+  queryParams.value.finaTypeIds = [];
   feeTypeOptions.value = [];
   if (val) {
     if (val === 9999) {
@@ -563,95 +613,6 @@ onMounted(async () => {
   background: #f5f7fa;
   overflow-y: auto;
 
-  // ===== 查询卡片 =====
-  .search-card {
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 18px 24px 12px 24px;
-    margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
-    flex-shrink: 0;
-    border: 1px solid #edf2f7;
-
-    .search-form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 0;
-
-      :deep(.el-form-item) {
-        margin-bottom: 8px;
-        margin-right: 16px;
-
-        .el-form-item__label {
-          font-size: 13px;
-          color: #4a5568;
-          font-weight: 500;
-          padding-right: 8px;
-        }
-      }
-
-      :deep(.el-input__wrapper),
-      :deep(.el-select .el-input__wrapper),
-      :deep(.el-cascader .el-input__wrapper),
-      :deep(.el-date-editor .el-input__wrapper) {
-        border-radius: 8px;
-        box-shadow: 0 0 0 1px #e2e8f0 inset;
-        transition: box-shadow 0.2s;
-
-        &:hover {
-          box-shadow: 0 0 0 1px #b7c0d0 inset;
-        }
-
-        &.is-focus {
-          box-shadow: 0 0 0 2px rgba(79, 110, 247, 0.25), 0 0 0 1px #4f6ef7 inset !important;
-        }
-      }
-
-      // 强制 el-cascader 多选保持单行，不被撑高
-      :deep(.el-cascader) {
-
-        // 1. 限制输入框整体高度，并禁止换行
-        .el-input__wrapper {
-          flex-wrap: nowrap !important;
-          overflow: hidden !important;
-          height: 32px !important; // 与默认高度保持一致
-          min-height: 32px !important;
-          align-items: center !important;
-        }
-
-        // 2. 核心：让 tags 容器也不换行，并裁剪溢出
-        .el-cascader__tags {
-          flex-wrap: nowrap !important;
-          overflow: hidden !important;
-          flex: 1 1 auto !important;
-          min-width: 0 !important; // 防止 flex 溢出父容器
-          height: 100% !important; // 继承父容器高度
-          align-items: center !important;
-
-          // 3. 对单个标签做文字溢出省略（可选）
-          .el-tag {
-            flex-shrink: 0 !important; // 防止标签被压缩变形
-            max-width: 100px; // 限制单个标签宽度，避免占用太多空间
-            height: 22px !important; // 与默认 tag 高度一致
-            line-height: 22px !important;
-
-            .el-tag__content {
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-            }
-          }
-
-          // 4. “+N” 折叠标签也保持同行
-          .el-tag--info {
-            flex-shrink: 0 !important;
-          }
-        }
-      }
-    }
-  }
-
   // ===== 统计卡片 =====
   .statistics-card {
     display: flex;
@@ -659,12 +620,37 @@ onMounted(async () => {
     background: #ffffff;
     border-radius: 12px;
     padding: 14px 24px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
     flex-shrink: 0;
     border: 1px solid #edf2f7;
     flex-wrap: wrap;
     gap: 4px 0;
+    position: relative;
+
+    .unit-setting {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 24px;
+      padding-right: 24px;
+      border-right: 1px solid #edf2f7;
+      flex-shrink: 0;
+
+      .unit-label {
+        font-size: 13px;
+        color: #718096;
+        font-weight: 500;
+      }
+
+      .el-radio-group {
+        .el-radio-button__inner {
+          padding: 4px 10px;
+          font-size: 12px;
+          border-radius: 4px;
+        }
+      }
+    }
 
     .stat-item {
       display: flex;
@@ -697,11 +683,16 @@ onMounted(async () => {
         }
 
         .stat-value {
-          font-size: 20px;
+          font-size: 18px;
           font-weight: 700;
           color: #1a2332;
           font-variant-numeric: tabular-nums;
           letter-spacing: 0.3px;
+
+          .stat-unit {
+            font-size: 13px; // 比数值略小，但依然清晰
+            font-weight: 600; // 加粗，更醒目
+          }
         }
       }
 
@@ -769,7 +760,7 @@ onMounted(async () => {
     min-height: 0;
     background: #ffffff;
     border-radius: 12px;
-    padding: 15px 15px 8px 15px;
+    // padding: 15px 15px 8px 15px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
     border: 1px solid #edf2f7;
     display: flex;

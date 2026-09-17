@@ -15,7 +15,7 @@
           :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- ====== 卡片2：主合同信息 ====== -->
-        <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.basic">
+        <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.main">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="主合同名称" prop="mainConId">
@@ -76,7 +76,7 @@
         </FormCard>
 
         <!-- ====== 卡片3：补充信息 ====== -->
-        <FormCard id="card-add" icon="📄" title="补充合同信息" v-model:collapsed="collapsedCards.basic">
+        <FormCard id="card-add" icon="📄" title="补充合同信息" v-model:collapsed="collapsedCards.add">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="补充合同名称" prop="addName" required>
@@ -119,7 +119,7 @@
         </FormCard>
 
         <!-- ====== 卡片4：签约信息 ====== -->
-        <FormCard id="card-sign" icon="📄" title="签约信息" v-model:collapsed="collapsedCards.basic">
+        <FormCard id="card-sign" icon="📄" title="签约信息" v-model:collapsed="collapsedCards.sign">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需要用印" prop="needSeal" required>
@@ -237,11 +237,9 @@
         </FormCard>
       </el-form>
       <!-- 成本分摊  :visible="!isAdd && isJianAn" -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;" :visible="!isAdd && isJianAn" :cstMData="cstMData"
-        :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="'CON_ADD'"
-        :projId="formData.projId" :projName="conMainData?.projName" :displayName="formData.addName"
-        :allocAmt="priceTaxData.totalPriceTax" :bizBillId="billData.id" :conId="conMainData?.id"
-        @selectData="getSelectCostAlloc" />
+       <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
+        :visible="!isAdd && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+        :bizType="'CON_ADD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
 
     <!-- ============ 悬浮定位栏 ============ -->
@@ -377,9 +375,15 @@ const cstMData = ref({
   allocDs: [], // 分摊明细
 });
 
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+// 是否是超管角色
+const isSuperAdmin = computed(() => {
+  return userStore.roleList?.some((role: any) => role.isSuper);
+});
+const isReadonly = computed(() => {
+  // 超管保留编辑权限
+  if (isSuperAdmin.value) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 // ===================== 下拉 / 字典数据 =====================
 const projectOptions = ref([]);
@@ -919,6 +923,7 @@ const buildSubmitParams = () => {
       compId: formData.value.companyId,
       compName: formData.value.compName,
       flowId: formData.value.flowId,
+      conId: props.conId,
     },
     conAdd: {
       id: formData.value.id,
@@ -1004,8 +1009,9 @@ const handleFormDataSubmit = async () => {
       return;
     }
 
-    if (formData.value.addSysNo === "")
+    if (formData.value.addSysNo === "") {
       await createConNo();
+    }
     const params = buildSubmitParams()
     let res;
     res = await supplementContractApi.submitSupplementContract(params);
@@ -1238,6 +1244,7 @@ const createConNo = async () => {
     if (conRes.code === 200) {
       formData.value.addSysNo = conRes.data;
       formData.value.addPhyNo = conRes.data;
+      billData.value.bizNo = conRes.data;
     }
   } catch (error) {
     console.error("生成合同编号失败:", error);

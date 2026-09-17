@@ -464,6 +464,10 @@ export function useContractForm(
   // ---- 供应商选择 ----
   const supplierDialogVisible = ref(false);
   const openSupplierDialog = () => {
+    if (isSuperAdmin.value) {
+      supplierDialogVisible.value = true;
+      return;
+    }
     if (isDetailMode.value) return;
     supplierDialogVisible.value = true;
   };
@@ -506,7 +510,7 @@ export function useContractForm(
   // ---- 招标事项选择 ----
   const awardItemDialogVisible = ref(false);
   const openAwardItemDialog = () => {
-    if (isDetailMode.value) return;
+    if (!isSuperAdmin.value && isDetailMode.value) return;
     if (formData.value.projId) {
       awardItemDialogVisible.value = true;
     } else {
@@ -638,6 +642,7 @@ export function useContractForm(
       if (conRes.code === 200) {
         formData.value.conSysNo = conRes.data;
         formData.value.conPhyNo = conRes.data;
+        billData.value.bizNo = conRes.data;
       }
     } catch (error) {
       console.error("生成合同编号失败:", error);
@@ -1010,10 +1015,10 @@ export function useContractForm(
         return false;
       }
 
-      if (!item.payIntvl || item.payIntvl < 0) {
-        ElMessage.error(`支付比例明细列表第${rowNum}行：支付周期必须填写`);
-        return false;
-      }
+      // if (!item.payIntvl || item.payIntvl < 0) {
+      //   ElMessage.error(`支付比例明细列表第${rowNum}行：支付周期必须填写`);
+      //   return false;
+      // }
     }
 
     // 检查重复的款项类型
@@ -1054,7 +1059,7 @@ export function useContractForm(
   // ---- 提交 ----
   const handleSubmit = async () => {
     if (submitLoading.value) return;
-    if (isDetailMode.value) return;
+    if (!isSuperAdmin.value && isDetailMode.value) return;
     if (!formRef.value) return;
     try {
       await formRef.value.validate();
@@ -1069,7 +1074,9 @@ export function useContractForm(
       }
 
       submitLoading.value = true;
-      if (formData.value.conSysNo === "") await createConNo();
+      if (formData.value.conSysNo === "") {
+        await createConNo()
+      };
       const params = buildSubmitParams();
       let res;
       res = await contractLedgerApi.submitContractLedger(params);
