@@ -1527,14 +1527,14 @@ const loadDetail = async () => {
     cust_pay_type.value = 'all'; // 初始化为全部
     let defaultList: any = [{ label: '全部', value: 'all' }];
     nonSelfSupplyTable.value = billPayrates?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
-    billPayrates.forEach(el => {
-      if (el.payTypeId == 2062) {
-        // 进度款
-        defaultList.push({ label: '进度款', value: 2062 })
+    billPayrates?.forEach(el => {
+      if (el.payTypeId == PROGRESS_PAY_TYPE) {
+        // 进度款 2062
+        defaultList.push({ label: '进度款', value: PROGRESS_PAY_TYPE })
       }
-      if (el.payTypeId == 2063) {
-        // 验收款
-        defaultList.push({ label: '验收款', value: 2063 })
+      if (el.payTypeId == ACCEPT_PAY_TYPE) {
+        // 验收款 2063
+        defaultList.push({ label: '验收款', value: ACCEPT_PAY_TYPE })
       }
     });
     // 保存款项类型
