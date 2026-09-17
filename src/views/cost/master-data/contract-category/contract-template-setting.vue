@@ -91,6 +91,7 @@
               button-text="上传模板（.docx）"
               size="default"
               @success="onUploadSuccess"
+              @remove="onUploadRemove"
             />
           </el-form-item>
 
@@ -151,8 +152,14 @@ const currentVersion = computed(
 );
 
 const onUploadSuccess = (file: any) => {
-    conTemplateAnnex.value=[file]
-  };
+  conTemplateAnnex.value = [file];
+  markDirty(); // 上传模板也算改动，切换时提示保存
+};
+
+const onUploadRemove = () => {
+  // v-model 已把 conTemplateAnnex 清空，这里只需标记脏数据
+  markDirty();
+};
 
 const getAnnexInfo =async (annexId) =>{
     if (currentVersion.value.conTemplateId) {
@@ -185,6 +192,16 @@ const getAnnexInfo =async (annexId) =>{
     }
 }
 
+// 根据“当前版本”刷新合同模板附件的显示：先清空，再按 conTemplateId 拉取；
+// 没有 conTemplateId（如空白草稿）则保持空，避免残留上一个版本/分类的附件。
+const refreshAnnex = async () => {
+  conTemplateAnnex.value = [];
+  const tid = currentVersion.value?.conTemplateId;
+  if (tid) {
+    await getAnnexInfo(tid);
+  }
+};
+
 // 版本号工具：解析数字 / 取下一个序号（按 v1、v2… 递增）
 const verNum = (v: any): number => {
   const m = /^v(\d+)$/.exec(String(v ?? ""));
@@ -206,13 +223,14 @@ const canAddVersion = computed(() => {
   return last.id != null;
 });
 
-// 切换分类时重置
+// 切换分类时重置（务必同时清空已挂模板，否则会显示上一个分类的附件）
 watch(
   () => props.conTypeId,
   () => {
     segId.value = "";
     versions.value = [];
     dirty.value = false;
+    conTemplateAnnex.value = [];
   }
 );
 
@@ -271,6 +289,7 @@ const loadVersions = async () => {
     versions.value = list;
     currentIdx.value = 0;
     dirty.value = false;
+    await refreshAnnex(); // 加载完成后按当前版本刷新附件显示（无则清空）
   } finally {
     loading.value = false;
   }
@@ -280,7 +299,6 @@ const loadVersions = async () => {
 const tryLeave = async (onLeave: () => void | Promise<void>) => {
   if (!dirty.value) {
     await onLeave();
-    getAnnexInfo(currentVersion.value.conTemplateId);
     return;
   }
   try {
@@ -292,13 +310,11 @@ const tryLeave = async (onLeave: () => void | Promise<void>) => {
     const ok = await saveVersion();
     if (!ok) return; // 校验失败则停留
     await onLeave();
-    getAnnexInfo(currentVersion.value.conTemplateId);
   } catch (action) {
     if (action === "cancel") {
       // 不保存，直接离开
       dirty.value = false;
       await onLeave();
-      getAnnexInfo(currentVersion.value.conTemplateId);
     }
     // 关闭/ESC：停留，不离开
   }
@@ -313,15 +329,15 @@ const onSegChange = (val: number | string) => {
 
 const selectVersion = (i: number) => {
   if (i === currentIdx.value) return;
-  tryLeave(() => {
+  tryLeave(async () => {
     currentIdx.value = i;
+    await refreshAnnex();
   });
 };
 
-const addVersion = () => {
+const addVersion = async () => {
   if (!canAddVersion.value) return; // 上一个版本未保存，禁止新增
   // 带出上一版（列表最后一条）的设置；新版本默认不生效，避免破坏"仅 1 个生效"
-  debugger
   const src = versions.value[versions.value.length - 1] ?? null;
   const draft: ContractTemplateVersion = {
     conTypeId: props.conTypeId as number,
@@ -336,7 +352,7 @@ const addVersion = () => {
   versions.value.push(draft);
   currentIdx.value = versions.value.length - 1;
   dirty.value = true;
-  getAnnexInfo(src?.conTemplateId);
+  await refreshAnnex(); // 带出上一版模板附件（无则清空）
 };
 
 const delVersion = async (i: number) => {
@@ -415,7 +431,6 @@ const saveVersion = async (): Promise<boolean> => {
       if (i !== currentIdx.value) x.isEnabled = false;
     });
   }
-  debugger
   const payload: ContractTemplateVersion = {
     id: v.id,
     conTypeId: props.conTypeId as number,
