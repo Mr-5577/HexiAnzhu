@@ -493,9 +493,9 @@ const editConfig: any = computed(() => {
  * Tooltip 配置
  */
 const tooltipConfig: any = computed(() => ({
-    theme: "dark",
-    enterable: false,
-    showAll: true,
+    theme: "dark", // 主题颜色，dark/light
+    enterable: false, // 鼠标是否可进入 tooltip 容器
+    showAll: true, // 所有单元格开启工具提示
 }));
 
 /**
@@ -1466,8 +1466,8 @@ watch(
 
 // 滚动条美化
 .table-wrapper ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
 }
 
 .table-wrapper ::-webkit-scrollbar-thumb {
