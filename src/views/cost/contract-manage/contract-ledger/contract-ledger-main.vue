@@ -116,18 +116,6 @@ const menuItems = [
     label: "款项调整",
     component: () => import("./payment-adjust/index.vue"),
   },
-  // {
-  //   index: "costAllocation",
-  //   icon: markRaw(Icons.DataAnalysis),
-  //   label: "成本分摊",
-  //   component: () => import("./cost-allocation/index.vue"),
-  // },
-  // {
-  //   index: "disputeApproval",
-  //   icon: markRaw(Icons.Warning),
-  //   label: "争议审批",
-  //   component: () => import("./disput-approval/index.vue"),
-  // },
   {
     index: "specialMatter",
     icon: markRaw(Icons.WarningFilled),
@@ -140,12 +128,6 @@ const menuItems = [
     label: "工程核价",
     component: () => import("./engineering-price/index.vue"),
   },
-  // {
-  //   index: "documents",
-  //   icon: markRaw(Icons.Message),
-  //   label: "收文发文",
-  //   component: () => import("./documents/index.vue"),
-  // },
   {
     index: "paymentApplication",
     icon: markRaw(Icons.Money),

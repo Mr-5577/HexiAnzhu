@@ -10,7 +10,7 @@ import {
 export const contractLedgerApi = {
   /** 查询合同台账列表 */
   getContractLedgerList: (data: HConMainQuery) => {
-    return http.formPost("/con/main/list", data);
+    return http.post("/con/main/list", data);
   },
   /** 编辑/查看合同 */
   getContractLedgerById: (data: { id: number; isWithFlow?: boolean; isWithArch?: boolean}) => {

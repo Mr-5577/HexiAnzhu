@@ -383,6 +383,12 @@ const columns: any = [
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             {
+                prop: "prodInvOweAmt",
+                label: "产值欠票额",
+                width: 120,
+                formatter: (v) => formatThousandWithPlaces(v),
+            },
+            {
                 prop: "payInvOweAmt",
                 label: "应付欠票额",
                 width: 120,

@@ -1260,7 +1260,7 @@ watch(
                     .vxe-cell {
                         color: #515a6e !important;
                         font-weight: 600;
-                        font-size: 13px;
+                        font-size: 14px;
                     }
 
                     // 表头提示图标样式
@@ -1301,7 +1301,7 @@ watch(
                     //   单元格样式
                     .vxe-body--column {
                         height: 30px !important;
-                        font-size: 13px;
+                        font-size: 14px;
                         color: #4c4d4e;
                     }
                 }
@@ -1339,7 +1339,7 @@ watch(
                         border-color: #409eff;
                         height: 28px;
                         padding: 0 8px;
-                        font-size: 13px;
+                        font-size: 14px;
                     }
                 }
 
@@ -1347,7 +1347,7 @@ watch(
                     .vxe-textarea--inner {
                         border-radius: 0;
                         border-color: #409eff;
-                        font-size: 13px;
+                        font-size: 14px;
                         padding: 4px 8px;
                     }
                 }
@@ -1466,13 +1466,13 @@ watch(
 
 // 滚动条美化
 .table-wrapper ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
 }
 
 .table-wrapper ::-webkit-scrollbar-thumb {
     background: #c0c4cc;
-    border-radius: 4px;
+    border-radius: 6px;
 }
 
 .table-wrapper ::-webkit-scrollbar-thumb:hover {

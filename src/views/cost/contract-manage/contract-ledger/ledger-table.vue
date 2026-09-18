@@ -5,21 +5,31 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" label-width="90px" :inline="true">
           <el-form-item label="合同分类" prop="conTypeId">
-            <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" style="width: 180px"
-              :multiple="false" clearable filterable />
+            <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
+              clearable filterable />
           </el-form-item>
           <el-form-item label="合同状态" prop="conStatus">
-            <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable style="width: 180px">
+            <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable multiple collapse-tags
+              style="width: 220px">
               <el-option v-for="item in ConStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
           <el-form-item label="产值确认方式" prop="payMethod">
             <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
-              :width="'180px'" />
+              :width="'220px'" />
           </el-form-item>
-          <el-form-item label="创建时间" prop="time">
+          <el-form-item label="合同类型" prop="conProperty">
+            <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
+              :width="'220px'" />
+          </el-form-item>
+          <el-form-item label="创建日期" prop="time">
             <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
               end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 220px" clearable />
+          </el-form-item>
+          <el-form-item label="签约日期" prop="signingTime">
+            <el-date-picker v-model="queryParams.signingTime" type="daterange" range-separator="-"
+              start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+              style="width: 220px" clearable />
           </el-form-item>
 
           <!-- <el-form-item label="合同名称" prop="conName">
@@ -46,7 +56,7 @@
       </template>
       <template #actions>
         <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-          style="width:556px" />
+          style="width:636px" />
         <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
         <el-button @click="handleReset">重置</el-button>
         <el-button type="primary" @click="handleAdd">新增</el-button>
@@ -133,17 +143,19 @@ const userStore = useUserStore();
 const queryParams = ref({
   projSegId: undefined,
   projMguId: undefined,
-  conStatus: undefined,
   projId: undefined,
+  conStatus: [],
   conName: undefined,
   supName: undefined,
-  conTypeId: undefined,
+  conTypeId: [],
   agentId: undefined,
   createId: undefined,
   conSysNo: undefined,
   bizNo: undefined,
   payMethod: undefined,
+  conProperty: undefined,
   time: [],
+  signingTime: [],
   keyWord: undefined,
 });
 // 项目列表
@@ -195,21 +207,14 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const [startDate, endDate] = queryParams.value.time || [];
+    const { time, signingTime, ...rest } = queryParams.value
     const query = {
-      conName: queryParams.value.conName,
-      supName: queryParams.value.supName,
-      conStatus: queryParams.value.conStatus,
-      createId: queryParams.value.createId,
-      agentId: queryParams.value.agentId,
-      conTypeId: queryParams.value.conTypeId,
-      conSysNo: queryParams.value.conSysNo,
-      bizNo: queryParams.value.bizNo,
-      payMethod: queryParams.value.payMethod,
-      keyWord: queryParams.value.keyWord,
+      ...rest,
       ...params,
-      createDateStart: startDate,
-      createDateEnd: endDate,
+      createDateStart: time[0],
+      createDateEnd: time[1],
+      signDateStart: signingTime[0],
+      signDateEnd: signingTime[1],
       pageNum: currentPage.value,
       pageSize: pageSize.value,
     };
@@ -241,22 +246,13 @@ const resetPagination = () => {
   pageSize.value = 20;
 }
 const handleReset = () => {
-  queryParams.value = {
-    projSegId: undefined,
-    projMguId: undefined,
-    conStatus: undefined,
-    projId: undefined,
-    conName: undefined,
-    supName: undefined,
-    conTypeId: undefined,
-    agentId: undefined,
-    createId: undefined,
-    conSysNo: undefined,
-    bizNo: undefined,
-    payMethod: undefined,
-    keyWord: undefined,
-    time: [],
-  };
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
   resetPagination();
   getDataList();
 };

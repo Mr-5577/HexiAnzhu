@@ -16,7 +16,8 @@
           <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
         </el-form-item>
         <el-form-item label="合同分类" prop="conTypeId">
-          <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" width="220px" clearable filterable />
+          <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" width="220px" :multiple="true"
+              clearable filterable />
         </el-form-item>
         <!-- <el-form-item label="合同状态" prop="conStatus">
         <el-select
@@ -125,7 +126,7 @@ const queryParams = ref({
   projId: props.projId,
   conName: "",
   supName: "",
-  conTypeId: undefined,
+  conTypeId: [],
   agentId: undefined,
   createId: undefined,
   time: [],
@@ -168,7 +169,7 @@ const resetState = () => {
     projId: props.projId,
     conName: "",
     supName: "",
-    conTypeId: undefined,
+    conTypeId: [],
     agentId: undefined,
     createId: undefined,
     time: [],
@@ -207,18 +208,7 @@ const handleQuery = () => {
 
 // 重置
 const handleReset = () => {
-  queryParams.value = {
-    projSegId: undefined,
-    projMguId: undefined,
-    conStatus: [40, 60],
-    projId: undefined,
-    conName: "",
-    supName: "",
-    conTypeId: undefined,
-    agentId: undefined,
-    createId: undefined,
-    time: [],
-  };
+  resetState();
   handleQuery();
 };
 
