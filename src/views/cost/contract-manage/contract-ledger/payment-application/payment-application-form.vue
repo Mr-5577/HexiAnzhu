@@ -30,17 +30,22 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="合同编号" prop="conSysNo">
+                <el-input v-model="formData.conSysNo" placeholder="合同编号" style="width: 100%" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="单位名称" prop="supName">
                 <el-input v-model="formData.supName" placeholder="单位名称" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
+          </el-row>
+          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同分类" prop="conTypeName" required>
                 <el-input v-model="formData.conTypeName" placeholder="合同分类" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同签约金额" prop="signAmt">
                 <el-input-number v-model="formData.signAmt" :precision="2" :controls="false" style="width: 100%"
@@ -105,9 +110,6 @@
                 </el-input-number>
               </el-form-item>
             </el-col>
-            <!-- </el-row> -->
-
-            <!-- <el-row :gutter="24"> -->
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6" v-if="conTypeIsJianAn">
               <el-form-item label="累计产值" prop="sumProdVal">
                 <el-input-number v-model="formData.sumProdVal" :precision="2" :controls="false" style="width: 100%"
@@ -188,9 +190,6 @@
                 </el-input-number>
               </el-form-item>
             </el-col>
-            <!-- </el-row> -->
-
-            <!-- <el-row :gutter="24"> -->
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计欠款" prop="sumOwedAmt">
                 <el-input-number v-model="formData.sumOwedAmt" disabled :precision="2" :controls="false"
@@ -621,6 +620,13 @@
 
         <!-- ====== 卡片：相关附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
+          <el-form-item label="主合同签署文件">
+            <div style="display: flex;flex-direction: column;align-items: flex-start;">
+              <el-link v-for="item in mainConFileList" type="primary" :underline="'hover'" @click="viewMainConFile(item)">
+                {{ item.annexName }}
+              </el-link>
+            </div>
+          </el-form-item>
           <el-form-item label="相关附件">
             <base-upload v-model:file-list="baseFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
               :maxSize="200" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
@@ -747,6 +753,7 @@ import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
+import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
 
 // ============================================================
 // 路由 / 状态仓库 实例化
@@ -800,6 +807,7 @@ const billData = ref({
 const paymentData = ref(null)
 const flowListData = ref<any>(null);
 const flowBaseData = ref<any>(null);
+const mainConFileList = ref([]); // 主合同文件
 
 // ============================================================
 // 下拉选项
@@ -1298,6 +1306,8 @@ const handleMainConSelect = async (data) => {
       await getConMainData(newData[0].id);
       await getConSumData(newData[0].id);
       await getConDefaultBank();
+      await getMainConFile(newData[0].id);
+      
     }
   }
 };
@@ -2630,6 +2640,36 @@ const goBack = () => {
   router.go(-1);
 };
 
+// 获取主合同的签署文件
+const getMainConFile = async (conId) => {
+  const res =  await attachmentApi.getAnnexList({ conId: conId });
+  if (res.code === 200) {
+    const list = res.data || [];
+    // 只展示签署文件
+    mainConFileList.value = list.filter((file) => file.annexType == 1);
+  }
+};
+// 查看主合同的签署文件
+const viewMainConFile = async(file: any) => {
+  if (file.annexUrl) {
+    window.open(file.annexUrl, "_blank");
+  }
+  if (file.annexId) {
+    try {
+      const res = await commonApi.getFileList({ annexId: file.annexId });
+      if (res.code === 200 && res.data) {
+        const file = res.data[0];
+        if (file && file.annexPath) {
+          const url = buildFileUrl(file.annexPath);
+          window.open(url, "_blank");
+        }
+      }
+    } catch (error) {
+      console.error("预览失败:", error);
+    }
+  }
+}
+
 // ============================================================
 // 监听器
 // ============================================================
@@ -2731,6 +2771,7 @@ const initData = async () => {
     await getProjectOptions();
     await getConTypeList();
     await getCostSubjectProjList();
+    await getMainConFile(conId.value);
     if (props.mode === "add") {
       await createBillNo();
       await getConMainData(conId.value);
