@@ -9,15 +9,15 @@
                     <span class="info-value">{{ props.params?.projName || '-' }}</span>
                 </div>
                 <div class="info-item">
-                    <span class="info-label">设计费(含税)：</span>
+                    <span class="info-label">分摊金额(含税)：</span>
                     <span class="info-value info-value-primary">
-                        {{ formatThousandWithPlaces(props.params?.dynAmt) || '0' }}
+                        {{ allocData.allocAmt }}
                     </span>
                 </div>
                 <div class="info-item">
-                    <span class="info-label">设计费(不含税)：</span>
+                    <span class="info-label">分摊金额(不含税)：</span>
                     <span class="info-value info-value-success">
-                        {{ formatThousandWithPlaces(props.params?.dynExclAmt) || '0' }}
+                        {{ allocData.allocExclAmt }}
                     </span>
                 </div>
             </div>
@@ -39,7 +39,7 @@ import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
-import { formatThousandWithPlaces } from "@/utils/big-number";
+import { BigNumber, bigSum, formatThousandWithPlaces } from "@/utils/big-number";
 import NconCostAllocDialog from "@/views/cost/cost-allocation/ncon-cost-alloc/ncon-cost-alloc-dialog.vue";
 import ConCostAllocDialog from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-dialog.vue";
 
@@ -76,6 +76,15 @@ const currentData = ref({
 const conCostAllocDialogVisible = ref(false);
 // 非合同成本分摊弹窗
 const nonConCostAllocDialogVisible = ref(false);
+
+const allocData = computed(() => {
+    const allocAmt = bigSum(tableData.value.map((item) => item.allocAmt ?? 0));
+    const allocExclAmt = bigSum(tableData.value.map((item) => item.allocExclAmt ?? 0));
+    return {
+        allocAmt: allocAmt.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+        allocExclAmt: allocExclAmt.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+    };
+});
 
 // 表格列配置
 const tableColumns: any = [
