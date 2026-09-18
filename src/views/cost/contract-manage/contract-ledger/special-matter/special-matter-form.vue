@@ -1,16 +1,16 @@
 <!-- 特殊事项 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'款项调整审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+    <BillHeader :title="'特殊事项审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd"
       :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- 合同概要 -->
@@ -75,7 +75,7 @@
             <el-col :span="24">
               <el-form-item label="争议内容" prop="remark">
                 <el-input v-model="formData.remark" type="textarea" :rows="4" maxlength="500" show-word-limit
-                  placeholder="请输入争议内容" :disabled="isDetail" />
+                  placeholder="请输入争议内容" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -85,9 +85,9 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
-            <base-upload :disabled="isDetail" v-model:file-list="tempFileList" :limit="9" :multiple="false"
-              :showIcon="true" :showTip="true" button-text="选择文件" size="default"
-              @success="handleUploadSuccess"></base-upload>
+            <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess" />
           </el-form-item>
         </div>
       </el-form>
@@ -167,17 +167,9 @@ const flowListData = ref({
 
 const initFormData = () => ({
   id: undefined,
-  processNo: undefined,
-  processName: "",
-  processAmt: 0,
-  remark: "",
-  nconBillId: undefined,
-  settledPaymentId: undefined,
-  status: 0,
   // =======================合同概要==========================
   mainConName: "", // 合同名称
   mainConId: "", // 合同ID
-  conName: "", // 合同名称
   conTypeId: "", // 合同类型
   conSysNo: "", // 合同系统编号
   conPhyNo: "", // 合同档案编号
@@ -188,6 +180,7 @@ const initFormData = () => ({
   conSignDate: "", // 合同签订日期
   conEffectDate: "", // 合同生效日期
   conEndDate: "", // 合同终止日期
+  remark: "", // 争议内容
   // =======================其他==========================
   bizTitle: "",
   segId: undefined,
@@ -213,39 +206,10 @@ const mainConDialogVisible = ref(false);
 
 // 表单校验规则
 const formRules: FormRules = {
-  title: [{ required: true, message: "请输入标题", trigger: "blur" }],
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
-  adjustType: [
-    { required: true, message: "请选择调整大类", trigger: "change" },
-  ],
-  adjustSubType: [
-    { required: true, message: "请选择调整小类", trigger: "change" },
-  ],
-  adjustAmt: [
-    { required: true, message: "请输入调整金额", trigger: "change" },
-    {
-      type: "number",
-      message: "请输入有效的数字",
-      trigger: "change",
-    },
-    {
-      validator: (_rule, value, callback) => {
-        if (value < 0) {
-          callback(new Error("调整金额不能小于0"));
-        } else {
-          callback();
-        }
-      },
-      trigger: "change",
-    },
-  ],
-  adjustDirection: [
-    { required: true, message: "请选择调整方向", trigger: "change" },
-  ],
-  adjustDate: [
-    { required: true, message: "请选择调整日期", trigger: "change" },
-  ],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
 };
 
 // 获取业务板块列表
@@ -289,21 +253,20 @@ const initOptions = async () => {
 // 选择项目
 const changeProject = async (value: number) => {
   if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.segNo = segNo || "";
-    }
+    // const res = await projectAreaApi.getInfoByProjId({ id: value });
+    // if (res.code === 200 && res.data) {
+    //   const { compName, compId, segId, segName, segNo } = res.data;
+    //   formData.value.compId = compId || "";
+    //   formData.value.compName = compName || "";
+    //   formData.value.segId = segId || "";
+    //   formData.value.segName = segName || "";
+    //   formData.value.segNo = segNo || "";
+    // }
   }
 };
 // 附件上传成功
-const handleUploadSuccess = (fileList: any) => {
-  console.log("当前上传成功文件", fileList);
-  console.log("文件列表", tempFileList.value);
+const handleUploadSuccess = (file: any) => {
+  tempFileList.value.push(file);
 };
 const openMainConDialog = () => {
   if (isDetail.value) return;

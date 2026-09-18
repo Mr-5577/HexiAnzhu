@@ -1468,7 +1468,6 @@ const validateTable = () => {
   }
   const leafSubjects = getLeafSubjects(editableSubjectData.value);
   // 判断叶子节点每一项的subjectAmt和subjectAmtExcl是否都为0
-  // ===== 修改：使用 isZero() 替代 equals(0) =====
   const isAllZero = leafSubjects.some(
     (item: any) => toBig(item.subjectAmt || 0).isZero() && toBig(item.subjectAmtExcl || 0).isZero(),
   );
@@ -1477,7 +1476,6 @@ const validateTable = () => {
     return false;
   }
   // ====== 校验：不含税金额 ≤ 含税金额 ======
-  // ===== 修改：使用 isGreaterThan() 替代 greaterThan() =====
   const invalidTaxItems: string[] = [];
   leafSubjects.forEach((item: any) => {
     const subjectAmt = toBig(item.subjectAmt || 0);
@@ -1500,7 +1498,6 @@ const validateTable = () => {
     return false;
   }
   // 校验成本金额和分摊金额 - 使用 BigNumber
-  // ===== 修改：使用 isEqualTo() 替代 equals() =====
   const allocated = toBig(allocatedAmount.value);
   const totalAmount = toBig(pageParams.value.allocAmt || 0);
   if (!allocated.isEqualTo(totalAmount)) {
@@ -1541,7 +1538,6 @@ const validateLeafNodesStrict = (leafNodes: any[]) => {
     const subjectAmtExcl = toBig(node.subjectAmtExcl || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP);
 
     // 4. 校验含税金额是否相等
-    // ===== 修改：使用 isEqualTo() 替代 equals() =====
     if (!totalAllocAmt.isEqualTo(subjectAmt)) {
       errors.push({
         nodeId: node.id,
@@ -1634,7 +1630,6 @@ const getSubmitData = async () => {
     const { totalAllocWarn, statusList = [] } = res.data;
     let allocStatus = 0; // 分摊状态(0:未分摊,1:已分摊,2:部分分摊)
     // 使用 BigNumber 比较
-    // ===== 修改：使用 isZero() 替代 equals(0)，isGreaterThan() 替代 greaterThan() =====
     const allocated = toBig(allocatedAmount.value);
     const pending = toBig(pendingAmount.value);
 

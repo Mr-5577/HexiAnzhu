@@ -1,16 +1,16 @@
 <!-- 工程核价 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'款项调整审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+    <BillHeader :title="'工程核价审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- 合同概要 -->
@@ -68,13 +68,13 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="申报金额" prop="applyAmt" required>
                 <el-input-number v-model="formData.applyAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入申报金额" :disabled="isDetail" style="width: 100%" @change="calcCostingCutAmt" />
+                  placeholder="请输入申报金额" :disabled="isReadonly" style="width: 100%" @change="calcCostingCutAmt" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同签约金额" prop="signAmt" required>
                 <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入合同签约金额" :disabled="isDetail" style="width: 100%" />
+                  placeholder="请输入合同签约金额" :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -82,7 +82,7 @@
             <el-col :span="24">
               <el-form-item label="申报事项说明" prop="applyDesc">
                 <el-input v-model="formData.applyDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入申报事项说明" :disabled="isDetail" />
+                  placeholder="请输入申报事项说明" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -95,7 +95,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审核金额" prop="costingReviewAmt" required>
                 <el-input-number v-model="formData.costingReviewAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入成本审核金额" :disabled="isDetail" style="width: 100%" @change="calcCostingCutAmt" />
+                  placeholder="请输入成本审核金额" :disabled="isReadonly" style="width: 100%" @change="calcCostingCutAmt" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -109,7 +109,7 @@
             <el-col :span="24">
               <el-form-item label="成本审核意见" prop="costingOpinion">
                 <el-input v-model="formData.costingOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入成本审核意见" :disabled="isDetail" />
+                  placeholder="请输入成本审核意见" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -122,7 +122,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审核金额" prop="auditReviewAmt" required>
                 <el-input-number v-model="formData.auditReviewAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入审计审核金额" :disabled="isDetail" style="width: 100%" @change="calcAuditCutAmt" />
+                  placeholder="请输入审计审核金额" :disabled="isReadonly" style="width: 100%" @change="calcAuditCutAmt" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -136,7 +136,7 @@
             <el-col :span="24">
               <el-form-item label="审计审核意见" prop="auditOpinion">
                 <el-input v-model="formData.auditOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入审计审核意见" :disabled="isDetail" />
+                  placeholder="请输入审计审核意见" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -146,9 +146,9 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
-            <base-upload :disabled="isDetail" v-model:file-list="tempFileList" :limit="9" :multiple="false"
-              :showIcon="true" :showTip="true" button-text="选择文件" size="default"
-              @success="handleUploadSuccess"></base-upload>
+            <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess" />
           </el-form-item>
         </div>
       </el-form>
@@ -175,7 +175,7 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 
-defineOptions({ name: "special-matter-form" });
+defineOptions({ name: "engineering-price-form" });
 
 interface Props {
   mode: "add" | "edit" | "detail";
@@ -204,10 +204,7 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+const isReadonly = computed(() => isDetail.value || !!billData.value.status);
 
 const billData = ref({
   id: undefined,
@@ -297,8 +294,10 @@ const calcAuditCutAmt = () => {
 
 // 表单校验规则
 const formRules: FormRules = {
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   signAmt: [
     { required: true, message: "请输入合同签约金额", trigger: "change" },
   ],
@@ -362,9 +361,8 @@ const changeProject = async (value: number) => {
 };
 
 // 附件上传成功
-const handleUploadSuccess = (fileList: any) => {
-  console.log("当前上传成功文件", fileList);
-  console.log("文件列表", tempFileList.value);
+const handleUploadSuccess = (file: any) => {
+  tempFileList.value.push(file);
 };
 
 const openMainConDialog = () => {

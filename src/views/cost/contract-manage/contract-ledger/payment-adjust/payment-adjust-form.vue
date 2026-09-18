@@ -4,12 +4,12 @@
     <BillHeader :title="'款项调整审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd"
       :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- 合同信息 -->
@@ -49,31 +49,24 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="调整大类" prop="adjustType" required>
-                <el-select v-model="formData.adjustType" placeholder="请选择调整大类" style="width: 100%" :disabled="isDetail">
-                  <el-option label="合同奖罚" value="contract_reward_punish" />
-                  <el-option label="合同扣款" value="contract_deduction" />
-                  <el-option label="合同追加" value="contract_addition" />
-                  <el-option label="合同调减" value="contract_reduction" />
+                <el-select v-model="formData.adjustType" placeholder="请选择调整大类" style="width: 100%" :disabled="isReadonly">
+                  <el-option v-for="item in dedTypeOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="调整小类" prop="adjustSubType" required>
                 <el-select v-model="formData.adjustSubType" placeholder="请选择调整小类" style="width: 100%"
-                  :disabled="isDetail">
+                  :disabled="isReadonly">
                   <el-option label="质量奖罚" value="quality_reward_punish" />
                   <el-option label="工期奖罚" value="schedule_reward_punish" />
-                  <el-option label="安全奖罚" value="safety_reward_punish" />
-                  <el-option label="违约扣款" value="default_deduction" />
-                  <el-option label="变更追加" value="change_addition" />
-                  <el-option label="变更调减" value="change_reduction" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="扣/奖金额" prop="adjustAmt" required>
                 <el-input-number v-model="formData.adjustAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="扣/奖金额" style="width: 100%" :disabled="isDetail" />
+                  placeholder="扣/奖金额" style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -81,7 +74,7 @@
             <el-col :span="24">
               <el-form-item label="事项说明" prop="remark">
                 <el-input v-model="formData.remark" type="textarea" :rows="4" maxlength="500" show-word-limit
-                  placeholder="请输入事项说明" :disabled="isDetail" />
+                  placeholder="请输入事项说明" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -92,8 +85,8 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isDetail || !!billData.status" @success="handleUploadSuccess"></base-upload>
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess" />
           </el-form-item>
         </div>
       </el-form>
@@ -121,6 +114,8 @@ import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import { ConPropertyEnum } from "@/constants/contract-manage/enums";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
+import { useDict } from "@/composables/use-dict";
+import { dictMapping } from "@/utils/dict-mapping";
 
 defineOptions({ name: "payment-adjust-form" });
 
@@ -149,9 +144,8 @@ const dedId = ref<number | undefined>(props.dedId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+
+const isReadonly = computed(() => isDetail.value || !!billData.value.status);
 
 const billData = ref({
   id: undefined,
@@ -173,24 +167,17 @@ const flowListData = ref({
 });
 const initFormData = () => ({
   id: undefined,
-  processNo: undefined,
-  processName: "",
-  processAmt: 0,
-  remark: "",
-  nconBillId: undefined,
-  settledPaymentId: undefined,
-  status: 0,
   // =======================合同信息==========================
   mainConName: "", // 合同名称
   mainConId: "", // 合同ID
   conTypeId: "", // 合同类型
-  supName: "", // 供应商名称
   conProperty: "", // 合同类别
-  conAmt: 0, // 合同金额
+  supName: "", // 供应商名称
   // =======================款项调整==========================
   adjustType: "", // 调整大类
   adjustSubType: "", // 调整小类
   adjustAmt: 0, // 调整金额
+  remark: "", // 事项说明
   // =======================其他==========================
   bizTitle: "",
   segId: undefined,
@@ -212,12 +199,15 @@ const formRef = ref<FormInstance>();
 const projectOptions = ref([]);
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
+// 调整类型
+const dedTypeOptions = computed(() => getDictList(dictMapping.dedType))
 
 // 表单校验规则
 const formRules: FormRules = {
-  title: [{ required: true, message: "请输入标题", trigger: "blur" }],
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   conId: [{ required: true, message: "请选择主合同", trigger: "change" }],
   conProperty: [{ required: true, message: "请选择合同类型", trigger: "change" }],
   supName: [{ required: true, message: "请选择供应商", trigger: "change" }],
@@ -237,6 +227,9 @@ const changeProject = async (value: number) => {
     }
   }
 };
+// 初始化数据字典
+const { getDictList, loadDicts } = useDict([dictMapping.dedType]);
+
 // 获取项目数据
 const getProjectOptions = async () => {
   try {
@@ -249,10 +242,10 @@ const getProjectOptions = async () => {
   }
 };
 // 附件上传成功
-const handleUploadSuccess = (fileList: any) => {
-  console.log("当前上传成功文件", fileList);
-  console.log("文件列表", tempFileList.value);
+const handleUploadSuccess = (file: any) => {
+  tempFileList.value.push(file);
 };
+// 打开主合同弹窗
 const openMainConDialog = () => {
   if (isDetail.value) return;
   if (!formData.value.projId) {
@@ -261,6 +254,7 @@ const openMainConDialog = () => {
   }
   mainConDialogVisible.value = true;
 };
+// 选择主合同
 const handleMainConSelect = (data) => {
   console.log("选择合同", data);
   if (data && data.length > 0) {
@@ -337,6 +331,7 @@ const initData = async () => {
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   getProjectOptions();
+  await loadDicts();
   if (isAdd.value) {
   } else {
     if (dedId.value) {
