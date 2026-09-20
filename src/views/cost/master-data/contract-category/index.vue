@@ -89,15 +89,16 @@ const parentId = ref<number>(0);
 
 // 表格列配置
 const columns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: "60" },
-  { prop: "conTypeName", label: "分类名称", minWidth: 180, align: "left" },
-  { prop: "conTypeCode", width: 90, label: "分类编码" },
-  { prop: "conTypePrefix", width: 90, label: "分类简码", formatter: (row: any) => row.conTypePrefix ?? '-' },
+  // { type: "index", label: "序号", width: "60", fixed: "left" },
+  { prop: "conTypeName", label: "分类名称", minWidth: 180, align: "left", fixed: "left"},
+  { prop: "conTypeCode", width: 86, label: "分类编码" },
+  { prop: "conTypePrefix", width: 86, label: "分类简码", formatter: (row: any) => row.conTypePrefix ?? '-' },
   { prop: "busiTypeName", width: 100, label: "业务分类", formatter: (row: any) => row.busiTypeName ?? '-'  },
-  { prop: "busiSpecId", width: 90, label: "生产专业", slot: "busiSpecId" },
-  { prop: "purLeadDept", width: 100, label: "招采主导部门", slot: "purLeadDept" },
-  { prop: "remark", label: "类别说明", minWidth: 180 },
+  { prop: "busiSpecId", width: 86, label: "生产专业", slot: "busiSpecId" },
+  { prop: "purLeadDept", width: 110, label: "招采主导部门", slot: "purLeadDept" },
+  { prop: "remark", label: "类别说明", minWidth: 120 },
   { label: "是否启用", width: 90, slot: "isEnabled" },
+  { prop: "sort", label: "排序", width: 80 },
   { label: "操作", width: 170, slot: "actions", fixed: "right" },
 ];
 
