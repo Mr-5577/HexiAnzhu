@@ -38,7 +38,7 @@
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
                 :max-height="maxHeight" :column-config="columnConfig" :show-header-overflow="true" :show-overflow="true"
                 @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
-                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
+                @radio-change="handleRadioChange" @edit-closed="handleEditClosed" @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -268,8 +268,6 @@ interface Props {
     /** 合计行样式（固定/浮动等） */
     footerRowConfig?: { className?: string; style?: any };
 
-    /** 选择模式：single（单选）| multiple（多选），默认 multiple */
-    selectionMode?: "single" | "multiple";
     /** 数据字典对象，用于将值映射为显示文本 */
     dictData?: Record<string, Array<{ label: string; value: any }>>;
     /** 是否启用虚拟滚动（大数据量性能优化） */
@@ -359,7 +357,6 @@ const props = withDefaults(defineProps<Props>(), {
     editMode: "cell",
     border: true,
     stripe: false,
-    selectionMode: "multiple",
     readonly: false,
     virtualScroll: false,
     virtualThreshold: 100,
@@ -1010,6 +1007,16 @@ const handleCheckboxAll = (params: any) => {
     selectedRows.value = selection;
     emit("selection-change", selectedRows.value);
 };
+
+/**
+ * 单选框选择变化
+ */
+const handleRadioChange = (_params: any) => {
+    const record = gridRef.value?.getRadioRecord?.() || null;
+    selectedRows.value = record ? [record] : [];
+    emit("selection-change", selectedRows.value);
+};
+
 /**
  * 递归查找列配置（支持多级表头）
  */
@@ -1073,6 +1080,7 @@ const handleRefresh = () => {
  */
 const clearSelection = () => {
     gridRef.value?.clearCheckboxRow();
+    gridRef.value?.clearRadioRow?.();
     selectedRows.value = [];
 };
 
