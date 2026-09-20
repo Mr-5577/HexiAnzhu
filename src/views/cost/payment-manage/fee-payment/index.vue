@@ -66,15 +66,16 @@
     </BaseSearchCard>
 
     <div class="table-wrapper">
-      <base-table :columns="columns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-        :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #status="{ row }">
           <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.status || 0)">
             {{ getEnumLabel(conBillStatusEnum, row?.status || 0) }}
           </el-tag>
         </template>
 
-        <template #actions="{ row }">
+        <template #action="{ row }">
           <el-button type="primary" link @click="handleEdit(row)"
             :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
             编辑
@@ -87,7 +88,7 @@
             详情
           </el-button>
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
   </div>
 </template>
@@ -136,20 +137,20 @@ const segOptions = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "segName", label: "业务板块", width: 120 },
+  { prop: "segName", label: "业务板块", width: 90 },
   { prop: "bizTitle", label: "标题", minWidth: 200 },
   { prop: "bizNo", label: "付款单号", width: 200 },
   { prop: "projName", label: "项目名称", width: 150 },
-  { prop: "reqAmt", label: "实际请款金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.reqAmt || 0) },
+  { prop: "reqAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "reqDesc", label: "请款说明", minWidth: 200 },
-  { slot: "status", label: "审批状态", width: 100 },
+  { slot: "status", label: "审批状态", width: 100, slots: { default: "status" } },
   { prop: "createName", label: "创建人", width: 100 },
   { prop: "createDate", label: "创建日期", width: 120 },
   {
+    prop: "action",
     label: "操作",
-    prop: "actions",
-    width: 200,
-    slot: "actions",
+    width: 160,
+    slots: { default: "action" },
     fixed: "right",
   },
 ];
@@ -179,6 +180,8 @@ const getDataList = async () => {
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = res.data?.length || 0;
+      // const list = res.data.filter((item) => item.reqType === 1);
+      // console.log('来票冲账数据',list);
     }
   } catch (error) {
     console.error("获取费用支付列表失败:", error);
@@ -309,8 +312,6 @@ onMounted(async () => {
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     overflow: hidden;
-    padding: 12px 12px;
-    box-sizing: border-box;
   }
 }
 </style>

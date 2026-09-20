@@ -54,7 +54,28 @@
               </el-form-item>
             </el-col>
           </el-row>
-          <el-row :gutter="24">
+          <el-row :gutter="24" v-if="isOffsetByInvoice">
+            <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+              <el-form-item label="关联报销单" prop="srcBillId" required>
+                <div class="relate-bill-box">
+                  <template v-if="formData.srcBillId">
+                    <el-link type="primary" :underline="'hover'" @click="handleViewBill">
+                      {{ formData.srcBillTitle }}
+                    </el-link>
+                    <!-- <el-button type="danger" link :icon="Delete" title="移除" v-if="!isReadonly" /> -->
+                  </template>
+                  <span v-else class="relate-bill-placeholder">请选择关联报销单</span>
+                  <el-button v-if="!isReadonly" plain type="primary" size="small" @click="feePayVisibleDialog = true">
+                    {{ formData.srcBillId ? "重新选择" : "关联报销单" }}
+                  </el-button>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="关联报销单号" prop="srcBillNo">
+                <el-input v-model="formData.srcBillNo" disabled placeholder="" />
+              </el-form-item>
+            </el-col>
             <!-- <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="付款单号" prop="processNo">
                 <el-input
@@ -228,6 +249,9 @@
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizBillId="billData?.id"
       :bizId="paymentData?.id" :bizType="'NCON_FEE'" @select="getFinaList" @updateData="updateData">
     </FinanceAllocationDialog>
+
+    <!-- 选择报销单弹窗组件 -->
+    <ChooseFeePayDialog v-model="feePayVisibleDialog" @select="getSelectData"></ChooseFeePayDialog>
   </div>
 </template>
 
@@ -262,6 +286,7 @@ import { buildTree } from "@/utils/tree";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
+import ChooseFeePayDialog from "@/components/business/choose-feePay-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
@@ -305,6 +330,7 @@ const annexFileList = ref([]);
 const feeTypeOptions = ref([]);
 const feeTypeFlatOptions = ref([]);
 const uploadVisibleDialog = ref(false);
+const feePayVisibleDialog = ref(false);
 
 const payTypeOptions = computed(() => {
   const list = getDictList(dictMapping.payType);
@@ -317,6 +343,7 @@ const payTypeOptions = computed(() => {
 });
 
 const isReadonly = computed(() => {
+  if(userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -342,8 +369,6 @@ const flowListData = ref({
   wfTitle: "",
 });
 
-// 成本分摊相关
-const costAllocationDialogVisible = ref(false);
 const financeAllocVisible = ref(false); // 财务分摊弹窗
 
 const initFormData = () => ({
@@ -355,6 +380,10 @@ const initFormData = () => ({
   processNo: "",
   reqAmt: 0,
   factReqAmt: 0,
+  srcBillId: undefined, // 关联报销单ID
+  srcBizId: undefined, // 关联费用报销的业务ID
+  srcBillTitle: "", // 关联报销单标题
+  srcBillNo: "", // 关联报销单编号
   reqDesc: "",
   invRecAmt: 0,
   invRcvdAmt: 0,
@@ -384,20 +413,50 @@ const { getDictList, loadDicts } = useDict(
 );
 
 // 请款信息校验规则
-const formRules = {
-  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
-  segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
-  projId: [{ required: true, message: "请选择项目", trigger: "change" }],
-  reqType: [{ required: true, message: "请选择请款类型", trigger: "change" }],
-  belongMonth: [
-    { required: true, message: "请选择归属月份", trigger: "change" },
-  ],
-  finaTypeId: [
-    { required: true, message: "请选择费用类型", trigger: "change" },
-  ],
-  reqAmt: [{ required: true, message: "请输入请款金额", trigger: "blur" }],
-};
+const formRules = computed(() => {
+  let rules: any = {
+    bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
+    segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
+    projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+    compName: [{ required: true, message: "请选择项目所属公司", trigger: "change" }],
+    reqType: [{ required: true, message: "请选择请款类型", trigger: "change" }],
+    belongMonth: [
+      { required: true, message: "请选择归属月份", trigger: "change" },
+    ],
+    finaTypeId: [
+      { required: true, message: "请选择费用类型", trigger: "change" },
+    ],
+    reqAmt: [{ required: true, message: "请输入请款金额", trigger: "blur" }],
+  };
+  if (isOffsetByInvoice.value) {
+    rules = {
+      ...rules,
+      srcBillId: [{ required: true, message: "请选择关联报销单", trigger: ["blur", "change"] }],
+    }
+  }
+  return rules;
+})
 
+const handleViewBill = () => {
+  if (!formData.value.srcBizId) return
+  router.push({
+    path: "/ncon/fee-payment/detail",
+    query: {
+      feePaymentId: formData.value.srcBizId, // 费用支付ID
+    },
+  });
+}
+// 获取选中的数据
+const getSelectData = async (data) => {
+  console.log('选择的数据', data);
+  if (data && data.length > 0) {
+    const [firstData] = data
+    formData.value.srcBillId = firstData.nconBillId
+    formData.value.srcBizId = firstData.id
+    formData.value.srcBillTitle = firstData.bizTitle
+    formData.value.srcBillNo = firstData.bizNo
+  }
+}
 // 选择项目
 const changeProject = async (value: number) => {
   if (value) {
@@ -1165,6 +1224,11 @@ const changeReqType = (newVal: number) => {
     // 正常请款：清空请款明细，新增一条
     payWayTable.value = [];
     addPayWay();
+    // 清空关联报销单相关字段
+    formData.value.srcBillId = undefined;
+    formData.value.srcBizId = undefined;
+    formData.value.srcBillTitle = undefined;
+    formData.value.srcBillNo = undefined;
   }
 };
 
@@ -1294,6 +1358,10 @@ const backfillData = async (data) => {
   formData.value.compName = flowBase.compName || undefined;
   formData.value.userName = flowBase.userName || undefined;
   formData.value.createDate = bill.createDate || "";
+  formData.value.srcBillId = payment.srcBillId
+  formData.value.srcBizId = payment.srcBizId
+  formData.value.srcBillTitle = payment.srcBillTitle
+  formData.value.srcBillNo = payment.srcBillNo
 
   if (payment.segId) {
     getPayTypeOptions(payment.segId);
@@ -1356,6 +1424,10 @@ const buildSaveParams = () => {
     invRecAmt: formData.value.invRecAmt,
     invRcvdAmt: formData.value.invRcvdAmt,
     invOweAmt: formData.value.invOweAmt,
+    srcBillId: formData.value.srcBillId, // 来票冲账时，关联的报销单ID
+    srcBizId: formData.value.srcBizId, // 来票冲账时，关联的报销单业务ID
+    srcBillTitle: formData.value.srcBillTitle, // 来票冲账时，关联的报销单标题
+    srcBillNo: formData.value.srcBillNo, // 来票冲账时，关联的报销单编号
   };
 
   // 如果是来票冲账，deds 和 payWays 传空数组
@@ -1728,10 +1800,6 @@ const initDictData = async () => {
   await loadDicts();
   dedTypeOptions.value = getDictList(dictMapping.dedType);
 };
-// 分摊详情
-const handleAllocationDetail = () => {
-  costAllocationDialogVisible.value = true;
-};
 /** 是否「来票冲账」 1：来票冲账  0：请款 */
 const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
 
@@ -1865,6 +1933,20 @@ onMounted(async () => {
     font-size: 14px;
     font-weight: normal;
   }
+}
+
+.relate-bill-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  width: 100%;
+}
+
+.relate-bill-placeholder {
+  color: #a8abb2;
+  font-size: 14px;
+  line-height: 32px;
 }
 
 .annex-cell {
