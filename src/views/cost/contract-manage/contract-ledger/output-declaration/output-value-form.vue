@@ -436,7 +436,6 @@ import { dictMapping } from "@/utils/dict-mapping";
 import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
-import { DynamicScroller } from "vue-virtual-scroller";
 import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import * as XLSX from 'xlsx';

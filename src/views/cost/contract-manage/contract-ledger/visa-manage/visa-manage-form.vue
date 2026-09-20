@@ -2,81 +2,37 @@
 <template>
   <div class="basic-form-content">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader
-      :title="'签证审批'"
-      :contract-no="billData.bizNo || ''"
-      :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''"
-      :status="billData.status || 0"
-      :show-status="true"
-      :button-loading="submitLoading"
-      :save-disabled="isReadonly"
-      :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status"
-      :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd"
-      @save="handleFormDataSave"
-      @submit="handleFormDataSubmit"
-      @delete="handleDelete"
-      @void="handleCancel"
-      @viewFlow="handleViewProcess"
-    />
+    <BillHeader :title="'签证审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
+      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :disabled="isReadonly"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        class="adapt-form"
-      >
+      <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
+        class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
-        <BillInfo
-          v-model="formData"
-          :status="billData?.status || 0"
-          :disabled="isReadonly"
-          :project-options="projectOptions"
-          @project-change="changeProject"
-        />
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
+          :project-options="projectOptions" @project-change="changeProject" />
 
         <!-- ====== 卡片2：变更信息 ====== -->
-        <FormCard
-          id="card-change"
-          icon="📄"
-          title="变更信息"
-          v-model:collapsed="collapsedCards.basic"
-        >
+        <FormCard id="card-change" icon="📄" title="变更信息" v-model:collapsed="collapsedCards.basic">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
-                <PickInput
-                  v-model="formData.conName"
-                  placeholder="请选择主合同"
-                  :readonly="isReadonly"
-                  v-model:model-value-id="formData.conId"
-                  @pick="openMainConDialog"
-                />
+                <PickInput v-model="formData.conName" placeholder="请选择主合同" :readonly="isReadonly"
+                  v-model:model-value-id="formData.conId" @pick="openMainConDialog" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="单位名称" prop="supName">
-                <el-input
-                  v-model="formData.supName"
-                  placeholder="单位名称"
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input v-model="formData.supName" placeholder="单位名称" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同分类" prop="conTypeName" required>
-                <el-input
-                  v-model="formData.conTypeName"
-                  placeholder="合同分类"
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input v-model="formData.conTypeName" placeholder="合同分类" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -84,46 +40,22 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="变更事项名称" prop="changeId" required>
-                <PickInput
-                  v-model="formData.changeName"
-                  placeholder="请选择变更事项"
-                  :readonly="isReadonly"
-                  v-model:model-value-id="formData.changeId"
-                  @pick="openChangeDialog"
-                />
+                <PickInput v-model="formData.changeName" placeholder="请选择变更事项" :readonly="isReadonly"
+                  v-model:model-value-id="formData.changeId" @pick="openChangeDialog" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeType" label="变更类型">
-                <el-select
-                  v-model="formData.changeType"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                >
-                  <el-option
-                    v-for="item in ChangeTypeEnum"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
+                <el-select v-model="formData.changeType" placeholder="" style="width: 100%" disabled>
+                  <el-option v-for="item in ChangeTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeReasonId" label="变更原因">
-                <el-select
-                  v-model="formData.changeReasonId"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                >
-                  <el-option
-                    v-for="item in changeReasonOptions"
-                    :key="item.id"
-                    :label="item.dicLabel"
-                    :value="item.id"
-                  />
+                <el-select v-model="formData.changeReasonId" placeholder="" style="width: 100%" disabled>
+                  <el-option v-for="item in changeReasonOptions" :key="item.id" :label="item.dicLabel"
+                    :value="item.id" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -132,188 +64,89 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeAmt" label="预估变更金额">
-                <el-input-number
-                  v-model="formData.changeAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  :formatter="value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')"
-                  :parser="value => value.replace(/¥\s?|(,*)/g, '')"
-                  disabled
-                />
+                <el-input-number v-model="formData.changeAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" :formatter="value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')"
+                  :parser="value => value.replace(/¥\s?|(,*)/g, '')" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeWastAmt" label="无效成本金额">
-                <el-input-number
-                  v-model="formData.changeWastAmt"
-                  :min="0"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input-number v-model="formData.changeWastAmt" :min="0" :precision="2" :controls="false"
+                  placeholder="" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item
-                prop="changeWastReasonID"
-                label="无效成本原因"
-                disabled
-              >
-                <el-select
-                  v-model="formData.changeWastReasonID"
-                  placeholder=""
-                  style="width: 100%"
-                  clearable
-                  disabled
-                >
-                  <el-option
-                    v-for="item in wasteCostReasonOptions"
-                    :key="item.id"
-                    :label="item.dicLabel"
-                    :value="item.id"
-                  />
+              <el-form-item prop="changeWastReasonID" label="无效成本原因" disabled>
+                <el-select v-model="formData.changeWastReasonID" placeholder="" style="width: 100%" clearable disabled>
+                  <el-option v-for="item in wasteCostReasonOptions" :key="item.id" :label="item.dicLabel"
+                    :value="item.id" />
                 </el-select>
               </el-form-item>
-            </el-col> 
+            </el-col>
           </el-row>
 
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="24" :xl="24">
               <el-form-item prop="changeConent" label="变更内容">
-                <el-input
-                  v-model="formData.changeConent"
-                  type="textarea"
-                  placeholder=""
-                  :rows="3"
-                  maxlength="500"
-                  show-word-limit
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input v-model="formData.changeConent" type="textarea" placeholder="" :rows="3" maxlength="500"
+                  show-word-limit style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
         </FormCard>
 
         <!-- ====== 卡片3：签证信息 ====== -->
-        <FormCard
-          id="card-visa"
-          icon="📄"
-          title="签证信息"
-          v-model:collapsed="collapsedCards.basic"
-        >
+        <FormCard id="card-visa" icon="📄" title="签证信息" v-model:collapsed="collapsedCards.basic">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="visaType" label="签证类型">
-                <el-select
-                  v-model="formData.visaType"
-                  placeholder="请选择签证类型"
-                  style="width: 100%"
-                  disabled
-                >
-                  <el-option
-                    v-for="item in VisaTypeEnum"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
+                <el-select v-model="formData.visaType" placeholder="请选择签证类型" style="width: 100%" disabled>
+                  <el-option v-for="item in VisaTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="visaApplyAmt" label="签证申报金额" required>
-                <el-input-number
-                  v-model="formData.visaApplyAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder="请输入签证申报金额"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                  @change="handleCostingCutAmtChange"
-                />
+                <el-input-number v-model="formData.visaApplyAmt" :precision="2" :controls="false"
+                  placeholder="请输入签证申报金额" style="width: 100%" :disabled="isDetail"
+                  @change="handleCostingCutAmtChange" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row>
             <el-col :span="24">
               <el-form-item prop="visaApplyDesc" label="签证申报说明" required>
-                <el-input
-                  v-model="formData.visaApplyDesc"
-                  type="textarea"
-                  placeholder=""
-                  :rows="2"
-                  maxlength="500"
-                  show-word-limit
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input v-model="formData.visaApplyDesc" type="textarea" placeholder="" :rows="2" maxlength="500"
+                  show-word-limit style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
 
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item
-                prop="costingReviewAmt"
-                label="成本审核金额"
-              >
-                <el-input-number
-                  v-model="formData.costingReviewAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                  @change="handleCostingCutAmtChange"
-                />
+              <el-form-item prop="costingReviewAmt" label="成本审核金额">
+                <el-input-number v-model="formData.costingReviewAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" disabled @change="handleCostingCutAmtChange" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="costingCutAmt" label="成本审减金额">
-                <el-input-number
-                  v-model="formData.costingCutAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input-number v-model="formData.costingCutAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="wasteCostAmt" label="无效成本金额">
-                <el-input-number
-                  v-model="formData.wasteCostAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.wasteCostAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item
-                prop="wasteCostReasonId"
-                label="无效成本原因"
-              >
-                <el-select
-                  v-model="formData.wasteCostReasonId"
-                  placeholder=""
-                  style="width: 100%"
-                  clearable
-                  :disabled="isDetail"
-                >
-                  <el-option
-                    v-for="item in wasteCostReasonOptions"
-                    :key="item.id"
-                    :label="item.dicLabel"
-                    :value="item.id"
-                  />
+              <el-form-item prop="wasteCostReasonId" label="无效成本原因">
+                <el-select v-model="formData.wasteCostReasonId" placeholder="" style="width: 100%" clearable
+                  :disabled="isDetail">
+                  <el-option v-for="item in wasteCostReasonOptions" :key="item.id" :label="item.dicLabel"
+                    :value="item.id" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -321,16 +154,8 @@
           <el-row>
             <el-col :span="24">
               <el-form-item prop="costingOpinion" label="成本审核意见">
-                <el-input
-                  v-model="formData.costingOpinion"
-                  type="textarea"
-                  placeholder=""
-                  :rows="2"
-                  maxlength="500"
-                  show-word-limit
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input v-model="formData.costingOpinion" type="textarea" placeholder="" :rows="2" maxlength="500"
+                  show-word-limit style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -338,74 +163,37 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="auditReviewAmt" label="审计审核金额">
-                <el-input-number
-                  v-model="formData.auditReviewAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                  @change="handleAuditCutAmtChange"
-                />
+                <el-input-number v-model="formData.auditReviewAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" disabled @change="handleAuditCutAmtChange" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="auditCutAmt" label="审计审减金额">
-                <el-input-number
-                  v-model="formData.auditCutAmt"
-                  :precision="2"
-                  :controls="false"
-                  placeholder=""
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input-number v-model="formData.auditCutAmt" :precision="2" :controls="false" placeholder=""
+                  style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row>
             <el-col :span="24">
               <el-form-item prop="auditOpinion" label="审计审核意见">
-                <el-input
-                  v-model="formData.auditOpinion"
-                  type="textarea"
-                  placeholder=""
-                  :rows="3"
-                  maxlength="500"
-                  show-word-limit
-                  style="width: 100%"
-                  disabled
-                />
+                <el-input v-model="formData.auditOpinion" type="textarea" placeholder="" :rows="3" maxlength="500"
+                  show-word-limit style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
         </FormCard>
 
         <!-- ====== 卡片5：相关附件 ====== -->
-        <FormCard
-          id="card-annex"
-          icon="📎"
-          title="相关附件"
-          v-model:collapsed="collapsedCards.annex"
-        >
+        <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="相关附件">
-            <base-upload
-              v-model:file-list="tempFileList"
-              :limit="9"
-              :multiple="false"
-              :showIcon="true"
-              :showTip="true"
-              :maxSize="20"
-              :unrestricted="true"
-              :accept="''"
-              button-text="选择文件"
-              size="default"
-              :disabled="isReadonly"
-              @success="handleUploadSuccess"
-            />
+            <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess" />
           </el-form-item>
         </FormCard>
       </el-form>
-      
+
       <!-- 成本分摊 :visible="!isAdd" -->
       <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_QZ)" style="margin-top: 15px;"
         :visible="!isAdd" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
@@ -414,25 +202,12 @@
   </div>
 
   <!-- ============ 选择主合同弹窗 ============ -->
-  <choose-contract-dialog
-    ref="contractDialogRef"
-    v-model="mainConDialogVisible"
-    :selectionMode="'single'"
-    :projId = formData.projId
-    @select="handleMainConSelect"
-  />
+  <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
+    :projId=formData.projId @select="handleMainConSelect" />
 
   <!-- 选择变更弹窗 （已归档、需签证、未转签证）-->
-  <choose-change-dialog
-    ref="changeDialogRef"
-    v-model="changeDialogVisible"
-    :selectionMode="'single'"
-    :conId = formData.conId
-    :isToVisa="false"
-    :needVisa="true"
-    :status="40"  
-    @select="handleChangeSelect"
-  />
+  <choose-change-dialog ref="changeDialogRef" v-model="changeDialogVisible" :selectionMode="'single'"
+    :conId=formData.conId :isToVisa="false" :needVisa="true" :status="40" @select="handleChangeSelect" />
 </template>
 
 <script setup lang="ts">
@@ -509,9 +284,10 @@ const visaId = ref(props.visaId);
 const conId = ref(props.conId);
 const projId = ref(props.projId);
 
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
@@ -538,8 +314,8 @@ const billData = ref({
   bizItemCode: formType.CON_VISA,
   flowId: null,
   conId: null,
-  createName:"",
-  createDate:"",
+  createName: "",
+  createDate: "",
 });
 const conMainData = ref(null)
 // 成本分摊明细数据
@@ -568,12 +344,12 @@ const { getDictList, loadDicts } = useDict(
 const initFormData = () => ({
   id: null,
   conBillId: null, // 单据ID
-  flowId:null,
+  flowId: null,
   bizTitle: "",
-  bizNo:"",
+  bizNo: "",
   segId: undefined,
   segCode: "",
-  segNo : "",
+  segNo: "",
   segName: "",
   projId: undefined,
   projName: "",
@@ -581,22 +357,22 @@ const initFormData = () => ({
   createDate: dateUtil().format("YYYY-MM-DD"),
   deptName: userStore.userInfo?.deptName,
   mguName: userStore.userInfo?.mguName,
-  compId : null,
-  compName:"",
+  compId: null,
+  compName: "",
   status: 0, // 状态 0 草稿，5 审批中，10 已审批，30 已作废
 
   //变更
   changeId: null, // 变更ID
-  changeName:"",
-  changeNo:"",
-  changeAmt:"",//预估变更金额
-  changeType:null,  
-  changeReasonId:null,
-  changeRemark:null,
-  changeReasonDesc:"",
+  changeName: "",
+  changeNo: "",
+  changeAmt: "",//预估变更金额
+  changeType: null,
+  changeReasonId: null,
+  changeRemark: null,
+  changeReasonDesc: "",
   changeConent: "",
-  changeWastAmt :null,
-  changeWastReasonID:null,
+  changeWastAmt: null,
+  changeWastReasonID: null,
 
   //签证
   visaType: null, // 签证类型
@@ -612,12 +388,12 @@ const initFormData = () => ({
   auditOpinion: "", // 审计审核意见
 
   //合同
-  conId:null,
-  conName:null,
-  supId:null,
-  supName:"",
-  conTypeId:null,
-  conTypeName:"",
+  conId: null,
+  conName: null,
+  supId: null,
+  supName: "",
+  conTypeId: null,
+  conTypeName: "",
 
   //分摊
   cstAllocStatus: null,
@@ -633,8 +409,8 @@ const formRules: FormRules = {
   conId: requiredInputRule("合同名称"),
   conTypeName: requiredInputRule("合同分类"),
   changeId: requiredInputRule("变更事项名称"),
-  visaApplyAmt:requiredInputRule("签证申报金额"),
-  visaApplyDesc:requiredInputRule("签证申报说明"),
+  visaApplyAmt: requiredInputRule("签证申报金额"),
+  visaApplyDesc: requiredInputRule("签证申报说明"),
 };
 
 // ==================== 金额计算 ====================
@@ -656,12 +432,12 @@ const calculateAuditCutAmt = () => {
 
 // 处理成本相关金额变化
 const handleCostingCutAmtChange = () => {
-  if (Number(formData.value.visaApplyAmt || 0) >= 0 )
+  if (Number(formData.value.visaApplyAmt || 0) >= 0)
     formData.value.visaType = 1
   else formData.value.visaType = 2;
 
   //calculateCostingCutAmt();
- // calculateAuditCutAmt();
+  // calculateAuditCutAmt();
 };
 
 // 处理审计相关金额变化
@@ -712,16 +488,16 @@ const handleChangeSelect = (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
     const selected = newData[0];
-      formData.value.changeId = selected.changeConId;
-      formData.value.changeName = selected.changeName;
-      formData.value.changeType = selected.changeType;
-      formData.value.changeReasonId = selected.changeReasonId;
-      formData.value.changeReasonDesc = selected.changeReasonDesc;
-      formData.value.changeConent = selected.changeConent;
-      formData.value.changeAmt = selected.changeAmt;
-      formData.value.changeRemark = selected.remark;
-      formData.value.changeWastAmt = selected.wasteCostAmt;
-      formData.value.changeWastReasonID = selected.wasteCostReasonId;
+    formData.value.changeId = selected.changeConId;
+    formData.value.changeName = selected.changeName;
+    formData.value.changeType = selected.changeType;
+    formData.value.changeReasonId = selected.changeReasonId;
+    formData.value.changeReasonDesc = selected.changeReasonDesc;
+    formData.value.changeConent = selected.changeConent;
+    formData.value.changeAmt = selected.changeAmt;
+    formData.value.changeRemark = selected.remark;
+    formData.value.changeWastAmt = selected.wasteCostAmt;
+    formData.value.changeWastReasonID = selected.wasteCostReasonId;
   }
 };
 
@@ -806,20 +582,20 @@ const changeProject = async (value: number) => {
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
       projId.value = value;
-      const { compName, compId, segId, segName,segNo } = res.data;
+      const { compName, compId, segId, segName, segNo } = res.data;
       formData.value.segId = segId || "";
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
       formData.value.compId = compId || null;
       formData.value.compName = compName || "";
       formData.value.conId = null,
-      formData.value.conName = "",
-      formData.value.supId = null,
-      formData.value.supName = "",
-      formData.value.changeId = "",
-      formData.value.changeName = "",
-      // 程序化重置了若干字段，清除误报的必填红
-      await nextTick();
+        formData.value.conName = "",
+        formData.value.supId = null,
+        formData.value.supName = "",
+        formData.value.changeId = "",
+        formData.value.changeName = "",
+        // 程序化重置了若干字段，清除误报的必填红
+        await nextTick();
       formRef.value?.clearValidate();
     }
   }
@@ -837,10 +613,10 @@ const loadDetail = async () => {
   try {
     const res = await visaManagementApi.getVisaDetail({
       id: Number(visaId.value),
-      isWithFlow:true,
+      isWithFlow: true,
     });
     if (res.code === 200) {
-      const { change, changeCon,visa, conMain,flowList, flowBase,bill,annexList = [],cstM } = res.data;
+      const { change, changeCon, visa, conMain, flowList, flowBase, bill, annexList = [], cstM } = res.data;
       billData.value = { ...billData.value, ...bill };
       conMainData.value = { ...conMainData.value, ...conMain };
       flowListData.value = { ...flowListData.value, ...flowList };
@@ -849,18 +625,18 @@ const loadDetail = async () => {
 
       formData.value = {
         ...formData.value,
-        id: visa.id,    
-        conBillId: visa.conBillId,    
-        flowId:billData.value.flowId,
+        id: visa.id,
+        conBillId: visa.conBillId,
+        flowId: billData.value.flowId,
         segId: flowBaseData.value.segId,
         segNo: flowBaseData.value.segNo,
-        segName:flowBaseData.value.segName,
+        segName: flowBaseData.value.segName,
         deptName: flowBaseData.value.deptName,
         mguName: flowBaseData.value.mguName,
-        compId : flowBaseData.value.compId,
+        compId: flowBaseData.value.compId,
         compName: flowBaseData.value.compName,
-        userName:flowBaseData.value.userName || "",
-        createDate:billData.value.createDate || "",
+        userName: flowBaseData.value.userName || "",
+        createDate: billData.value.createDate || "",
         projId: flowBaseData.value.projId,
         projName: flowBaseData.value.projName,
         bizNo: billData.value.bizNo || "",
@@ -882,10 +658,10 @@ const loadDetail = async () => {
         //合同相关
         conId: conMain.id,
         conName: conMain.conName || "",
-        supId:conMain.supId,
-        supName:conMain.supName,
-        conTypeId:conMain.conTypeId,
-        conTypeName:conMain.conTypeName,
+        supId: conMain.supId,
+        supName: conMain.supName,
+        conTypeId: conMain.conTypeId,
+        conTypeName: conMain.conTypeName,
 
         //变更相关        
         changeId: visa.changeId,
@@ -897,8 +673,8 @@ const loadDetail = async () => {
         changeReasonId: change.changeReasonId,
         changeRemark: change.changeConent,
         changeReasonDesc: change.changeReasonDesc,
-        changeWastAmt : changeCon.wasteCostAmt,
-        changeWastReasonID:changeCon.wasteCostReasonId,
+        changeWastAmt: changeCon.wasteCostAmt,
+        changeWastReasonID: changeCon.wasteCostReasonId,
 
         cstAllocStatus: bill.cstAllocStatus || "",
         cstWarningStatus: bill.cstAllocWarn || "",
@@ -918,21 +694,21 @@ const loadDetail = async () => {
 
 // ==================== 提交参数构建 ====================
 const buildSubmitParams = () => {
-  let params:any = {
+  let params: any = {
     bill: {
-        ...billData.value,
-        id: billData.value.id || undefined,
-        bizTitle: formData.value.bizTitle,
-        bizItemCode: formType.CON_VISA,
-        segId: formData.value.segId,
-        segName: formData.value.segName,
-        segNo: formData.value.segNo,
-        projId: formData.value.projId,
-        compId: formData.value.compId,
-        compName: formData.value.compName,
-        flowId:formData.value.flowId,
-        conId: formData.value.conId,
-      },
+      ...billData.value,
+      id: billData.value.id || undefined,
+      bizTitle: formData.value.bizTitle,
+      bizItemCode: formType.CON_VISA,
+      segId: formData.value.segId,
+      segName: formData.value.segName,
+      segNo: formData.value.segNo,
+      projId: formData.value.projId,
+      compId: formData.value.compId,
+      compName: formData.value.compName,
+      flowId: formData.value.flowId,
+      conId: formData.value.conId,
+    },
     visa: {
       id: formData.value.id,
       conBillId: formData.value.conBillId,
@@ -1022,13 +798,13 @@ const handleFormDataSave = async () => {
   submitLoading.value = true;
   try {
     ;
-    await formRef.value.validateField(["bizTitle", "projId","conId"]);
+    await formRef.value.validateField(["bizTitle", "projId", "conId"]);
 
     const params = buildSubmitParams();
     const res = await visaManagementApi.editVisa(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
-      visaId.value =formData.value.id;
+      visaId.value = formData.value.id;
       ElMessage.success("保存成功");
       await loadDetail();
     }
@@ -1092,7 +868,7 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 };
 
 // ==================== 成本分摊 ====================
-const handleAllocationDetail = () => {};
+const handleAllocationDetail = () => { };
 
 // ==================== 页面导航 ====================
 const goBack = () => {

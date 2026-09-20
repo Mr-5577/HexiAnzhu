@@ -467,6 +467,7 @@ const initFormData = () => ({
 const formData = ref(initFormData());
 
 const isReadonly = computed(() => {
+  if(userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 

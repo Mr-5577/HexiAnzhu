@@ -289,9 +289,10 @@ const isAdd = computed(() => mode.value === "add");
 const isEdit = computed(() => mode.value === "edit");
 const isDetail = computed(() => mode.value === "detail");
 
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+const isReadonly = computed(() => {
+  if(userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 // ==================== 表单相关 ====================
 const formRef = ref<FormInstance>();

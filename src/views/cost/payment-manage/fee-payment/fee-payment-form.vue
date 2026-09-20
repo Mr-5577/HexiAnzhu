@@ -343,7 +343,7 @@ const payTypeOptions = computed(() => {
 });
 
 const isReadonly = computed(() => {
-  if(userStore.isSuperAdmin) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -1213,7 +1213,6 @@ const changeReqType = (newVal: number) => {
   if (!userStore.isSuperAdmin) {
     if (isReadonly.value) return;
   };
-
 
   if (newVal === 1) {
     // 来票冲账：清空扣款事项和请款明细，新增一条

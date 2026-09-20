@@ -192,6 +192,7 @@ const flowListData = ref({
 }); // 流程数据
 
 const isReadonly = computed(() => {
+  if(userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
