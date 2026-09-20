@@ -18,7 +18,7 @@
 
         <!-- ====== 卡片：基本信息 ====== -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
-          <el-button type="primary" plain size="small" v-if="isSuperAdmin" @click="refreshConSumData"
+          <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
             style="position: absolute; left: 150px; top: 15px;">
             刷新
           </el-button>
@@ -779,12 +779,8 @@ const isEdit = computed(() => props.mode === "edit");
 const isAdd = computed(() => props.mode === "add");
 const isReadonly = computed(() => {
   // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
-});
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
 });
 
 const conId = ref<number | undefined>(props.conId);
@@ -1282,7 +1278,7 @@ const calcFields = () => {
 // ============================================================
 const mainConDialogVisible = ref(false);
 const openMainConDialog = () => {
-  if (isSuperAdmin.value) {
+  if (userStore.isSuperAdmin) {
     // 超级管理员操作
     if (!formData.value.projId) {
       ElMessage.warning(`请先选择项目！`);

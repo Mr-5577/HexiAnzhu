@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 interface UserInfo {
   isDel: boolean; // 是否删除
@@ -33,7 +33,12 @@ export const useUserStore = defineStore(
     const stateTag = ref<string>("");
     const isQueryFast = ref<boolean>(true); // 请求是否加速,初始值需要和大屏头部的加速字段值保持一致
     const empNo = ref(""); // 员工工号
-    const roleList = ref([]); // 角色列表
+    const roleList = ref<any[]>([]); // 角色列表
+
+    /** 是否是超管 */
+    const isSuperAdmin = computed(() =>
+      roleList.value.some((role) => role.isSuper)
+    );
 
     const setUserInfo = (info: UserInfo) => {
       userInfo.value = info;
@@ -74,6 +79,7 @@ export const useUserStore = defineStore(
       empNo.value = "";
       roleList.value = [];
     };
+    
 
     return {
       // 数据
@@ -84,6 +90,7 @@ export const useUserStore = defineStore(
       isQueryFast,
       empNo,
       roleList,
+      isSuperAdmin,
 
       // 方法
       setUserInfo,

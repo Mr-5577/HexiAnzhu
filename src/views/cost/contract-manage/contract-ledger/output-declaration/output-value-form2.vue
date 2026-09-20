@@ -16,7 +16,7 @@
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
-          <el-button type="primary" plain size="small" v-if="isSuperAdmin" @click="refreshConSumData"
+          <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
             style="position: absolute; left: 150px; top: 30px;">
             刷新
           </el-button>
@@ -527,16 +527,12 @@ const payTypeList = ref([
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const prodId = ref<number | undefined>(props.prodId);
 
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
-});
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 const isReadonly = computed(() => {
   // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -971,7 +967,7 @@ const handleViewAnnex = async (row: any) => {
 // ---- 主合同选择 ----
 const mainConDialogVisible = ref(false);
 const openMainConDialog = () => {
-  if (isSuperAdmin.value) {
+  if (userStore.isSuperAdmin) {
     // 超级管理员操作
     if (!formData.value.projId) {
       ElMessage.warning(`请先选择项目！`);
@@ -1850,7 +1846,7 @@ const goBack = () => {
 
 // 保存
 const handleSave = async () => {
-  if (!isSuperAdmin.value) {
+  if (!userStore.isSuperAdmin) {
     if (isDetail.value) return;
     if (!formRef.value) return;
   };

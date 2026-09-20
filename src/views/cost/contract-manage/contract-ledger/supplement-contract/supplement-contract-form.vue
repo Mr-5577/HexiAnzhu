@@ -375,13 +375,9 @@ const cstMData = ref({
   allocDs: [], // 分摊明细
 });
 
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
-});
 const isReadonly = computed(() => {
   // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 

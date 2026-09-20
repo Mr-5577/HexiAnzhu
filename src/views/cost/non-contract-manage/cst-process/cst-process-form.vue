@@ -3,15 +3,15 @@
   <div class="basic-form-content">
     <BillHeader :title="'无合同立项审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isDetail || !!billData.status"
-      :submit-disabled="isDetail || !!billData.status" :delete-disabled="isDetail || isAdd || !!billData.status"
-      :void-disabled="isDetail || isAdd || !!billData.status" :view-disabled="isAdd" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess">
     </BillHeader>
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           :project-options="projectOptions" @project-change="changeProject" />
 
         <div class="item-card">
@@ -20,14 +20,13 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item prop="processName" label="事项名称" required>
                 <el-input v-model="formData.processName" placeholder="请输入事项名称" style="width: 100%"
-                  :disabled="isDetail || !!billData.status" />
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="processAmt" label="事项计划金额" required>
                 <el-input-number v-model="formData.processAmt" :min="0" :max="999999999" :precision="2"
-                  :controls="false" placeholder="请输入事项计划金额" style="width: 100%"
-                  :disabled="isDetail || !!billData.status" />
+                  :controls="false" placeholder="请输入事项计划金额" style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -39,7 +38,7 @@
                   value: 'id',
                   label: 'finaTypeName',
                   children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isDetail || !!billData.status" />
+                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -47,7 +46,7 @@
             <el-col :span="24">
               <el-form-item label="事项说明" prop="remark">
                 <el-input v-model="formData.remark" type="textarea" :rows="4" maxlength="500" show-word-limit
-                  placeholder="请输入事项说明" :disabled="isDetail || !!billData.status" />
+                  placeholder="请输入事项说明" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -63,8 +62,8 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isDetail || !!billData.status" @success="handleUploadSuccess"></base-upload>
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
@@ -192,6 +191,10 @@ const flowListData = ref({
   wfTitle: "", // 流程标题
 }); // 流程数据
 
+const isReadonly = computed(() => {
+  return isDetail.value || !!billData.value.status
+});
+
 // 表单校验规则
 const formRules: FormRules = {
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
@@ -227,8 +230,8 @@ const formRules: FormRules = {
 // 费用类型所属大类是不是建安类
 const isShowCostAllocation = computed(() => {
   // 新增不显示成本分摊
-  if(isAdd.value) return false;
-  
+  if (isAdd.value) return false;
+
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
   // 找到选择的费用类型

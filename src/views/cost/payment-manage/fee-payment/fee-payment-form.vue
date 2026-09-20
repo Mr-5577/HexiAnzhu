@@ -4,8 +4,8 @@
     <BillHeader :title="'费用报销审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess">
     </BillHeader>
 
@@ -317,13 +317,7 @@ const payTypeOptions = computed(() => {
 });
 
 const isReadonly = computed(() => {
-  // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
   return isDetail.value || !!billData.value.status
-});
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
 });
 
 const billData = ref({
@@ -1157,9 +1151,10 @@ const payWayColumns = computed<EditableColumn[]>(() => {
 });
 
 const changeReqType = (newVal: number) => {
-  if (!isSuperAdmin.value) {
-    if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isReadonly.value) return;
   };
+
 
   if (newVal === 1) {
     // 来票冲账：清空扣款事项和请款明细，新增一条

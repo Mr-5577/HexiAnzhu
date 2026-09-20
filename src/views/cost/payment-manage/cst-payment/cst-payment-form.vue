@@ -4,8 +4,8 @@
     <BillHeader :title="'非合同请款审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess">
     </BillHeader>
 
@@ -16,7 +16,7 @@
 
         <div class="item-card">
           <div class="section-title">立项信息
-            <el-button type="primary" plain size="small" v-if="isSuperAdmin" @click="refreshProcess">
+            <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshProcess">
               刷新
             </el-button>
           </div>
@@ -467,20 +467,14 @@ const initFormData = () => ({
 const formData = ref(initFormData());
 
 const isReadonly = computed(() => {
-  // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
   return isDetail.value || !!billData.value.status
-});
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
 });
 
 // 费用类型所属大类是不是建安类
 const isShowCostAllocation = computed(() => {
   // 新增不显示成本分摊
-  if(isAdd.value) return false;
-  
+  if (isAdd.value) return false;
+
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
   // 找到选择的费用类型
@@ -1305,7 +1299,9 @@ const payWayColumns = computed<EditableColumn[]>(() => {
 // 新增用户切换处理函数
 const changeReqType = (newVal: number) => {
   // 只读状态不处理
-  if (isReadonly.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isReadonly.value) return;
+  };
 
   if (newVal === 1) {
     // 来票冲账：清空扣款事项，请款明细保留一条

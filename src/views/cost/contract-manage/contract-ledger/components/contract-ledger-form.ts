@@ -64,10 +64,6 @@ export function useContractForm(
   const isDetailMode = computed(() => mode.value === "detail");
   const isEditMode = computed(() => mode.value === "edit");
   const isAddMode = computed(() => mode.value === "add");
-  // 是否是超管角色
-  const isSuperAdmin = computed(() => {
-    return userStore.roleList?.some((role: any) => role.isSuper);
-  });
 
   // ---- 单据数据 ----
   const billData = ref({
@@ -89,7 +85,7 @@ export function useContractForm(
   // 统一只读态（detail 模式 或 单据已有 status）
   const isReadonly = computed(() => {
     // 超管保留编辑权限
-    if (isSuperAdmin.value) return false;
+    if (userStore.isSuperAdmin) return false;
     return isDetailMode.value || !!billData.value.status;
   });
 
@@ -464,7 +460,7 @@ export function useContractForm(
   // ---- 供应商选择 ----
   const supplierDialogVisible = ref(false);
   const openSupplierDialog = () => {
-    if (isSuperAdmin.value) {
+    if (userStore.isSuperAdmin) {
       supplierDialogVisible.value = true;
       return;
     }
@@ -510,7 +506,7 @@ export function useContractForm(
   // ---- 招标事项选择 ----
   const awardItemDialogVisible = ref(false);
   const openAwardItemDialog = () => {
-    if (!isSuperAdmin.value && isDetailMode.value) return;
+    if (!userStore.isSuperAdmin && isDetailMode.value) return;
     if (formData.value.projId) {
       awardItemDialogVisible.value = true;
     } else {
@@ -1059,7 +1055,7 @@ export function useContractForm(
   // ---- 提交 ----
   const handleSubmit = async () => {
     if (submitLoading.value) return;
-    if (!isSuperAdmin.value && isDetailMode.value) return;
+    if (!userStore.isSuperAdmin && isDetailMode.value) return;
     if (!formRef.value) return;
     try {
       await formRef.value.validate();
@@ -1106,7 +1102,7 @@ export function useContractForm(
   const SAVE_FIELDS = Object.keys(saveContractFormRules());
   const handleSave = async () => {
     if (submitLoading.value) return;
-    if (!isSuperAdmin.value) {
+    if (!userStore.isSuperAdmin) {
       if (isDetailMode.value) return;
       if (!formRef.value) return;
     }
@@ -1253,7 +1249,6 @@ export function useContractForm(
     submitLoading,
     formRules,
     isReadonly,
-    isSuperAdmin,
     handleSubmit,
     handleSave,
     handleDelete,
