@@ -4,83 +4,43 @@
     <div class="form-header">
       <div class="header-title">定标审批</div>
       <div class="header-btn">
-        <el-button
-          type="primary"
-          icon="DocumentAdd"
-          :loading="submitLoading"
-          @click="handleSave"
-          :disabled="isDetail || !!billData.status"
-        >
+        <el-button type="primary" icon="DocumentAdd" :loading="submitLoading" @click="handleSave"
+          :disabled="isDetail || !!billData.status">
           保存
         </el-button>
-        <el-button
-          type="success"
-          plain
-          icon="Promotion"
-          :loading="submitLoading"
-          @click="handleSubmit"
-          :disabled="isDetail || !!billData.status"
-        >
+        <el-button type="success" plain icon="Promotion" :loading="submitLoading" @click="handleSubmit"
+          :disabled="isDetail || !!billData.status">
           提交
         </el-button>
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
+        <el-button type="danger" plain icon="Delete" @click="handleDelete"
+          :disabled="isDetail || isAdd || !!billData.status">
           删除
         </el-button>
-        <el-button
-          type="warning"
-          plain
-          icon="Remove"
-          @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
+        <el-button type="warning" plain icon="Remove" @click="handleCancel"
+          :disabled="isDetail || isAdd || !!billData.status">
           作废
         </el-button>
-        <el-button
-          type="info"
-          plain
-          icon="View"
-          @click="handleViewProcess"
-          :disabled="isAdd"
-        >
+        <el-button type="info" plain icon="View" @click="handleViewProcess" :disabled="isAdd">
           查看流程
         </el-button>
       </div>
     </div>
 
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        class="adapt-form"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <!-- 单据信息 -->
         <div class="item-card">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
               <el-form-item label="标题" prop="bizTitle" required>
-                <el-input
-                  v-model="formData.bizTitle"
-                  clearable
-                  :disabled="isDetail || !!billData.status"
-                  placeholder="标题"
-                />
+                <el-input v-model="formData.bizTitle" clearable :disabled="isDetail || !!billData.status"
+                  placeholder="标题" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审批状态" prop="approvalStatus">
-                <el-tag
-                  :type="
-                    getEnumType(purchaseBillStatusEnum, billData?.status || 0)
-                  "
-                >
+                <el-tag :type="getEnumType(purchaseBillStatusEnum, billData?.status || 0)
+                  ">
                   {{
                     getEnumLabel(purchaseBillStatusEnum, billData?.status || 0)
                   }}
@@ -91,38 +51,22 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="部门" prop="deptName">
-                <el-input
-                  v-model="formData.deptName"
-                  disabled
-                  placeholder="部门"
-                />
+                <el-input v-model="formData.deptName" disabled placeholder="部门" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="分部" prop="mguName">
-                <el-input
-                  v-model="formData.mguName"
-                  disabled
-                  placeholder="分部"
-                />
+                <el-input v-model="formData.mguName" disabled placeholder="分部" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="提交人" prop="userName">
-                <el-input
-                  v-model="formData.userName"
-                  disabled
-                  placeholder="提交人"
-                />
+                <el-input v-model="formData.userName" disabled placeholder="提交人" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="提交时间" prop="createDate">
-                <el-input
-                  v-model="formData.createDate"
-                  disabled
-                  placeholder="提交时间"
-                />
+                <el-input v-model="formData.createDate" disabled placeholder="提交时间" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -131,10 +75,7 @@
         <!-- 基本信息 -->
         <div class="item-card">
           <div class="section-title">基本信息</div>
-          <basic-info
-            :data="detailData"
-            :project-options="projectOptions"
-          ></basic-info>
+          <basic-info :data="detailData" :project-options="projectOptions"></basic-info>
         </div>
 
         <!-- 定标详情 -->
@@ -142,30 +83,13 @@
           <div class="section-title">定标详情</div>
 
           <!-- 可编辑表格 -->
-          <editable-table
-            ref="detailtableRef"
-            :row-key="'id'"
-            :height="'200px'"
-            v-model="tableData"
-            :columns="dynamicColumns"
-            :pagination="false"
-            :highlight-current-row="false"
-            :show-summary="false"
-            :compactEmpty="true"
-            :on-save="handleTableSave"
-            @editable-cell-click="handleEditableCellClick"
-          >
+          <editable-table ref="detailtableRef" :row-key="'id'" :height="'200px'" v-model="tableData"
+            :columns="dynamicColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+            :compactEmpty="true" :on-save="handleTableSave" @editable-cell-click="handleEditableCellClick">
           </editable-table>
           <el-form-item label="定标说明" label-width="90px">
-            <el-input
-              v-model="formData.remark"
-              type="textarea"
-              :rows="3"
-              maxlength="8000"
-              show-word-limit
-              :disabled="isDetail || !!billData.status"
-              placeholder="其他补充信息"
-            />
+            <el-input v-model="formData.remark" type="textarea" :rows="3" maxlength="8000" show-word-limit
+              :disabled="isDetail || !!billData.status" placeholder="其他补充信息" />
           </el-form-item>
         </div>
 
@@ -173,32 +97,17 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px" required>
-            <base-upload
-              v-model:file-list="annexFileList"
-              :limit="9"
-              :multiple="false"
-              :showIcon="true"
-              :showTip="true"
-              :maxSize="20"
-              :unrestricted="true"
-              :accept="''"
-              button-text="选择文件"
-              size="default"
-              :disabled="isDetail || !!billData.status"
-              @success="handleAnnexSuccess"
-            ></base-upload>
+            <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
+              :disabled="isDetail || !!billData.status" @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
     </div>
 
     <!-- 选择供应商弹窗 -->
-    <choose-supplier-dialog
-      ref="supplierDialogRef"
-      v-model="supplierDialogVisible"
-      :supStatus="2"
-      @select="handleSupplierSelect"
-    />
+    <choose-supplier-dialog ref="supplierDialogRef" v-model="supplierDialogVisible" :supStatus="2"
+      @select="handleSupplierSelect" />
   </div>
 </template>
 
@@ -313,6 +222,16 @@ const calculatePriceVariance = (
   return 0;
 };
 
+/** 含税中标金额 = 不含税中标金额 × (1 + 税率/100) */
+const calcBidAmountWithTax = (
+  bidAmount: number | null | undefined,
+  taxRate: number | null | undefined,
+): number => {
+  const amount = Number(bidAmount) || 0;
+  const rate = Number(taxRate) || 0;
+  return Number((amount * (1 + rate / 100)).toFixed(2));
+};
+
 const dynamicColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60 },
   {
@@ -384,6 +303,12 @@ const dynamicColumns = computed<EditableColumn[]>(() => [
     placeholder: "请输入税率",
   },
   {
+    prop: "bidAmountTax",
+    label: "中标金额(含税)",
+    width: 120,
+    editable: false,
+  },
+  {
     prop: "isWinner",
     label: "是否中标",
     width: 90,
@@ -423,9 +348,11 @@ const handleTableSave = async (data) => {
   if (column === "bidAmount") {
     const referAmount = row.referAmount;
     const priceVariance = calculatePriceVariance(newValue, referAmount);
+    const bidAmountTax = calcBidAmountWithTax(newValue, row.taxRate);
     updateRow(rowIndex, {
       bidAmount: newValue,
       priceVariance,
+      bidAmountTax
     });
     return;
   }
@@ -436,6 +363,16 @@ const handleTableSave = async (data) => {
     updateRow(rowIndex, {
       referAmount: newValue,
       priceVariance,
+    });
+    return;
+  }
+
+  // 税率变更时，重新计算含税金额
+  if (column === "taxRate") {
+    const bidAmountTax = calcBidAmountWithTax(row.bidAmount, newValue);
+    updateRow(rowIndex, {
+      taxRate: newValue,
+      bidAmountTax,
     });
     return;
   }
@@ -518,10 +455,11 @@ const initAddTableData = async () => {
       bldNames: item.bldNames || "",
       supId: undefined, // 供应商ID
       supName: "", // 供应商名称
-      bidAmount: 0, // 中标金额
+      bidAmount: 0, // 中标金额(不含税)
       referAmount: item.referAmount || 0, // 参考价金额
       priceVariance: 0, // 价格偏差
       taxRate: 0, // 税率
+      bidAmountTax: 0, // 中标金额(含税)
       bidExplain: "", // 评定说明
       isWinner: true, // 是否中标
     }));
@@ -561,6 +499,7 @@ const getBillDetail = async () => {
           return {
             ...item,
             tenderId: tenderId, // 事项ID
+            bidAmountTax: calcBidAmountWithTax(item.bidAmount, item.taxRate), // 中标金额(含税)
           };
         });
       }
@@ -573,7 +512,7 @@ const getBillDetail = async () => {
         };
       });
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 // 返回操作
@@ -625,7 +564,7 @@ const validateForm = () => {
 };
 // 保存
 const handleSave = async () => {
-  if(submitLoading.value) return
+  if (submitLoading.value) return
   // 调用验证
   if (!validateForm()) return;
   try {
@@ -675,7 +614,7 @@ const handleSave = async () => {
 
 // 提交
 const handleSubmit = async () => {
-  if(submitLoading.value) return
+  if (submitLoading.value) return
   // 调用验证
   if (!validateForm()) return;
   try {
