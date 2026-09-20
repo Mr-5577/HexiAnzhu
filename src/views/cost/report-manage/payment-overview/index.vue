@@ -190,8 +190,18 @@
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #action="{ row }">
+          <el-button link type="primary" @click="handleFinanAlloc(row)" :disabled="isFinanAllocDisabled(row)">
+            财务分摊
+          </el-button>
+        </template>
       </vxe-editable-table>
     </div>
+
+    <!-- 财务分摊 -->
+    <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible"
+      :bizBillId="currentRow?.billId" :bizId="currentRow?.bizId" :bizType="currentRow?.bizType">
+    </FinanceAllocationDialog>
   </div>
 </template>
 
@@ -211,6 +221,8 @@ import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
+import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
+
 
 defineOptions({ name: "payment-overview" });
 
@@ -239,6 +251,26 @@ const segOptions = ref([]);
 const projectOptions = ref([]);
 const companyOptions = ref([]);
 const feeTypeOptions = ref([]);
+const financeAllocVisible = ref(false);
+const currentRow = ref(null);
+
+const isFinanAllocDisabled = (row) => {
+  if (!row) return true;
+  // 按钮权限才能操作财务分摊
+  switch (row.bizType) {
+    case 'CON_PAY':
+      // 合同支付
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY)
+    case 'NCON_CST':
+      // 非合同支付
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST)
+    case 'NCON_FEE':
+      // 费用报销
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE)
+    default:
+      return true;
+  }
+}
 
 const reportEnum = computed(() => {
   return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
@@ -345,6 +377,7 @@ const columns: any = [
   { prop: "auditStatusName", label: "审批状态", width: 90 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
   { prop: "confirmStatusName", label: "入账状态", width: 90 },
+  { prop: "action", label: "操作", width: 100, fixed: "right", showOverflow: false, slots: { default: "action" } },
 ];
 
 const paginatedData = computed(() => {
@@ -591,6 +624,13 @@ const getCompanyList = async (segId: number) => {
     console.error("获取公司列表失败:", error);
   }
 };
+// 财务分摊
+const handleFinanAlloc = (row: any) => {
+  console.log("handleFinanAlloc", row);
+  currentRow.value = row;
+  financeAllocVisible.value = true;
+}
+
 onMounted(async () => {
   await Promise.all([getProjectOptions(), getSegOptions()]);
   // 先设置默认板块
@@ -770,22 +810,6 @@ onMounted(async () => {
     .custom-table {
       flex: 1;
       min-height: 0;
-    }
-  }
-
-  // ===== 响应式适配 =====
-  @media screen and (max-width: 1200px) {
-    .search-card .search-form .action-buttons {
-      margin-left: 0;
-      width: 100%;
-      justify-content: flex-end;
-      padding-top: 4px;
-    }
-
-    .statistics-card {
-      .stat-item {
-        min-width: 120px;
-      }
     }
   }
 }
