@@ -41,4 +41,21 @@ export const YesOrNoStatusEnum = [
   { value: true, label: "是", type: "success" },
 ]
 
+/**
+ * 生产专业 枚举
+ */
+export const specEnum = [
+  { value: 1, label: "土建" },
+  { value: 2, label: "安装" },
+  { value: 3, label: "装修" },
+] as const;
 
+/**
+ * 招采主导部门 枚举
+ */
+export const purLeadDeptEnum = [
+  { value: 1, label: "招采" },
+  { value: 2, label: "成本" },
+  { value: 3, label: "设计" },
+  { value: 4, label: "项目" },
+] as const;

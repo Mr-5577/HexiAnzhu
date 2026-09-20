@@ -10,8 +10,16 @@ export interface ContractType {
   pid: number;
   /** 类别编码 */
   conTypeCode: string;
+  /** 类别简码 */
+  conTypePrefix?: string;
   /** 合同类别名称 */
   conTypeName: string;
+  /** 业务分类 */
+  busiTypeId?: number | null;
+  /** 生产专业 */
+  busiSpecId?: number | null;
+  /** 招采主导部门 */
+  purLeadDept?: number | null;
   /** 所属职能专业ID */
   majorId: number | null;
   /** 所属职能专业名称（前端关联展示用） */
@@ -20,6 +28,8 @@ export interface ContractType {
   isNeedOutValue: boolean;
   /** 是否启用：false-否，true-是 */
   isEnabled: boolean;
+  /** 排序 */
+  sort?: number;
   /** 备注 */
   remark: string | null;
   /** 创建人 */
@@ -82,6 +92,7 @@ export interface ContractTypeSaveParams {
   isEnabled?: boolean;
   /** 备注 */
   remark?: string;
+  [key: string]: any;
 }
 
 /**

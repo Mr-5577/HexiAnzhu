@@ -41,6 +41,8 @@ export const dictMapping = {
   payType: "PAY_TYPE",
   /** 扣款类型 */
   dedType: "DED_TYPE",
+  /** 合同所属业务类型 */
+  conBusiType: "CON_BUSI_TYPE",
 } as const;
 
 // 导出类型，用于类型提示
