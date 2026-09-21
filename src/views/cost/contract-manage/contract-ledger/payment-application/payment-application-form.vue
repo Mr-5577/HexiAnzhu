@@ -499,8 +499,7 @@
         </FormCard>
 
         <!-- ====== 卡片：请款明细 ====== -->
-        <FormCard id="card-payway" icon="📜" title="请款明细"
-          v-model:collapsed="collapsedCards.payway">
+        <FormCard id="card-payway" icon="📜" title="请款明细" v-model:collapsed="collapsedCards.payway">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
               v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY)">
@@ -622,7 +621,8 @@
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="主合同签署文件">
             <div style="display: flex;flex-direction: column;align-items: flex-start;">
-              <el-link v-for="item in mainConFileList" type="primary" :underline="'hover'" @click="viewMainConFile(item)">
+              <el-link v-for="item in mainConFileList" type="primary" :underline="'hover'"
+                @click="viewMainConFile(item)">
                 {{ item.annexName }}
               </el-link>
             </div>
@@ -696,6 +696,7 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 
 // ============================================================
 // API
@@ -817,7 +818,7 @@ const feeTypeOptions = ref([]);
 // 支付方式
 const payWayOptions = computed(() => {
   const list = getDictList(dictMapping.payType);
-  if(isOffsetByInvoice.value) {
+  if (isOffsetByInvoice.value) {
     return list
   } else {
     // 过滤掉冲账选项
@@ -1303,7 +1304,7 @@ const handleMainConSelect = async (data) => {
       await getConSumData(newData[0].id);
       await getConDefaultBank();
       await getMainConFile(newData[0].id);
-      
+
     }
   }
 };
@@ -2261,6 +2262,9 @@ const backfillData = async (data) => {
       }
     }
   }
+  if (payment.conId) {
+    getMainConFile(payment.conId); // 获取主合同的签署文件
+  }
 };
 
 // 生成单据编号
@@ -2323,7 +2327,7 @@ const validateDetailTables = (): boolean => {
       return false;
     }
   }
-  
+
   if (isOffsetByInvoice.value) return true;
 
   for (const row of dedTable.value) {
@@ -2638,7 +2642,7 @@ const goBack = () => {
 
 // 获取主合同的签署文件
 const getMainConFile = async (conId) => {
-  const res =  await attachmentApi.getAnnexList({ conId: conId });
+  const res = await attachmentApi.getAnnexList({ conId: conId });
   if (res.code === 200) {
     const list = res.data || [];
     // 只展示签署文件
@@ -2646,7 +2650,7 @@ const getMainConFile = async (conId) => {
   }
 };
 // 查看主合同的签署文件
-const viewMainConFile = async(file: any) => {
+const viewMainConFile = async (file: any) => {
   if (file.annexUrl) {
     window.open(file.annexUrl, "_blank");
   }
@@ -2767,7 +2771,6 @@ const initData = async () => {
     await getProjectOptions();
     await getConTypeList();
     await getCostSubjectProjList();
-    await getMainConFile(conId.value);
     if (props.mode === "add") {
       await createBillNo();
       await getConMainData(conId.value);
@@ -2776,6 +2779,7 @@ const initData = async () => {
       if (payWayTable.value.length === 0) {
         addPayWay();
       }
+      await getMainConFile(conId.value); // 获取主合同的签署文件
     } else if ((props.mode === "edit" || props.mode === "detail") && props.paymentId) {
       await loadDetail();
     }
