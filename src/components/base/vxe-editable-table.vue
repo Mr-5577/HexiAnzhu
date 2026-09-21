@@ -38,7 +38,8 @@
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
                 :max-height="maxHeight" :column-config="columnConfig" :show-header-overflow="true" :show-overflow="true"
                 @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
-                @radio-change="handleRadioChange" @edit-closed="handleEditClosed" @cell-click="handleCellClick">
+                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
+                @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -274,13 +275,6 @@ interface Props {
     virtualScroll?: boolean;
     /** 虚拟滚动阈值，超过该数量启用虚拟滚动，默认 100 */
     virtualThreshold?: number;
-    /** 数据保存回调，在单元格编辑完成时触发 */
-    onSave?: (params: {
-        row: any;
-        field: string;
-        newValue: any;
-        oldValue: any;
-    }) => Promise<void> | void;
 
     // ===== 合并单元格 =====
     /** 合并单元格方法，透传给 vxe-grid 的 span-method */
@@ -952,42 +946,72 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
     return [sumRow]; // 返回二维数组，支持多行合计
 };
 
+/**
+ * 编辑前的值快照
+ * key = `${rowKey}_${field}`  value = 编辑前的值（对象类型会深拷贝）
+ */
+const editSnapshot = new Map<string, any>();
+
+/**
+ * 单元格进入编辑状态：记录旧值
+ */
+const handleEditActived = ({ row, column }: any) => {
+    if (!column?.field) return;
+    const key = `${row[props.rowKey]}_${column.field}`;
+    const value = row[column.field];
+    // 对象/数组要深拷贝，否则 vxe 直接改 row 会污染快照
+    editSnapshot.set(
+        key,
+        value !== null && typeof value === "object"
+            ? JSON.parse(JSON.stringify(value))
+            : value,
+    );
+};
 
 /**
  * 编辑关闭事件处理
  * @param params 事件参数，包含行、列、新值、旧值等
  */
 const handleEditClosed = (params: any) => {
-    const { row, column, cellValue, oldCellValue } = params;
-    // 仅当值确实发生变化时才触发更新
-    if (cellValue !== oldCellValue) {
-        // 复制内部数据，触发响应式更新
+    const { row, column } = params;
+    if (!column?.field) return;
+
+    const field = column.field;
+    const key = `${row[props.rowKey]}_${field}`;
+    const newValue = row[field];
+    const oldValue = editSnapshot.get(key);
+
+    // 深度比较（对象类型需要）
+    const isEqual =
+        newValue === oldValue ||
+        (newValue !== null &&
+            typeof newValue === "object" &&
+            JSON.stringify(newValue) === JSON.stringify(oldValue));
+
+    // 当值发生变化时才触发更新
+    if (!isEqual) {
         const newData = [...internalData.value];
-        // 通知外部数据变化
+
+        // 更新数据
         emit("update:modelValue", newData);
         emit("update:tableData", newData);
+
+        // data-change 事件
         emit("data-change", {
             row,
-            field: column.field,
-            newValue: cellValue,
-            oldValue: oldCellValue,
+            field,
+            newValue,
+            oldValue,
         });
-        // 调用外部保存回调
-        if (props.onSave) {
-            props.onSave({
-                row,
-                field: column.field,
-                newValue: cellValue,
-                oldValue: oldCellValue,
-            });
-        }
-        // 合计行数据更新（若显示合计）
+
+        // 合计行刷新
         if (props.showFooter) {
-            nextTick(() => {
-                gridRef.value?.updateFooter?.();
-            });
+            nextTick(() => gridRef.value?.updateFooter?.());
         }
     }
+
+    // 清理快照，避免内存泄漏
+    editSnapshot.delete(key);
 };
 
 /**
