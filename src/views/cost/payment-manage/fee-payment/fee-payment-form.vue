@@ -65,7 +65,7 @@
                     <!-- <el-button type="danger" link :icon="Delete" title="移除" v-if="!isReadonly" /> -->
                   </template>
                   <span v-else class="relate-bill-placeholder">请选择关联报销单</span>
-                  <el-button v-if="!isReadonly" plain type="primary" size="small" @click="feePayVisibleDialog = true">
+                  <el-button v-if="!isReadonly" plain type="primary" size="small" @click="openFeePayDialog">
                     {{ formData.srcBillId ? "重新选择" : "关联报销单" }}
                   </el-button>
                 </div>
@@ -251,7 +251,8 @@
     </FinanceAllocationDialog>
 
     <!-- 选择报销单弹窗组件 -->
-    <ChooseFeePayDialog v-model="feePayVisibleDialog" @select="getSelectData"></ChooseFeePayDialog>
+    <ChooseFeePayDialog v-model="feePayVisibleDialog" :projId="formData?.projId" :segId="formData?.segId"
+      @select="getSelectData"></ChooseFeePayDialog>
   </div>
 </template>
 
@@ -446,6 +447,13 @@ const handleViewBill = () => {
     },
   });
 }
+const openFeePayDialog = () => {
+  if (!formData.value.projId) {
+    ElMessage.warning("请先选择项目");
+    return
+  }
+  feePayVisibleDialog.value = true
+}
 // 获取选中的数据
 const getSelectData = async (data) => {
   console.log('选择的数据', data);
@@ -481,6 +489,11 @@ const changeProject = async (value: number) => {
     feeTypeOptions.value = [];
     feeTypeFlatOptions.value = [];
   }
+  // 清除关联报销单相关字段
+  formData.value.srcBillId = undefined
+  formData.value.srcBizId = undefined
+  formData.value.srcBillTitle = ""
+  formData.value.srcBillNo = ""
 };
 
 // 查询费用类型

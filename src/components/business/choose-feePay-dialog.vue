@@ -6,14 +6,14 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
         <el-form-item label="业务板块" prop="segId">
-          <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 200px" clearable>
+          <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 200px" disabled clearable>
             <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
           </el-select>
         </el-form-item>
 
         <el-form-item label="项目名称" prop="projId">
           <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false"
-            :props="cascaderProps" placeholder="请选择项目" style="width: 200px" clearable />
+            :props="cascaderProps" placeholder="请选择项目" style="width: 200px" disabled clearable />
         </el-form-item>
 
         <!-- <el-form-item label="审批状态" prop="status">
@@ -69,13 +69,15 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  projId?: number; // 外部指定的项目ID
+  projId?: number | null; // 项目ID
+  segId?: number | null; // 板块ID
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
   projId: null,
+  segId: null,
 });
 
 // Emits
@@ -102,8 +104,6 @@ const queryRef = ref();
 // 下拉数据源
 const projectOptions = ref<any[]>([]);
 const segOptions = ref<any[]>([]);
-// 选项是否已加载（避免每次打开都重复请求）
-let optionsLoaded = false;
 
 // 分页
 const currentPage = ref<number>(1);
@@ -122,7 +122,7 @@ const cascaderProps = {
 
 // 查询参数
 const queryParams = ref({
-  segId: undefined,
+  segId: props.segId ?? undefined,
   projId: props.projId ?? undefined,
   status: 40,
   time: [] as string[],
@@ -207,9 +207,9 @@ const handleQuery = () => {
 // 重置
 const handleReset = () => {
   queryParams.value = {
-    segId: undefined,
+    segId: props.segId ?? undefined,
     projId: props.projId ?? undefined,
-    status: undefined,
+    status: 40,
     time: [],
     keyWord: undefined,
   };
@@ -280,17 +280,8 @@ watch(
   async (val) => {
     dialogVisible.value = val;
     if (val) {
-      // 打开弹窗时同步外部传入的项目ID
-      if (props.projId) {
-        queryParams.value.projId = props.projId;
-      }
-      // 首次打开才加载下拉选项
-      if (!optionsLoaded) {
-        await Promise.all([getProjectOptions(), getSegOptions()]);
-        optionsLoaded = true;
-      }
-      currentPage.value = 1;
-      getDataList();
+      await Promise.all([getProjectOptions(), getSegOptions()]);
+      handleReset();
     } else {
       selectedRows.value = [];
     }
