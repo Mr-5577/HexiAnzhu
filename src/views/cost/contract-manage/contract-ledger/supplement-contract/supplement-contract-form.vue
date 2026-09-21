@@ -4,15 +4,15 @@
     <BillHeader :title="'补充合同审批'" :contract-no="formData.addSysNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete"
-      @void="handleCancel" @viewFlow="handleViewProcess" />
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :validate-on-rule-change="false" :model="formData"
         :rules="formRules" label-width="130px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- ====== 卡片2：主合同信息 ====== -->
         <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.main">
@@ -37,8 +37,8 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="签约公司" prop="compName" required>
-                <el-input v-model="formData.compName" clearable placeholder="" disabled />
+              <el-form-item label="签约公司" prop="mainCompanyName" required>
+                <el-input v-model="formData.mainCompanyName" clearable placeholder="" disabled />
               </el-form-item>
             </el-col>
 
@@ -237,7 +237,7 @@
         </FormCard>
       </el-form>
       <!-- 成本分摊  :visible="!isAdd && isJianAn" -->
-       <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
+      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
         :visible="!isAdd && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_ADD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
@@ -247,11 +247,11 @@
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
       :projId=formData.projId @select="handleMainConSelect" />
-  
+
     <!-- 选择变更弹窗 (已归档、无需签证、未转补充合同的变更)-->
     <choose-change-dialog ref="contractDialogRef" v-model="changeDialogVisible" :selectionMode="'single'"
       :conId=formData.mainConId :isToAdd="false" :needVisa="false" :status="40" @select="handleChangeSelect" />
-  
+
     <!-- 选择签证弹窗(已归档、未转补充合同) -->
     <choose-visa-dialog ref="contractDialogRef" v-model="visaDialogVisible" :selectionMode="'single'"
       :conId=formData.mainConId :isToAdd="false" :status="40" @select="handleVisaSelect" />
@@ -321,6 +321,7 @@ import { normalizeCode } from "@/utils/common.ts";
 import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 
 // ===================== Props / Emits =====================
 const props = defineProps<{
@@ -382,7 +383,6 @@ const isReadonly = computed(() => {
 });
 
 // ===================== 下拉 / 字典数据 =====================
-const projectOptions = ref([]);
 const companyOptions = ref([]); // 签约公司选项
 const conTypeOptions = ref([]); // 合同分类选项
 const supplierOptions = ref([]); // 供应商选项
@@ -461,7 +461,7 @@ const initFormData = () => ({
   bizTitle: "",
   flowId: null,
   addName: "", // 补充合同名称
-  companyId: null, // 主合同签约公司
+  compId: null,
   compName: null,
   addSysNo: "", // 合同系统编号
   addPhyNo: "", // 合同物理编号
@@ -499,6 +499,7 @@ const initFormData = () => ({
   supName: "",
   mainBldIds: [],
   mainBldNames: "",
+  mainCompanyName: "",
 });
 
 const formData = ref(initFormData());
@@ -538,11 +539,11 @@ const { addRow: addProcess, deleteRow: deleteProcess } = useTableEditor(
 const formRules = ref({
   bizTitle: requiredInputRule("标题"),
   projId: requiredRule("项目"),
+  compId: requiredRule("公司"),
   mainConId: requiredRule("主合同"),
   addName: requiredInputRule("补充合同名称"),
   addType: requiredRule("补充合同类型"),
   //addSysNo: requiredInputRule("补充合同编号"),
-  companyId: requiredRule("签约公司"),
   supId: requiredRule("供应商"),
   bldNames: requiredInputRule("楼栋范围"),
   remark: requiredInputRule("补充合同简述"),
@@ -812,18 +813,19 @@ const changeProject = async (value: number) => {
       formData.value.segId = segId || "";
       formData.value.segName = segName || "";
       formData.value.segNo = segNo || "";
-      formData.value.companyId = null;
-      formData.value.compName = "";
+      formData.value.compId = compId;
+      formData.value.compName = compName || "";
       formData.value.bldIds = [];
       formData.value.bldNames = "";
       formData.value.mainConId = null;
       formData.value.mainConName = "";
       formData.value.mainBldIds = [];
       formData.value.mainBldNames = "";
+      formData.value.mainCompanyName = "";
       tableList.value = [];
       if (value) {
         await getBuildingListByProjId(value);
-        await getCompanyListByProjId(value);
+        // await getCompanyListByProjId(value);
       }
 
       // 程序化重置了若干字段，清除误报的必填红
@@ -902,7 +904,7 @@ const handleDelete = async () => {
 };
 
 const buildSubmitParams = () => {
-  let params:any = {
+  let params: any = {
     conMain: {
       ...conMainData.value,
       id: formData.value.mainConId,
@@ -916,7 +918,7 @@ const buildSubmitParams = () => {
       segName: formData.value.segName,
       segNo: formData.value.segNo,
       projId: formData.value.projId,
-      compId: formData.value.companyId,
+      compId: formData.value.compId,
       compName: formData.value.compName,
       flowId: formData.value.flowId,
       conId: props.conId,
@@ -925,7 +927,7 @@ const buildSubmitParams = () => {
       id: formData.value.id,
       conBillId: props.conId,
       addName: formData.value.addName,
-      companyId: formData.value.companyId,
+      companyId: formData.value.compId,
       addSysNo: formData.value.addSysNo,
       addPhyNo: formData.value.addPhyNo,
       addType: formData.value.addType,
@@ -972,6 +974,8 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
+   const params = buildSubmitParams()
+   console.log('保存参数',params)
   submitLoading.value = true;
   try {
     await formRef.value.validateField(["bizTitle", "addName"]);
@@ -1059,7 +1063,6 @@ const getEmpTreeData = async () => {
 
 // 获取主合同信息
 const getConMainData = async (inConId) => {
-
   if (!inConId) return;
   if (inConId === formData.value.mainConId) return;
   try {
@@ -1079,9 +1082,10 @@ const getConMainData = async (inConId) => {
       formData.value.segNo = conMain.segNo;
       formData.value.compName = conMain.companyName;
       formData.value.projId = conMain.projId;
-      formData.value.companyId = conMain.companyId;
+      formData.value.compId = conMain.companyId;
       formData.value.mainConName = conMain.conName;
       formData.value.mainConId = conMain.id;
+      formData.value.mainCompanyName = conMain.companyName;
 
       formData.value.conTypeId = conMain.conTypeId;
       formData.value.conProperty = conMain.conProperty;
@@ -1153,7 +1157,7 @@ const getCompanyListByProjId = async (projId: number) => {
       companyOptions.value.length === 1 &&
       isAdd.value
     ) {
-      formData.value.companyId = companyOptions.value[0].id;
+      formData.value.compId = companyOptions.value[0].id;
       formData.value.compName = companyOptions.value[0].compName;
     }
   } catch (error) {
@@ -1161,12 +1165,6 @@ const getCompanyListByProjId = async (projId: number) => {
     companyOptions.value = [];
   }
 };
-const getProjectOptions = () =>
-  loadOptions(
-    () => projectAreaApi.getSegMguProjList(),
-    projectOptions,
-    "获取项目列表失败:",
-  );
 
 // 获取合同分类列表
 const getConTypeList = async () => {
@@ -1235,7 +1233,7 @@ const createConNo = async () => {
       mainConId: formData.value.mainConId,
       projId: formData.value.projId,
       conTypeId: formData.value.conTypeId,
-      compId: formData.value.companyId,
+      compId: formData.value.compId,
     });
     if (conRes.code === 200) {
       formData.value.addSysNo = conRes.data;
@@ -1249,7 +1247,6 @@ const createConNo = async () => {
 
 // 初始化下拉选项
 const initOptions = async () => {
-  await getProjectOptions();
   await getCompanyList();
   await getEmpTreeData();
   await getConTypeList();
@@ -1274,7 +1271,7 @@ const getSupplementContractDetail = async () => {
         flowId: billData.value.flowId,
         segId: conMain.segId,
         addName: conAdd.addName,
-        companyId: conAdd.companyId,
+        compId: conAdd.companyId,
         compName: conAdd.companyName,
         addSysNo: conAdd.addSysNo,
         addPhyNo: conAdd.addPhyNo,
@@ -1311,6 +1308,7 @@ const getSupplementContractDetail = async () => {
         supName: conAdd.supName,
         mainBldIds: conMainData.value.bldIds ? conMainData.value.bldIds.split(",").map(Number) : [],
         mainBldNames: conMainData.value.bldNames,
+        mainCompanyName: conMainData.value.companyName,
         bankName: conAdd.bankName,
         accountName: conAdd.accountName,
         bankAccount: conAdd.bankAccount,
@@ -1325,7 +1323,7 @@ const getSupplementContractDetail = async () => {
         uuid: uuidv4(),
       }));
       await getBuildingListByProjId(formData.value.projId);
-      await getCompanyListByProjId(formData.value.projId);
+      // await getCompanyListByProjId(formData.value.projId);
       if (annexList && annexList.length > 0) {
         annexFileList.value = annexList.map((item: any) => ({
           ...item,

@@ -4,10 +4,11 @@ import { http } from "@/axios/service";
 export const mdApi = {
   /**
    * 获取指定业态下的公司列表（包含项目列表）
-   * @param data segId 业态ID
-   * @param data projId 项目ID
+   * @param data.segId 业态ID
+   * @param data.projId 项目ID
+   * @param data.expandAcct 是否使用核算项目扩大查询范围
    */
-  getProjCompanyList: (data?: { projId?: number; segId?: number }) => {
+  getProjCompanyList: (data?: { projId?: number; segId?: number; expandAcct?: boolean }) => {
     return http.post("/mainData/company/getList", data);
   },
 };

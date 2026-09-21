@@ -1,41 +1,17 @@
 <!-- 付款申请审批 审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader
-      :title="'付款申请审批'"
-      :contract-no="billData.bizNo || ''"
-      :submitter="''"
-      :submit-time="''"
-      :status="billData.status"
-      :show-status="true"
-      :button-loading="submitLoading"
-      :save-disabled="isDetail || !!billData.status"
-      :submit-disabled="isDetail || !!billData.status"
-      :delete-disabled="isDetail || isAdd || !!billData.status"
-      :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd"
-      @save="handleSave"
-      @submit="handleSubmit"
-      @delete="handleDelete"
-      @void="handleCancel"
-      @viewFlow="handleViewProcess"
-    >
+    <BillHeader :title="'付款申请审批'" :contract-no="billData.bizNo || ''" :submitter="''" :submit-time="''"
+      :status="billData.status" :show-status="true" :button-loading="submitLoading"
+      :save-disabled="isDetail || !!billData.status" :submit-disabled="isDetail || !!billData.status"
+      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
+      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        class="adapt-form"
-      >
-        <BillInfo
-          v-model="formData"
-          :status="billData?.status || 0"
-          :disabled="isDetail || !!billData.status"
-          :project-options="projectOptions"
-          @project-change="changeProject"
-        />
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
+          @project-change="changeProject" />
 
         <!-- 合同信息 -->
         <div class="item-card">
@@ -43,54 +19,31 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conName">
-                <el-input
-                  v-model="formData.conName"
-                  clearable
-                  :disabled="isDetail"
-                  placeholder="合同名称"
-                />
+                <el-input v-model="formData.conName" clearable :disabled="isDetail" placeholder="合同名称" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同编号" prop="conNo">
-                <el-input
-                  v-model="formData.conNo"
-                  clearable
-                  :disabled="isDetail"
-                  placeholder="合同编号"
-                />
+                <el-input v-model="formData.conNo" clearable :disabled="isDetail" placeholder="合同编号" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="供应商名称" prop="supplierName" required>
-                <el-input
-                  v-model="formData.supplierName"
-                  placeholder="供应商名称"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input v-model="formData.supplierName" placeholder="供应商名称" style="width: 100%"
+                  :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="生产专业" prop="productionMajor">
-                <el-input
-                  v-model="formData.productionMajor"
-                  placeholder="生产专业"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input v-model="formData.productionMajor" placeholder="生产专业" style="width: 100%"
+                  :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类别" prop="conType" required>
-                <el-select
-                  v-model="formData.conType"
-                  placeholder="合同类别"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                >
+                <el-select v-model="formData.conType" placeholder="合同类别" style="width: 100%" :disabled="isDetail">
                   <el-option label="施工合同" value="1" />
                   <el-option label="采购合同" value="2" />
                   <el-option label="服务合同" value="3" />
@@ -100,159 +53,82 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="签约合同金额" prop="conAmount">
-                <el-input-number
-                  v-model="formData.conAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.conAmount" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="补充合同金额" prop="supplementAmount">
-                <el-input-number
-                  v-model="formData.supplementAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.supplementAmount" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计变更签证" prop="totalChangeVisa">
-                <el-input-number
-                  v-model="formData.totalChangeVisa"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalChangeVisa" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="预结算合同金额" prop="preSettlementAmount">
-                <el-input-number
-                  v-model="formData.preSettlementAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.preSettlementAmount" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计产值" prop="totalOutputValue">
-                <el-input-number
-                  v-model="formData.totalOutputValue"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalOutputValue" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计应付" prop="totalPayable">
-                <el-input-number
-                  v-model="formData.totalPayable"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalPayable" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计请款" prop="totalRequest">
-                <el-input-number
-                  v-model="formData.totalRequest"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalRequest" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计实付" prop="totalPaid">
-                <el-input-number
-                  v-model="formData.totalPaid"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalPaid" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="累计欠款" prop="totalArrears">
-                <el-input-number
-                  v-model="formData.totalArrears"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.totalArrears" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="应付占产值比" prop="payableOutputRatio">
-                <el-input
-                  v-model="formData.payableOutputRatio"
-                  placeholder="应付占产值比"
-                  style="width: 100%"
-                  :disabled="true"
-                >
+                <el-input v-model="formData.payableOutputRatio" placeholder="应付占产值比" style="width: 100%"
+                  :disabled="true">
                   <template #append>%</template>
                 </el-input>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="实付占应付比" prop="paidPayableRatio">
-                <el-input
-                  v-model="formData.paidPayableRatio"
-                  placeholder="实付占应付比"
-                  style="width: 100%"
-                  :disabled="true"
-                >
+                <el-input v-model="formData.paidPayableRatio" placeholder="实付占应付比" style="width: 100%" :disabled="true">
                   <template #append>%</template>
                 </el-input>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="实付占产值比" prop="paidOutputRatio">
-                <el-input
-                  v-model="formData.paidOutputRatio"
-                  placeholder="实付占产值比"
-                  style="width: 100%"
-                  :disabled="true"
-                >
+                <el-input v-model="formData.paidOutputRatio" placeholder="实付占产值比" style="width: 100%" :disabled="true">
                   <template #append>%</template>
                 </el-input>
               </el-form-item>
@@ -266,12 +142,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款类型" prop="applyType">
-                <el-select
-                  v-model="formData.applyType"
-                  placeholder="请款类型"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                >
+                <el-select v-model="formData.applyType" placeholder="请款类型" style="width: 100%" :disabled="isDetail">
                   <el-option label="正常请款" :value="1" />
                   <el-option label="来票冲账" :value="2" />
                 </el-select>
@@ -279,22 +150,12 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款单号" prop="applyNo">
-                <el-input
-                  v-model="formData.applyNo"
-                  clearable
-                  :disabled="true"
-                  placeholder="请款单号"
-                />
+                <el-input v-model="formData.applyNo" clearable :disabled="true" placeholder="请款单号" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="款项类型" prop="paymentType">
-                <el-select
-                  v-model="formData.paymentType"
-                  placeholder="款项类型"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                >
+                <el-select v-model="formData.paymentType" placeholder="款项类型" style="width: 100%" :disabled="isDetail">
                   <el-option label="工程款" value="1" />
                   <el-option label="材料款" value="2" />
                   <el-option label="服务费" value="3" />
@@ -303,20 +164,9 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item
-                label="计划请款全额"
-                prop="planApplyAmount"
-                required
-              >
-                <el-input-number
-                  v-model="formData.planApplyAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0.01"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+              <el-form-item label="计划请款全额" prop="planApplyAmount" required>
+                <el-input-number v-model="formData.planApplyAmount" :precision="2" :controls="false" :min="0.01"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -328,52 +178,26 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="调整小计" prop="adjustTotal">
-                <el-input-number
-                  v-model="formData.adjustTotal"
-                  :precision="2"
-                  :controls="false"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.adjustTotal" :precision="2" :controls="false" placeholder="0.00"
+                  style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="其中扣款" prop="deductionAmount">
-                <el-input-number
-                  v-model="formData.deductionAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.deductionAmount" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="奖励" prop="bonusAmount">
-                <el-input-number
-                  v-model="formData.bonusAmount"
-                  :precision="2"
-                  :controls="false"
-                  :min="0"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.bonusAmount" :precision="2" :controls="false" :min="0"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="转履约保证金" prop="toPerformanceBond">
-                <el-input-number
-                  v-model="formData.toPerformanceBond"
-                  :precision="2"
-                  :controls="false"
-                  placeholder="0.00"
-                  style="width: 100%"
-                  :disabled="isDetail"
-                />
+                <el-input-number v-model="formData.toPerformanceBond" :precision="2" :controls="false"
+                  placeholder="0.00" style="width: 100%" :disabled="isDetail" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -384,18 +208,9 @@
                 新增扣款事项
               </el-button>
             </div>
-            <editable-table
-              ref="dedTableRef"
-              :row-key="'uuid'"
-              :height="'200px'"
-              v-model="dedTable"
-              :columns="dedColumns"
-              :pagination="false"
-              :highlight-current-row="false"
-              :show-summary="false"
-              :compactEmpty="true"
-              :editable="true"
-            >
+            <editable-table ref="dedTableRef" :row-key="'uuid'" :height="'200px'" v-model="dedTable"
+              :columns="dedColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+              :compactEmpty="true" :editable="true">
               <template #actions="{ row }">
                 <el-button link type="danger" @click="handleDeleteDed(row)">
                   删除
@@ -405,35 +220,17 @@
           </div>
           <el-row>
             <el-col :span="8">
-              <el-form-item
-                label="是否涉及转履约保证金"
-                prop="adjustRemark"
-                label-width="180px"
-              >
-                <el-select
-                  v-model="formData.needSeal"
-                  placeholder="请选择"
-                  style="width: 100%"
-                >
+              <el-form-item label="是否涉及转履约保证金" prop="adjustRemark" label-width="180px">
+                <el-select v-model="formData.needSeal" placeholder="请选择" style="width: 100%">
                   <el-option label="是" :value="true" />
                   <el-option label="否" :value="false" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item
-                label="转入履约保证金金额"
-                prop="adjustRemark"
-                label-width="180px"
-              >
-                <el-input-number
-                  v-model="formData.signAmt"
-                  :min="0"
-                  :precision="2"
-                  :controls="false"
-                  placeholder="转入履约保证金金额"
-                  style="width: 100%"
-                />
+              <el-form-item label="转入履约保证金金额" prop="adjustRemark" label-width="180px">
+                <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false"
+                  placeholder="转入履约保证金金额" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -444,29 +241,14 @@
           <div class="section-title">实际请款</div>
           <el-row>
             <el-col :span="24">
-              <el-form-item
-                label="本单请款金额"
-                prop="adjustRemark"
-                label-width="120px"
-              >
+              <el-form-item label="本单请款金额" prop="adjustRemark" label-width="120px">
                 <span>99999</span>
               </el-form-item>
             </el-col>
             <el-col :span="24">
-              <el-form-item
-                label="请款说明"
-                prop="adjustRemark"
-                label-width="120px"
-              >
-                <el-input
-                  v-model="formData.adjustRemark"
-                  type="textarea"
-                  :rows="2"
-                  placeholder="请输入调整说明"
-                  :disabled="isDetail"
-                  maxlength="500"
-                  show-word-limit
-                />
+              <el-form-item label="请款说明" prop="adjustRemark" label-width="120px">
+                <el-input v-model="formData.adjustRemark" type="textarea" :rows="2" placeholder="请输入调整说明"
+                  :disabled="isDetail" maxlength="500" show-word-limit />
               </el-form-item>
             </el-col>
           </el-row>
@@ -476,36 +258,19 @@
         <div class="item-card">
           <div class="section-title">发票登记</div>
           <template v-if="isDetail || !!billData.status">
-            <base-table
-              ref="invoiceMTableRef"
-              :columns="invoiceMDetailColumns"
-              :table-data="invoiceMTable"
-              :row-key="'uuid'"
-              :pagination="false"
-              :show-toolbar="false"
-              :show-action-bar="false"
-              :height="'200px'"
-            >
+            <base-table ref="invoiceMTableRef" :columns="invoiceMDetailColumns" :table-data="invoiceMTable"
+              :row-key="'uuid'" :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
               <template #annexName="{ row }">
                 <div class="annex-cell">
-                  <el-link
-                    v-if="row.annexId"
-                    type="primary"
-                    :underline="'hover'"
-                    @click="handleViewAnnex(row)"
-                  >
+                  <el-link v-if="row.annexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
                     {{ row.annexName || "查看附件" }}
                   </el-link>
                 </div>
               </template>
               <template #actions="{ row }">
                 <div class="actions-btn">
-                  <el-button
-                    link
-                    type="primary"
-                    :disabled="!(row.annexId && row.invoiceDs?.length)"
-                    @click="detailInvoiceM(row)"
-                  >
+                  <el-button link type="primary" :disabled="!(row.annexId && row.invoiceDs?.length)"
+                    @click="detailInvoiceM(row)">
                     发票明细
                   </el-button>
                 </div>
@@ -513,25 +278,12 @@
             </base-table>
           </template>
           <template v-else>
-            <editable-table
-              ref="invoiceMTableRef"
-              :row-key="'uuid'"
-              :height="'200px'"
-              v-model="invoiceMTable"
-              :columns="invoiceMColumns"
-              :pagination="false"
-              :highlight-current-row="false"
-              :show-summary="false"
-              :compactEmpty="true"
-              :editable="true"
-            >
+            <editable-table ref="invoiceMTableRef" :row-key="'uuid'" :height="'200px'" v-model="invoiceMTable"
+              :columns="invoiceMColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+              :compactEmpty="true" :editable="true">
               <template #actionBar>
                 <div class="actionBar-buttons">
-                  <el-button
-                    type="primary"
-                    size="small"
-                    @click="handleUploadInvoice"
-                  >
+                  <el-button type="primary" size="small" @click="handleUploadInvoice">
                     上传发票
                   </el-button>
                 </div>
@@ -539,12 +291,7 @@
 
               <template #annexName="{ row }">
                 <div class="annex-cell">
-                  <el-link
-                    v-if="row.annexId"
-                    type="primary"
-                    :underline="'hover'"
-                    @click="handleViewAnnex(row)"
-                  >
+                  <el-link v-if="row.annexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
                     {{ row.annexName || "查看附件" }}
                   </el-link>
                 </div>
@@ -552,20 +299,11 @@
 
               <template #actions="{ row }">
                 <div class="actions-btn">
-                  <el-button
-                    link
-                    type="primary"
-                    :disabled="!row.annexId"
-                    @click="handleInspect(row)"
-                  >
+                  <el-button link type="primary" :disabled="!row.annexId" @click="handleInspect(row)">
                     查验
                   </el-button>
-                  <el-button
-                    link
-                    type="primary"
-                    :disabled="!(row.annexId && row.invoiceDs?.length)"
-                    @click="detailInvoiceM(row)"
-                  >
+                  <el-button link type="primary" :disabled="!(row.annexId && row.invoiceDs?.length)"
+                    @click="detailInvoiceM(row)">
                     发票明细
                   </el-button>
                   <el-button link type="danger" @click="deleteInvoiceM(row)">
@@ -581,32 +319,14 @@
         <div class="item-card">
           <div class="section-title">支付方式</div>
           <template v-if="isDetail || !!billData.status">
-            <base-table
-              ref="payWayTableRef"
-              :columns="payWayDetailColumns"
-              :table-data="payWayTable"
-              :row-key="'uuid'"
-              :pagination="false"
-              :show-toolbar="false"
-              :show-action-bar="false"
-              :height="'200px'"
-            >
+            <base-table ref="payWayTableRef" :columns="payWayDetailColumns" :table-data="payWayTable" :row-key="'uuid'"
+              :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
             </base-table>
           </template>
           <template v-else>
-            <editable-table
-              ref="payWayTableRef"
-              :row-key="'uuid'"
-              :height="'200px'"
-              v-model="payWayTable"
-              :columns="payWayColumns"
-              :pagination="false"
-              :highlight-current-row="false"
-              :show-summary="false"
-              :compactEmpty="true"
-              :editable="true"
-              :on-save="handlePayWaySave"
-            >
+            <editable-table ref="payWayTableRef" :row-key="'uuid'" :height="'200px'" v-model="payWayTable"
+              :columns="payWayColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+              :compactEmpty="true" :editable="true" :on-save="handlePayWaySave">
               <template #actionBar>
                 <div class="actionBar-buttons">
                   <el-button type="primary" size="small" @click="addPayWay">
@@ -629,41 +349,22 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="开户行" prop="conName">
-                <el-input
-                  v-model="formData.conName"
-                  clearable
-                  :disabled="isDetail"
-                  placeholder="开户行"
-                />
+                <el-input v-model="formData.conName" clearable :disabled="isDetail" placeholder="开户行" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="账户名" prop="conNo">
-                <el-input
-                  v-model="formData.conNo"
-                  clearable
-                  :disabled="isDetail"
-                  placeholder="账户名"
-                />
+                <el-input v-model="formData.conNo" clearable :disabled="isDetail" placeholder="账户名" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="账号" prop="conType" required>
-                <el-input
-                  v-model="formData.conNo"
-                  clearable
-                  :disabled="isDetail"
-                  placeholder="账户名"
-                />
+                <el-input v-model="formData.conNo" clearable :disabled="isDetail" placeholder="账户名" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否修改账号" prop="conAmount">
-                <el-select
-                  v-model="formData.needSeal"
-                  placeholder="请选择"
-                  style="width: 100%"
-                >
+                <el-select v-model="formData.needSeal" placeholder="请选择" style="width: 100%">
                   <el-option label="是" :value="true" />
                   <el-option label="否" :value="false" />
                 </el-select>
@@ -673,19 +374,9 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="账号修改凭证" prop="supplementAmount">
-                <base-upload
-                  v-model:file-list="updateFileList"
-                  :limit="9"
-                  :multiple="false"
-                  :showIcon="true"
-                  :showTip="true"
-                  :maxSize="20"
-                  :unrestricted="true"
-                  :accept="''"
-                  button-text="选择文件"
-                  size="default"
-                  @success="updateFileSuccess"
-                />
+                <base-upload v-model:file-list="updateFileList" :limit="9" :multiple="false" :showIcon="true"
+                  :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
+                  @success="updateFileSuccess" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -695,38 +386,20 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
-            <base-upload
-              v-model:file-list="annexFileList"
-              :limit="9"
-              :multiple="false"
-              :showIcon="true"
-              :showTip="true"
-              :maxSize="20"
-              :unrestricted="true"
-              :accept="''"
-              button-text="选择文件"
-              size="default"
-              :disabled="isDetail || !!billData.status"
-              @success="handleFileSuccess"
-            />
+            <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
+              :disabled="isDetail || !!billData.status" @success="handleFileSuccess" />
           </el-form-item>
         </div>
       </el-form>
     </div>
 
     <!-- 上传发票弹窗 -->
-    <UploadInvoiceDialog
-      v-model="uploadVisibleDialog"
-      @success="getAnnexFileList"
-    />
+    <UploadInvoiceDialog v-model="uploadVisibleDialog" @success="getAnnexFileList" />
 
     <!-- 发票明细 弹窗 -->
-    <invoice-detail-dialog
-      ref="invoiceDetailDialogRef"
-      v-model="dialogVisible"
-      :detailList="detailList"
-      @success="handleInvoiceDetailSuccess"
-    />
+    <invoice-detail-dialog ref="invoiceDetailDialogRef" v-model="dialogVisible" :detailList="detailList"
+      @success="handleInvoiceDetailSuccess" />
   </div>
 </template>
 
@@ -788,7 +461,6 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const projectOptions = ref([]);
 const annexFileList = ref([]);
 const updateFileList = ref([]);
 const uploadVisibleDialog = ref(false);
@@ -1530,18 +1202,6 @@ const formRules: FormRules = {
   remark: [{ max: 500, message: "备注不能超过500个字符", trigger: "blur" }],
 };
 
-// 获取项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 生成业务流水号
 const generateApplyNo = async () => {
   try {
@@ -1675,7 +1335,6 @@ const initDictData = async () => {
 
 const initData = async () => {
   await initDictData();
-  await Promise.all([getProjectOptions()]);
 
   formData.userName = userStore.userInfo?.empName || "";
   formData.createDate = new Date().toLocaleString();

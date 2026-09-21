@@ -12,7 +12,7 @@
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <div class="item-card">
           <div class="section-title">立项信息</div>
@@ -147,7 +147,6 @@ const initFormData = () => ({
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const projectOptions = ref([]);
 const feeTypeFlatOptions = ref([]);
 const feeTypeOptions = ref([]);
 const annexFileList = ref([]);
@@ -192,7 +191,7 @@ const flowListData = ref({
 }); // 流程数据
 
 const isReadonly = computed(() => {
-  if(userStore.isSuperAdmin) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -201,6 +200,7 @@ const formRules: FormRules = {
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   processName: [
     { required: true, message: "请输入事项名称", trigger: "change" },
   ],
@@ -256,24 +256,6 @@ const getSelectCostAllocation = (data: any) => {
   cstMData.value.allocStatus = data.allocStatus;
   cstMData.value.allocWarn = data.allocWarn;
   cstMData.value.allocDs = data?.allocDs || [];
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await projectAreaApi.getMguProjList();
-    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目树形结构数据
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
-// 初始化所有下拉选项
-const initOptions = async () => {
-  await Promise.all([getProjectOptions()]);
 };
 
 // 选择项目
@@ -533,7 +515,6 @@ const generateProcessNo = async () => {
   }
 };
 const initData = async () => {
-  await initOptions();
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   if (isAdd.value) {

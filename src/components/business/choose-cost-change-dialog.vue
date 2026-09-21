@@ -85,7 +85,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  conId: number;
+  conId: number | null, //合同ID;
   isToAdd? : boolean ,//是否已转补充合同
   isToVisa?:boolean,//是否已转签证
   needVisa?:boolean,//是否需签证

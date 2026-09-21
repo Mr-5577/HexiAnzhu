@@ -12,7 +12,7 @@
     <div class="form-scroll-area">
       <el-form ref="paymentFormRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <div class="item-card">
           <div class="section-title">立项信息
@@ -467,7 +467,7 @@ const initFormData = () => ({
 const formData = ref(initFormData());
 
 const isReadonly = computed(() => {
-  if(userStore.isSuperAdmin) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -554,6 +554,7 @@ const formRules = {
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   finaTypeId: [
     { required: true, message: "请选择费用类型", trigger: "change" },
   ],
@@ -1387,19 +1388,6 @@ const handlePayWaySave = async (data) => {
   updatePayWayRow(rowIndex, { [column]: newValue });
 };
 
-const projectOptions = ref([]);
-// 获取项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 const loadDetail = async () => {
   if (!props.cstPaymentId) return;
   const res = await cstPaymentApi.getCstPaymentDetail({
@@ -1994,7 +1982,6 @@ watch(
 onMounted(async () => {
   await initDictData();
   await getCstProcessList();
-  await getProjectOptions();
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   formData.value.belongMonth = dateUtil().format("YYYY-MM-DD");

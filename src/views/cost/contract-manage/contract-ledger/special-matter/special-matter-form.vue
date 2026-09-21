@@ -4,14 +4,14 @@
     <BillHeader :title="'特殊事项审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- 合同概要 -->
         <div class="item-card">
@@ -200,7 +200,6 @@ const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const segOptions = ref([]);
-const projectOptions = ref([]);
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
 
@@ -224,18 +223,6 @@ const getSegOptions = async () => {
   }
 };
 
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 生成编号，HTJF：合同奖罚
 const createConNo = async () => {
   try {
@@ -247,7 +234,7 @@ const createConNo = async () => {
 
 // 初始化所有下拉选项
 const initOptions = async () => {
-  await Promise.all([getSegOptions(), getProjectOptions()]);
+  await Promise.all([getSegOptions()]);
 };
 
 // 选择项目

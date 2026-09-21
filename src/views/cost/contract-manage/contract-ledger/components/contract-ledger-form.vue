@@ -5,9 +5,9 @@
     <BillHeader :title="'合同审批'" :contract-no="formData.conSysNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetailMode || isAddMode || !!billData.status"
-      :void-disabled="isDetailMode || isAddMode || !!billData.status" :view-disabled="isAddMode" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      :delete-disabled="isReadonly || isAddMode" :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
 
     <!-- ============ 表单滚动区 ============ -->
     <div class="form-scroll-area">
@@ -15,7 +15,7 @@
         :rules="formRules" label-position="left" label-width="120px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- ====== 卡片2：基本信息 ====== -->
         <FormCard id="card-basic" icon="📄" title="基本信息" :disabled="isReadonly"
@@ -287,7 +287,7 @@
           v-model:collapsed="collapsedCards.annex">
           <el-form-item label="合同正文" required>
             <base-upload v-model:file-list="annexContractFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="20"  :accept="'.docx'"  button-text="选择文件" size="default" :disabled="isReadonly"
+              :showTip="true" :maxSize="20" :accept="'.docx'" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadConSuccess" />
           </el-form-item>
           <el-form-item label="其他附件">
@@ -348,6 +348,7 @@ import { BOOL_OPTIONS } from "./contract-form-config";
 import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 
 defineOptions({ name: "contract-ledger-form" });
 
@@ -390,7 +391,6 @@ const {
   empTreeOptions,
   buildingOptions,
   conTypeOptions,
-  projectOptions,
   // 联动
   changeProject,
   handleBuildingChange,

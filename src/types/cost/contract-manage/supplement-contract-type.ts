@@ -138,6 +138,7 @@ export interface SupplementConMain {
   projId: number;
   projName: string;
   companyId: number;
+  companyName: string;
   conName: string;
   supId: number;
   bldIds: string;      

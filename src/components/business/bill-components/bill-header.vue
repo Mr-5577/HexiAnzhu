@@ -163,7 +163,7 @@ const handleDelete = () => emit("delete");
 const handleVoid = () => emit("void");
 const handleViewFlow = () => emit("viewFlow");
 onMounted(() => {
-  console.log("bill-header mounted", userStore.isSuperAdmin)
+  // console.log("bill-header mounted", userStore.isSuperAdmin)
 })
 </script>
 

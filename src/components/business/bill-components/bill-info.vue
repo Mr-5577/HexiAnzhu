@@ -48,15 +48,14 @@
         </el-form-item>
       </el-col>
       <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-        <el-form-item label="项目所属公司" prop="compName" required>
+        <!-- <el-form-item label="项目所属公司" prop="compName" required>
           <el-input v-model="formData.compName" placeholder="" disabled />
-        </el-form-item>
-        <!-- <el-form-item label="项目所属公司" prop="compId" required>
-          <el-select v-model="formData.compId" placeholder="请选择公司">
-            <el-option label="公司1" value="contract_1" />
-            <el-option label="公司2" value="contract_2" />
-          </el-select>
         </el-form-item> -->
+        <el-form-item label="项目所属公司" prop="compId" required>
+          <el-select v-model="formData.compId" placeholder="请选择公司" @change="handleCompChange" :disabled="disabled">
+            <el-option v-for="item in companyList" :key="item.id" :label="item.compName" :value="item.id" />
+          </el-select>
+        </el-form-item>
       </el-col>
       <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
         <el-form-item label="提交人" prop="userName">
@@ -74,10 +73,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, useTemplateRef } from "vue";
+import { ref, computed, useTemplateRef, onMounted, watch } from "vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import mdApi from "@/api/system/md-api";
 
 defineOptions({ name: "BasicInfoCard" });
 
@@ -98,7 +98,6 @@ interface Props {
   };
   status?: number;
   disabled?: boolean;
-  projectOptions?: any[];
   cascaderProps?: object;
 }
 
@@ -106,7 +105,6 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({}),
   status: 0,
   disabled: false,
-  projectOptions: () => [],
   cascaderProps: () => ({
     expandTrigger: "hover",
     emitPath: false,
@@ -120,12 +118,15 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "update:modelValue", value: any): void;
   (e: "projectChange", value: number, nodeData?: any): void;
+  (e: "compChange", value: number, compData?: any): void;
 }>();
 
 const projCascaderRef = useTemplateRef("projCascaderRef");
+const projectOptions = ref<any[]>([]);
+const companyList = ref<any[]>([]);
 
 // 本地表单数据
-const formData = computed({
+const formData: any = computed({
   get: () => props.modelValue,
   set: (val) => emit("update:modelValue", val),
 });
@@ -161,17 +162,65 @@ const handleProjectChange = async (value: number) => {
   emit("projectChange", value, nodeData);
 };
 
+const handleCompChange = (value: number) => {
+  if (value) {
+    const comp = companyList.value.find((item) => item.id === value);
+    if (comp) {
+      const newData = {
+        ...formData.value,
+        compId: comp.id || "",
+        compName: comp.compName || "",
+      };
+      emit("update:modelValue", newData);
+      emit("compChange", value, comp);
+    }
+  }
+}
+// 获取项目列表
+const getProjectOptions = async () => {
+  try {
+    const res = await projectAreaApi.getSegMguProjList();
+    if (res.code === 200) {
+      projectOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+};
+
 // 查询公司列表
 const getCompanyList = async () => {
-  // try {
-  //   const res = await companyApi.getList();
-  //   if (res.code === 200) {
-  //     companyList.value = res.data;
-  //   }
-  // } catch (error) {
-  //   console.error("获取公司列表失败:", error);
-  // }
+  try {
+    companyList.value = []
+    const params = {
+      projId: formData.value.projId,
+      expandAcct: true,
+    }
+    const res = await mdApi.getProjCompanyList(params);
+    if (res.code === 200) {
+      companyList.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取公司列表失败:", error);
+  }
 }
+
+// 监听项目ID变化，更新公司列表
+watch(
+  () => formData.value.projId,
+  (newVal) => {
+    if (newVal) {
+      console.log("项目ID变化:", newVal);
+      // 调用获取公司列表的方法
+      getCompanyList();
+    }
+  },
+  { immediate: true },
+);
+
+onMounted(async () => {
+  await getProjectOptions();
+})
 
 // 暴露方法给父组件
 defineExpose({

@@ -4,16 +4,16 @@
     <BillHeader :title="'变更申请'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete"
-      @void="handleCancel" @viewFlow="handleViewProcess" />
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
         class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- ====== 卡片2：变更信息 ====== -->
         <FormCard id="card-main" icon="📄" title="变更信息" v-model:collapsed="collapsedCards.basic">
@@ -104,7 +104,8 @@
             </template>
             <template #actions="{ row }">
               <el-button link type="primary" @click="handleAllocDetail(row)"
-                v-if="isReadonly && menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)" :disabled="!isReadonly">
+                v-if="isReadonly && menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)"
+                :disabled="!isReadonly">
                 分摊
               </el-button>
               <el-button link type="danger" @click="deleteLinkCon(row)" v-if="!isReadonly" :disabled="isReadonly">
@@ -191,6 +192,7 @@ import { dateUtil } from "@/utils/date-util.ts";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
 import ConCostAllocDialog from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-dialog.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 
@@ -227,7 +229,6 @@ const conId = computed<number | undefined>(() => {
 });
 
 // ==================== 选项数据 ====================
-const projectOptions = ref([]);
 const changeReasonOptions = ref([]);
 const invalidCostReasonOptions = ref<any[]>([]);
 const tempFileList = ref([]);
@@ -290,7 +291,7 @@ const isEdit = computed(() => mode.value === "edit");
 const isDetail = computed(() => mode.value === "detail");
 
 const isReadonly = computed(() => {
-  if(userStore.isSuperAdmin) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -333,6 +334,7 @@ const formData = ref(initFormData());
 const formRules = ref({
   bizTitle: requiredInputRule("标题"),
   projId: requiredInputRule("项目"),
+  compId: requiredInputRule("公司"),
   changeName: requiredInputRule("变更事项名称"),
   changeType: requiredRule("变更类型"),
   changeReasonId: requiredRule("变更原因"),
@@ -436,18 +438,6 @@ const getData = (data: any) => {
 };
 // ==================== 选项初始化方法 ====================
 
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 获取合同信息
 const getConMainData = async (conId) => {
   if (!conId) return;
@@ -478,7 +468,7 @@ const initDictData = async () => {
 
 // 初始化所有选项
 const initOptions = async () => {
-  await Promise.all([getProjectOptions(), initDictData()]);
+  await Promise.all([initDictData()]);
 };
 
 // ==================== 单号生成 ====================

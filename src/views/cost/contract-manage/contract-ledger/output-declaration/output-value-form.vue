@@ -4,7 +4,7 @@
     <BillHeader :title="'产值申报'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd"
       :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
@@ -561,7 +561,7 @@ const initFormData = () => ({
   segNo: "",
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: null,
   compName: "",
   conBillId: undefined as number | undefined,
   flowId: null,
@@ -614,7 +614,8 @@ const formData = ref(initFormData());
 const formRules = computed(() => {
   const rules: Record<string, any> = {
     bizTitle: requiredInputRule("标题"),
-    projId: requiredRule("项目名称"),
+    projId: requiredRule("项目"),
+    compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
     applyPayAmt: moneyRule("申请产值金额"),
   };
@@ -1281,12 +1282,12 @@ const getConDetail = async (inputConId) => {
       formData.value.conName = conMain?.conName || "";
       formData.value.conPhyNo = conMain?.conPhyNo || "";
       formData.value.conSysNo = conMain?.conSysNo || "";
-      formData.value.supId = conMain?.supId || "";
+      formData.value.supId = conMain?.supId;
       formData.value.supName = conMain?.supName || "";
-      formData.value.conTypeId = conMain?.conTypeId || "";
+      formData.value.conTypeId = conMain?.conTypeId;
       formData.value.conTypeName = conMain?.conTypeName || "";
-      formData.value.signAmt = conMain?.signAmt || "";
-      formData.value.payMethod = conMain?.payMethod || "";
+      formData.value.signAmt = conMain?.signAmt || 0;
+      formData.value.payMethod = conMain?.payMethod;
     }
   } catch (error) {
     console.error("查询合同详情失败:", error);

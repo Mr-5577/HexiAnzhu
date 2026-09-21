@@ -5,16 +5,16 @@
     <BillHeader :title="'付款申请'" :contract-no="formData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete"
-      @void="handleCancel" @viewFlow="handleViewProcess" />
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
         :validate-on-rule-change="false" label-width="134px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- ====== 卡片：基本信息 ====== -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
@@ -1930,6 +1930,8 @@ const changeProject = async (value: number) => {
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
       const { compName, compId, segId, segName, segNo } = res.data;
+      formData.value.compId = compId || "";
+      formData.value.compName = compName || "";
       formData.value.segId = segId || "";
       formData.value.segName = segName || "";
       formData.value.segNo = segNo || "";
@@ -2102,9 +2104,9 @@ const getConMainData = async (conId) => {
       formData.value.conTypeId = conMain.conTypeId;
       formData.value.conTypeName = conMain.conTypeName;
       formData.value.conStatus = conMain.conStatus;
-      formData.value.compName = conMain.companyName;
       formData.value.projId = conMain.projId;
       formData.value.compId = conMain.companyId;
+      formData.value.compName = conMain.companyName;
       formData.value.conSysNo = conMain.conSysNo;
       formData.value.conPhyNo = conMain.conPhyNo;
       formData.value.needSettle = conMain.needSettle;
@@ -2286,14 +2288,15 @@ const createBillNo = async () => {
 const formRules = computed(() => {
   const rules: Record<string, any> = {
     bizTitle: requiredInputRule("标题"),
-    projId: requiredRule("项目名称"),
+    projId: requiredRule("项目"),
+    compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
     belongMonth: requiredRule("归属月份"),
     finaTypeId: requiredRule("费用类型"),
     payTypeId: requiredRule("款项类型"),
     reqType: requiredRule("请款类型"),
     reqAmt: moneyRule("请款总金额"),
-    conTyeName: requiredRule("合同分类"),
+    conTypeName: requiredRule("合同分类"),
     isRise: requiredRule("是否提高支付比例"),
     isLastPay: requiredRule("是否最后一笔支付"),
     bankAccount: requiredInputRule("银行账号"),
@@ -2497,7 +2500,8 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
-  submitLoading.value = true;
+  const params = buildSubmitParams();
+  console.log("params", params);
   try {
     await formRef.value.validateField(["bizTitle", "projId", "conId", "belongMonth", "finaTypeId", "payTypeId", "isLastPay"]);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {
@@ -2513,6 +2517,7 @@ const handleFormDataSave = async () => {
         }
       }
     }
+    submitLoading.value = true;
 
     const params = buildSubmitParams();
     console.log("params", params);

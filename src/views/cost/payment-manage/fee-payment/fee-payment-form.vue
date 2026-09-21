@@ -13,7 +13,7 @@
       <el-form ref="feePaymentFormRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <!-- 基本信息 -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- 报销事项 -->
         <div class="item-card" ref="feeInfoCardRef">
@@ -419,7 +419,7 @@ const formRules = computed(() => {
     bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
     segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
     projId: [{ required: true, message: "请选择项目", trigger: "change" }],
-    compName: [{ required: true, message: "请选择项目所属公司", trigger: "change" }],
+    compId: [{ required: true, message: "请选择公司", trigger: "change" }],
     reqType: [{ required: true, message: "请选择请款类型", trigger: "change" }],
     belongMonth: [
       { required: true, message: "请选择归属月份", trigger: "change" },
@@ -1311,19 +1311,6 @@ const handlePayWaySave = async (data) => {
   updatePayWayRow(rowIndex, { [column]: newValue });
 };
 
-// ==================== 获取项目列表 ====================
-const projectOptions = ref([]);
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // ==================== 加载费用支付详情 ====================
 const loadDetail = async () => {
   if (!props.feePaymentId) return;
@@ -1817,7 +1804,6 @@ const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
 
 onMounted(async () => {
   await initDictData();
-  await getProjectOptions();
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   formData.value.belongMonth = dateUtil().format("YYYY-MM-DD");

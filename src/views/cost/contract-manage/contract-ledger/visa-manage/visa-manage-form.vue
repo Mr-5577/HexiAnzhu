@@ -14,7 +14,7 @@
         class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- ====== 卡片2：变更信息 ====== -->
         <FormCard id="card-change" icon="📄" title="变更信息" v-model:collapsed="collapsedCards.basic">
@@ -245,6 +245,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
 defineOptions({ name: "visa-management-form" });
@@ -298,7 +299,6 @@ const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
 
 // ==================== 选项数据 ====================
-const projectOptions = ref([]);
 const changeOrderOptions = ref([]);
 const wasteCostReasonOptions = ref([]);
 
@@ -365,7 +365,7 @@ const initFormData = () => ({
   changeId: null, // 变更ID
   changeName: "",
   changeNo: "",
-  changeAmt: "",//预估变更金额
+  changeAmt: null,//预估变更金额
   changeType: null,
   changeReasonId: null,
   changeRemark: null,
@@ -406,6 +406,7 @@ const formData = ref(initFormData());
 const formRules: FormRules = {
   bizTitle: requiredInputRule("标题"),
   projId: requiredInputRule("项目"),
+  compId: requiredInputRule("公司"),
   conId: requiredInputRule("合同名称"),
   conTypeName: requiredInputRule("合同分类"),
   changeId: requiredInputRule("变更事项名称"),
@@ -523,19 +524,6 @@ const getConMainData = async (conId) => {
     }
   } catch (error) {
     console.error("获取合同信息失败:", error);
-  }
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
   }
 };
 
@@ -798,7 +786,7 @@ const handleFormDataSave = async () => {
   submitLoading.value = true;
   try {
     ;
-    await formRef.value.validateField(["bizTitle", "projId", "conId"]);
+    await formRef.value.validateField(["bizTitle", "projId", "conId", "compId"]);
 
     const params = buildSubmitParams();
     const res = await visaManagementApi.editVisa(params);
@@ -892,7 +880,6 @@ const getSelectCostAlloc = (data: any) => {
 
 // ==================== 初始化与生命周期 ====================
 const initData = async () => {
-  await getProjectOptions();
   await initDictData();
 
   if (isAdd.value) {

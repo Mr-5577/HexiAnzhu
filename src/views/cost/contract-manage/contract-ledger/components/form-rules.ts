@@ -24,6 +24,7 @@ import {
 export const saveContractFormRules = () => ({
   bizTitle: requiredRule("标题", "change"),
   projId: requiredRule("项目"),
+  compId: requiredRule("公司"),
   conProperty: requiredRule("合同类型"),
   conName: requiredInputRule("合同名称"),
   conTypeId: requiredRule("合同分类"),
@@ -42,6 +43,7 @@ export const submitContractFormRules = () => ({
   mainConId: requiredRule("主合同"),
   companyId: requiredRule("签约公司"),
   projId: requiredRule("项目"),
+  compId: requiredRule("公司"),
   supName: requiredRule("供应商"),
   priceType: requiredRule("计价方式", "blur"),
   manageType: requiredRule("管理类型"),

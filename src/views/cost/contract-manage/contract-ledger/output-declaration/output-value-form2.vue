@@ -4,15 +4,15 @@
     <BillHeader :title="'产值申报'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
         :validate-on-rule-change="false" label-width="130px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
@@ -543,7 +543,6 @@ const miscMaterial = computed(() => formData.value.payMethod === 2 && formData.v
 const visibleNavCards = computed(() => NAV_CARDS);
 
 // 选项 / 附件
-const projectOptions = ref([]);
 const declaraFileList = ref([]);
 const annexFileList = ref([]);
 
@@ -562,7 +561,7 @@ const initFormData = () => ({
   segNo: "",
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: null,
   compName: "",
   conBillId: undefined as number | undefined,
   flowId: null,
@@ -615,7 +614,8 @@ const formData = ref(initFormData());
 const formRules = computed(() => {
   const rules: Record<string, any> = {
     bizTitle: requiredInputRule("标题"),
-    projId: requiredRule("项目名称"),
+    projId: requiredRule("项目"),
+    compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
     applyPayAmt: moneyRule("申请产值金额"),
   };
@@ -1203,18 +1203,6 @@ watch(
 // ============================================================
 // 13. 数据加载
 // ============================================================
-// 获取项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 生成业务流水号
 const generateApplyNo = async () => {
   try {
@@ -1282,12 +1270,12 @@ const getConDetail = async (inputConId) => {
       formData.value.conName = conMain?.conName || "";
       formData.value.conPhyNo = conMain?.conPhyNo || "";
       formData.value.conSysNo = conMain?.conSysNo || "";
-      formData.value.supId = conMain?.supId || "";
+      formData.value.supId = conMain?.supId;
       formData.value.supName = conMain?.supName || "";
-      formData.value.conTypeId = conMain?.conTypeId || "";
+      formData.value.conTypeId = conMain?.conTypeId;
       formData.value.conTypeName = conMain?.conTypeName || "";
-      formData.value.signAmt = conMain?.signAmt || "";
-      formData.value.payMethod = conMain?.payMethod || "";
+      formData.value.signAmt = conMain?.signAmt || 0;
+      formData.value.payMethod = conMain?.payMethod;
     }
   } catch (error) {
     console.error("查询合同详情失败:", error);
@@ -1556,7 +1544,6 @@ const loadDetail = async () => {
 const initData = async () => {
   loadingForm.value = true;
   try {
-    await getProjectOptions(); // 获取项目数据
     await initDictData();
     if (isAdd.value) {
       await generateApplyNo();

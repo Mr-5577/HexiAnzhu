@@ -60,7 +60,7 @@ import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-ap
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  conId: number;
+  conId: number | null;
   isToAdd? : boolean ,//是否已转补充合同
   status?:number, //审批状态
 }

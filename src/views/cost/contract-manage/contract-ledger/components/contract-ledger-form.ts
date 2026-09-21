@@ -651,7 +651,7 @@ export function useContractForm(
       getCompanyList(),
       getSegOptions(),
       getEmpTreeData(),
-      getProjectOptions(),
+      // getProjectOptions(),
       getSupplierList(),
       getConTypeList(),
       initDictData(),
