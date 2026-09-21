@@ -436,7 +436,7 @@ const handleSubmit = async () => {
         // 合同支付财务分摊
         res = await financeAllocationApi.saveConAlloc(newData);
         if (res.code === 200) {
-          res = await paymentRequestApi.saveConPayFlow({ billId: billId })
+          res = await paymentRequestApi.saveConPayFlow({ billId: billId, allowEdit: true });
         }
       } else if (bizType === "NCON_CST") {
         // 非合同建安支付财务分摊

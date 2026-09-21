@@ -196,7 +196,7 @@ export const costAllocationApi = {
    * @name 保存合同支付流程（新增/更新）
    * @param data.billId 单据ID
    */
-  saveConPayFlow: (data: { billId: number }) => {
+  saveConPayFlow: (data: { billId: number; allowEdit?: boolean}) => {
     return http.formPost("/con/flow/saveConPayFlow", data);
   },
   /**

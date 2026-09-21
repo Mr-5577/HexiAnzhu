@@ -34,7 +34,7 @@ export const paymentRequestApi = {
     return http.formPost("/con/pay/void", data);
   },
   /** 保存合同支付流程（新增/更新） */
-  saveConPayFlow: (data: { billId: number }) => {
+  saveConPayFlow: (data: { billId: number, allowEdit?: boolean}) => {
     return http.formPost("/con/flow/saveConPayFlow", data);
   },
 };
