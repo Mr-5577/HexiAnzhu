@@ -126,8 +126,8 @@ import SupplierSummaryCard, { type StatItem } from './supplier-summary-card.vue'
 import { buildSupPerformTree } from '../utils/supplier-performance'
 import { PERMISSIONS } from '@/constants/permission.ts';
 import { useMenuStore } from "@/stores/menu-store";
-import { formatDateRange } from '../utils/common.ts';
 import { ConStatusEnum } from '@/constants/contract-manage/enums.ts';
+import { formatDateRange } from '@/utils/date-util.ts';
 
 defineOptions({ name: 'supplier-performance' })
 

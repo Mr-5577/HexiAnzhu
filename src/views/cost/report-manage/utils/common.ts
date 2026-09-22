@@ -157,21 +157,3 @@ export function getSummaryData(treeData: any[], decimal: number = 2) {
     expenseDetails, // 费用类明细（209/211 已合并到 210，金额已格式化）
   };
 }
-
-
-/**
- * 日期范围格式化辅助函数
- * @param dates 日期范围数组
- * @param type 类型（start: 起始日期，end: 结束日期）
- */
-export const formatDateRange = (dates, type) => {
-    if (!dates || !Array.isArray(dates) || dates.length < 2) return undefined;
-    const [start, end] = dates;
-    if (type === 'start') {
-        return start ? dayjs(start).startOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    if (type === 'end') {
-        return end ? dayjs(end).endOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    return undefined;
-};

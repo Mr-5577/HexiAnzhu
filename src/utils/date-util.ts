@@ -20,7 +20,7 @@ const DATE_FORMAT = "YYYY-MM-DD"; // 日期格式：2025-12-12
  */
 export function formatToDateTime(
   date?: dayjs.ConfigType,
-  format = DATE_TIME_FORMAT
+  format = DATE_TIME_FORMAT,
 ): string {
   return dayjs(date).format(format);
 }
@@ -37,33 +37,36 @@ export function formatToDateTime(
  */
 export function formatToDate(
   date?: dayjs.ConfigType,
-  format = DATE_FORMAT
+  format = DATE_FORMAT,
 ): string {
   return dayjs(date).format(format);
 }
 
 /**
-  * 计算两个日期之间的间隔天数（带符号）
-  * 正数：date2 在 date1 之后
-  * 负数：date2 在 date1 之前
-  * 零：同一天
-  * @param date1 - 第一个日期
-  * @param date2 - 第二个日期
-  * @returns 间隔天数
-  * @example
-   */
-export function getDaysDiff(date1: string | Date | null, date2: string | Date | null): number {
+ * 计算两个日期之间的间隔天数（带符号）
+ * 正数：date2 在 date1 之后
+ * 负数：date2 在 date1 之前
+ * 零：同一天
+ * @param date1 - 第一个日期
+ * @param date2 - 第二个日期
+ * @returns 间隔天数
+ * @example
+ */
+export function getDaysDiff(
+  date1: string | Date | null,
+  date2: string | Date | null,
+): number {
   if (!date1 || !date2) return 0;
-    
+
   const d1 = new Date(date1);
   const d2 = new Date(date2);
-    
+
   d1.setHours(0, 0, 0, 0);
   d2.setHours(0, 0, 0, 0);
-    
+
   const diffMs = d2.getTime() - d1.getTime();
   const rawDiff = Math.floor(diffMs / 86400000);
-  
+
   // 根据正负情况决定是否+1
   if (rawDiff >= 0) {
     return rawDiff + 1; // 正数情况：包含首尾
@@ -71,7 +74,24 @@ export function getDaysDiff(date1: string | Date | null, date2: string | Date | 
     return rawDiff; // 负数情况：不加1，保持负数
   }
 }
-
+/**
+ * 日期范围格式化辅助函数
+ * @param dates 日期范围数组
+ * @param type 类型（start: 起始日期，end: 结束日期）
+ */
+export const formatDateRange = (dates, type) => {
+  if (!dates || !Array.isArray(dates) || dates.length < 2) return undefined;
+  const [start, end] = dates;
+  if (type === "start") {
+    return start
+      ? dayjs(start).startOf("month").format("YYYY-MM-DD")
+      : undefined;
+  }
+  if (type === "end") {
+    return end ? dayjs(end).endOf("month").format("YYYY-MM-DD") : undefined;
+  }
+  return undefined;
+};
 
 /**
  * dayjs 实例，用于复杂的日期操作

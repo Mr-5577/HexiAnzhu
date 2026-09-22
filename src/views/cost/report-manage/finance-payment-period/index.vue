@@ -121,12 +121,13 @@ import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
 import { formatPercent, formatThousandWithPlaces } from '@/utils/big-number'
 import { ElMessage } from 'element-plus'
 import dayjs from "dayjs";
-import { calcMaxDepth, formatDateRange, getSummaryData, levelMap } from '../utils/common.ts'
+import { calcMaxDepth, getSummaryData, levelMap } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
 import mdApi from '@/api/system/md-api.ts'
 import { buildTreeAndFillData } from '../utils/finance-payment-period.ts'
 import { PERMISSIONS } from '@/constants/permission.ts'
 import { useMenuStore } from "@/stores/menu-store";
+import { formatDateRange } from '@/utils/date-util.ts'
 
 defineOptions({ name: 'finance-payment-period' })
 

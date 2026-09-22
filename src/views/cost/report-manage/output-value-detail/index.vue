@@ -96,6 +96,7 @@ import dayjs from "dayjs";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { formatDateRange } from "@/utils/date-util";
 
 defineOptions({ name: "output-value-detail" });
 
@@ -258,22 +259,6 @@ const getProjectOptions = async () => {
     } catch (error) {
         console.error("获取项目列表失败:", error);
     }
-};
-/**
- * 日期范围格式化辅助函数
- * @param dates 日期范围数组
- * @param type 类型（start: 起始日期，end: 结束日期）
- */
-const formatDateRange = (dates, type) => {
-    if (!dates || !Array.isArray(dates) || dates.length < 2) return undefined;
-    const [start, end] = dates;
-    if (type === 'start') {
-        return start ? dayjs(start).startOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    if (type === 'end') {
-        return end ? dayjs(end).endOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    return undefined;
 };
 const buildParams = () => {
     const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;
