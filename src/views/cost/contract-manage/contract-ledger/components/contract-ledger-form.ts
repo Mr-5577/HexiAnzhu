@@ -20,6 +20,7 @@ import { roleApi } from "@/api/system/role-api.ts";
 import { useMDStore } from "@/stores/md-store.ts";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import { useTagsStore } from "@/stores/tags-store";
+import { useGoBack } from "@/composables/use-go-back";
 
 // 拆分模块
 import type {
@@ -56,6 +57,7 @@ export function useContractForm(
   const userStore = useUserStore();
   const mdStore = useMDStore();
   const tagsStore = useTagsStore();
+  const { goBack } = useGoBack();
 
   // ---- 模式 ----
   const mode = ref<"add" | "edit" | "detail">(props.mode ?? "add");
@@ -858,17 +860,6 @@ export function useContractForm(
   };
   const handleUploadOtherSuccess = (file: any) => {
     annexFileList.value.push(file);
-  };
-
-  // 返回操作
-  const goBack = () => {
-    if (isAddMode.value) {
-      tagsStore.closeTagByPath("/con/contract-ledger/add");
-    }
-    if (isEditMode.value) {
-      tagsStore.closeTagByPath("/con/contract-ledger/edit");
-    }
-    router.go(-1); // 返回上个页面
   };
 
   // ---- 加载合同详情 ----

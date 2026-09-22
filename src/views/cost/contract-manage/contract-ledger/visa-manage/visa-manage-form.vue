@@ -246,6 +246,7 @@ import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-co
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useGoBack } from "@/composables/use-go-back";
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
 defineOptions({ name: "visa-management-form" });
@@ -276,6 +277,7 @@ const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 const flowListData = ref<any>(null);
 const flowBaseData = ref<any>(null);
@@ -853,20 +855,6 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
     );
     focusable?.focus({ preventScroll: true });
   });
-};
-
-// ==================== 成本分摊 ====================
-const handleAllocationDetail = () => { };
-
-// ==================== 页面导航 ====================
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/visa-manage/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/visa-manage/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 const getSelectCostAlloc = (data: any) => {

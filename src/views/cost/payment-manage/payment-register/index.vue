@@ -8,14 +8,7 @@
             <SegSelector v-model="queryParams.segId" :width="220" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
-            <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
-              expandTrigger: 'hover',
-              emitPath: false,
-              checkStrictly: false,
-              value: 'orgId',
-              label: 'orgName',
-              children: 'children',
-            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+            <ProjectSelector v-model="queryParams.projId" :width="220" />
           </el-form-item>
           <el-form-item label="费用归属期间" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="month" value-format="YYYY-MM" placeholder="费用归属期间"
@@ -142,8 +135,6 @@ import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import BatchRegisterDialog from "./batch-register-dialog.vue";
 import SingleRegisterDialog from "./single-register-dialog.vue";
 import ViewDialog from "./view-dialog.vue";
@@ -157,6 +148,7 @@ import { ReqTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { exportExcelWithStyle } from "@/utils/export-excel.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 defineOptions({ name: "payment-register" });
 
@@ -187,7 +179,6 @@ const queryParams = ref({
   reqType: 0,
   keyWord: undefined,
 });
-const projectOptions = ref([]); // 项目列表
 const tableLoading = ref(false);
 const tableData = ref([{ id: 1 }]);
 const batchDialog = ref(false);
@@ -503,20 +494,7 @@ const handleViewDetail = async (row) => {
   }
 }
 
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目树形结构数据
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 onMounted(async () => {
-  await Promise.all([getProjectOptions()]);
   getDataList(); // 初始化加载数据
 });
 </script>

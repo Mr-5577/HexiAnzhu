@@ -8,14 +8,7 @@
             <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
-            <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
-              expandTrigger: 'hover',
-              emitPath: false,
-              checkStrictly: false,
-              value: 'orgId',
-              label: 'orgName',
-              children: 'children',
-            }" placeholder="请选择项目" style="width: 220px" clearable />
+            <ProjectSelector v-model="queryParams.projId" :width="220" />
           </el-form-item>
 
           <el-form-item label="审批状态" prop="status">
@@ -96,18 +89,16 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { roleApi } from "@/api/system/role-api";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 defineOptions({ name: "cst-process" });
 
@@ -124,8 +115,6 @@ const queryParams = ref({
   time: [],
   keyWord: undefined
 });
-// 项目列表
-const projectOptions = ref([]);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -133,7 +122,6 @@ const total = ref<number>(0);
 const tableData = ref([]);
 // 人员树形结构数据
 const empTreeData = ref([]);
-const segOptions = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -260,19 +248,6 @@ const handleDelete = (row) => {
     })
     .catch(() => { });
 };
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await largeScreenApi.getProjList(); // 扁平结构数据
-    // const res = await projectAreaApi.getMguProjList(); // 公司-项目树形结构数据
-    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目树形结构数据
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
 // 获取人员树形数据
 const getEmpTreeData = async () => {
   const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
@@ -282,7 +257,7 @@ const getEmpTreeData = async () => {
   }
 };
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getEmpTreeData()]);
+  await Promise.all([getEmpTreeData()]);
   getDataList();
 });
 </script>

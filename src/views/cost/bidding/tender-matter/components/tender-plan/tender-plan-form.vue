@@ -249,6 +249,7 @@ import { dateUtil } from "@/utils/date-util";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import { commonApi } from "@/api/cost/common-api.ts";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "bidding-demand-form" });
 
@@ -272,6 +273,7 @@ const emit = defineEmits<{
 const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
@@ -705,16 +707,6 @@ const handleViewProcess = async () => {
   } else {
     ElMessage.warning("暂无流程信息");
   }
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/tender-plan/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/tender-plan/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 // 获取事项详情数据
 const getDetailData = async (tenderId: number) => {

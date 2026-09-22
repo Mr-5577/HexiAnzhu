@@ -47,15 +47,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="所属项目" prop="projId" required>
-                <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'hover',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'orgId',
-                    label: 'orgName',
-                    children: 'children',
-                  }" filterable placeholder="请选择项目" style="width: 100%" @change="changeProject" />
+                <ProjectSelector v-model="formData.projId" :width="'100%'" @change="changeProject" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -154,6 +146,7 @@ import { supTypeApi } from "@/api/cost/master-data/supplier-category-api";
 import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 defineOptions({ name: "supplier-inspection-add" });
 
@@ -168,7 +161,6 @@ const userStore = useUserStore();
 const tagsStore = useTagsStore();
 
 // 使用 useTemplateRef 获取模板引用
-const projCascaderRef = useTemplateRef("projCascaderRef");
 const reportUploadRef = useTemplateRef("reportUploadRef");
 
 const initFormData = () => ({
@@ -207,7 +199,6 @@ const initFormData = () => ({
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const projectOptions = ref([]);
 const tempFileList = ref([]);
 const currentUploadRow = ref(null);
 const supplierDialogVisible = ref(false);
@@ -331,19 +322,6 @@ const handleSupplierSelect = async (data) => {
       }
     }
     tableList.value = newData;
-  }
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await projectAreaApi.getMguProjList();
-    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目树形结构数据
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
   }
 };
 
@@ -564,7 +542,6 @@ const handleUploadSuccess = (file: any) => {
 // 初始化所有下拉选项
 const initOptions = async () => {
   await Promise.all([
-    getProjectOptions(),
     getSupplierTypeList(),
   ]);
 };

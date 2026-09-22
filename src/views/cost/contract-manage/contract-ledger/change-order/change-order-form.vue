@@ -195,6 +195,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "change-order-form" });
 
@@ -222,6 +223,7 @@ const emit = defineEmits<{
 }>();
 
 const menuStore = useMenuStore();
+const { goBack } = useGoBack();
 // conId：明细第一行的 conId，没有则回退 props.conId
 const conId = computed<number | undefined>(() => {
   const first = tableList.value[0];
@@ -670,18 +672,6 @@ const buildSubmitParams = () => {
     conlist: tableList.value,
     annexList: tempFileList.value || [],
   };
-};
-
-// ==================== 页面导航 ====================
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/change-order/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/change-order/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 // ==================== 顶部操作栏方法 ====================

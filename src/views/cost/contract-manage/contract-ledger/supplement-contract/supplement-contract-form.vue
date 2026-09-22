@@ -322,6 +322,7 @@ import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-co
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useGoBack } from "@/composables/use-go-back";
 
 // ===================== Props / Emits =====================
 const props = defineProps<{
@@ -335,6 +336,7 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
+const { goBack } = useGoBack();
 const menuStore = useMenuStore();
 const isDetail = computed(() => props.mode === "detail");
 const isEdit = computed(() => props.mode === "edit");
@@ -1036,17 +1038,6 @@ const handleFormDataSubmit = async () => {
   } finally {
     submitLoading.value = false;
   }
-};
-
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/supplement-contract/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/supplement-contract/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 // ===================== 数据获取 =====================

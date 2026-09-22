@@ -10,8 +10,7 @@
         </el-form-item>
 
         <el-form-item label="项目名称" prop="projId">
-          <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false"
-            :props="cascaderProps" placeholder="请选择项目" style="width: 200px" disabled clearable />
+          <ProjectSelector v-model="queryParams.projId" :width="220" disabled />
         </el-form-item>
 
         <!-- <el-form-item label="审批状态" prop="status">
@@ -55,14 +54,12 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
-import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 // Props
 interface Props {
@@ -97,27 +94,11 @@ const tableData = ref<any[]>([]);
 const selectedRows = ref<any[]>([]);
 // 表格ref
 const tableRef = ref();
-// 查询表单ref
-const queryRef = ref();
-
-// 下拉数据源
-const projectOptions = ref<any[]>([]);
-const segOptions = ref<any[]>([]);
 
 // 分页
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
-
-// 级联选择器配置
-const cascaderProps = {
-  expandTrigger: "hover",
-  emitPath: false,
-  checkStrictly: false,
-  value: "orgId",
-  label: "orgName",
-  children: "children",
-};
 
 // 查询参数
 const queryParams = ref({
@@ -249,25 +230,12 @@ const handleClose = () => {
   tableRef.value?.clearCheckboxRow?.();
 };
 
-// 获取项目列表（板块-公司-项目树形结构）
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 监听 modelValue
 watch(
   () => props.modelValue,
   async (val) => {
     dialogVisible.value = val;
     if (val) {
-      await Promise.all([getProjectOptions()]);
       handleReset();
     } else {
       selectedRows.value = [];

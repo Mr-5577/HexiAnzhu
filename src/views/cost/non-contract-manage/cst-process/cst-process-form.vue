@@ -94,6 +94,7 @@ import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import NconCostAllocationCard from "@/views/cost/cost-allocation/ncon-cost-alloc/ncon-cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "cst-process-form" });
 
@@ -116,6 +117,7 @@ const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
@@ -345,16 +347,6 @@ const loadDetail = async () => {
       }
     }
   } catch (error) { }
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/ncon/cst-process/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/ncon/cst-process/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 const buildSaveParams = () => {
   let params = {

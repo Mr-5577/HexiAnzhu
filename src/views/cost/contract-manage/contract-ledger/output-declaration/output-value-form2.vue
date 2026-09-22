@@ -441,6 +441,7 @@ import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import * as XLSX from 'xlsx';
 import dayjs from "dayjs";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "output-value-approval-form" });
 
@@ -461,6 +462,7 @@ const emit = defineEmits<{
 }>();
 
 const menuStore = useMenuStore();
+const { goBack } = useGoBack();
 // ============================================================
 // 4. 全局实例（store / route / router）
 // ============================================================
@@ -1818,17 +1820,6 @@ const syncProdValPeriod = async () => {
       item.prodValPeriod = formData.value.prodValPeriod;
     });
   }
-};
-
-// 返回
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/edit");
-  }
-  router.go(-1);
 };
 
 // 保存

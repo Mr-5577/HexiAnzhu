@@ -291,6 +291,7 @@ import ChooseFeePayDialog from "@/components/business/choose-feePay-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "fee-payment-form" });
 
@@ -312,6 +313,7 @@ const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isDetail = computed(() => mode.value === "detail");
@@ -1639,16 +1641,6 @@ const validatePayDetail = () => {
     }
   }
   return true;
-};
-// ==================== 返回操作 ====================
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/ncon/fee-payment/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/ncon/fee-payment/edit");
-  }
-  router.go(-1);
 };
 
 // ---- 校验失败后滚动到第一个错误项并聚焦 ----

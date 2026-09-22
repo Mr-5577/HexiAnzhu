@@ -74,7 +74,9 @@ const loadOptions = async () => {
   if (options.value.length > 0) return;
   loading.value = true;
   try {
-    const res = await projectAreaApi.getSegMguProjList();
+    // const res = await largeScreenApi.getProjList(); // 扁平结构数据
+    // const res = await projectAreaApi.getMguProjList(); // 公司-项目 结构数据
+    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目 结构数据
     if (res.code === 200) options.value = res.data || [];
   } catch (e) {
     console.error("获取项目列表失败:", e);
