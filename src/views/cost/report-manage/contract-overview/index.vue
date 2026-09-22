@@ -45,16 +45,8 @@
                     </el-form-item> -->
 
                     <el-form-item label="合同分类" prop="conTypeIdList">
-                        <el-cascader v-model="queryParams.conTypeIdList" :show-all-levels="false"
-                            :collapse-tags-tooltip="true" :options="conCategoryOptions" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'conTypeName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择合同分类" style="width: 220px" clearable filterable collapse-tags />
+                        <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                            :multiple="true" clearable filterable />
                     </el-form-item>
 
                     <el-form-item label="合同类型" prop="conProperty">
@@ -144,7 +136,6 @@ const queryParams = ref({
 
 const projectOptions = ref([]);
 const segOptions = ref([]);
-const conCategoryOptions = ref([]);
 const companyOptions = ref([]);
 
 const tableLoading = ref(false);
@@ -620,16 +611,6 @@ const getProjectOptions = async () => {
         console.error("获取项目列表失败:", error);
     }
 };
-// 获取合同分类
-const getConCategoryOptions = async () => {
-    try {
-        const data = await mdStore.getConTypeTree();
-        conCategoryOptions.value = data || [];
-    } catch (error) {
-        console.error("加载合同分类失败:", error);
-        conCategoryOptions.value = [];
-    }
-};
 // 获取板块下的签约公司
 const getCompanyList = async (segId: number) => {
     try {
@@ -643,7 +624,7 @@ const getCompanyList = async (segId: number) => {
 }
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions(), getConCategoryOptions()]);
+    await Promise.all([getProjectOptions(), getSegOptions()]);
     // 先设置设置默认板块
     selectedDefaultSeg();
     // 再加载表格数据

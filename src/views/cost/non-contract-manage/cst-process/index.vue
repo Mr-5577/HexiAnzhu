@@ -5,9 +5,7 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px">
-              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-            </el-select>
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
             <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
@@ -109,6 +107,7 @@ import { roleApi } from "@/api/system/role-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 defineOptions({ name: "cst-process" });
 
@@ -282,19 +281,8 @@ const getEmpTreeData = async () => {
     empTreeData.value = res.data || [];
   }
 };
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList({ isAuth: true });
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getEmpTreeData(), getSegOptions()]);
+  await Promise.all([getProjectOptions(), getEmpTreeData()]);
   getDataList();
 });
 </script>

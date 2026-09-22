@@ -5,9 +5,7 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" clearable>
-              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-            </el-select>
+            <SegSelector v-model="queryParams.segId" :width="220" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
             <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
@@ -158,6 +156,7 @@ import { PERMISSIONS } from "@/constants/permission.ts";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { exportExcelWithStyle } from "@/utils/export-excel.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 defineOptions({ name: "payment-register" });
 
@@ -189,7 +188,6 @@ const queryParams = ref({
   keyWord: undefined,
 });
 const projectOptions = ref([]); // 项目列表
-const segOptions = ref([]); // 业务板块列表
 const tableLoading = ref(false);
 const tableData = ref([{ id: 1 }]);
 const batchDialog = ref(false);
@@ -517,20 +515,8 @@ const getProjectOptions = async () => {
   }
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getSegOptions()]);
+  await Promise.all([getProjectOptions()]);
   getDataList(); // 初始化加载数据
 });
 </script>

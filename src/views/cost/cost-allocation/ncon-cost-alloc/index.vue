@@ -644,7 +644,7 @@ const mergeTreeDetailData = (currentData: any[], apiDataList: any[]) => {
  */
 const getBusiSegList = async () => {
   try {
-    const res = await dictionaryApi.getsegmentList();
+    const res = await dictionaryApi.getsegmentList({ isAuth: false });
     if (res.code === 200) busiSegOptions.value = res.data || [];
   } catch (error) {
     console.error("获取业务归属失败:", error);

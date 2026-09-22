@@ -6,9 +6,7 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
         <el-form-item label="业务板块" prop="segId">
-          <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 200px" disabled clearable>
-            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-          </el-select>
+          <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
         </el-form-item>
 
         <el-form-item label="项目名称" prop="projId">
@@ -64,6 +62,7 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { formatThousandWithPlaces } from "@/utils/big-number";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 // Props
 interface Props {
@@ -262,25 +261,13 @@ const getProjectOptions = async () => {
   }
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList({ isAuth: true });
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
 // 监听 modelValue
 watch(
   () => props.modelValue,
   async (val) => {
     dialogVisible.value = val;
     if (val) {
-      await Promise.all([getProjectOptions(), getSegOptions()]);
+      await Promise.all([getProjectOptions()]);
       handleReset();
     } else {
       selectedRows.value = [];

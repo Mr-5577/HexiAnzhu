@@ -198,7 +198,7 @@ const handleSaveSuccess = () => {
 // 获取业务板块列表
 const getSegOptions = async () => {
   try {
-    const res = await dictionaryApi.getsegmentList();
+    const res = await dictionaryApi.getsegmentList({ isAuth: false });
     if (res.code === 200) {
       segOptions.value = res.data || [];
     }

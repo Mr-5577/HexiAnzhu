@@ -315,22 +315,8 @@ const formRules: FormRules = {
   ],
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
-
 // 初始化所有下拉选项
 const initOptions = async () => {
-  await Promise.all([getSegOptions()]);
 };
 
 // 选择项目

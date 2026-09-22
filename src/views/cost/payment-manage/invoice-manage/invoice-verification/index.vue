@@ -1,87 +1,30 @@
 <!-- 发票核验 列表 -->
 <template>
   <div class="invoice-verification-wrapper">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      label-width="80px"
-    >
+    <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
       <el-form-item label="业务板块" prop="segId">
-        <el-select
-          v-model="queryParams.segId"
-          placeholder="请选择业务板块"
-          style="width: 180px"
-          clearable
-        >
-          <el-option
-            v-for="item in segOptions"
-            :key="item.id"
-            :label="item.segName"
-            :value="item.id"
-          />
-        </el-select>
+        <SegSelector v-model="queryParams.segId" :width="180" />
       </el-form-item>
       <el-form-item label="请款单号" prop="payCode">
-        <el-input
-          v-model="queryParams.payCode"
-          placeholder="请输入请款单号"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.payCode" placeholder="请输入请款单号" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="发票号" prop="invoiceCode">
-        <el-input
-          v-model="queryParams.invoiceCode"
-          placeholder="请输入发票号"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.invoiceCode" placeholder="请输入发票号" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="发票类型" prop="invoiceType">
-        <el-select
-          v-model="queryParams.invoiceType"
-          placeholder="请选择发票类型"
-          style="width: 180px"
-          clearable
-        >
-          <el-option
-            v-for="item in invoiceTypeOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+        <el-select v-model="queryParams.invoiceType" placeholder="请选择发票类型" style="width: 180px" clearable>
+          <el-option v-for="item in invoiceTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="请款人" prop="applicant">
-        <el-input
-          v-model="queryParams.applicant"
-          placeholder="请输入请款人"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.applicant" placeholder="请输入请款人" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="合同名称" prop="conName">
-        <el-input
-          v-model="queryParams.conName"
-          placeholder="请输入合同名称"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="查验状态" prop="verifyStatus">
-        <el-select
-          v-model="queryParams.verifyStatus"
-          placeholder="请选择查验状态"
-          style="width: 180px"
-          clearable
-        >
-          <el-option
-            v-for="item in verifyStatusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+        <el-select v-model="queryParams.verifyStatus" placeholder="请选择查验状态" style="width: 180px" clearable>
+          <el-option v-for="item in verifyStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
 
@@ -91,13 +34,7 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      :columns="columns"
-      :tableData="tableData"
-      :loading="tableLoading"
-      :rowKey="'id'"
-      :pagination="false"
-    >
+    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :pagination="false">
       <template #actions="{ row }">
         <el-button type="primary" link @click="handleDetail(row)">
           核查详情
@@ -130,6 +67,7 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
 import InspectionDetailDialog from "./inspection-detail-dialog.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api.ts";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 defineOptions({ name: "invoice-verification" });
 
@@ -361,21 +299,9 @@ const getProjectOptions = async () => {
   }
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
 // 初始化
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getSegOptions()]);
+  await Promise.all([getProjectOptions()]);
   getDataList();
 });
 </script>

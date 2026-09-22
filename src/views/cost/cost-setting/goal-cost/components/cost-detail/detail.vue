@@ -889,7 +889,7 @@ const getProductList = async () => {
 // 获取业务归属
 const getBusiSegList = async () => {
   try {
-    const res = await dictionaryApi.getsegmentList();
+    const res = await dictionaryApi.getsegmentList({ isAuth: false });
     if (res.code === 200) {
       busiSegOptions.value = res.data || [];
     }

@@ -211,18 +211,6 @@ const formRules: FormRules = {
   compId: [{ required: true, message: "请选择公司", trigger: "change" }],
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
 // 生成编号，HTJF：合同奖罚
 const createConNo = async () => {
   try {
@@ -230,11 +218,6 @@ const createConNo = async () => {
   } catch (error) {
     console.error("生成合同编号失败:", error);
   }
-};
-
-// 初始化所有下拉选项
-const initOptions = async () => {
-  await Promise.all([getSegOptions()]);
 };
 
 // 选择项目
@@ -339,7 +322,6 @@ const handleViewProcess = async () => {
 const initData = async () => {
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
-  await initOptions();
   if (isAdd.value) {
     // await createConNo();
   } else {

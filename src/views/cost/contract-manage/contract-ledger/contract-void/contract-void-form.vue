@@ -414,18 +414,6 @@ const validateCanVoid = (): boolean => {
   return true;
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
 // 获取项目列表
 const getProjectOptions = async () => {
   try {
@@ -440,7 +428,7 @@ const getProjectOptions = async () => {
 
 // 初始化所有下拉选项
 const initOptions = async () => {
-  await Promise.all([getSegOptions(), getProjectOptions()]);
+  await Promise.all([getProjectOptions()]);
 };
 
 // 选择项目

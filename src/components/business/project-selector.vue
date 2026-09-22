@@ -1,3 +1,16 @@
+<!-- 板块-公司-项目 树形结构数据通用组件 -->
+<template>
+  <el-cascader :model-value="modelValue" :options="options" :props="cascaderProps" :placeholder="placeholder"
+    :disabled="disabled" :clearable="clearable" :filterable="filterable" :show-all-levels="showAllLevels"
+    :style="wrapperStyle" popper-class="con-type-selector-popper" @update:model-value="handleUpdate">
+    <!-- 空状态插槽 -->
+    <template #empty>
+      <span v-if="loading" style="color: #909399;">加载中...</span>
+      <span v-else style="color: #909399;">暂无项目，请检查权限</span>
+    </template>
+  </el-cascader>
+</template>
+
 <script lang="ts">
 export default {
   name: 'ProjectSelector',
@@ -65,7 +78,7 @@ const cascaderProps = computed(() => ({
 const loadOptions = async () => {
   // 已有数据则不重复请求
   if (options.value.length > 0) return;
-  
+
   loading.value = true;
   try {
     // 直接调用公共函数，接口已返回树形结构数据，无需二次处理
@@ -80,7 +93,7 @@ const loadOptions = async () => {
     }
   } finally {
     loading.value = false;
-  }  
+  }
 };
 
 // 组件挂载时自动加载数据
@@ -100,27 +113,6 @@ const handleUpdate = (value: string | number) => {
 };
 </script>
 
-<template>
-  <el-cascader
-    :model-value="modelValue"
-    :options="options"
-    :props="cascaderProps"
-    :placeholder="placeholder"
-    :disabled="disabled"
-    :clearable="clearable"
-    :filterable="filterable"
-    :show-all-levels="showAllLevels"
-    :style="wrapperStyle"
-    popper-class="con-type-selector-popper"
-    @update:model-value="handleUpdate"
-  >
-    <!-- 空状态插槽 -->
-    <template #empty>
-      <span v-if="loading" style="color: #909399;">加载中...</span>
-      <span v-else style="color: #909399;">暂无项目，请检查权限</span>
-    </template>
-  </el-cascader>
-</template>
 
 <style lang="scss">
 /* 全局样式：确保级联弹窗不被遮挡 */

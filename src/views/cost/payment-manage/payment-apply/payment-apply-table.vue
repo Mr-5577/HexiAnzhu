@@ -3,35 +3,13 @@
   <div class="payment-apply-table">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
       <el-form-item label="业务板块" prop="segId">
-        <el-select
-          v-model="queryParams.segId"
-          placeholder="请选择业务板块"
-          clearable
-          style="width: 180px"
-        >
-          <el-option
-            v-for="item in segOptions"
-            :key="item.id"
-            :label="item.segName"
-            :value="item.id"
-          />
-        </el-select>
+        <SegSelector v-model="queryParams.segId" :width="180" />
       </el-form-item>
       <el-form-item label="合同名称" prop="conName">
-        <el-input
-          v-model="queryParams.conName"
-          placeholder="请输入合同名称"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="合同编号" prop="conSysNo">
-        <el-input
-          v-model="queryParams.conSysNo"
-          placeholder="请输入合同编号"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.conSysNo" placeholder="请输入合同编号" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">搜索</el-button>
@@ -40,13 +18,7 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      :columns="columns"
-      :tableData="tableData"
-      :loading="tableLoading"
-      :rowKey="'id'"
-      :pagination="false"
-    >
+    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :pagination="false">
       <template #actions="{ row }">
         <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
         <el-button type="danger" link @click="handleDelete(row)">
@@ -67,6 +39,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 defineOptions({ name: "payment-apply-table" });
 
@@ -120,18 +93,6 @@ const getDataList = async () => {
     console.error("获取列表失败:", error);
   } finally {
     tableLoading.value = false;
-  }
-};
-
-// 获取业务板块
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块失败:", error);
   }
 };
 
@@ -194,7 +155,7 @@ const handleDelete = (row: any) => {
         ElMessage.error("操作失败，请重试");
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 
 // 监听项目ID变化
@@ -203,7 +164,6 @@ watch(
   (val) => {
     if (val) {
       queryParams.value.projectId = val;
-      getSegOptions();
       getDataList();
     }
   },

@@ -1,21 +1,8 @@
 <!-- 成本科目 新增/编辑弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    :title="dialogTitle"
-    width="600px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @cancel="handleClose"
-    @close="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="100px"
-      label-position="right"
-    >
+  <base-modal v-model="dialogVisible" :title="dialogTitle" width="600px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @cancel="handleClose" @close="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right">
       <!-- 所属父级 -->
       <el-form-item prop="pid" label="所属父级">
         <template v-if="isParentSelectDisabled">
@@ -23,105 +10,48 @@
           <input type="hidden" :value="formData.pid" />
         </template>
         <template v-else>
-          <el-tree-select
-            v-model="formData.pid"
-            :data="parentOptions"
-            :props="treeSelectProps"
-            :check-strictly="true"
-            placeholder="请选择父级成本科目"
-            :clearable="false"
-            style="width: 100%"
-          />
+          <el-tree-select v-model="formData.pid" :data="parentOptions" :props="treeSelectProps" :check-strictly="true"
+            placeholder="请选择父级成本科目" :clearable="false" style="width: 100%" />
         </template>
       </el-form-item>
 
       <!-- 编号 -->
       <el-form-item prop="subCode" label="科目编号" required>
-        <el-input
-          v-model="formData.subCode"
-          placeholder="请输入科目编号"
-          clearable
-        />
+        <el-input v-model="formData.subCode" placeholder="请输入科目编号" clearable />
         <div class="form-tip">仅支持英文、数字、点号 .</div>
       </el-form-item>
 
       <!-- 名称 -->
       <el-form-item prop="subName" label="科目名称" required>
-        <el-input
-          v-model="formData.subName"
-          placeholder="请输入科目名称"
-          clearable
-        />
+        <el-input v-model="formData.subName" placeholder="请输入科目名称" clearable />
       </el-form-item>
 
       <!-- 层级 -->
       <el-form-item prop="subLevel" label="层级" required>
-        <el-input-number
-          v-model="formData.subLevel"
-          :min="1"
-          :max="10"
-          controls-position="right"
-          placeholder="请输入层级"
-          style="width: 100%"
-          disabled
-        />
+        <el-input-number v-model="formData.subLevel" :min="1" :max="10" controls-position="right" placeholder="请输入层级"
+          style="width: 100%" disabled />
       </el-form-item>
       <!-- 管控方式 -->
       <el-form-item prop="ctrlMode" label="管控方式" required>
-        <el-select
-          v-model="formData.ctrlMode"
-          placeholder="请选择管控方式"
-          style="width: 100%"
-        >
-          <el-option
-            v-for="item in ctrlModeEnum"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+        <el-select v-model="formData.ctrlMode" placeholder="请选择管控方式" style="width: 100%">
+          <el-option v-for="item in ctrlModeEnum" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
       <!-- 分摊规则 -->
       <el-form-item prop="allocRule" label="分摊规则" required>
-        <el-select
-          v-model="formData.allocRule"
-          placeholder="请选择分摊规则"
-          style="width: 100%"
-        >
-          <el-option
-            v-for="item in allocRuleEnum"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
+        <el-select v-model="formData.allocRule" placeholder="请选择分摊规则" style="width: 100%">
+          <el-option v-for="item in allocRuleEnum" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
       <!-- 业务归属 -->
       <el-form-item prop="busiSegId" label="业务归属" required>
-        <el-select
-          v-model="formData.busiSegId"
-          placeholder="请选择业务归属"
-          style="width: 100%"
-        >
-          <el-option
-            v-for="item in busiSegOptions"
-            :key="item.id"
-            :label="item.segName"
-            :value="item.id"
-          />
-        </el-select>
+        <SegSelector v-model="formData.busiSegId" :width="'100%'" />
       </el-form-item>
 
       <!-- 说明 -->
       <el-form-item prop="remark" label="说明">
-        <el-input
-          v-model="formData.remark"
-          type="textarea"
-          placeholder="请输入说明"
-          :rows="3"
-          maxlength="500"
-          show-word-limit
-        />
+        <el-input v-model="formData.remark" type="textarea" placeholder="请输入说明" :rows="3" maxlength="500"
+          show-word-limit />
       </el-form-item>
 
       <!-- 是否启用 -->
@@ -147,6 +77,7 @@ import type {
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { allocRuleEnum, ctrlModeEnum } from "@/constants/master-data/enums";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 // Props
 interface Props {
@@ -320,17 +251,6 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
   allocRule: [{ required: true, message: "请选择分摊规则", trigger: "change" }],
   busiSegId: [{ required: true, message: "请选择业务归属", trigger: "change" }],
 };
-// 获取业务归属
-const getBusiSegList = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      busiSegOptions.value = res.data || [];
-    }
-  } catch (error) {
-    throw error;
-  }
-};
 
 // 关闭
 const handleClose = () => {
@@ -440,7 +360,6 @@ watch(
   async (val) => {
     dialogVisible.value = val;
     if (val) {
-      await getBusiSegList();
       initData();
     }
   },

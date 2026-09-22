@@ -20,9 +20,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item prop="segId" label="业务板块" required>
-              <el-select v-model="formData.segId" placeholder="请选择业务板块" style="width: 100%" disabled>
-                <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-              </el-select>
+              <SegSelector v-model="formData.segId" :width="'100%'" :disabled="true" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -78,6 +76,7 @@ import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -238,17 +237,6 @@ const getProjectOptions = async () => {
     console.error("获取项目列表失败:", error);
   }
 };
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
 // 查询面积版本
 const getAreaVersion = async (projId?: number) => {
   try {
@@ -270,7 +258,6 @@ watch(
     visible.value = val;
     if (val) {
       await getProjectOptions();
-      await getSegOptions();
       // await getAreaVersion();
       initForm();
     }

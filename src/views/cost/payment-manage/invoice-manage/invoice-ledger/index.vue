@@ -1,67 +1,28 @@
 <!-- 发票台账 列表 -->
 <template>
   <div class="invoice-ledger-wrapper">
-    <el-form
-      :model="queryParams"
-      ref="queryRef"
-      :inline="true"
-      label-width="80px"
-    >
+    <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
       <el-form-item label="项目" prop="projId">
-        <el-cascader
-          v-model="queryParams.projId"
-          :options="projectOptions"
-          :show-all-levels="false"
-          :props="{
-            expandTrigger: 'hover',
-            emitPath: false,
-            checkStrictly: false,
-            value: 'orgId',
-            label: 'orgName',
-            children: 'children',
-          }"
-          placeholder="请选择项目"
-          style="width: 180px"
-          clearable
-        />
+        <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
+          expandTrigger: 'hover',
+          emitPath: false,
+          checkStrictly: false,
+          value: 'orgId',
+          label: 'orgName',
+          children: 'children',
+        }" placeholder="请选择项目" style="width: 180px" clearable />
       </el-form-item>
       <el-form-item label="业务板块" prop="segId">
-        <el-select
-          v-model="queryParams.segId"
-          placeholder="请选择业务板块"
-          style="width: 180px"
-        >
-          <el-option
-            v-for="item in segOptions"
-            :key="item.id"
-            :label="item.segName"
-            :value="item.id"
-          />
-        </el-select>
+        <SegSelector v-model="queryParams.segId" :width="180" />
       </el-form-item>
       <el-form-item label="合同编号" prop="conCode">
-        <el-input
-          v-model="queryParams.conCode"
-          placeholder="请输入合同编号"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.conCode" placeholder="请输入合同编号" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="合同名称" prop="conName">
-        <el-input
-          v-model="queryParams.conName"
-          placeholder="请输入合同名称"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="供应商" prop="supName">
-        <el-input
-          v-model="queryParams.supName"
-          placeholder="请输入供应商名称"
-          clearable
-          style="width: 180px"
-        />
+        <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 180px" />
       </el-form-item>
 
       <el-form-item>
@@ -70,13 +31,7 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      :columns="columns"
-      :tableData="tableData"
-      :loading="tableLoading"
-      :rowKey="'id'"
-      :pagination="false"
-    >
+    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :pagination="false">
       <template #actions="{ row }">
         <el-button type="primary" link @click="handleView(row)">
           查看发票
@@ -98,6 +53,7 @@ import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import ContractInvoiceDialog from "./contract-invoice-dialog.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api.ts";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 defineOptions({ name: "invoice-ledger" });
 
@@ -198,20 +154,9 @@ const getProjectOptions = async () => {
     console.error("获取项目列表失败:", error);
   }
 };
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
 
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getSegOptions()]);
+  await Promise.all([getProjectOptions()]);
   getDataList();
 });
 </script>
