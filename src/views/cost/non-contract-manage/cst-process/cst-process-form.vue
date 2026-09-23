@@ -130,8 +130,8 @@ const initFormData = () => ({
   segId: undefined,
   segName: "",
   segNo: "",
-  deptName: "",
-  mguName: "",
+  deptName: userStore.userInfo?.deptName,
+  mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
   compId: "",
@@ -262,23 +262,13 @@ const getSelectCostAllocation = (data: any) => {
 
 // 选择项目
 const changeProject = async (value: number) => {
-  if (value) {
-    // 通过项目获取项目所属信息
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, projName } = res.data;
-      formData.value.projName = projName || "";
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      // 置空费用类型相关字段数据
-      formData.value.finaTypeId = "";
-      feeTypeFlatOptions.value = [];
-      feeTypeOptions.value = [];
-      // 根据业务板块查询费用类型
-      getpayTypeOptions(segId);
-    }
+  // 清空费用类型相关字段数据
+  formData.value.finaTypeId = "";
+  feeTypeFlatOptions.value = [];
+  feeTypeOptions.value = [];
+  // 根据业务板块查询费用类型
+  if (value && formData.value.segId) {
+    getpayTypeOptions(formData.value.segId);
   }
 };
 // 查询费用类型

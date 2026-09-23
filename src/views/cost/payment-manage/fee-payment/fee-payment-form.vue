@@ -395,8 +395,8 @@ const initFormData = () => ({
   segId: undefined,
   segName: "",
   segNo: "",
-  deptName: "",
-  mguName: "",
+  deptName: userStore.userInfo?.deptName,
+  mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
   compId: "",
@@ -468,28 +468,13 @@ const getSelectData = async (data) => {
   }
 }
 // 选择项目
-const changeProject = async (value: number) => {
-  if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.finaTypeId = undefined;
-      feeTypeOptions.value = [];
-      feeTypeFlatOptions.value = [];
-      getPayTypeOptions(segId);
-    }
-  } else {
-    formData.value.compId = "";
-    formData.value.compName = "";
-    formData.value.segId = "";
-    formData.value.segName = "";
-    formData.value.finaTypeId = undefined;
-    feeTypeOptions.value = [];
-    feeTypeFlatOptions.value = [];
+const changeProject = async (value) => {
+  // 清除费用类型相关信息并重新请求
+  formData.value.finaTypeId = undefined;
+  feeTypeOptions.value = [];
+  feeTypeFlatOptions.value = [];
+  if (value && formData.value.segId) {
+    getPayTypeOptions(formData.value.segId);
   }
   // 清除关联报销单相关字段
   formData.value.srcBillId = undefined

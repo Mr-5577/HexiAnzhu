@@ -578,14 +578,14 @@ const changeProject = async (value: number) => {
       formData.value.segName = segName || "";
       formData.value.compId = compId || null;
       formData.value.compName = compName || "";
-      formData.value.conId = null,
-        formData.value.conName = "",
-        formData.value.supId = null,
-        formData.value.supName = "",
-        formData.value.changeId = "",
-        formData.value.changeName = "",
-        // 程序化重置了若干字段，清除误报的必填红
-        await nextTick();
+      formData.value.conId = null
+      formData.value.conName = ""
+      formData.value.supId = null
+      formData.value.supName = ""
+      formData.value.changeId = ""
+      formData.value.changeName = ""
+      // 程序化重置了若干字段，清除误报的必填红
+      await nextTick();
       formRef.value?.clearValidate();
     }
   }

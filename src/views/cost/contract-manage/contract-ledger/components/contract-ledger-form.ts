@@ -811,25 +811,42 @@ export function useContractForm(
 
   // ---- 项目联动 ----
   const changeProject = async (value: number) => {
-    if (value) {
-      const res = await projectAreaApi.getInfoByProjId({ id: value });
-      if (res.code === 200 && res.data) {
-        const { compName, compId, segId, segName, segNo } = res.data;
-        formData.value.segId = segId || "";
-        formData.value.segName = segName || "";
-        formData.value.segNo = segNo || "";
-        formData.value.companyId = null;
-        formData.value.compName = "";
-        formData.value.bldIds = [];
-        formData.value.bldNames = "";
-        getBuildingListByProjId(value);
-        getCompanyListByProjId(value);
+    // if (value) {
+    //   const res = await projectAreaApi.getInfoByProjId({ id: value });
+    //   if (res.code === 200 && res.data) {
+    //     const { compName, compId, segId, segName, segNo } = res.data;
+    //     formData.value.segId = segId || "";
+    //     formData.value.segName = segName || "";
+    //     formData.value.segNo = segNo || "";
+    //     formData.value.companyId = null;
+    //     formData.value.compName = "";
+    //     formData.value.bldIds = [];
+    //     formData.value.bldNames = "";
+    //     getBuildingListByProjId(value);
+    //     getCompanyListByProjId(value);
 
-        // 程序化重置了若干字段，清除误报的必填红
-        await nextTick();
-        formRef.value?.clearValidate();
-      }
+    //     // 程序化重置了若干字段，清除误报的必填红
+    //     await nextTick();
+    //     formRef.value?.clearValidate();
+    //   }
+    // }
+
+    // 项目切换后，以下从属字段先清掉，避免旧数据残留
+    formData.value.companyId = null;
+    formData.value.compName = "";
+    formData.value.bldIds = [];
+    formData.value.bldNames = "";
+    if (value) {
+      await getBuildingListByProjId(value);
+      await getCompanyListByProjId(value);
+    } else {
+      // 清空项目：同时清掉楼栋/公司选项
+      buildingOptions.value = [];
+      companyOptions.value = [];
     }
+    // 程序化重置了若干字段，清除误报的必填红
+    await nextTick();
+    formRef.value?.clearValidate();
   };
 
   // ---- 公司联动 ----
@@ -1062,8 +1079,8 @@ export function useContractForm(
 
       submitLoading.value = true;
       if (formData.value.conSysNo === "") {
-        await createConNo()
-      };
+        await createConNo();
+      }
       const params = buildSubmitParams();
       let res;
       res = await contractLedgerApi.submitContractLedger(params);

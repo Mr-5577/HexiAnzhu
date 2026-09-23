@@ -1203,18 +1203,6 @@ onMounted(() => {
     }
 });
 
-watch(
-    () => actualData.value,
-    (newData) => {
-        if (newData && newData.length > 0) {
-            internalData.value = [...newData];
-        } else {
-            internalData.value = [];
-        }
-    },
-    { deep: false },
-);
-
 // watch 内部数据变化时刷新合计（数据编辑后自动更新）
 watch(
     () => internalData.value,

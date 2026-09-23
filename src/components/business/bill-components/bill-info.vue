@@ -73,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, useTemplateRef, onMounted, watch } from "vue";
+import { ref, computed, useTemplateRef, onMounted, watch, onBeforeUnmount } from "vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
@@ -133,33 +133,40 @@ const formData: any = computed({
 
 // 项目变更处理
 const handleProjectChange = async (value: number) => {
-  if (value) {
-    try {
-      const res = await projectAreaApi.getInfoByProjId({ id: value });
-      if (res.code === 200 && res.data) {
-        const { compName, compId, segId, segName, segNo } = res.data;
-        // 更新表单数据
-        const newData = {
-          ...formData.value,
-          compId: compId || "",
-          compName: compName || "",
-          segId: segId || "",
-          segNo: segNo || "",
-          segName: segName || "",
-          projId: value,
-        };
-        emit("update:modelValue", newData);
-      }
-    } catch (error) {
-      console.error("获取项目信息失败:", error);
-    }
+  if (!value) {
+    emit("update:modelValue", {
+      ...formData.value,
+      projId: undefined,
+      compId: "",
+      compName: "",
+      segId: undefined,
+      segName: "",
+      segNo: "",
+    });
+    emit("projectChange", undefined);
+    return
   }
-
+  try {
+    const res = await projectAreaApi.getInfoByProjId({ id: value });
+    if (res.code === 200 && res.data) {
+      const { compName, compId, segId, segName, segNo } = res.data;
+      // 更新表单数据
+      const newData = {
+        ...formData.value,
+        compId: compId || undefined,
+        compName: compName || "",
+        segId: segId || undefined,
+        segNo: segNo || "",
+        segName: segName || "",
+        projId: value,
+      };
+      emit("update:modelValue", newData);
+    }
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+  }
   // 触发自定义事件
-  const checkedNodes = projCascaderRef.value?.getCheckedNodes();
-  const nodeData =
-    checkedNodes && checkedNodes.length > 0 ? checkedNodes[0] : undefined;
-  emit("projectChange", value, nodeData);
+  emit("projectChange", value);
 };
 
 const handleCompChange = (value: number) => {
@@ -194,6 +201,7 @@ const getCompanyList = async () => {
     companyList.value = []
     const params = {
       projId: formData.value.projId,
+      segId: formData.value.segId,
       expandAcct: true,
     }
     const res = await mdApi.getProjCompanyList(params);
@@ -205,15 +213,30 @@ const getCompanyList = async () => {
   }
 }
 
-// 监听项目ID变化，更新公司列表
+// 防抖句柄（放在 setup 顶层，组件外或组件内都行，别放 watch 回调里）
+let companyTimer: ReturnType<typeof setTimeout> | null = null;
+// 监听项目ID、板块ID变化，更新公司列表
 watch(
-  () => formData.value.projId,
-  (newVal) => {
-    if (newVal) {
-      console.log("项目ID变化:", newVal);
-      // 调用获取公司列表的方法
-      getCompanyList();
+  () => [formData.value.projId, formData.value.segId],
+  (newVal, oldVal) => {
+    const [newProjId, newSegId] = newVal || [];
+    const [oldProjId, oldSegId] = oldVal || [];
+
+    // 两个都没变，跳过
+    if (newProjId === oldProjId && newSegId === oldSegId) return;
+
+    // 没选项目，清空并取消待执行的请求
+    if (!newProjId) {
+      if (companyTimer) clearTimeout(companyTimer);
+      companyList.value = [];
+      return;
     }
+
+    // 防抖：projId 和 segId 先后变化时只打一次请求
+    if (companyTimer) clearTimeout(companyTimer);
+    companyTimer = setTimeout(() => {
+      getCompanyList();
+    }, 200);
   },
   { immediate: true },
 );
@@ -221,6 +244,10 @@ watch(
 onMounted(async () => {
   await getProjectOptions();
 })
+// 组件卸载时清掉定时器，避免内存泄漏 / 卸载后触发请求
+onBeforeUnmount(() => {
+  if (companyTimer) clearTimeout(companyTimer);
+});
 
 // 暴露方法给父组件
 defineExpose({
