@@ -262,7 +262,6 @@ defineExpose({
 .fee-payment-select-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-height: 500px;
 
   .table-wrapper {

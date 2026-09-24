@@ -413,6 +413,7 @@ onMounted(async () => {
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         overflow: hidden;
+        padding: 12px 12px;
 
         .status-dot {
             display: inline-block;
@@ -428,7 +429,7 @@ onMounted(async () => {
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
-        padding: 15px 15px 0;
+        margin-bottom: 12px;
         background: #fafbfc;
         position: relative;
 

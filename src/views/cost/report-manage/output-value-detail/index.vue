@@ -377,7 +377,7 @@ onMounted(async () => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
-
+        padding: 12px 12px;
     }
 }
 </style>

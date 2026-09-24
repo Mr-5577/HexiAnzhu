@@ -604,13 +604,14 @@ onMounted(async () => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        padding: 12px 12px;
 
         .demo-controls {
             display: flex;
             align-items: center;
             gap: 12px;
             flex-shrink: 0;
-            padding: 15px 20px 0;
+            margin-bottom: 12px;
             background: #fafbfc;
             position: relative;
 

@@ -151,6 +151,7 @@
                     label: 'orgName',
                     children: 'children',
                   }"
+                  filterable
                   placeholder="请选择项目"
                   style="width: 100%"
                   :disabled="isDetail || !!billData.status"
@@ -382,7 +383,8 @@ const getSegOptions = async () => {
 // 获取项目列表
 const getProjectOptions = async () => {
   try {
-    const res = await projectAreaApi.getMguProjList();
+    // const res = await projectAreaApi.getMguProjList();
+    const res = await projectAreaApi.getSegMguProjList();
     if (res.code === 200) {
       projectOptions.value = res.data || [];
     }

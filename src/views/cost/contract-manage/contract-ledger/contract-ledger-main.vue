@@ -358,10 +358,14 @@ onMounted(() => {
   }
 
   .content-area {
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     background: #f0f2f6;
     padding: 10px;
-    overflow-y: auto;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
   }
 }
 

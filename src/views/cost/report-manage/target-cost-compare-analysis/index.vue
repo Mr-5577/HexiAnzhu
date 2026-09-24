@@ -471,7 +471,7 @@ onMounted(async () => {
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         overflow: hidden;
-        padding: 0 4px 4px 4px;
+        padding: 12px 12px;
     }
 
 }

@@ -194,6 +194,7 @@ defineExpose({
         border: 1px solid #edf2f7;
         flex-wrap: wrap;
         gap: 8px 0;
+        margin-bottom: 12px;
 
         .info-item {
             display: flex;

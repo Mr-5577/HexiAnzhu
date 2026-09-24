@@ -254,7 +254,7 @@ onMounted(() => {
   border-radius: 12px;
   width: 100%;
   height: 100%;
-  padding: 3px;
+  padding: 12px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

@@ -945,7 +945,8 @@ onBeforeUnmount(() => {
   --cb-text: #303133;
   --cb-text-secondary: #909399;
   --cb-money: #d97706;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

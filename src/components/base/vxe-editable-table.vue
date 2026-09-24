@@ -1224,7 +1224,7 @@ watch(
     display: flex;
     flex-direction: column;
     background: #fff;
-    padding: 12px 12px;
+    // padding: 12px 12px;
     box-sizing: border-box;
     overflow: hidden;
 }
