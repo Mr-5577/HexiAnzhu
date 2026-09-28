@@ -22,6 +22,10 @@
             <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
               :width="'220px'" />
           </el-form-item>
+          <el-form-item label="签署状态" prop="signStatus">
+            <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+              :width="'220px'" />
+          </el-form-item>
           <el-form-item label="创建日期" prop="time">
             <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
               end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 220px" clearable />
@@ -76,6 +80,11 @@
           {{ getEnumLabel(conBillStatusEnum, row?.conStatus || 0) }}
         </el-tag>
       </template>
+      <template #signStatus="{ row }">
+        <el-tag size="small" :type="getEnumType(SignStatusEnum, row?.signStatus || 0)">
+          {{ getEnumLabel(SignStatusEnum, row?.signStatus || 0) }}
+        </el-tag>
+      </template>
 
       <template #actions="{ row }">
         <!-- 外部常驻按钮 -->
@@ -112,6 +121,7 @@ import {
   PriceTypeEnum,
   ConStatusEnum,
   PayTypeEnum,
+  SignStatusEnum,
 } from "@/constants/contract-manage/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums.ts"
@@ -154,6 +164,7 @@ const queryParams = ref({
   bizNo: undefined,
   payMethod: undefined,
   conProperty: undefined,
+  signStatus: undefined,
   time: [],
   signingTime: [],
   keyWord: undefined,
@@ -177,10 +188,11 @@ const columns: TableColumnItem[] = [
   { prop: "taxRate", label: "税率", minWidth: 90, formatType: "d%" },
   { prop: "bldNames", label: "楼栋范围", minWidth: 90 },
   { slot: "priceType", label: "计价方式", minWidth: 100 },
-  { prop: "signDate", label: "签订日期", minWidth: 120 },
-  { prop: "effectiveDate", label: "生效日期", minWidth: 120 },
-  { prop: "expiryDate", label: "到期日期", minWidth: 120 },
-  { slot: "conStatus", label: "合同状态", minWidth: 100 },
+  { prop: "signDate", label: "签订日期", minWidth: 100 },
+  { prop: "effectiveDate", label: "生效日期", minWidth: 100 },
+  { prop: "expiryDate", label: "到期日期", minWidth: 100 },
+  { slot: "conStatus", label: "合同状态", minWidth: 90 },
+  { slot: "signStatus", label: "签署状态", minWidth: 90 },
   { prop: "agentName", label: "经办人", minWidth: 100 },
   { prop: "createName", label: "创建人", minWidth: 100 },
   { prop: "createDate", label: "创建时间", minWidth: 120 },
