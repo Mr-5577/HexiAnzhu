@@ -13,14 +13,14 @@
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           @project-change="changeProject" />
 
-        <!-- 合同概要 -->
+        <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同概要</div>
+          <div class="section-title">合同信息</div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="主合同名称" prop="mainConId">
-                <PickInput v-model="formData.mainConName" placeholder="请选择主合同" :readonly="isReadonly"
-                  v-model:model-value-id="formData.mainConId" @pick="openMainConDialog" @clear="clearMainCon" />
+              <el-form-item label="合同名称" prop="conId" required>
+                <PickInput v-model="formData.conName" placeholder="请选择合同" :readonly="isReadonly"
+                  v-model:model-value-id="formData.conId" @pick="openMainConDialog" @clear="clearMainCon" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -29,52 +29,49 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="合同金额" prop="conAmt">
-                <el-input-number v-model="formData.conAmt" :min="0" :precision="2" :controls="false" placeholder="合同金额"
+              <el-form-item label="合同金额" prop="signAmt">
+                <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false" placeholder="合同金额"
                   disabled style="width: 100%" />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="供应商名称" prop="supName" required>
+              <el-form-item label="供应商名称" prop="supName">
                 <el-input v-model="formData.supName" clearable placeholder="" disabled />
               </el-form-item>
             </el-col>
-
-
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="预结算合同金额" prop="conProperty">
-                <el-input v-model="formData.conProperty" placeholder="履约金额" disabled style="width: 100%" />
+              <el-form-item label="预结算合同金额" prop="preSettleAmt">
+                <el-input-number v-model="formData.preSettleAmt" placeholder="履约金额" :precision="2" :controls="false"
+                  disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="累计产值" prop="proProf">
-                <el-input v-model="formData.proProf" placeholder="累计产值" disabled style="width: 100%" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="累计应付" prop="conSignDate">
-                <el-input v-model="formData.conSignDate" placeholder="累计应付" disabled style="width: 100%" />
+              <el-form-item label="累计产值" prop="sumProdVal">
+                <el-input-number v-model="formData.sumProdVal" placeholder="累计产值" :precision="2" :controls="false"
+                  disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="累计已付" prop="conEffectDate">
-                <el-input v-model="formData.conEffectDate" placeholder="累计已付" disabled style="width: 100%" />
+              <el-form-item label="累计应付" prop="sumPayAmt">
+                <el-input-number v-model="formData.sumPayAmt" placeholder="累计应付" :precision="2" :controls="false"
+                  disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="累计欠款" prop="conEndDate">
-                <el-input v-model="formData.conEndDate" placeholder="累计欠款" disabled style="width: 100%" />
+              <el-form-item label="累计已付" prop="sumPaidAmt">
+                <el-input-number v-model="formData.sumPaidAmt" placeholder="累计已付" :precision="2" :controls="false"
+                  disabled style="width: 100%" />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="累计欠款" prop="sumOwedAmt">
+                <el-input-number v-model="formData.sumOwedAmt" placeholder="累计欠款" :precision="2" :controls="false"
+                  disabled style="width: 100%" />
+              </el-form-item>
+            </el-col>
             <el-col :span="24">
-              <el-form-item label="争议内容" prop="remark">
-                <el-input v-model="formData.remark" type="textarea" :rows="4" maxlength="500" show-word-limit
+              <el-form-item label="争议内容" prop="specialDesc" required>
+                <el-input v-model="formData.specialDesc" type="textarea" :rows="4" maxlength="500" show-word-limit
                   placeholder="请输入争议内容" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -100,11 +97,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, useTemplateRef } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -112,6 +107,11 @@ import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
+import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
+import { toBig } from "@/utils/big-number";
+import { useGoBack } from "@/composables/use-go-back";
+import { formType } from "@/types/form/form-types";
+import { specialMatterApi } from "@/api/cost/contract-manage/special-matter-api";
 
 defineOptions({ name: "special-matter-form" });
 
@@ -134,17 +134,16 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
-const specialId = ref<number | undefined>(props.specialId);
 
+const specialId = computed(() => props.specialId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+const isReadonly = computed(() => isDetail.value || !!billData.value.status);
 
 const billData = ref({
   id: undefined,
@@ -167,21 +166,8 @@ const flowListData = ref({
 
 const initFormData = () => ({
   id: undefined,
-  // =======================合同概要==========================
-  mainConName: "", // 合同名称
-  mainConId: "", // 合同ID
-  conTypeId: "", // 合同类型
-  conSysNo: "", // 合同系统编号
-  conPhyNo: "", // 合同档案编号
-  supName: "", // 供应商名称
-  proProf: "", // 生产专业
-  conProperty: "", // 合同类别
-  conAmt: 0, // 合同金额
-  conSignDate: "", // 合同签订日期
-  conEffectDate: "", // 合同生效日期
-  conEndDate: "", // 合同终止日期
-  remark: "", // 争议内容
-  // =======================其他==========================
+  status: 0,
+  conBillId: undefined,
   bizTitle: "",
   segId: undefined,
   segName: "",
@@ -194,12 +180,28 @@ const initFormData = () => ({
   compName: "",
   userName: "",
   createDate: "",
+  // 合同信息
+  conId: "", // 合同ID
+  conName: "", // 合同名称
+  conSysNo: "", // 合同系统编号
+  supId: "", // 供应商ID
+  supName: "", // 供应商名称
+  signAmt: 0, // 合同金额
+  addAmt: 0, // 补充合同金额
+  preSettleAmt: 0, // 预结算合同金额
+  sumChangeAmt: 0, // 累计变更签证
+  sumProdVal: 0, // 累计产值
+  sumPayAmt: 0, // 累计应付
+  sumAppyAmt: 0, // 累计请款
+  sumPaidAmt: 0, // 累计实付
+  sumOwedAmt: 0, // 累计欠款
+
+  specialDesc: "", // 争议内容
 });
 // 表单数据
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const segOptions = ref([]);
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
 
@@ -209,30 +211,25 @@ const formRules: FormRules = {
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
   compId: [{ required: true, message: "请选择公司", trigger: "change" }],
+  conId: [{ required: true, message: "请选择合同", trigger: "change" }],
+  specialDesc: [{ required: true, message: "请输入争议内容", trigger: "change" }],
 };
 
-// 生成编号，HTJF：合同奖罚
-const createConNo = async () => {
+// 生成单据编号
+const createBillNo = async () => {
   try {
-    const conRes = await commonApi.getBillNo({ bizType: "HTJF" });
+    const conRes = await commonApi.getBillNo({ bizType: formType.CON_TSSX });
+    if (conRes.code === 200) {
+      billData.value.bizNo = conRes.data;
+    }
   } catch (error) {
-    console.error("生成合同编号失败:", error);
+    console.error("生成编号失败:", error);
   }
 };
 
 // 选择项目
 const changeProject = async (value: number) => {
-  if (value) {
-    // const res = await projectAreaApi.getInfoByProjId({ id: value });
-    // if (res.code === 200 && res.data) {
-    //   const { compName, compId, segId, segName, segNo } = res.data;
-    //   formData.value.compId = compId || "";
-    //   formData.value.compName = compName || "";
-    //   formData.value.segId = segId || "";
-    //   formData.value.segName = segName || "";
-    //   formData.value.segNo = segNo || "";
-    // }
-  }
+  console.log("选择项目", value);
 };
 // 附件上传成功
 const handleUploadSuccess = (file: any) => {
@@ -246,35 +243,30 @@ const openMainConDialog = () => {
   }
   mainConDialogVisible.value = true;
 };
-const handleMainConSelect = (data) => {
+const handleMainConSelect = async (data) => {
   console.log("选择合同", data);
   if (data && data.length > 0) {
     let newData = data || [];
-    getConMainData(newData[0].id);
+    await getConMainData(newData[0].id);
+    await getConTotal(newData[0].id);
   }
 };
 
 // 获取主合同信息
 const getConMainData = async (inConId) => {
   if (!inConId) return;
-  if (inConId === formData.value.mainConId) return;
+  if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
-
-      formData.value.segId = conMain.segId;
-      formData.value.segName = conMain.segName;
-      formData.value.segNo = conMain.segNo;
-      formData.value.compName = conMain.companyName;
-      formData.value.projId = conMain.projId;
-      formData.value.mainConName = conMain.conName;
-      formData.value.mainConId = conMain.id;
-
-      formData.value.conTypeId = conMain.conTypeId;
-      formData.value.conProperty = conMain.conProperty;
+      formData.value.conName = conMain.conName;
+      formData.value.conId = conMain.id;
+      formData.value.conSysNo = conMain.conSysNo;
+      formData.value.signAmt = conMain.signAmt;
+      formData.value.supId = conMain.supId;
       formData.value.supName = conMain.supName;
     }
   } catch (error) {
@@ -282,48 +274,279 @@ const getConMainData = async (inConId) => {
   }
 };
 const clearMainCon = () => {
-  formData.value.mainConName = undefined;
-  formData.value.mainConId = undefined;
-  formData.value.conTypeId = undefined;
-  formData.value.conProperty = undefined;
+  formData.value.conName = undefined;
+  formData.value.conId = undefined;
+  formData.value.conSysNo = undefined;
+  formData.value.supId = undefined;
   formData.value.supName = undefined;
+  formData.value.signAmt = 0;
+  formData.value.addAmt = 0;
+  formData.value.preSettleAmt = 0;
+  formData.value.sumChangeAmt = 0;
+  formData.value.sumProdVal = 0;
+  formData.value.sumPayAmt = 0;
+  formData.value.sumAppyAmt = 0;
+  formData.value.sumPaidAmt = 0;
+  formData.value.sumOwedAmt = 0;
 }
+// 查询合同累计数据
+const getConTotal = async (inputConId) => {
+  if (!inputConId) return;
+  try {
+    // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证，10=补充合同
+    formData.value.sumProdVal = 0;
+    formData.value.sumPayAmt = 0;
+    formData.value.sumChangeAmt = 0;
+    formData.value.addAmt = 0;
+    const res = await cumulativeDataApi.getAccumData({
+      conId: inputConId,
+      typeList: [0, 1, 7, 8, 10],
+    });
+    if (res.code === 200 && res.data) {
+      const list = res.data || [];
+      list.forEach((item) => {
+        // 归档 + 在途
+        const total = toBig(item.archAmt || 0).plus(toBig(item.inTransAmt || 0));
+        switch (item.type) {
+          case 0: // 产值
+            formData.value.sumProdVal = toBig(formData.value.sumProdVal).plus(total).toNumber();
+            break;
+          case 1: // 应付
+            formData.value.sumPayAmt = toBig(formData.value.sumPayAmt).plus(total).toNumber();
+            break;
+          case 7: // 变更
+            formData.value.sumChangeAmt = toBig(formData.value.sumChangeAmt).plus(total).toNumber();
+            break;
+          case 8: // 签证
+            formData.value.sumChangeAmt = toBig(formData.value.sumChangeAmt).plus(total).toNumber();
+            break;
+          case 10: // 补充合同
+            formData.value.addAmt = toBig(formData.value.addAmt).plus(total).toNumber();
+            break;
+          default:
+            break;
+        }
+      });
+    }
+  } catch (error) {
+    console.error("查询合同累计数据失败:", error);
+  }
+
+  // 取预结算金额
+  try {
+    const res = await cumulativeDataApi.getSettleData({
+      conId: inputConId,
+      typeList: [0, 1],
+    });
+    if (res.code === 200 && res.data) {
+      const stMap = new Map();
+      res.data.forEach((item) => {
+        stMap.set(item.type, item.archivedAmt || 0);
+      });
+      const [preSettleAmt, settledAmt] = [0, 1].map((type) => stMap.get(type) || 0);
+      if ((settledAmt || 0) > 0) {
+        formData.value.preSettleAmt = settledAmt;
+      } else {
+        formData.value.preSettleAmt = preSettleAmt;
+      }
+    }
+  } catch (error) {
+    console.error("获取合同结算信息失败:", error);
+  }
+};
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!specialId.value) return;
   try {
+    const res = await specialMatterApi.getSpecialDetail({ id: specialId.value, isWithFlow: true, });
+    if (res.code === 200 && res.data) {
+      const { bill, flowBase, special, annexList, flowList } = res.data;
+      billData.value = { ...billData.value, ...bill };
+      flowListData.value = { ...flowListData.value, ...flowList };
+      flowBaseData.value = { ...flowBaseData.value, ...flowBase };
+      if (bill.conId) {
+        await getConMainData(bill.conId);
+        await getConTotal(bill.conId);
+      }
+      // 填充表单数据
+      formData.value = {
+        ...formData.value,
+        id: special.id,
+        status: special.status,
+        conBillId: special.conBillId,
+        bizTitle: bill.bizTitle,
+        segId: flowBase.segId,
+        segName: flowBase.segName,
+        segNo: flowBase.segNo,
+        deptName: flowBase.deptName,
+        mguName: flowBase.mguName,
+        projId: flowBase.projId,
+        projName: flowBase.projName,
+        compId: flowBase.compId,
+        compName: flowBase.compName,
+        userName: flowBase.userName,
+        createDate: special.createDate,
+        conId: bill.conId,
+
+        signAmt: special.signAmt,
+        sumProdVal: special.totalProdVal,
+        sumPayAmt: special.totalPayable,
+        sumAppyAmt: special.totalAppyAmt,
+        sumPaidAmt: special.totalPaid,
+        sumOwedAmt: special.totalOwed,
+        specialDesc: special.specialDesc,
+      };
+      if (annexList && annexList.length > 0) {
+        tempFileList.value = annexList;
+      }
+    }
   } catch (error) { }
 };
-const handleSave = async () => {
-  console.log("保存");
+
+// 构建参数
+const buildParams = () => {
+  const params = {
+    bill: {
+      ...billData.value,
+      id: billData.value.id || undefined,
+      bizNo: billData.value.bizNo || undefined,
+      bizTitle: formData.value.bizTitle,
+      bizItemCode: formType.CON_TSSX,
+      segId: formData.value.segId,
+      segName: formData.value.segName,
+      segNo: formData.value.segNo,
+      projId: formData.value.projId,
+      compId: formData.value.compId,
+      compName: formData.value.compName,
+      conId: formData.value.conId,
+    },
+    special: {
+      id: formData.value.id,
+      conBillId: formData.value.conBillId,
+      status: formData.value.status,
+      signAmt: formData.value.signAmt,
+      totalProdVal: formData.value.sumProdVal,
+      totalPayable: formData.value.sumPayAmt,
+      totalPaid: formData.value.sumPaidAmt,
+      totalOwed: formData.value.sumOwedAmt,
+      specialDesc: formData.value.specialDesc,
+    },
+    annexList: tempFileList.value || [],
+  }
+  return params;
 }
-// 提交表单
-const handleSubmit = async () => {
-  console.log("提交表单", formData.value);
+
+// 保存
+const handleSave = async () => {
   if (isDetail.value) return;
+  if (submitLoading.value) return;
   if (!formRef.value) return;
+  // 校验表单
   try {
     await formRef.value.validate();
+    submitLoading.value = true;
+    const params = buildParams();
+    const res = await specialMatterApi.saveSpecial(params);
+    if (res.code === 200 && res.data) {
+      formData.value.id = res.data;
+      ElMessage.success("保存成功");
+    }
   } catch (error) {
+    console.log("失败", error);
+  } finally {
+    submitLoading.value = false;
+  }
+}
+// 提交
+const handleSubmit = async () => {
+  if (isDetail.value) return;
+  if (submitLoading.value) return;
+  if (!formRef.value) return;
+  // 校验表单
+  try {
+    await formRef.value.validate();
+    submitLoading.value = true;
+    const params = buildParams();
+    const res = await specialMatterApi.submitSpecial(params);
+    if (res.code === 200) {
+      ElMessage.success("提交成功,已发起审批！");
+      const redirectRes = await commonApi.generateRedirectUrl({
+        oaRequestId: res.data,
+      });
+      goBack();
+
+      if (redirectRes.code === 200 && redirectRes.data) {
+        setTimeout(() => {
+          window.open(redirectRes.data, "_blank");
+        }, 800);
+      }
+    }
+  } catch (error) {
+    console.log("失败", error);
   } finally {
     submitLoading.value = false;
   }
 };
 const handleDelete = async () => {
-  console.log("删除");
+  ElMessageBox.confirm("确定要删除吗？", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(async () => {
+    try {
+      const res = await specialMatterApi.delSpecial(specialId.value);
+      if (res.code === 200) {
+        ElMessage.success("删除成功");
+        goBack();
+      }
+    } catch (error) {
+      console.error("删除失败:", error);
+    }
+  });
 }
 const handleCancel = async () => {
-  console.log("作废");
+  ElMessageBox.confirm("确定要作废吗？", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(async () => {
+    try {
+      const res = await specialMatterApi.voidSpecial(specialId.value);
+      if (res.code === 200) {
+        ElMessage.success("作废成功");
+        goBack();
+      }
+    } catch (error) {
+      console.error("删除失败:", error);
+    }
+  });
 }
 const handleViewProcess = async () => {
-  console.log("查看流程");
+  if (flowListData.value && flowListData.value?.wfFlowId) {
+    try {
+      const redirectRes = await commonApi.generateRedirectUrl({
+        oaRequestId: flowListData.value.wfFlowId,
+      });
+      if (redirectRes.code === 200 && redirectRes.data) {
+        window.open(redirectRes.data, "_blank");
+      }
+    } catch (error) {
+      console.error("查看流程失败:", error);
+    }
+  } else {
+    ElMessage.warning("暂无流程信息");
+  }
 }
 
 const initData = async () => {
-  formData.value.userName = userStore.userInfo?.empName || "";
-  formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   if (isAdd.value) {
-    // await createConNo();
+    formData.value.userName = userStore.userInfo?.empName || "";
+    formData.value.createDate = dateUtil().format("YYYY-MM-DD");
+    await createBillNo();
+    if (props.conId) {
+      await getConMainData(props.conId);
+      await getConTotal(props.conId);
+    }
   } else {
     if (specialId.value) {
       await loadDetail();

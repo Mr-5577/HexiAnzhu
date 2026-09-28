@@ -9,30 +9,14 @@ export namespace formType {
   export const CON_PROD = "CON_PROD" //合同签证  
   export const CON_SETTLE = "CON_SETTLE" //合同结算  
   export const CON_PAY = "CON_PAY" //合同付款
-
-    // /**
-    //  * 合同特殊事项申请
-    //  */
-    // TSSX("CON_TSSX", "合同特殊事项申请"),
-
-    // /**
-    //  * 合同工程核价
-    //  */
-    // GCHJ("CON_GCHJ", "合同工程核价"),
+  export const CON_TSSX = "CON_TSSX" //合同争议审核/合同特殊事项
+  export const CON_GCHJ = "CON_GCHJ" //合同工程核价
+  export const CON_DED = "CON_DED" //合同款项调整/合同奖罚
 
     // /**
     //  * 合同作废
     //  */
     // VOID("CON_VOID", "合同作废"),
-
-    // /**
-    //  * 合同产值
-    //  */
-
-    // /**
-    //  * 合同奖罚
-    //  */
-    // DED("CON_DED", "合同奖罚"),
 
     // /**
     //  * 合同预结算

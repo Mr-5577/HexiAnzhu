@@ -86,6 +86,7 @@ declare module 'vue' {
     ElTreeSelect: typeof import('element-plus/es')['ElTreeSelect']
     ElUpload: typeof import('element-plus/es')['ElUpload']
     InvoiceDetailDialog: typeof import('./src/components/business/invoice-detail-dialog.vue')['default']
+    MainConFiles: typeof import('./src/components/business/main-con-files.vue')['default']
     OrgContractTree: typeof import('./src/components/business/org-contract-tree.vue')['default']
     ProjectSelector: typeof import('./src/components/business/project-selector.vue')['default']
     ProjectTreeSelector: typeof import('./src/components/business/project-tree-selector.vue')['default']

@@ -211,4 +211,34 @@ export const independentRoutes = [
       isKeepAlive: false,
     },
   },
+  {
+    path: "/oa/payment-adjust",
+    name: "oa-payment-adjust",
+    component: () =>
+      import("@/views/cost/contract-manage/contract-ledger/payment-adjust/oa-payment-adjust.vue"),
+    meta: {
+      title: "款项调整",
+      isKeepAlive: false,
+    },
+  },
+  {
+    path: "/oa/engineering-price",
+    name: "oa-engineering-price",
+    component: () =>
+      import("@/views/cost/contract-manage/contract-ledger/engineering-price/oa-engineering-price.vue"),
+    meta: {
+      title: "工程核价",
+      isKeepAlive: false,
+    },
+  },
+  {
+    path: "/oa/special-matter",
+    name: "oa-special-matter",
+    component: () =>
+      import("@/views/cost/contract-manage/contract-ledger/special-matter/oa-special-matter.vue"),
+    meta: {
+      title: "特殊事项",
+      isKeepAlive: false,
+    },
+  },
 ];

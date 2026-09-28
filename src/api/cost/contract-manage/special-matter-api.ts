@@ -9,8 +9,8 @@ export const specialMatterApi = {
     return http.formPost("/con/special/list", data);
   },
   /** 查询单个合同特殊事项-特殊事项ID */
-  getSpecialDetail: (id: number) => {
-    return http.post(`/con/special/get?id=${id}`);
+  getSpecialDetail: (data: { id: number; isWithFlow?: boolean }) => {
+    return http.post(`/con/special/get`, data);
   },
   /** 保存合同特殊事项申请（新增/修改） */
   saveSpecial: (data: any) => {

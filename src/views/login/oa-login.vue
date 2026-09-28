@@ -82,6 +82,9 @@ const DEFAULT_ROUTE: Record<string, string> = {
   NCON_PROC: "/oa/ncon/cst-process", // 非合同立项
   NCON_CST: "/oa/ncon/cst-payment", // 非合同请款
   NCON_FEE: "/oa/ncon/fee-payment", // 费用报销
+  CON_DED: "/oa/payment-adjust", // 款项调整
+  CON_GCHJ: "/oa/engineering-price", // 工程核价
+  CON_TSSX: "/oa/special-matter", // 特殊事项
 };
 
 // 安全获取查询参数
@@ -279,11 +282,16 @@ const resolveBizRoute = async (
       });
     }
 
-    // ---------- 以下业务为单路径占位，待补充真实路由 ----------
-    case "CON_TSSX": // 合同特殊事项申请
+    case "CON_TSSX": // 合同特殊事项
     case "CON_GCHJ": // 合同工程核价
+    case "CON_DED": // 合同奖罚/款项调整
+    // 这里走单据详情页
+    return buildRoutePath(DEFAULT_ROUTE[bizItemCode], {
+      billId, // 单据ID
+      bizId, // 业务ID
+    });
+    // ---------- 以下业务为单路径占位，待补充真实路由 ----------
     case "CON_VOID": // 合同作废
-    case "CON_DED": // 合同奖罚
     case "CON_LV_RECV": // 履约保证金收取
     case "CON_LV_REFU": // 履约保证金退还
       return buildRoutePath("/home", { billId });

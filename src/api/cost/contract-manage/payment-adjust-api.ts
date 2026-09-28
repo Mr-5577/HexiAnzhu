@@ -9,8 +9,8 @@ export const paymentAdjustApi = {
     return http.formPost("/con/ded/list", data);
   },
   /** 查询单个合同奖罚 */
-  getDedDetail: (id: number) => {
-    return http.post(`/con/ded/get?id=${id}`);
+  getDedDetail: (data: { id: number; isWithFlow?: boolean }) => {
+    return http.post(`/con/ded/get`, data);
   },
   /** 保存合同奖罚（新增/修改） */
   saveDed: (data: any) => {
@@ -21,11 +21,11 @@ export const paymentAdjustApi = {
     return http.post("/con/ded/submit", data);
   },
   /** 删除合同奖罚 */
-  delDed: (data: { id: number }) => {
-    return http.formPost("/con/ded/del", data);
+  delDed: (id: number) => {
+    return http.formPost(`/con/ded/del?id=${id}`);
   },
   /** 作废合同奖罚 */
-  voidDed: (data: { id: number }) => {
-    return http.formPost("/con/ded/void", data);
+  voidDed: (id: number) => {
+    return http.formPost(`/con/ded/void?id=${id}`);
   },
 };
