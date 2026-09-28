@@ -5,8 +5,8 @@ import { http } from "@/axios/service";
  */
 export const engineeringPriceApi = {
   /** 查询合同工程核价列表 */
-  getAuditPriceList: (conId: number) => {
-    return http.post(`/con/auditPrice/list?conId=${conId}`);
+  getAuditPriceList: (data: any) => {
+    return http.post(`/con/auditPrice/list`, data);
   },
   /** 查询单个合同工程核价-工程核价ID */
   getAuditPriceDetail: (data: { id: number; isWithFlow?: boolean }) => {

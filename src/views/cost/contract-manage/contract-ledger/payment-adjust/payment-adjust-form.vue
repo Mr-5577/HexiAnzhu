@@ -143,7 +143,7 @@ const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
-const dedId = computed(() => props.dedId);
+const dedId = ref(props.dedId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
@@ -294,7 +294,6 @@ const clearMainCon = () => {
  * dicValue == "0"  -> 扣款，必须为负数
  */
 const changeDed = (value) => {
-  console.log("调整类型", value);
   const targetData = dedTypeOptions.value?.find((item) => item.id == value);
   if (targetData) {
     // 保留两位小数
@@ -411,7 +410,9 @@ const handleSave = async () => {
     const res = await paymentAdjustApi.saveDed(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
+      dedId.value = res.data;
       ElMessage.success("保存成功");
+      loadDetail();
     }
   } catch (error) {
     console.log("失败", error);

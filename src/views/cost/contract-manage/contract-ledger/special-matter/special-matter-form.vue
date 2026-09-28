@@ -1,7 +1,7 @@
 <!-- 特殊事项 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'特殊事项审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+    <BillHeader :title="'争议审核'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
       :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
@@ -138,7 +138,7 @@ const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
-const specialId = computed(() => props.specialId);
+const specialId = ref(props.specialId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
@@ -449,7 +449,9 @@ const handleSave = async () => {
     const res = await specialMatterApi.saveSpecial(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
+      specialId.value = res.data;
       ElMessage.success("保存成功");
+      await loadDetail();
     }
   } catch (error) {
     console.log("失败", error);

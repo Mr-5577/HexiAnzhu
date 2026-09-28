@@ -8,6 +8,19 @@ export const ConPropertyEnum = [
   { value: 3, label: "战略执行" },
 ] as const;
 
+/** 签署状态 */
+export const SignStatusEnum = [
+  { value: 0, label: "未签约", type: "info" },
+  { value: 1, label: "已签约", type: "success" },
+] as const;
+
+/** 兑现状态 */
+export const DedUsedStatusEnum = [
+  { value: 0, label: "未兑现", type: "info" },
+  { value: 1, label: "部分兑现", type: "primary" },
+  { value: 2, label: "全部兑现", type: "success" },
+] as const;
+
 /** 计价方式 */
 export const PriceTypeEnum = [
   { value: 1, label: "总价包干" },
@@ -59,8 +72,8 @@ export const FileSourceEnum = [
 
 /** 合同类型 */
 export const AnnexConTypeEnum = [
-  { value: 'CON', label: "主合同" },
-  { value: 'ADD', label: "补充合同" },
+  { value: "CON", label: "主合同" },
+  { value: "ADD", label: "补充合同" },
 ] as const;
 /** 合同附件类型 */
 export const AnnexTypeEnum = [
@@ -119,17 +132,17 @@ export const bizTypeEnum = [
 ];
 /** 合同业务类型常量 */
 export const bizTypeKey = {
-  CON_MAIN: 'CON_MAIN', // 合同
-  CON_ADD: 'CON_ADD', // 补充合同
-  CON_BG: 'CON_BG', // 变更
-  CON_QZ: 'CON_QZ', // 签证
-  CON_PROD: 'CON_PROD', // 产值
-  CON_PAY: 'CON_PAY', // 合同支付
-  CON_PRE_SETTLE: 'CON_PRE_SETTLE', // 合同预结算
-  CON_SETTLE: 'CON_SETTLE', // 合同结算
-  NCON_PROC: 'NCON_PROC', // 非合同立项
-  NCON_CST: 'NCON_CST', // 非合同请款
-  NCON_FEE: 'NCON_FEE', // 费用报销
+  CON_MAIN: "CON_MAIN", // 合同
+  CON_ADD: "CON_ADD", // 补充合同
+  CON_BG: "CON_BG", // 变更
+  CON_QZ: "CON_QZ", // 签证
+  CON_PROD: "CON_PROD", // 产值
+  CON_PAY: "CON_PAY", // 合同支付
+  CON_PRE_SETTLE: "CON_PRE_SETTLE", // 合同预结算
+  CON_SETTLE: "CON_SETTLE", // 合同结算
+  NCON_PROC: "NCON_PROC", // 非合同立项
+  NCON_CST: "NCON_CST", // 非合同请款
+  NCON_FEE: "NCON_FEE", // 费用报销
 } as const;
 
 /** 分摊状态选项 */

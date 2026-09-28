@@ -2,16 +2,21 @@
 <template>
   <div class="payment-adjust-wrapper">
     <div class="table-header">
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item label="事项名称" prop="dedName">
-          <el-input v-model="queryParams.dedName" placeholder="请输入名称" clearable style="width: 300px" />
-        </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.conStatus" placeholder="请选择审批状态" style="width: 150px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
+            <el-form-item label="审批状态" prop="statusList">
+              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                placeholder="请选择审批状态" :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、创建人" clearable style="width:636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -26,8 +31,8 @@
             </el-icon>
             <span>新增</span>
           </el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
     </div>
     <div class="table-wrapper">
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
@@ -36,6 +41,11 @@
         <template #status="{ row }">
           <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
             {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
+          </el-tag>
+        </template>
+        <template #dedUsedStatus="{ row }">
+          <el-tag size="small" :type="getEnumType(DedUsedStatusEnum, row?.dedUsedStatus || 0)">
+            {{ getEnumLabel(DedUsedStatusEnum, row?.dedUsedStatus || 0) }}
           </el-tag>
         </template>
 
@@ -67,6 +77,9 @@ import { ContractDed } from "@/types/cost/contract-manage/payment-adjust-type.ts
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import EnumSelect from "@/components/base/base-enum-select.vue";
+import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "payment-adjust" });
 
@@ -80,8 +93,9 @@ const userStore = useUserStore();
 
 const queryParams = ref({
   conId: props.conId,
-  dedName: "",
-  conStatus: null,
+  statusList: [],
+  keyWord: undefined,
+  createDate: []
 });
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -92,11 +106,14 @@ const refreshing = ref(false); // 驱动刷新按钮旋转动画
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  { prop: "dedTypeId", label: "调整类型", minWidth: 150 },
+  { prop: "bizTitle", label: "标题", minWidth: 200 },
+  { prop: "bizNo", label: "单号", width: 180 },
   { prop: "dedName", label: "事项名称", minWidth: 200 },
+  { prop: "dedTypeName", label: "调整类型", minWidth: 150 },
   { prop: "dedAmt", label: "调整金额", minWidth: 100 },
-  { prop: "isCash", label: "是否兑现", minWidth: 90 },
-  { prop: "cashAmount", label: "兑现金额", minWidth: 100 },
+  { slots: { default: "dedUsedStatus" }, label: "兑现状态", minWidth: 90 },
+  { prop: "dedUsedAmt", label: "兑现金额", minWidth: 100 },
+  { prop: "dedLeaveAmt", label: "未兑现金额", minWidth: 100 },
   { slots: { default: "status" }, label: "审批状态", minWidth: 100 },
   { prop: "createName", label: "创建人", minWidth: 90 },
   { prop: "createDate", label: "创建日期", minWidth: 150 },
@@ -117,13 +134,20 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await paymentAdjustApi.getDedList({ conId: props.conId });
+    const { createDate, ...rest } = queryParams.value;
+    const params = {
+      ...rest,
+      conId: props.conId,
+      createDateStart: createDate && createDate.length ? createDate[0] : undefined,
+      createDateEnd: createDate && createDate.length ? createDate[1] : undefined,
+    }
+    const res = await paymentAdjustApi.getDedList(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = tableData.value.length;
     }
   } catch (error) {
-    console.error("获取工程核价列表失败:", error);
+    console.error("获取款项调整列表失败:", error);
   } finally {
     tableLoading.value = false;
   }
@@ -161,8 +185,9 @@ const handleRefresh = () => {
 };
 
 const handleReset = () => {
-  queryParams.value.dedName = "";
-  queryParams.value.conStatus = null;
+  queryParams.value.createDate = [];
+  queryParams.value.statusList = [];
+  queryParams.value.keyWord = undefined;
   resetPagination();
   getDataList();
 };

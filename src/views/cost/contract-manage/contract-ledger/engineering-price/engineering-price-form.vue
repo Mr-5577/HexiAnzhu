@@ -105,7 +105,7 @@
             <el-col :span="24">
               <el-form-item label="成本审核意见" prop="costingOpinion">
                 <el-input v-model="formData.costingOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入成本审核意见" disabled />
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -142,7 +142,7 @@
             <el-col :span="24">
               <el-form-item label="审计审核意见" prop="auditOpinion">
                 <el-input v-model="formData.auditOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入审计审核意见" disabled />
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -297,9 +297,14 @@ const formRules: FormRules = {
           callback(new Error("申报金额格式不正确"));
           return;
         }
-        // 不能小于 0
-        if (amt.lt(0)) {
-          callback(new Error("申报金额不能小于0"));
+        // // 不能小于 0，只能大于等于0
+        // if (amt.lt(0)) {
+        //   callback(new Error("申报金额不能小于0"));
+        //   return;
+        // }
+        // 必须大于 0
+        if (amt.lte(0)) {
+          callback(new Error("申报金额必须大于0"));
           return;
         }
         // 不能大于合同金额（合同金额 > 0 时才校验，避免未选合同时误拦）
@@ -487,7 +492,9 @@ const handleSave = async () => {
     const res = await engineeringPriceApi.saveAuditPrice(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
+      auditPriceId.value = res.data;
       ElMessage.success("保存成功");
+      loadDetail();
     }
   } catch (error) {
     console.log("失败", error);

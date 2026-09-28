@@ -149,7 +149,8 @@ const handleProjectChange = async (value: number) => {
   try {
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
+      const { compName, compId, segId, segName, segNo, id } = res.data;
+      companyList.value = [{ id: compId, compName: compName }]; // 默认公司列表
       // 更新表单数据
       const newData = {
         ...formData.value,
@@ -198,7 +199,6 @@ const getProjectOptions = async () => {
 // 查询公司列表
 const getCompanyList = async () => {
   try {
-    companyList.value = []
     const params = {
       projId: formData.value.projId,
       segId: formData.value.segId,

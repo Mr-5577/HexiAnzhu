@@ -6,7 +6,7 @@ import { http } from "@/axios/service";
 export const specialMatterApi = {
   /** 查询合同特殊事项申请列表 */
   getSpecialList: (data: { conId: number }) => {
-    return http.formPost("/con/special/list", data);
+    return http.post("/con/special/list", data);
   },
   /** 查询单个合同特殊事项-特殊事项ID */
   getSpecialDetail: (data: { id: number; isWithFlow?: boolean }) => {

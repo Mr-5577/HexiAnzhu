@@ -5,8 +5,8 @@ import { http } from "@/axios/service";
  */
 export const paymentAdjustApi = {
   /** 查询合同奖罚列表-合同ID */
-  getDedList: (data: { conId: number }) => {
-    return http.formPost("/con/ded/list", data);
+  getDedList: (data: any) => {
+    return http.post("/con/ded/list", data);
   },
   /** 查询单个合同奖罚 */
   getDedDetail: (data: { id: number; isWithFlow?: boolean }) => {
