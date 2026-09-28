@@ -567,27 +567,36 @@ const generateVisaNo = async () => {
 };
 
 // ==================== 项目联动 ====================
-const changeProject = async (value: number) => {
-  if (value) {
+const loadProjectInfo = async (value: number) => {
+  if (!value) return;
+  try {
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
-      projId.value = value;
       const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.segId = segId || "";
+      formData.value.segId = segId || undefined;
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
       formData.value.compId = compId || null;
       formData.value.compName = compName || "";
-      formData.value.conId = null
-      formData.value.conName = ""
-      formData.value.supId = null
-      formData.value.supName = ""
-      formData.value.changeId = ""
-      formData.value.changeName = ""
-      // 程序化重置了若干字段，清除误报的必填红
-      await nextTick();
-      formRef.value?.clearValidate();
     }
+  } catch (error) {
+    console.error("获取项目信息失败:", error);
+  }
+};
+const changeProject = async (value: number) => {
+  if (value) {
+    projId.value = value;
+    // 清除以下相关信息
+    formData.value.conId = null
+    formData.value.conName = ""
+    formData.value.supId = null
+    formData.value.supName = ""
+    formData.value.changeId = ""
+    formData.value.changeName = ""
+
+    // 程序化重置了若干字段，清除误报的必填红
+    await nextTick();
+    formRef.value?.clearValidate();
   }
 };
 
@@ -875,7 +884,7 @@ const initData = async () => {
     await generateVisaNo(); // 生成单号
     formData.value.projId = projId.value;
     if (formData.value.projId) {
-      await changeProject(formData.value.projId);
+      await loadProjectInfo(formData.value.projId);
     }
     if (props.conId) {
       await getConMainData(props.conId)

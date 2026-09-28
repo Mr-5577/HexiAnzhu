@@ -108,6 +108,7 @@ export function useContractForm(
     segNo: "",
     deptName: "",
     mguName: "",
+    compId: null,
     compName: "",
     projId: null,
     acctProjId: null,
@@ -612,6 +613,7 @@ export function useContractForm(
         isAddMode.value
       ) {
         formData.value.companyId = companyOptions.value[0].id;
+        formData.value.compId = companyOptions.value[0].id;
         formData.value.compName = companyOptions.value[0].compName;
       }
     } catch (error) {
@@ -673,7 +675,7 @@ export function useContractForm(
         segName: formData.value.segName,
         segNo: formData.value.segNo,
         projId: formData.value.projId,
-        compId: formData.value.companyId,
+        compId: formData.value.compId,
         compName: formData.value.compName,
         flowId: formData.value.flowId,
       },
@@ -758,6 +760,7 @@ export function useContractForm(
       segNo: flowBase.segNo,
       deptName: flowBase.deptName,
       mguName: flowBase.mguName,
+      compId: flowBase.compId,
       compName: flowBase.compName,
       projId: conMain.projId,
       acctProjId: conMain.acctProjId,
@@ -833,7 +836,6 @@ export function useContractForm(
 
     // 项目切换后，以下从属字段先清掉，避免旧数据残留
     formData.value.companyId = null;
-    formData.value.compName = "";
     formData.value.bldIds = [];
     formData.value.bldNames = "";
     if (value) {
@@ -854,6 +856,7 @@ export function useContractForm(
     const selectedCompany = companyOptions.value.find(
       (item: any) => item.id === value,
     );
+    formData.value.compId = selectedCompany?.id || "";
     formData.value.compName = selectedCompany?.compName || "";
   };
 

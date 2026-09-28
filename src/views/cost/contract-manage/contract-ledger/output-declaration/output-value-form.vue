@@ -4,15 +4,15 @@
     <BillHeader :title="'产值申报'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
       :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
       :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
         :validate-on-rule-change="false" label-width="130px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
@@ -440,6 +440,7 @@ import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import * as XLSX from 'xlsx';
 import dayjs from "dayjs";
+import { useGoBack } from "@/composables/use-go-back";
 
 defineOptions({ name: "output-value-approval-form" });
 
@@ -449,10 +450,12 @@ defineOptions({ name: "output-value-approval-form" });
 interface Props {
   mode?: "add" | "edit" | "detail";
   prodId?: number;
+  conId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
   mode: "add",
   prodId: undefined,
+  conId: undefined,
 });
 const emit = defineEmits<{
   (e: "success", data: any): void;
@@ -460,6 +463,7 @@ const emit = defineEmits<{
 }>();
 
 const menuStore = useMenuStore();
+const { goBack } = useGoBack();
 // ============================================================
 // 4. 全局实例（store / route / router）
 // ============================================================
@@ -467,17 +471,15 @@ const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
-const conId = Number(route.query.conId); // 合同ID
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
 // ============================================================
 // 5. 业务枚举与字典
 // ============================================================
 const { getDictList, loadDicts } = useDict([dictMapping.paymentType]);
-const paymentTypeOptions = ref<any[]>([]);
+const paymentTypeOptions = computed(() => getDictList(dictMapping.paymentType));
 const initDictData = async () => {
   await loadDicts();
-  paymentTypeOptions.value = getDictList(dictMapping.paymentType);
 };
 
 // ============================================================
@@ -525,6 +527,7 @@ const payTypeList = ref([
 // 页面模式
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const prodId = ref<number | undefined>(props.prodId);
+const conId = ref<number | undefined>(props.conId);
 
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
@@ -542,7 +545,6 @@ const miscMaterial = computed(() => formData.value.payMethod === 2 && formData.v
 const visibleNavCards = computed(() => NAV_CARDS);
 
 // 选项 / 附件
-const projectOptions = ref([]);
 const declaraFileList = ref([]);
 const annexFileList = ref([]);
 
@@ -1203,17 +1205,6 @@ watch(
 // ============================================================
 // 13. 数据加载
 // ============================================================
-// 获取项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
 
 // 生成业务流水号
 const generateApplyNo = async () => {
@@ -1340,7 +1331,7 @@ const getConTotal = async (inputConId) => {
   // 取预结算金额
   try {
     const res = await cumulativeDataApi.getSettleData({
-      conId: conId,
+      conId: inputConId,
       typeList: [0, 1],
     });
 
@@ -1556,17 +1547,20 @@ const loadDetail = async () => {
 const initData = async () => {
   loadingForm.value = true;
   try {
-    await getProjectOptions(); // 获取项目数据
     await initDictData();
     if (isAdd.value) {
       await generateApplyNo();
-      await getConDetail(conId); // 查询合同详情
-      await getConTotal(conId); // 查询合同累计数据
-      await getConPayTypeData(conId); // 查询合同款项类型并自动新增明细行
+      if (conId.value) {
+        await getConDetail(conId.value); // 查询合同详情
+        await getConTotal(conId.value); // 查询合同累计数据
+        await getConPayTypeData(conId.value); // 查询合同款项类型并自动新增明细行
+      }
     } else if (prodId.value) {
       await loadDetail();
       if (isEdit.value) formData.value.prodValPeriod = dateUtil().format("YYYY-MM-DD");
     }
+  } catch (error) {
+    console.log("initData error", error);
   } finally {
     loadingForm.value = false;
   }
@@ -1831,17 +1825,6 @@ const syncProdValPeriod = async () => {
       item.prodValPeriod = formData.value.prodValPeriod;
     });
   }
-};
-
-// 返回
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/edit");
-  }
-  router.go(-1);
 };
 
 // 保存

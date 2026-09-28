@@ -619,14 +619,9 @@
 
         <!-- ====== 卡片：相关附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
-          <el-form-item label="主合同签署文件">
-            <div style="display: flex;flex-direction: column;align-items: flex-start;">
-              <el-link v-for="item in mainConFileList" type="primary" :underline="'hover'"
-                @click="viewMainConFile(item)">
-                {{ item.annexName }}
-              </el-link>
-            </div>
-          </el-form-item>
+          <!-- 主合同签署文件 -->
+          <MainConFiles :con-id="formData.conId" />
+
           <el-form-item label="相关附件">
             <base-upload v-model:file-list="baseFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
               :maxSize="200" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
@@ -710,6 +705,7 @@ import { paymentRequestApi } from "@/api/cost/contract-manage/payment-applicatio
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { paymentAccountApi } from "@/api/cost/contract-manage/payment-account-api";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
+import MainConFiles from "@/components/business/main-con-files.vue";
 
 // ============================================================
 // 常量 / 枚举 / 类型
@@ -737,8 +733,6 @@ import {
 // ============================================================
 import { useUserStore } from "@/stores/user-store";
 import { useMDStore } from "@/stores/md-store.ts";
-import { useTagsStore } from "@/stores/tags-store";
-import { useRouter } from "vue-router";
 import { dateUtil } from "@/utils/date-util";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
 import { buildFileUrl } from "@/utils/file-path-util";
@@ -754,15 +748,14 @@ import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
-import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
+import { useGoBack } from "@/composables/use-go-back";
 
 // ============================================================
 // 路由 / 状态仓库 实例化
 // ============================================================
-const router = useRouter();
+const { goBack } = useGoBack();
 const userStore = useUserStore();
 const mdStore = useMDStore();
-const tagsStore = useTagsStore();
 const menuStore = useMenuStore();
 // ============================================================
 // 组合式实例化
@@ -804,7 +797,6 @@ const billData = ref({
 const paymentData = ref(null)
 const flowListData = ref<any>(null);
 const flowBaseData = ref<any>(null);
-const mainConFileList = ref([]); // 主合同文件
 
 // ============================================================
 // 下拉选项
@@ -1303,8 +1295,6 @@ const handleMainConSelect = async (data) => {
       await getConMainData(newData[0].id);
       await getConSumData(newData[0].id);
       await getConDefaultBank();
-      await getMainConFile(newData[0].id);
-
     }
   }
 };
@@ -1814,29 +1804,6 @@ const getConTypeList = async () => {
   }
 };
 
-/**
- * 获取目标成本科目列表
- */
-const getCostSubjectProjList = async () => {
-  if (!props.projId) {
-    ElMessage.warning("请先选择项目");
-    return;
-  }
-  try {
-    const res = await costCategoryApi.getCostSubjectProjList({
-      projId: props.projId,
-      withDetail: true,
-    });
-    if (res.code === 200) {
-      subjectOptions.value = res.data || [];
-    } else {
-      ElMessage.error(res.msg || "getData失败");
-    }
-  } catch (error) {
-    console.error("getData失败:", error);
-  }
-};
-
 // 查询费用类型
 const getPayTypeOptions = async (segId: number) => {
   try {
@@ -1962,8 +1929,8 @@ const clearContractInfo = () => {
   f.supName = "";
   f.conTypeId = null;
   f.conTypeName = "";
-  f.compName = "";
-  f.compId = null;
+  // f.compName = "";
+  // f.compId = null;
   f.conSysNo = "";
   f.conPhyNo = "";
   f.needSettle = true;
@@ -1992,6 +1959,7 @@ const clearContractInfo = () => {
 
 // 获取合同累计金额信息 0=产值,1=应付,2=请款,3=已付,4=欠款,7=变更,8=签证,9=解锁应付,10=补充合同
 const getConSumData = async (conId) => {
+  if (!conId) return;
   try {
     const res = await cumulativeDataApi.getAccumData({
       conId: conId,
@@ -2090,10 +2058,8 @@ const getConMainData = async (conId) => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
-      ;
       if (formData.value.projId != conMain.projId) {
         await changeProject(conMain.projId);
-        ;
         formData.value.projId = conMain.projId;
       }
 
@@ -2263,9 +2229,6 @@ const backfillData = async (data) => {
         }));
       }
     }
-  }
-  if (payment.conId) {
-    getMainConFile(payment.conId); // 获取主合同的签署文件
   }
 };
 
@@ -2500,8 +2463,6 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
-  const params = buildSubmitParams();
-  console.log("params", params);
   try {
     await formRef.value.validateField(["bizTitle", "projId", "conId", "belongMonth", "finaTypeId", "payTypeId", "isLastPay"]);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {
@@ -2539,7 +2500,7 @@ const handleFormDataSubmit = async () => {
   submitLoading.value = true;
   try {
     await formRef.value.validate();
-    await getConSumData(conId.value);
+    await getConSumData(formData.value.conId);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {
       ElMessage.error("该合同尚未结算，不可请结算款和质保金！");
       return;
@@ -2633,47 +2594,6 @@ const handleViewProcess = async () => {
     ElMessage.warning("暂无流程信息");
   }
 };
-
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/payment-application/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/payment-application/edit");
-  }
-  router.go(-1);
-};
-
-// 获取主合同的签署文件
-const getMainConFile = async (conId) => {
-  const res = await attachmentApi.getAnnexList({ conId: conId });
-  if (res.code === 200) {
-    const list = res.data || [];
-    // 只展示签署文件
-    mainConFileList.value = list.filter((file) => file.annexType == 1);
-  }
-};
-// 查看主合同的签署文件
-const viewMainConFile = async (file: any) => {
-  if (file.annexUrl) {
-    window.open(file.annexUrl, "_blank");
-  }
-  if (file.annexId) {
-    try {
-      const res = await commonApi.getFileList({ annexId: file.annexId });
-      if (res.code === 200 && res.data) {
-        const file = res.data[0];
-        if (file && file.annexPath) {
-          const url = buildFileUrl(file.annexPath);
-          window.open(url, "_blank");
-        }
-      }
-    } catch (error) {
-      console.error("预览失败:", error);
-    }
-  }
-}
 
 // ============================================================
 // 监听器
@@ -2775,16 +2695,16 @@ const initData = async () => {
     await initDictData();
     await getProjectOptions();
     await getConTypeList();
-    await getCostSubjectProjList();
     if (props.mode === "add") {
       await createBillNo();
-      await getConMainData(conId.value);
-      await getConSumData(conId.value);
-      await getConDefaultBank();
+      if (conId.value) {
+        await getConMainData(conId.value);
+        await getConSumData(conId.value);
+        await getConDefaultBank();
+      }
       if (payWayTable.value.length === 0) {
         addPayWay();
       }
-      await getMainConFile(conId.value); // 获取主合同的签署文件
     } else if ((props.mode === "edit" || props.mode === "detail") && props.paymentId) {
       await loadDetail();
     }

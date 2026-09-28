@@ -12,29 +12,19 @@
           children: 'children',
         }" placeholder="请选择项目" style="width: 220px" clearable disabled />
       </el-form-item>
-      <el-form-item label="事项名称" prop="processName">
-        <el-input v-model="queryParams.processName" placeholder="请输入事项名称" clearable style="width: 220px" />
-      </el-form-item>
-
-      <el-form-item label="创建人" prop="createId">
-        <el-cascader ref="projCascaderRef" v-model="queryParams.createId" :options="empTreeData"
-          :show-all-levels="false" :props="{
-            expandTrigger: 'click',
-            emitPath: false,
-            checkStrictly: false,
-            value: 'orgId',
-            label: 'orgName',
-            children: 'children',
-            // 通过 leaf 属性标识哪些是叶子节点（可选的）
-            leaf: (data) => {
-              // dataType: 0 表示人员，即叶子节点
-              return data.dataType === 0;
-            },
-          }" placeholder="请选择" style="width: 220px" clearable filterable />
-      </el-form-item>
       <el-form-item label="创建日期" prop="time">
         <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
           start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+      </el-form-item>
+
+      <el-form-item label="是否有余额" prop="isAvailable">
+        <el-select v-model="queryParams.isAvailable" placeholder="请选择" style="width: 220px">
+          <el-option label="是" :value="true" />
+          <el-option label="否" :value="false" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="关键字" prop="keyWord">
+        <el-input v-model="queryParams.keyWord" placeholder="请输入标题、事项名称、事项编号、创建人" clearable style="width:564px" />
       </el-form-item>
 
       <el-form-item>
@@ -62,7 +52,6 @@ import { ElMessage } from "element-plus";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { roleApi } from "@/api/system/role-api";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -80,15 +69,12 @@ const dialogVisible = ref(props.modelValue);
 const queryParams = ref({
   projId: props.projId,
   segId: props.segId,
-  processName: "",
-  status: undefined,
-  createId: undefined,
   time: [],
+  keyWord: undefined,
+  isAvailable: true, // 可请款的数据
 });
 // 项目列表
 const projectOptions = ref([]);
-// 人员树形结构数据
-const empTreeData = ref([]);
 const selectedRows = ref([]);
 const tableData = ref([]);
 const tableColumns: TableColumnItem[] = [
@@ -114,16 +100,17 @@ const getCstProcessList = async () => {
     const params = {
       projId: queryParams.value.projId,
       segId: queryParams.value.segId,
-      processName: queryParams.value.processName,
-      status: 40, // 查询已审批的数据
-      createId: queryParams.value.createId,
+      // status: 40, // 查询已审批的数据
       createDateStart: queryParams.value.time?.[0] || "",
       createDateEnd: queryParams.value.time?.[1] || "",
-      isAvailable: true, // 可请款的数据
+      keyWord: queryParams.value.keyWord,
+      isAvailable: queryParams.value.isAvailable, // 可请款的数据
     };
     const res = await cstProcessApi.getCstProcessList(params);
     if (res.code === 200) {
-      tableData.value = res.data || [];
+      const list = res.data || [];
+      // 获取已审批、已结算数据
+      tableData.value = list.filter((item) => item.status === 40 || item.status === 60);
     }
   } catch (error) { }
 };
@@ -133,12 +120,11 @@ const handleSearch = () => {
 
 const handleReset = () => {
   queryParams.value = {
-    projId: undefined,
-    segId: undefined,
-    processName: "",
-    status: undefined,
-    createId: undefined,
+    projId: props.projId,
+    segId: props.segId,
     time: [],
+    keyWord: undefined,
+    isAvailable: true, // 可请款的数据
   };
   getCstProcessList();
 };
@@ -175,14 +161,6 @@ const getProjectOptions = async () => {
     console.error("获取项目列表失败:", error);
   }
 };
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  // console.log("获取人员列表", res);
-  if (res.code === 200) {
-    empTreeData.value = res.data || [];
-  }
-};
 watch(
   () => props.modelValue,
   async (val) => {
@@ -190,8 +168,8 @@ watch(
     queryParams.value.projId = props.projId;
     queryParams.value.segId = props.segId;
     if (val) {
-      await Promise.all([getProjectOptions(), getEmpTreeData()]);
-      getCstProcessList();
+      await Promise.all([getProjectOptions()]);
+      handleReset();
     }
   },
 );

@@ -15,6 +15,7 @@ export interface ContractFormData {
   segNo: string;
   deptName: string;
   mguName: string;
+  compId?: any;
   compName: string;
   projId: number | null;
   projName?: string;

@@ -27,6 +27,7 @@ export const cstProcessApi = {
    * @param params.createDateEnd 创建时间结束
    * @param params.createId 创建人id
    * @param params.isAvailable 是否可请款
+   * @param params.keyWord 关键字
    */
   getCstProcessList: (params?: any) => {
     return http.get("/ncon/cstProcess/list", params);
