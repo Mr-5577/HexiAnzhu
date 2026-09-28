@@ -404,13 +404,15 @@ const changeProject = async (value: number) => {
     // 通过项目获取项目所属信息
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
+      const { compName, compId, segId, segName, segNo, id } = res.data;
+      if(id && segId) {
+        await getCompanyList(); // 获取公司列表
+      }
       formData.value.compId = compId || "";
       formData.value.compName = compName || "";
       formData.value.segId = segId || "";
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
-      getCompanyList();
     }
   }
 };
@@ -667,6 +669,9 @@ const loadDetail = async (billId) => {
       formData.value.compId = flowBase?.compId || "";
 
       console.log("详情数据", formData.value);
+      if(formData.value.segId && formData.value.projId) {
+        getCompanyList();
+      }
       if (annexList) {
         const fileList = [];
         for (const item of annexList) {
