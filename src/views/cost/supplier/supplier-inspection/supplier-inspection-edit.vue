@@ -120,12 +120,21 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="项目所属公司" prop="compName">
-                <el-input
-                  v-model="formData.compName"
-                  placeholder="项目所属公司"
-                  disabled
-                />
+              <el-form-item label="项目所属公司" prop="compId">
+                <el-select
+                  v-model="formData.compId"
+                  placeholder="请选择公司"
+                  style="width: 100%"
+                  :disabled="!!billData?.status"
+                  @change="handleCompChange"
+                >
+                  <el-option
+                    v-for="item in companyList"
+                    :key="item.id"
+                    :label="item.compName"
+                    :value="item.id"
+                  />
+                </el-select>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -246,6 +255,7 @@ import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import mdApi from "@/api/system/md-api";
 
 defineOptions({ name: "supplier-inspection-edit" });
 
@@ -319,6 +329,7 @@ const tempFileList = ref([]);
 const currentUploadRow = ref(null);
 const annexFileList = ref([]);
 const supplierTypeList = ref([]);
+const companyList = ref([]); // 公司列表
 
 // 表单校验规则
 const formRules: FormRules = {
@@ -426,12 +437,42 @@ const changeProject = async (value: number) => {
     // 通过项目获取项目所属信息
     const res = await projectAreaApi.getInfoByProjId({ id: value });
     if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
+      const { id, compName, compId, segId, segName, segNo } = res.data;
+      if(id && segId){
+        await getCompanyList(); // 获取公司列表
+      }
       formData.value.compId = compId || "";
       formData.value.compName = compName || "";
       formData.value.segId = segId || "";
       formData.value.segName = segName || "";
       formData.value.segNo = segNo || "";
+    }
+  }
+};
+// 查询公司列表
+const getCompanyList = async () => {
+  try {
+    companyList.value = [];
+    const params = {
+      projId: formData.value.projId,
+      segId: formData.value.segId,
+      expandAcct: true,
+    };
+    const res = await mdApi.getProjCompanyList(params);
+    if (res.code === 200) {
+      companyList.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取公司列表失败:", error);
+  }
+};
+
+const handleCompChange = (value: number) => {
+  if (value) {
+    const comp = companyList.value.find((item) => item.id === value);
+    if (comp) {
+      formData.value.compId = comp.id || "";
+      formData.value.compName = comp.compName || "";
     }
   }
 };
@@ -697,6 +738,7 @@ const handleRouteParams = async () => {
         createDate: bill.createDate,
         bizTitle: bill.bizTitle,
       };
+      console.log("formData.value", formData.value);
       // 循环列表，获取附件信息
       for (const item of suppliers) {
         // 如果有附件ID，请求附件信息
@@ -717,6 +759,10 @@ const handleRouteParams = async () => {
       }
       suppliersData.value = suppliers;
       tableList.value = suppliers; // 列表
+      // 回显后如果已有项目和板块，加载公司下拉列表
+      if (formData.value.segId && formData.value.projId) {
+        getCompanyList();
+      }
     }
   }
 };
