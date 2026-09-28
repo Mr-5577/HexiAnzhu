@@ -224,6 +224,9 @@
 
         <!-- ====== 卡片7：补充合同附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="补充合同附件" v-model:collapsed="collapsedCards.annex">
+          <!-- 主合同签署文件 -->
+          <MainConFiles :con-id="formData.mainConId" />
+
           <el-form-item label="补充合同正文及附件" required>
             <base-upload v-model:file-list="annexContractFileList" :limit="9" :multiple="false" :showIcon="true"
               :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
@@ -323,6 +326,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useGoBack } from "@/composables/use-go-back";
+import MainConFiles from "@/components/business/main-con-files.vue";
 
 // ===================== Props / Emits =====================
 const props = defineProps<{
@@ -808,33 +812,27 @@ const handleChangeSelect = (data) => {
 };
 
 const changeProject = async (value: number) => {
-  if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.segNo = segNo || "";
-      formData.value.compId = compId;
-      formData.value.compName = compName || "";
-      formData.value.bldIds = [];
-      formData.value.bldNames = "";
-      formData.value.mainConId = null;
-      formData.value.mainConName = "";
-      formData.value.mainBldIds = [];
-      formData.value.mainBldNames = "";
-      formData.value.mainCompanyName = "";
-      tableList.value = [];
-      if (value) {
-        await getBuildingListByProjId(value);
-        // await getCompanyListByProjId(value);
-      }
+  // 以下字段依赖项目，切换时必须清空
+  formData.value.bldIds = [];
+  formData.value.bldNames = "";
+  formData.value.mainConId = null;
+  formData.value.mainConName = "";
+  formData.value.mainBldIds = [];
+  formData.value.mainBldNames = "";
+  formData.value.mainCompanyName = "";
+  tableList.value = [];
 
-      // 程序化重置了若干字段，清除误报的必填红
-      await nextTick();
-      formRef.value?.clearValidate();
-    }
+  if (value) {
+    await getBuildingListByProjId(value);
+    // await getCompanyListByProjId(value);   // 视需要恢复
+  } else {
+    // 清空项目：楼栋选项也要清
+    buildingOptions.value = [];
   }
+
+  // 程序化重置了若干字段，清除误报的必填红
+  await nextTick();
+  formRef.value?.clearValidate();
 };
 
 // ---- 主合同选择 ----
@@ -976,8 +974,8 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
-   const params = buildSubmitParams()
-   console.log('保存参数',params)
+  const params = buildSubmitParams()
+  console.log('保存参数', params)
   submitLoading.value = true;
   try {
     await formRef.value.validateField(["bizTitle", "addName"]);

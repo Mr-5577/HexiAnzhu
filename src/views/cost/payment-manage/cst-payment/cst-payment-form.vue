@@ -457,8 +457,8 @@ const initFormData = () => ({
   segId: undefined,
   segName: "",
   segNo: "",
-  deptName: "",
-  mguName: "",
+  deptName: userStore.userInfo?.deptName,
+  mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
   compId: "",
@@ -509,7 +509,7 @@ const { getDictList, getDictTree, loadDicts } = useDict(
 
 // 选择项目
 const changeProject = async (value: number) => {
-  // 清空关联立项信息（无论是否选择项目）,
+  // 清空关联立项信息
   // 清空了关联立项信息也需要清除费用类型数据，非合同请款的费用类型是通过关联立项带出的
   cstProcessData.value = {
     id: undefined,
@@ -523,23 +523,6 @@ const changeProject = async (value: number) => {
   formData.value.finaTypeId = undefined;
   feeTypeOptions.value = [];
   feeTypeFlatOptions.value = [];
-
-  if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-    }
-  } else {
-    // 如果清空了项目选择，也清空相关字段
-    formData.value.compId = "";
-    formData.value.compName = "";
-    formData.value.segId = "";
-    formData.value.segName = "";
-  }
 };
 // 获取费用类型
 const getpayTypeOptions = async (segId: number) => {
@@ -1520,7 +1503,7 @@ const buildSaveParams = () => {
     sumOwedAmt: cstProcessData.value.sumOwedAmt,
   };
 
-  // 如果是来票冲账  deds 和 payWays 传空数组
+  // 如果是来票冲账  deds 传空数组
   const isCreditInvoice = formData.value.reqType === 1;
 
   const deds = isCreditInvoice
@@ -1621,7 +1604,7 @@ const buildSaveParams = () => {
 };
 
 const validateData = () => {
-  // 如果是来票冲账，跳过款项调整和请款明细的校验，但是发票登记必填一条数据
+  // 如果是来票冲账，跳过款项调整校验，校验请款明细的校验，但是发票登记必填一条数据
   if (isOffsetByInvoice.value) {
     if (!invoiceMTable.value || invoiceMTable.value.length === 0) {
       ElMessage.error("来票冲账必须填写至少一条发票登记信息");
@@ -1630,7 +1613,27 @@ const validateData = () => {
     // 摘要必填校验
     for (const item of payWayTable.value) {
       if (!item.payDesc) {
-        ElMessage.error("请填写支付摘要");
+        ElMessage.error("请填写请款明细摘要");
+        return false;
+      }
+    }
+    // 校验请款明细金额合计必须等于实际请款金额
+    const totalPay = toBig(totalPayAmt.value);
+    const actualAmt = toBig(actualReqAmt.value);
+    if (!totalPay.isEqualTo(actualAmt)) {
+      ElMessage.error(
+        `请款明细付款金额合计(${totalPay.decimalPlaces(2).toString()})必须等于实际请款金额(${actualAmt.decimalPlaces(2).toString()})`,
+      );
+      return false;
+    }
+    // ========== 校验：实际请款金额 <= 剩余金额 ==========
+    const factReqAmt = toBig(formData.value.factReqAmt || 0);
+    const owedAmt = toBig(cstProcessData.value.sumOwedAmt || 0);
+
+    // 只有当选择了关联立项且时才校验
+    if (cstProcessData.value.id) {
+      if (factReqAmt.isGreaterThan(owedAmt)) {
+        ElMessage.error(`实际请款金额不能大于剩余金额，请调整请款金额！`);
         return false;
       }
     }
@@ -1697,8 +1700,8 @@ const validateData = () => {
   const factReqAmt = toBig(formData.value.factReqAmt || 0);
   const owedAmt = toBig(cstProcessData.value.sumOwedAmt || 0);
 
-  // 只有当选择了关联立项且剩余金额存在时才校验
-  if (cstProcessData.value.id && owedAmt.isGreaterThan(0)) {
+  // 只有当选择了关联立项且时才校验
+  if (cstProcessData.value.id) {
     if (factReqAmt.isGreaterThan(owedAmt)) {
       ElMessage.error(`实际请款金额不能大于剩余金额，请调整请款金额！`);
       return false;
@@ -1744,6 +1747,8 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 };
 
 const handleSave = async () => {
+    const params = buildSaveParams();
+    console.log("保存参数", params);
   if (submitLoading.value) return
   try {
     // 校验表单
@@ -1942,9 +1947,15 @@ const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
 watch(
   actualReqAmt,
   (newVal) => {
+    // 更新表单字段
     formData.value.factReqAmt = toBig(newVal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invRecAmt = toBig(newVal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invOweAmt = toBig(oweInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+    // 实际请款金额变化，如果只有一条请款明细并且请款类型为请款时，则自动更新付款金额，付款金额=实际请款金额
+    if (payWayTable.value.length === 1  && !isOffsetByInvoice.value) {
+      payWayTable.value[0].payAmt = newVal;
+      payWayTable.value = [...payWayTable.value];
+    }
   },
   { immediate: true },
 );
@@ -1955,18 +1966,6 @@ watch(
   () => {
     formData.value.invRcvdAmt = toBig(receivedInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invOweAmt = toBig(oweInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
-  },
-  { immediate: true },
-);
-
-// 监听实际请款金额变化，如果只有一条请款明细则自动更新付款金额，付款金额=实际请款金额
-watch(
-  actualReqAmt,
-  (newVal) => {
-    if (payWayTable.value.length === 1) {
-      payWayTable.value[0].payAmt = newVal;
-      payWayTable.value = [...payWayTable.value];
-    }
   },
   { immediate: true },
 );
