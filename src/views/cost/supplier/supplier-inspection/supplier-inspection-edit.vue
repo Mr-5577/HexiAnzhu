@@ -32,12 +32,12 @@
         <div class="item-card">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
-              <el-form-item label="标题" prop="wfTitle" required>
+              <el-form-item label="标题" prop="bizTitle" required>
                 <el-input
-                  v-model="formData.wfTitle"
+                  v-model="formData.bizTitle"
                   clearable
                   placeholder="标题"
-                  :disabled="!!flowListData?.wfStatus"
+                  :disabled="!!billData?.status"
                 />
               </el-form-item>
             </el-col>
@@ -45,11 +45,11 @@
               <el-form-item label="审批状态">
                 <el-tag
                   :type="
-                    getType(supApprovalStatusEnum, flowListData?.wfStatus || 0)
+                    getType(supApprovalStatusEnum, billData?.status || 0)
                   "
                 >
                   {{
-                    getLabel(supApprovalStatusEnum, flowListData?.wfStatus || 0)
+                    getLabel(supApprovalStatusEnum, billData?.status || 0)
                   }}
                 </el-tag>
               </el-form-item>
@@ -115,7 +115,7 @@
                   placeholder="请选择项目"
                   style="width: 100%"
                   @change="changeProject"
-                  :disabled="!!flowListData?.wfStatus"
+                  :disabled="!!billData?.status"
                 />
               </el-form-item>
             </el-col>
@@ -152,6 +152,9 @@
             </el-col>
           </el-row>
         </div>
+        <!-- <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="!!billData?.status"
+          @project-change="changeProject" /> -->
+
         <div class="item-card">
           <div class="section-title">准入单位名单</div>
           <editable-table
@@ -242,6 +245,7 @@ import { supTypeApi } from "@/api/cost/master-data/supplier-category-api";
 import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 
 defineOptions({ name: "supplier-inspection-edit" });
 
@@ -260,9 +264,7 @@ const projCascaderRef = useTemplateRef("projCascaderRef");
 const reportUploadRef = useTemplateRef("reportUploadRef");
 
 const initFormData = () => ({
-  wfTitle: "", // 流程标题
-  wfNo: "", // 流程编号
-  wfAnnex: "", // 流程附件
+  bizTitle: "", // 流程标题
 
   segId: undefined, // 板块ID
   segName: "", // 板块名称
@@ -320,14 +322,14 @@ const supplierTypeList = ref([]);
 
 // 表单校验规则
 const formRules: FormRules = {
-  wfTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
 };
 
 const tableList = ref([]);
 const tableColumns = computed<EditableColumn[]>(() => {
-  const isEditable = flowListData.value?.wfStatus === 0;
+  const isEditable = billData.value?.status === 0;
   let baseColumns: EditableColumn[] = [
     { type: "index", label: "序号", width: 60, editable: false },
     {
@@ -472,7 +474,7 @@ const handleSave = async () => {
     const params = {
       bill: {
         ...billData.value,
-        bizTitle: formData.value.wfTitle, // 标题
+        bizTitle: formData.value.bizTitle, // 标题
         segId: formData.value.segId, // 板块ID
         projId: formData.value.projId, // 项目ID
       },
@@ -501,7 +503,7 @@ const handleSubmit = async () => {
     const params = {
       bill: {
         ...billData.value,
-        bizTitle: formData.value.wfTitle, // 标题
+        bizTitle: formData.value.bizTitle, // 标题
         segId: formData.value.segId, // 板块ID
         projId: formData.value.projId, // 项目ID
       },
@@ -693,6 +695,7 @@ const handleRouteParams = async () => {
         ...formData.value,
         ...flowBase,
         createDate: bill.createDate,
+        bizTitle: bill.bizTitle,
       };
       // 循环列表，获取附件信息
       for (const item of suppliers) {

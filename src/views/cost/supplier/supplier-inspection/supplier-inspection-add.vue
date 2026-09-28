@@ -1,8 +1,8 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.submitter || ''"
-      :submit-time="formData.submiterTime || ''" :status="0" :show-status="true" :button-loading="submitLoading"
+    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName || ''"
+      :submit-time="formData.createDate || ''" :status="0" :show-status="true" :button-loading="submitLoading"
       :save-disabled="false" :submit-disabled="false" :delete-disabled="true" :void-disabled="true"
       :view-disabled="true" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
       @viewFlow="handleViewProcess">
@@ -12,8 +12,8 @@
         <div class="item-card">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
-              <el-form-item label="标题" prop="wfTitle" required>
-                <el-input v-model="formData.wfTitle" clearable placeholder="标题" />
+              <el-form-item label="标题" prop="bizTitle" required>
+                <el-input v-model="formData.bizTitle" clearable placeholder="标题" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -56,13 +56,13 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交人" prop="submitter">
-                <el-input v-model="formData.submitter" clearable placeholder="提交人" disabled />
+              <el-form-item label="提交人" prop="userName">
+                <el-input v-model="formData.userName" clearable placeholder="提交人" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交时间" prop="submiterTime">
-                <el-date-picker v-model="formData.submiterTime" type="date" placeholder="提交时间" style="width: 100%"
+              <el-form-item label="提交时间" prop="createDate">
+                <el-date-picker v-model="formData.createDate" type="date" placeholder="提交时间" style="width: 100%"
                   clearable value-format="YYYY-MM-DD" disabled />
               </el-form-item>
             </el-col>
@@ -165,9 +165,7 @@ const reportUploadRef = useTemplateRef("reportUploadRef");
 
 const initFormData = () => ({
   id: undefined,
-  wfTitle: "", // 流程标题
-  wfNo: "", // 流程编号
-  wfAnnex: "", // 流程附件
+  bizTitle: "", // 流程标题
 
   segId: undefined, // 板块ID
   segName: "", // 板块名称
@@ -191,8 +189,8 @@ const initFormData = () => ({
   compName: "", // 公司名称
   oaCompId: undefined, // OA公司ID
 
-  submitter: "", // 提交人
-  submiterTime: "", // 提交时间
+  userName: "", // 提交人
+  createDate: "", // 提交时间
   bizNo: "", // 业务编号（唯一）
 });
 // 表单数据
@@ -206,7 +204,7 @@ const supplierTypeList = ref([]);
 
 // 表单校验规则
 const formRules: FormRules = {
-  wfTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
 };
@@ -392,7 +390,7 @@ const handleSave = async () => {
     const params = {
       bill: {
         bizItemCode: "SUP_RK", // 供应商入库
-        bizTitle: formData.value.wfTitle, // 流程标题
+        bizTitle: formData.value.bizTitle, // 流程标题
         bizNo: formData.value.bizNo, // 业务编号（唯一）
         segId: formData.value.segId, // 板块ID
         projId: formData.value.projId, // 项目ID
@@ -432,7 +430,7 @@ const handleSubmit = async () => {
     const params = {
       bill: {
         bizItemCode: "SUP_RK", // 供应商入库
-        bizTitle: formData.value.wfTitle, // 流程标题
+        bizTitle: formData.value.bizTitle, // 流程标题
         bizNo: formData.value.bizNo, // 业务编号（唯一）
         segId: formData.value.segId, // 板块ID
         projId: formData.value.projId, // 项目ID
@@ -555,10 +553,10 @@ const getSupplierTypeList = async () => {
 const initData = async () => {
   await initOptions();
   formData.value = initFormData();
-  formData.value.submitter = userStore.userInfo?.empName;
+  formData.value.userName = userStore.userInfo?.empName;
   formData.value.deptName = userStore.userInfo?.deptName ?? "";
   formData.value.mguName = userStore.userInfo?.mguName ?? "";
-  formData.value.submiterTime = dateUtil().format("YYYY-MM-DD");
+  formData.value.createDate = dateUtil().format("YYYY-MM-DD");
 };
 
 onMounted(async () => {
