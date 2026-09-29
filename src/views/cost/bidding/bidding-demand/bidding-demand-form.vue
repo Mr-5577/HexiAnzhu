@@ -1,57 +1,13 @@
 <!-- 招标需求 信息 -->
 <template>
   <div class="basic-form-content">
-    <div class="form-header">
-      <div class="header-title">招标需求审批</div>
-      <div class="header-btn">
-        <el-button
-          type="primary"
-          icon="DocumentAdd"
-          :loading="submitLoading"
-          @click="handleSave"
-          :disabled="isDetail || !!billData.status"
-        >
-          保存
-        </el-button>
-        <el-button
-          type="success"
-          plain
-          icon="Promotion"
-          @click="handleSubmit"
-          :loading="submitLoading"
-          :disabled="isDetail || !!billData.status"
-        >
-          提交
-        </el-button>
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
-          删除
-        </el-button>
-        <el-button
-          type="warning"
-          plain
-          icon="Remove"
-          @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
-          作废
-        </el-button>
-        <el-button
-          type="info"
-          plain
-          icon="View"
-          @click="handleViewProcess"
-          :disabled="isAdd"
-        >
-          查看流程
-        </el-button>
-      </div>
-    </div>
+    <BillHeader :title="'招标需求审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
+      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
+      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
+      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
+      @viewFlow="handleViewProcess" />
+
     <div class="form-scroll-area">
       <el-form
         ref="formRef"
@@ -61,131 +17,8 @@
         class="adapt-form"
       >
         <!-- 单据信息 -->
-        <div class="item-card">
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
-              <el-form-item label="标题" prop="bizTitle" required>
-                <el-input
-                  v-model="formData.bizTitle"
-                  clearable
-                  :disabled="isDetail || !!billData.status"
-                  placeholder="标题"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="审批状态" prop="approvalStatus">
-                <el-tag
-                  :type="getEnumType(approvalStatusEnum, billData?.status || 0)"
-                >
-                  {{ getEnumLabel(approvalStatusEnum, billData?.status || 0) }}
-                </el-tag>
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="业务板块" prop="segId" required>
-                <!-- <el-select
-                  v-model="formData.segId"
-                  placeholder="业务板块"
-                  style="width: 100%"
-                  disabled
-                  @change="handleSeg"
-                >
-                  <el-option
-                    v-for="item in segOptions"
-                    :key="item.id"
-                    :label="item.segName"
-                    :value="item.id"
-                  />
-                </el-select> -->
-                <el-input
-                  v-model="formData.segName"
-                  disabled
-                  placeholder="业务板块"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="板块编码" prop="segNo">
-                <el-input
-                  v-model="formData.segNo"
-                  disabled
-                  placeholder="板块编码"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="部门" prop="deptName">
-                <el-input
-                  v-model="formData.deptName"
-                  disabled
-                  placeholder="部门"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="分部" prop="mguName">
-                <el-input
-                  v-model="formData.mguName"
-                  disabled
-                  placeholder="分部"
-                />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="所属项目" prop="projId" required>
-                <el-cascader
-                  ref="projCascaderRef"
-                  v-model="formData.projId"
-                  :options="projectOptions"
-                  :show-all-levels="false"
-                  :props="{
-                    expandTrigger: 'hover',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'orgId',
-                    label: 'orgName',
-                    children: 'children',
-                  }"
-                  filterable
-                  placeholder="请选择项目"
-                  style="width: 100%"
-                  :disabled="isDetail || !!billData.status"
-                  @change="changeProject"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="项目所属公司" prop="compId">
-                <el-select v-model="formData.compId" placeholder="请选择公司" @change="handleCompChange" :disabled="isDetail || !!billData.status">
-                  <el-option v-for="item in companyList" :key="item.id" :label="item.compName" :value="item.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交人" prop="userName">
-                <el-input
-                  v-model="formData.userName"
-                  disabled
-                  placeholder="提交人"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交时间" prop="createDate">
-                <el-input
-                  v-model="formData.createDate"
-                  disabled
-                  placeholder="提交时间"
-                />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </div>
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
+          @project-change="changeProject" />
 
         <!-- 需求信息 -->
         <div class="item-card">
@@ -275,9 +108,8 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import { useTagsStore } from "@/stores/tags-store";
 import { dateUtil } from "@/utils/date-util";
-import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { approvalStatusEnum } from "@/constants/bidding/enums";
-import mdApi from "@/api/system/md-api";
+import BillHeader from "@/components/business/bill-components/bill-header.vue";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
 
 defineOptions({ name: "bidding-demand-form" });
 
@@ -303,12 +135,11 @@ const tagsStore = useTagsStore();
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const billId = ref<number | undefined>(props.billId);
 
-// 使用 useTemplateRef 获取模板引用
-const projCascaderRef = useTemplateRef("projCascaderRef");
-
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => isDetail.value || !!billData.value.status);
 
 const initFormData = () => ({
   // 单据信息
@@ -336,7 +167,6 @@ const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const segOptions = ref([]);
 const projectOptions = ref([]);
-const companyList = ref([]);
 const tempFileList = ref([]); // 附件列表
 const billData = ref({
   id: undefined,
@@ -362,6 +192,7 @@ const formRules: FormRules = {
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   demandDate: [
     { required: true, message: "请选择需求日期", trigger: "change" },
   ],
@@ -400,56 +231,7 @@ const initOptions = async () => {
 
 // 选择项目（单据信息中的项目）
 const changeProject = async (value: number) => {
-  if (value) {
-    // 通过项目获取项目所属信息
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo, id } = res.data;
-      if(id && segId) {
-        await getCompanyList(); // 获取公司列表
-      }
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segNo = segNo || "";
-      formData.value.segName = segName || "";
-    }
-  }
-};
-// 查询公司列表
-const getCompanyList = async () => {
-  try {
-    companyList.value = []
-    const params = {
-      projId: formData.value.projId,
-      segId: formData.value.segId,
-      expandAcct: true,
-    }
-    const res = await mdApi.getProjCompanyList(params);
-    if (res.code === 200) {
-      companyList.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取公司列表失败:", error);
-  }
-}
-
-const handleCompChange = (value: number) => {
-  if (value) {
-    const comp = companyList.value.find((item) => item.id === value);
-    if (comp) {
-      formData.value.compId = comp.id || "";
-      formData.value.compName = comp.compName || "";
-    }
-  }
-}
-
-// 选择业务板块（单据信息）
-const handleSeg = (value: number) => {
-  if (value) {
-    const target = segOptions.value.find((item: any) => item.id === value);
-    formData.value.segNo = target?.segNo || "";
-  }
+  console.log("选择项目", value);
 };
 
 // 附件上传成功
@@ -669,9 +451,6 @@ const loadDetail = async (billId) => {
       formData.value.compId = flowBase?.compId || "";
 
       console.log("详情数据", formData.value);
-      if(formData.value.segId && formData.value.projId) {
-        getCompanyList();
-      }
       if (annexList) {
         const fileList = [];
         for (const item of annexList) {
@@ -695,7 +474,6 @@ const loadDetail = async (billId) => {
 
 // 初始化
 const initData = async () => {
-  await initOptions();
   formData.value = initFormData();
   tempFileList.value = [];
   formData.value.userName = userStore.userInfo?.empName || "";

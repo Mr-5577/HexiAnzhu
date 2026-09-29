@@ -32,6 +32,7 @@ export interface HCstProjectCostM {
   isEnabled: boolean;
   /** 备注 */
   remark?: string;
+  bizTitle?: string;
   /** 创建人ID */
   createId: number;
   /** 创建人名称（前端关联展示用） */
@@ -78,6 +79,7 @@ export interface HCstProjectCostMAddEditParams {
   isEnabled: boolean;
   /** 备注 */
   remark?: string;
+  bizTitle?: string;
 }
 
 /**

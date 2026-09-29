@@ -285,6 +285,7 @@ import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { roleApi } from "@/api/system/role-api";
+import mdApi from "@/api/system/md-api";
 
 interface Props<T = any> {
   modelValue: boolean;
@@ -342,6 +343,17 @@ const dynamicColumns = computed<EditableColumn[]>(() => [
     optionLabelField: "projName",
     optionValueField: "id",
     options: projListBySegIdList.value || [],
+  },
+  {
+    prop: "compId",
+    label: "项目所属公司",
+    editable: true,
+    editType: "select",
+    width: 180,
+    showOverflowTooltip: false,
+    optionLabelField: "compName",
+    optionValueField: "id",
+    getOptions: (row: any) => row.companyOptions || [],
   },
   {
     prop: "tenderItemName",
@@ -493,6 +505,8 @@ const handleSeg = async (val: number) => {
       projId: null,
       bldIds: [],
       buildingOptions: [],
+      compId: null,
+      companyOptions: [],
     }));
   }
   if (val) {
@@ -576,6 +590,7 @@ const getInfo = async () => {
         uuid: uuidv4(),
         id: item.id,
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName,
         bldIds: item.bldIds ? item.bldIds.split(",").map(Number) : [],
         bidBondAmount: item.bidBondAmount,
@@ -589,11 +604,16 @@ const getInfo = async () => {
       const buildingPromises = initialTableList.map(async (item, index) => {
         if (item.projId) {
           try {
-            const buildingRes = await projectAreaApi.getBuildingList({
-              projId: item.projId,
-            });
+            // 并行请求楼栋和公司
+            const [buildingRes, companyRes] = await Promise.all([
+              projectAreaApi.getBuildingList({ projId: item.projId }),
+              mdApi.getProjCompanyList({ projId: item.projId, segId: formData.value.segId, expandAcct: true }),
+            ]);
             if (buildingRes.code === 200) {
               initialTableList[index].buildingOptions = buildingRes.data || [];
+            }
+            if (companyRes.code === 200) {
+              initialTableList[index].companyOptions = companyRes.data || [];
             }
           } catch (error) {
             console.error("获取楼栋列表失败:", error);
@@ -638,6 +658,7 @@ const handleAddDetail = () => {
   const newRow = {
     uuid: uuidv4(),
     projId: null,
+    compId: null,
     tenderItemName: "",
     bldIds: [],
     bidBondAmount: 0,
@@ -645,6 +666,7 @@ const handleAddDetail = () => {
     referAmount: 0,
     awardId: 0,
     buildingOptions: [],
+    companyOptions: [],
   };
   tableList.value = [...tableList.value, newRow];
 };
@@ -655,18 +677,21 @@ const handleSave = async (data: any) => {
   if (column === "projId") {
     if (newValue) {
       try {
-        const res = await projectAreaApi.getBuildingList({ projId: newValue });
-        if (res.code === 200) {
-          // 更新当前行的楼栋选项
-          const newTableList = [...tableList.value];
-          newTableList[rowIndex] = {
-            ...row,
-            buildingOptions: res.data || [],
-            bldIds: [], // 清空已选的楼栋
-            projId: newValue,
-          };
-          tableList.value = newTableList;
-        }
+        // 并行请求楼栋和公司
+        const [buildingRes, companyRes] = await Promise.all([
+          projectAreaApi.getBuildingList({ projId: newValue }),
+          mdApi.getProjCompanyList({ projId: newValue, segId: formData.value.segId, expandAcct: true }),
+        ]);
+        const newTableList = [...tableList.value];
+        newTableList[rowIndex] = {
+          ...row,
+          projId: newValue,
+          buildingOptions: buildingRes.code === 200 ? buildingRes.data || [] : [],
+          bldIds: [],                       // 清空已选楼栋
+          companyOptions: companyRes.code === 200 ? companyRes.data || [] : [],
+          compId: null,                  // 切换项目后清空已选公司
+        };
+        tableList.value = newTableList;
       } catch (error) {
         console.error("获取楼栋列表失败:", error);
       }
@@ -678,6 +703,8 @@ const handleSave = async (data: any) => {
         buildingOptions: [],
         bldIds: [],
         projId: null,
+        compId: null,
+        companyOptions: [],
       };
       tableList.value = newTableList;
     }
@@ -719,18 +746,33 @@ const handleSubmit = async () => {
       ElMessage.error("请添加明细");
       return;
     }
-    if (tableList.value.some((item) => !item.tenderItemName)) {
-      ElMessage.error("请填写明细中的招标明细名称");
-      return;
-    }
     if (tableList.value.some((item) => !item.projId)) {
       ElMessage.error("请选择明细中的项目");
+      return;
+    }
+    if (tableList.value.some((item) => !item.compId)) {
+      ElMessage.error("请选择明细中的项目所属公司");
       return;
     }
     if (tableList.value.some((item) => !item.bldIds.length)) {
       ElMessage.error("请选择明细中的楼栋");
       return;
     }
+    if (tableList.value.some((item) => !item.tenderItemName)) {
+      ElMessage.error("请填写明细中的招标明细名称");
+      return;
+    }
+    // 校验所有明细的项目 + 公司必须一致
+    const firstItem = tableList.value[0];
+    const isConsistent = tableList.value.every(
+      (item) =>
+        item.projId === firstItem.projId && item.compId === firstItem.compId,
+    );
+    if (!isConsistent) {
+      ElMessage.error("明细中的项目和项目所属公司必须保持一致");
+      return;
+    }
+
     // if (tableList.value.some((item) => !item.bidBondAmount)) {
     //   ElMessage.error("请填写明细中的投标保证金");
     //   return;
@@ -752,6 +794,7 @@ const handleSubmit = async () => {
         return {
           id: item.id,
           projId: item.projId,
+          compId: item.compId ?? null,
           tenderItemName: item.tenderItemName || "",
           bldIds: bldIds.join(","),
           bldNames: item.buildingOptions?.length
