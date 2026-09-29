@@ -139,7 +139,10 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const isReadonly = computed(() => isDetail.value || !!billData.value.status);
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const initFormData = () => ({
   // 单据信息

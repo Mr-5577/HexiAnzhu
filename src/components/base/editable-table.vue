@@ -66,6 +66,7 @@
               :collapse-tags="column.collapseTags || true"
               :clearable="column.clearable !== false"
               @change="handleSave(row, column, $index)"
+              filterable
             >
               <el-option
                 v-for="opt in getColumnOptions(column, row)"

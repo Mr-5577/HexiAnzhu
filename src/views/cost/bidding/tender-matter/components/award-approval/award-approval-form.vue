@@ -5,19 +5,19 @@
       <div class="header-title">定标审批</div>
       <div class="header-btn">
         <el-button type="primary" icon="DocumentAdd" :loading="submitLoading" @click="handleSave"
-          :disabled="isDetail || !!billData.status">
+          :disabled="isReadonly">
           保存
         </el-button>
         <el-button type="success" plain icon="Promotion" :loading="submitLoading" @click="handleSubmit"
-          :disabled="isDetail || !!billData.status">
+          :disabled="isReadonly">
           提交
         </el-button>
         <el-button type="danger" plain icon="Delete" @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status">
+          :disabled="isReadonly || isAdd">
           删除
         </el-button>
         <el-button type="warning" plain icon="Remove" @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status">
+          :disabled="isReadonly || isAdd">
           作废
         </el-button>
         <el-button type="info" plain icon="View" @click="handleViewProcess" :disabled="isAdd">
@@ -33,7 +33,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
               <el-form-item label="标题" prop="bizTitle" required>
-                <el-input v-model="formData.bizTitle" clearable :disabled="isDetail || !!billData.status"
+                <el-input v-model="formData.bizTitle" clearable :disabled="isReadonly"
                   placeholder="标题" />
               </el-form-item>
             </el-col>
@@ -89,7 +89,7 @@
           </editable-table>
           <el-form-item label="定标说明" label-width="90px">
             <el-input v-model="formData.remark" type="textarea" :rows="3" maxlength="8000" show-word-limit
-              :disabled="isDetail || !!billData.status" placeholder="其他补充信息" />
+              :disabled="isReadonly" placeholder="其他补充信息" />
           </el-form-item>
         </div>
 
@@ -99,7 +99,7 @@
           <el-form-item label="上传附件" label-width="90px" required>
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
               :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isDetail || !!billData.status" @success="handleAnnexSuccess"></base-upload>
+              :disabled="isReadonly" @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
@@ -166,6 +166,11 @@ const billId = ref<number | undefined>(props.billId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const initFormData = () => ({
   bizTitle: "",
@@ -451,6 +456,8 @@ const initAddTableData = async () => {
       tenderItemName: item.tenderItemName, // 事项明细
       projId: item.projId,
       projName: item.projName,
+      compId: item.compId,
+      compName: item.compName,
       bldIds: item.bldIds || "",
       bldNames: item.bldNames || "",
       supId: undefined, // 供应商ID
@@ -575,6 +582,7 @@ const handleSave = async () => {
         tenderId: item.tenderId, // 事项ID
         tenderItemId: item.tenderItemId, // 事项明细ID
         projId: item.projId,
+        compId: item.compId,
         bldIds: item.bldIds,
         bldNames: item.bldNames || "",
         supId: item.supId,
@@ -626,6 +634,8 @@ const handleSubmit = async () => {
         tenderItemId: item.tenderItemId, // 事项明细ID
         tenderItemName: item.tenderItemName, // 事项明细名称
         projId: item.projId,
+        compId: item.compId,
+        compName: item.compName,
         projName: item.projName,
         bldIds: item.bldIds,
         bldNames: item.bldNames || "",

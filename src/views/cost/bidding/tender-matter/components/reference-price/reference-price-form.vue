@@ -4,20 +4,20 @@
     <div class="form-header">
       <div class="header-title">定标参考价</div>
       <div class="header-btn">
-        <el-button type="primary" icon="DocumentAdd" :loading="submitLoading" :disabled="isDetail || !!billData.status"
+        <el-button type="primary" icon="DocumentAdd" :loading="submitLoading" :disabled="isReadonly"
           @click="handleSave">
           保存
         </el-button>
         <el-button type="success" plain icon="Promotion" @click="handleSubmit"
-          :disabled="isDetail || !!billData.status">
+          :disabled="isReadonly">
           提交
         </el-button>
         <el-button type="danger" plain icon="Delete" @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status">
+          :disabled="isReadonly || isAdd">
           删除
         </el-button>
         <el-button type="warning" plain icon="Remove" @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status">
+          :disabled="isReadonly || isAdd">
           作废
         </el-button>
         <el-button type="info" plain icon="View" :disabled="isAdd" @click="handleViewProcess">
@@ -33,7 +33,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
               <el-form-item label="标题" prop="bizTitle" required>
-                <el-input v-model="formData.bizTitle" clearable :disabled="isDetail || !!billData.status"
+                <el-input v-model="formData.bizTitle" clearable :disabled="isReadonly"
                   placeholder="标题" />
               </el-form-item>
             </el-col>
@@ -103,14 +103,14 @@
           <el-form-item label="上传附件" label-width="90px">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
               :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isDetail || !!billData.status" @success="handleAnnexSuccess"></base-upload>
+              :disabled="isReadonly" @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
     </div>
 
     <!-- 组价明细弹窗 -->
-    <amount-dialog v-model="amountDialogVisible" :disabled="isDetail || !!billData.status"
+    <amount-dialog v-model="amountDialogVisible" :disabled="isReadonly"
       :currentRowData="currentRowData" @confirm="amountConfirm" :segId="detailData?.tender?.segId" />
   </div>
 </template>
@@ -172,6 +172,11 @@ const billId = ref<number | undefined>(props.billId);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const initFormData = () => ({
   bizTitle: "",
@@ -367,6 +372,8 @@ const initAddTableData = async () => {
       tenderItemId: item.id, // 事项明细ID
       projId: item.projId,
       projName: item.projName,
+      compId: item.compId,
+      compName: item.compName,
       tenderId: item.tenderId,
       tenderItemName: item.tenderItemName || "",
       referAmount: item.referAmount || 0,

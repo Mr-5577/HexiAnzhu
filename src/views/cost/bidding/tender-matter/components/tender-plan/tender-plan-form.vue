@@ -8,7 +8,7 @@
           type="primary"
           icon="DocumentAdd"
           :loading="submitLoading"
-          :disabled="isDetail || !!billData.status"
+          :disabled="isReadonly"
           @click="handleSave"
         >
           保存
@@ -19,7 +19,7 @@
           icon="Promotion"
           :loading="submitLoading"
           @click="handleSubmit"
-          :disabled="isDetail || !!billData.status"
+          :disabled="isReadonly"
         >
           提交
         </el-button>
@@ -28,7 +28,7 @@
           plain
           icon="Delete"
           @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status"
+          :disabled="isReadonly || isAdd"
         >
           删除
         </el-button>
@@ -37,7 +37,7 @@
           plain
           icon="Remove"
           @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status"
+          :disabled="isReadonly || isAdd"
         >
           作废
         </el-button>
@@ -68,7 +68,7 @@
                 <el-input
                   v-model="formData.bizTitle"
                   clearable
-                  :disabled="isDetail || !!billData.status"
+                  :disabled="isReadonly"
                   placeholder="标题"
                 />
               </el-form-item>
@@ -193,7 +193,7 @@
               :accept="''"
               button-text="选择文件"
               size="default"
-              :disabled="isDetail || !!billData.status"
+              :disabled="isReadonly"
               @success="handleBiddingSuccess"
             ></base-upload>
           </el-form-item>
@@ -214,7 +214,7 @@
               :accept="''"
               button-text="选择文件"
               size="default"
-              :disabled="isDetail || !!billData.status"
+              :disabled="isReadonly"
               @success="handleAnnexSuccess"
             ></base-upload>
           </el-form-item>
@@ -236,7 +236,6 @@ import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
@@ -280,6 +279,11 @@ const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const initFormData = () => ({
   bizTitle: "",
@@ -562,6 +566,7 @@ const handleSave = async () => {
         tenderId: item.tenderId, // 事项ID
         tenderItemId: item.tenderItemId, // 事项明细ID
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName || "",
         itemRemark: item.itemRemark || "",
         bldIds: bldIds.join(","),
@@ -583,6 +588,7 @@ const handleSave = async () => {
       annexList: annexFileList.value, // 附件列表
       tenderAnnexList: biddingFileList.value, // 招标附件
     };
+    console.log("保存参数", params);
     const res = await biddingManageApi.saveBill(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
@@ -607,6 +613,7 @@ const handleSubmit = async () => {
         tenderId: item.tenderId, // 事项ID
         tenderItemId: item.tenderItemId, // 事项明细ID
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName || "",
         itemRemark: item.itemRemark || "",
         bldIds: bldIds.join(","),
@@ -737,6 +744,7 @@ const initAddTableData = async () => {
       id: item.id,
       tenderItemId: item.id, // 事项明细ID
       projId: item.projId,
+      compId: item.compId,
       tenderId: item.tenderId, // 事项ID
       tenderItemName: item.tenderItemName,
       itemRemark: item.itemRemark,
