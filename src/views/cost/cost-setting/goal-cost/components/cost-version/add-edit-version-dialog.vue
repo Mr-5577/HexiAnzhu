@@ -4,6 +4,14 @@
     @confirm="handleSubmit" @cancel="handleClose">
     <div class="form-content">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="130px">
+         <el-row :gutter="20">
+          <el-col :span="24">
+            <el-form-item prop="bizTitle" label="标题" required>
+              <el-input v-model="formData.bizTitle" placeholder="请输入"
+                word-limit-position="outside" type="text" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="所属项目" prop="projId" required>
@@ -55,7 +63,7 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item prop="remark" label="版本说明" required>
-              <el-input v-model="formData.remark" maxlength="50" placeholder="请输入" show-word-limit
+              <el-input v-model="formData.remark" placeholder="请输入"
                 word-limit-position="outside" type="text" />
             </el-form-item>
           </el-col>
@@ -107,6 +115,7 @@ const projCascaderRef = useTemplateRef("projCascaderRef");
 const formData = ref<HCstProjectCostMAddEditParams>({
   segId: 2,
   projId: undefined,
+  bizTitle: "",
   versionNo: "",
   versionType: "",
   costAmt: 0,
@@ -120,6 +129,7 @@ const formData = ref<HCstProjectCostMAddEditParams>({
 
 // 表单验证规则
 const formRules: FormRules = {
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务版块", trigger: "change" }],
   versionType: [

@@ -119,6 +119,7 @@ const currentEditData = ref<HCstProjectCostM | null>(null);
 // 表格列配置
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: "60" },
+  { prop: "bizTitle", label: "标题", minWidth: 200 },
   { prop: "remark", label: "版本说明", minWidth: 200 },
   { prop: "projName", label: "项目名称", width: 150 },
   { prop: "versionNo", label: "版本号", minWidth: 200 },
@@ -203,6 +204,11 @@ const handleDelete = async (row: HCstProjectCostM) => {
 };
 // 提交审批
 const handleApprove = async (row: HCstProjectCostM) => {
+  console.log("row", row);
+  if(!row.bizTitle) {
+    ElMessage.error("没有标题无法提交审批");
+    return;
+  }
   ElMessageBox.confirm("确定要提交审批吗？", "提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -211,6 +217,7 @@ const handleApprove = async (row: HCstProjectCostM) => {
     try {
       const res = await goalCostApi.saveCostMFlow({
         costMId: row.id,
+        bizTitle: row.bizTitle,
       });
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功");
