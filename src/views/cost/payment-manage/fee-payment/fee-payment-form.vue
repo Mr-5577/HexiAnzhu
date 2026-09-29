@@ -1340,7 +1340,7 @@ const backfillData = async (data) => {
   formData.value.mguName = flowBase.mguName || undefined;
   formData.value.projId = flowBase.projId || undefined;
   formData.value.projName = flowBase.projName || undefined;
-  formData.value.compId = flowBase.compId || undefined;
+  formData.value.compId = payment?.compId || flowBase.compId || undefined;
   formData.value.compName = flowBase.compName || undefined;
   formData.value.userName = flowBase.userName || undefined;
   formData.value.createDate = bill.createDate || "";
@@ -1391,8 +1391,6 @@ const buildSaveParams = () => {
     segNo: formData.value.segNo,
     projId: formData.value.projId,
     projName: formData.value.projName,
-    compId: formData.value.compId,
-    compName: formData.value.compName,
   };
 
   const payment = {
@@ -1400,6 +1398,8 @@ const buildSaveParams = () => {
     nconBillId: formData.value.nconBillId,
     segId: formData.value.segId,
     projId: formData.value.projId,
+    compId: formData.value.compId,
+    compName: formData.value.compName,
     belongMonth: formData.value.belongMonth,
     finaTypeId: formData.value.finaTypeId,
     reqType: formData.value.reqType,

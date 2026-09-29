@@ -315,7 +315,7 @@ const loadDetail = async () => {
       formData.value.segName = flowBase?.segName || undefined;
       formData.value.projId = process?.projId || undefined;
       formData.value.projName = process?.projName || "";
-      formData.value.compId = flowBase?.compId || undefined;
+      formData.value.compId = process?.compId || flowBase?.compId || undefined;
       formData.value.compName = flowBase?.compName || "";
       formData.value.processName = process.processName || "";
       formData.value.processNo = process.processNo || "";
@@ -350,8 +350,6 @@ const buildSaveParams = () => {
       segNo: formData.value.segNo, // 板块编号
       projId: formData.value.projId, // 项目ID
       projName: formData.value.projName, // 项目名称
-      compId: formData.value.compId, // 公司ID
-      compName: formData.value.compName, // 公司名称
     },
     process: {
       id: processData.value.id || undefined,
@@ -365,6 +363,8 @@ const buildSaveParams = () => {
       remark: formData.value.remark, // 事项说明
       status: 0,
       nconBillId: undefined,
+      compId: formData.value.compId, // 公司ID
+      compName: formData.value.compName, // 公司名称
     },
     annexList: annexFileList.value || [], // 附件列表
     cstM: null, // 成本分摊数据
