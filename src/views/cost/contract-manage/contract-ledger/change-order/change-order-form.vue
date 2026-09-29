@@ -540,6 +540,7 @@ const loadDetail = async () => {
         ...formData.value,
         id: change.id,
         flowId: billData.value.flowId,
+        compId: flowBaseData.value.compId,
         compName: flowBaseData.value.compName,
         segId: flowBaseData.value.segId,
         segNo: flowBaseData.value.segNo,

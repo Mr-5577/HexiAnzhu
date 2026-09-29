@@ -1931,8 +1931,8 @@ const clearContractInfo = () => {
   f.conTypeName = "";
   // f.compName = "";
   // f.compId = null;
-  f.conSysNo = "";
-  f.conPhyNo = "";
+  // f.conSysNo = "";
+  // f.conPhyNo = "";
   f.needSettle = true;
   f.finaTypeId = null; // 费用类型随项目变化，重置
   f.isModifyAcc = false; // 修改收款账号复位为“否”

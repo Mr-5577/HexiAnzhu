@@ -442,10 +442,10 @@ export function useContractForm(
     if (isDetailMode.value) return;
     mainConDialogVisible.value = true;
   };
-  const handleMainConSelect = (data) => {
+  const handleMainConSelect = async(data) => {
     if (data && data.length > 0) {
       let newData = data || [];
-      if (formData.value.supId != newData[0].id) {
+      if (formData.value.mainConId != newData[0].id) {
         formData.value.mainConId = newData[0].id;
         formData.value.mainConName = newData[0].conName;
         formData.value.mainConExpiryDate =
@@ -457,6 +457,9 @@ export function useContractForm(
           getSupplierContactAndBank(formData.value.supId);
         }
       }
+      // if (formData.value.projId !== newData[0].projId) {
+      //   await changeProject(newData[0].projId);
+      // }
     }
   };
 
@@ -814,41 +817,27 @@ export function useContractForm(
 
   // ---- 项目联动 ----
   const changeProject = async (value: number) => {
-    // if (value) {
-    //   const res = await projectAreaApi.getInfoByProjId({ id: value });
-    //   if (res.code === 200 && res.data) {
-    //     const { compName, compId, segId, segName, segNo } = res.data;
-    //     formData.value.segId = segId || "";
-    //     formData.value.segName = segName || "";
-    //     formData.value.segNo = segNo || "";
-    //     formData.value.companyId = null;
-    //     formData.value.compName = "";
-    //     formData.value.bldIds = [];
-    //     formData.value.bldNames = "";
-    //     getBuildingListByProjId(value);
-    //     getCompanyListByProjId(value);
-
-    //     // 程序化重置了若干字段，清除误报的必填红
-    //     await nextTick();
-    //     formRef.value?.clearValidate();
-    //   }
-    // }
-
-    // 项目切换后，以下从属字段先清掉，避免旧数据残留
-    formData.value.companyId = null;
-    formData.value.bldIds = [];
-    formData.value.bldNames = "";
     if (value) {
-      await getBuildingListByProjId(value);
-      await getCompanyListByProjId(value);
-    } else {
-      // 清空项目：同时清掉楼栋/公司选项
-      buildingOptions.value = [];
-      companyOptions.value = [];
+      const res = await projectAreaApi.getInfoByProjId({ id: value });
+      if (res.code === 200 && res.data) {
+        const { compName, compId, segId, segName, segNo } = res.data;
+        formData.value.projId = value;
+        formData.value.segId = segId || "";
+        formData.value.segName = segName || "";
+        formData.value.segNo = segNo || "";
+        formData.value.compId = compId;
+        formData.value.compName = compName;
+        formData.value.companyId = null;
+        formData.value.bldIds = [];
+        formData.value.bldNames = "";
+        getBuildingListByProjId(value);
+        getCompanyListByProjId(value);
+
+        // 程序化重置了若干字段，清除误报的必填红
+        await nextTick();
+        formRef.value?.clearValidate();
+      }
     }
-    // 程序化重置了若干字段，清除误报的必填红
-    await nextTick();
-    formRef.value?.clearValidate();
   };
 
   // ---- 公司联动 ----

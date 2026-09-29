@@ -796,7 +796,6 @@ const handleDelete = async () => {
 const handleFormDataSave = async () => {
   submitLoading.value = true;
   try {
-    ;
     await formRef.value.validateField(["bizTitle", "projId", "conId", "compId"]);
 
     const params = buildSubmitParams();

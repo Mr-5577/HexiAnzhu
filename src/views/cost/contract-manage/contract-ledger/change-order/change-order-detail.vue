@@ -20,7 +20,7 @@ const changeId = Number(route.query.changeId); // 变更ID
 </script>
 
 <style scoped lang="scss">
-.change-order-adetail-page {
+.change-order-detail-page {
   width: 100%;
   height: 100%;
   background-color: #fff;
