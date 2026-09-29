@@ -9,7 +9,7 @@
       @viewFlow="handleViewProcess" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
+        <BillInfo ref="billInfoRef" v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           @project-change="changeProject" />
 
         <!-- 合同信息 -->
@@ -204,6 +204,7 @@ const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
+const billInfoRef = ref();
 // 调整类型
 const dedTypeOptions = computed(() => getDictList(dictMapping.dedType))
 
@@ -269,6 +270,9 @@ const getConMainData = async (inConId) => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
+      if (formData.value.projId != conMain.projId) {
+        // billInfoRef.value?.handleProjectChange(conMain.projId)
+      }
       formData.value.conName = conMain.conName;
       formData.value.conId = conMain.id;
       formData.value.conSysNo = conMain.conSysNo;

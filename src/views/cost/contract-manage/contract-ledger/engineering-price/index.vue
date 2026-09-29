@@ -1,7 +1,9 @@
 <!-- 工程核价 列表 -->
 <template>
   <div class="engineering-price-wrapper">
-    <div class="table-header">
+    <!-- 使用建设占位组件 -->
+    <BuildingPlaceholder v-if="true" />
+    <div class="table-header" v-if="false">
       <BaseSearchCard>
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
@@ -35,7 +37,7 @@
         </template>
       </BaseSearchCard>
     </div>
-    <div class="table-wrapper">
+    <div class="table-wrapper" v-if="false">
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
@@ -254,8 +256,6 @@ onMounted(() => {
   border-radius: 8px;
   padding: 15px 15px;
   box-sizing: border-box;
-
-  .table-header {}
 
   .table-wrapper {
     flex: 1;

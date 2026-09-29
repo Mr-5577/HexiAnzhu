@@ -1,7 +1,9 @@
 <!-- 特殊事项 列表 -->
 <template>
   <div class="special-matter-wrapper">
-    <div class="table-header">
+    <!-- 使用建设占位组件 -->
+    <BuildingPlaceholder v-if="true" />
+    <div class="table-header" v-if="false">
       <BaseSearchCard>
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
@@ -16,8 +18,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、创建人" clearable
-            style="width:636px" />
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、创建人" clearable style="width:636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -35,7 +36,7 @@
         </template>
       </BaseSearchCard>
     </div>
-    <div class="table-wrapper">
+    <div class="table-wrapper" v-if="false">
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
@@ -237,8 +238,6 @@ onMounted(() => {
   border-radius: 8px;
   padding: 15px 15px;
   box-sizing: border-box;
-
-  .table-header {}
 
   .table-wrapper {
     flex: 1;
