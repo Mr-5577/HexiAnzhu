@@ -3,19 +3,18 @@
   <base-modal v-model="visible" :title="dialogTitle" width="700px" :confirm-loading="submitLoading"
     @confirm="handleSubmit" @cancel="handleClose">
     <div class="form-content">
-      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="130px">
-         <el-row :gutter="20">
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
+        <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item prop="bizTitle" label="标题" required>
-              <el-input v-model="formData.bizTitle" placeholder="请输入"
-                word-limit-position="outside" type="text" />
+              <el-input v-model="formData.bizTitle" placeholder="请输入" word-limit-position="outside" type="text" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="所属项目" prop="projId" required>
-              <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions"
+              <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions" filterable
                 :show-all-levels="false" :props="{
                   expandTrigger: 'hover',
                   emitPath: false,
@@ -63,8 +62,7 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item prop="remark" label="版本说明" required>
-              <el-input v-model="formData.remark" placeholder="请输入"
-                word-limit-position="outside" type="text" />
+              <el-input v-model="formData.remark" placeholder="请输入" word-limit-position="outside" type="text" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -196,6 +194,7 @@ const initForm = () => {
   if (isEditMode.value && props.editData) {
     formData.value = {
       id: props.editData.id,
+      bizTitle: props.editData.bizTitle,
       segId: props.editData.segId,
       projId: props.editData.projId,
       versionNo: props.editData.versionNo,

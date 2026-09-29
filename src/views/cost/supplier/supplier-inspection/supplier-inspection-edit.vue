@@ -1,61 +1,27 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader
-      :title="'供应商入库审批'"
-      :contract-no="billData.bizNo || ''"
-      :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''"
-      :status="billData.status"
-      :show-status="true"
-      :button-loading="submitLoading"
-      :save-disabled="!!billData.status"
-      :submit-disabled="!!billData.status"
-      :delete-disabled="!!billData.status"
-      :void-disabled="!!billData.status"
-      :view-disabled="false"
-      @save="handleSave"
-      @submit="handleSubmit"
-      @delete="handleDelete"
-      @void="handleCancel"
-      @viewFlow="handleViewProcess"
-    >
+    <BillHeader :title="'供应商入库审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
+      :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
+      :button-loading="submitLoading" :save-disabled="!!billData.status" :submit-disabled="!!billData.status"
+      :delete-disabled="!!billData.status" :void-disabled="!!billData.status" :view-disabled="false" @save="handleSave"
+      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="110px"
-        class="adapt-form"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="!!billData?.status"
           @project-change="changeProject" />
 
         <div class="item-card">
           <div class="section-title">准入单位名单</div>
-          <editable-table
-            ref="payWayTableRef"
-            :row-key="'uuid'"
-            :height="'300px'"
-            v-model="tableList"
-            :columns="tableColumns"
-            :pagination="false"
-            :highlight-current-row="false"
-            :show-summary="false"
-            :compactEmpty="true"
-            :editable="true"
-          >
+          <editable-table ref="payWayTableRef" :row-key="'uuid'" :height="'300px'" v-model="tableList"
+            :columns="tableColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+            :compactEmpty="true" :editable="true">
             <!-- 自定义考察报告列 -->
             <template #inspectAnnexName="{ row, column, index, update }">
               <div class="inspect-cell">
                 <!-- 有附件显示链接 -->
-                <el-link
-                  v-if="row.inspectAnnexId"
-                  type="primary"
-                  :underline="'hover'"
-                  @click="handleViewAnnex(row)"
-                >
+                <el-link v-if="row.inspectAnnexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
                   {{ row.inspectAnnexName }}
                 </el-link>
                 <!-- 无附件显示占位 -->
@@ -73,19 +39,9 @@
           <!-- 放在表格外面的上传组件（隐藏） -->
           <Teleport to="body">
             <div style="display: none" @click.stop @mousedown.stop>
-              <base-upload
-                ref="reportUploadRef"
-                key="invoice"
-                v-model:file-list="tempFileList"
-                :limit="1"
-                :multiple="false"
-                :showIcon="true"
-                :showTip="false"
-                button-text="选择文件"
-                size="default"
-                button-type="primary"
-                @success="handleUploadSuccess"
-              />
+              <base-upload ref="reportUploadRef" key="invoice" v-model:file-list="tempFileList" :limit="1"
+                :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default"
+                button-type="primary" @success="handleUploadSuccess" />
             </div>
           </Teleport>
         </div>
@@ -179,7 +135,6 @@ const flowListData = ref({
   wfTitle: "", // 流程标题
 }); // 流程ID数据
 const suppliersData = ref(null); // 关联的供应商数据
-const saveLoading = ref(false);
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const tempFileList = ref([]);
@@ -314,7 +269,7 @@ const handleSave = async () => {
   try {
     await formRef.value.validate();
     if (!validateSupplierData()) return;
-    saveLoading.value = true;
+    submitLoading.value = true;
     // 保存单据
     const params = {
       bill: {
@@ -334,7 +289,7 @@ const handleSave = async () => {
     ElMessage.success("保存成功！");
   } catch (error) {
   } finally {
-    saveLoading.value = false;
+    submitLoading.value = false;
   }
 };
 // 提交表单
@@ -400,7 +355,7 @@ const handleDelete = () => {
         console.error("删除失败", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 // 作废
 const handleCancel = () => {
@@ -424,7 +379,7 @@ const handleCancel = () => {
         console.error("删除失败", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 // 查看流程
 const handleViewProcess = async () => {
@@ -442,7 +397,7 @@ const handleViewProcess = async () => {
       // 打开OA审批页面
       window.open(redirectRes.data, "_blank");
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 // 查看附件 - 在新标签页打开
 const handleViewAnnex = async (row: any) => {
