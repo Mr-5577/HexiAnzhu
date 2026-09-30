@@ -3,9 +3,14 @@
   <div class="project-cost-category-page">
     <el-form :model="queryParams" inline>
       <el-form-item label="项目名称">
-        <el-tree-select v-model="queryParams.projId" :data="projectTreeData" :props="projectTreeProps" node-key="orgId"
-          :render-after-expand="false" placeholder="请选择项目" :clearable="false" :check-strictly="false"
-          :filterable="false" style="width: 240px" @change="handleChange" />
+        <el-cascader v-model="queryParams.projId" :options="projectTreeData" :show-all-levels="false" :props="{
+          expandTrigger: 'hover',
+          emitPath: false,
+          checkStrictly: false,
+          value: 'orgId',
+          label: 'orgName',
+          children: 'children',
+        }" placeholder="请选择项目" style="width: 240px" filterable clearable @change="handleChange" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -14,26 +19,30 @@
       </el-form-item>
     </el-form>
 
-    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
-      :tableLoading="tableLoading" :pagination="false">
-      <!-- 管控方式 -->
-      <template #ctrlMode="{ row }">
-        <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
-          {{ getCtrlModeLabel(row.ctrlMode) }}
-        </el-tag>
-      </template>
-      <template #status="{ row }">
-        <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
-          {{ row.isEnabled ? "启用" : "禁用" }}
-        </el-tag>
-      </template>
-      <!-- 操作列 -->
-      <template #actions="{ row }">
-        <el-button link type="danger" @click="handleDelete(row)" v-if="!(row.children && row.children.length > 0)">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+    <div class="content">
+      <div class="left">
+        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+          :loading="tableLoading" :treeConfig="treeConfig" :readonly="true" :pagination="false">
+          <!-- 管控方式 -->
+          <template #ctrlMode="{ row }">
+            <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
+              {{ getCtrlModeLabel(row.ctrlMode) }}
+            </el-tag>
+          </template>
+          <template #status="{ row }">
+            <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
+              {{ row.isEnabled ? "启用" : "禁用" }}
+            </el-tag>
+          </template>
+          <!-- 操作列 -->
+          <template #action="{ row }">
+            <el-button link type="danger" @click="handleDelete(row)" v-if="!(row.children && row.children.length > 0)">
+              删除
+            </el-button>
+          </template>
+        </vxe-editable-table>
+      </div>
+    </div>
 
     <!-- 新增/编辑弹窗 -->
     <add-edit-project-category-dialog v-model="dialogVisible" :project-tree-data="projectTreeData"
@@ -52,6 +61,14 @@ import { buildSubjectTree, buildTree, convertToTree } from "@/utils/tree.ts";
 
 defineOptions({ name: "project-cost-category" });
 
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+
 // 查询参数
 const queryParams = ref({
   projId: undefined as number | undefined,
@@ -60,20 +77,20 @@ const queryParams = ref({
 const tableData = ref([]);
 const tableLoading = ref(false);
 const projectTreeData = ref([]);
+const vxeTableRef = ref();
 
 // 弹窗相关
 const dialogVisible = ref(false);
 
 // 表格列配置
 const tableColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "subName", label: "名称", align: "left" },
+  { prop: "subName", label: "名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
   { prop: "subCode", label: "编码", width: 120 },
   { prop: "busiSegName", label: "所属业务", width: 150 },
-  { prop: "remark", label: "科目说明" },
-  { slot: "ctrlMode", label: "管控方式", width: 120 },
-  { label: "是否启用", width: 120, slot: "status" },
-  { label: "操作", width: 150, slot: "actions" },
+  { prop: "remark", label: "科目说明", minWidth: 160 },
+  { label: "管控方式", width: 120, slots: { default: "ctrlMode" } },
+  { label: "是否启用", width: 120, slots: { default: "status" } },
+  { label: "操作", width: 150, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 项目树配置
@@ -262,9 +279,21 @@ onMounted(() => {
     margin-bottom: 15px;
   }
 
-  :deep(.base-table) {
+  .content {
     flex: 1;
-    overflow: auto;
+    display: flex;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .left {
+    flex: 1 1 55%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
+    overflow: hidden;
   }
 }
 </style>

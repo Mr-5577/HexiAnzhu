@@ -3,19 +3,14 @@
   <div class="project-product-type-page">
     <el-form :model="queryParams" inline>
       <el-form-item label="项目名称">
-        <el-tree-select
-          v-model="queryParams.projId"
-          :data="projectTreeData"
-          :props="projectTreeProps"
-          node-key="orgId"
-          :render-after-expand="false"
-          placeholder="请选择项目"
-          :clearable="false"
-          :check-strictly="false"
-          :filterable="false"
-          style="width: 240px"
-          @change="handleChange"
-        />
+        <el-cascader v-model="queryParams.projId" :options="projectTreeData" :show-all-levels="false" :props="{
+          expandTrigger: 'hover',
+          emitPath: false,
+          checkStrictly: false,
+          value: 'orgId',
+          label: 'orgName',
+          children: 'children',
+        }" placeholder="请选择项目" style="width: 240px" filterable clearable @change="handleChange" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -24,15 +19,8 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :tableLoading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :tableLoading="tableLoading" :pagination="false">
       <template #status="{ row }">
         <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
           {{ row.isEnabled ? "启用" : "禁用" }}
@@ -55,12 +43,8 @@
     </base-table>
 
     <!-- 新增/编辑弹窗 -->
-    <add-edit-project-type-dialog
-      v-model="dialogVisible"
-      :project-tree-data="projectTreeData"
-      :project-id="queryParams.projId"
-      @success="handleDialogSuccess"
-    />
+    <add-edit-project-type-dialog v-model="dialogVisible" :project-tree-data="projectTreeData"
+      :project-id="queryParams.projId" @success="handleDialogSuccess" />
   </div>
 </template>
 
@@ -272,7 +256,6 @@ onMounted(() => {
 
   .el-form {
     flex-shrink: 0;
-    margin-bottom: 15px;
   }
 
   :deep(.base-table) {

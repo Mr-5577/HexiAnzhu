@@ -3,20 +3,10 @@
   <div class="supplier-type-page">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
       <el-form-item label="类别名称" prop="supTypeName">
-        <el-input
-          v-model="queryParams.supTypeName"
-          placeholder="请输入类别名称"
-          clearable
-          style="width: 200px"
-        />
+        <el-input v-model="queryParams.supTypeName" placeholder="请输入类别名称" clearable style="width: 200px" />
       </el-form-item>
       <el-form-item label="类别编码" prop="supTypeCode">
-        <el-input
-          v-model="queryParams.supTypeCode"
-          placeholder="请输入类别编码"
-          clearable
-          style="width: 200px"
-        />
+        <el-input v-model="queryParams.supTypeCode" placeholder="请输入类别编码" clearable style="width: 200px" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleSearch">
@@ -29,52 +19,31 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      v-if="refreshTable"
-      :columns="columns"
-      :tableData="tableData"
-      :loading="loading"
-      :total="total"
-      :rowKey="'id'"
-      :current-page="currentPage"
-      :page-size="pageSize"
-      :pagination="false"
-      @pagination-change="handlePaginationChange"
-      :isExpandAll="isExpandAll"
-    >
-      <!-- 是否启用 -->
-      <template #isEnabled="{ row }">
-        <!-- <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
-          {{ row.isEnabled ? "启用" : "禁用" }}
-        </el-tag> -->
-        <el-switch
-          v-model="row.isEnabled"
-          :active-value="true"
-          :inactive-value="false"
-          size="small"
-          :loading="enabledLoading"
-          @change="handleEnabledChange(row)"
-        />
-      </template>
+    <div class="content">
+      <div class="left">
+        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="loading"
+          :treeConfig="treeConfig" :readonly="true" :pagination="false">
+          <template #isEnabled="{ row }">
+            <el-switch v-model="row.isEnabled" :active-value="true" :inactive-value="false" size="small"
+              :loading="enabledLoading" @change="handleEnabledChange(row)" />
+          </template>
 
-      <template #actions="{ row }">
-        <el-button type="primary" link @click="handleAddSub(row)">
-          添加下级
-        </el-button>
-        <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
-        <el-button type="danger" link @click="handleDelete(row)">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+          <template #action="{ row }">
+            <el-button type="primary" link @click="handleAddSub(row)">
+              添加下级
+            </el-button>
+            <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="danger" link @click="handleDelete(row)">
+              删除
+            </el-button>
+          </template>
+        </vxe-editable-table>
+      </div>
+    </div>
 
     <!-- 新增/编辑 供应商类别弹窗 -->
-    <supplier-type-dialog
-      v-model="dialogVisible"
-      :edit-data="currentEditData"
-      :parent-id="parentId"
-      @success="handleSaveSuccess"
-    />
+    <supplier-type-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId"
+      @success="handleSaveSuccess" />
   </div>
 </template>
 
@@ -92,6 +61,14 @@ import { buildTree } from "@/utils/tree";
 
 defineOptions({ name: "supplier-category" });
 
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+
 // 查询参数
 const queryParams = ref({
   supTypeName: "",
@@ -107,6 +84,7 @@ const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
 const tableData = ref<SupplierTypeTreeNode[]>([]);
+const vxeTableRef = ref();
 
 // 弹窗相关
 const dialogVisible = ref(false);
@@ -115,12 +93,12 @@ const parentId = ref<number>(0);
 
 // 表格列配置
 const columns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: "60" },
-  { prop: "supTypeName", label: "类别名称", align: "left" },
-  { prop: "supTypeCode", label: "类别编码", width: 260 },
+  // { type: "index", label: "序号", width: "60" },
+  { prop: "supTypeName", label: "类别名称", minWidth: 200, align: "left", treeNode: true },
+  { prop: "supTypeCode", label: "类别编码", width: 200 },
   { prop: "remark", label: "备注", minWidth: 200 },
-  { label: "是否启用", width: 100, slot: "isEnabled" },
-  { label: "操作", width: 200, slot: "actions", fixed: "right" },
+  { label: "是否启用", width: 200, slots: { default: "isEnabled" } },
+  { label: "操作", width: 260, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 获取数据列表
@@ -188,8 +166,9 @@ const handleDelete = async (row: SupplierTypeTreeNode) => {
         getDataList();
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
+
 // 启用/禁用
 const handleEnabledChange = async (row: SupplierTypeTreeNode) => {
   try {
@@ -250,5 +229,22 @@ onMounted(() => {
   padding: 15px;
   box-sizing: border-box;
   background: #fff;
+
+  .content {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .left {
+    flex: 1 1 55%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
+    overflow: hidden;
+  }
 }
 </style>

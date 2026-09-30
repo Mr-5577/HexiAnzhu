@@ -3,20 +3,10 @@
   <div class="basic-cost-category-table">
     <el-form :model="queryParams" inline>
       <el-form-item label="科目名称">
-        <el-input
-          v-model="queryParams.subName"
-          placeholder="请输入科目名称"
-          clearable
-          style="width: 200px"
-        />
+        <el-input v-model="queryParams.subName" placeholder="请输入科目名称" clearable style="width: 200px" />
       </el-form-item>
       <el-form-item label="科目编号">
-        <el-input
-          v-model="queryParams.subCode"
-          placeholder="请输入科目编号"
-          clearable
-          style="width: 200px"
-        />
+        <el-input v-model="queryParams.subCode" placeholder="请输入科目编号" clearable style="width: 200px" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -24,57 +14,41 @@
         <el-button type="primary" @click="handleAdd">新增顶级</el-button>
       </el-form-item>
     </el-form>
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :tableLoading="tableLoading"
-      :pagination="false"
-    >
-      <!-- 管控方式 -->
-      <template #ctrlMode="{ row }">
-        <el-tag
-          :type="getCtrlModeType(row.ctrlMode)"
-          size="small"
-          effect="light"
-        >
-          {{ getCtrlModeLabel(row.ctrlMode) }}
-        </el-tag>
-      </template>
-      <!-- 是否启用 -->
-      <template #status="{ row }">
-        <el-switch
-          v-model="row.isEnabled"
-          :active-value="true"
-          :inactive-value="false"
-          size="small"
-          :loading="enabledLoading"
-          @change="handleEnabledChange(row)"
-        />
-      </template>
-      <!-- 操作列 -->
-      <template #actions="{ row }">
-        <el-button type="primary" link @click="handleAddSub(row)">
-          新增下级
-        </el-button>
-        <el-button link type="primary" @click="handleEdit(row)">
-          编辑
-        </el-button>
-        <el-button link type="danger" @click="handleDelete(row)">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+
+    <div class="content">
+      <div class="left">
+        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+          :loading="tableLoading" :treeConfig="treeConfig" :readonly="true" :pagination="false">
+          <!-- 管控方式 -->
+          <template #ctrlMode="{ row }">
+            <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
+              {{ getCtrlModeLabel(row.ctrlMode) }}
+            </el-tag>
+          </template>
+          <!-- 是否启用 -->
+          <template #status="{ row }">
+            <el-switch v-model="row.isEnabled" :active-value="true" :inactive-value="false" size="small"
+              :loading="enabledLoading" @change="handleEnabledChange(row)" />
+          </template>
+          <!-- 操作列 -->
+          <template #action="{ row }">
+            <el-button type="primary" link @click="handleAddSub(row)">
+              新增下级
+            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)">
+              编辑
+            </el-button>
+            <el-button link type="danger" @click="handleDelete(row)">
+              删除
+            </el-button>
+          </template>
+        </vxe-editable-table>
+      </div>
+    </div>
+
     <!-- 新增/编辑弹窗 -->
-    <add-edit-basic-category-dialog
-      v-model="dialogVisible"
-      :edit-data="currentRow"
-      :parent-id="parentId"
-      :tree-data="tableData"
-      @success="getBasicCostSubjectBaseList"
-    />
+    <add-edit-basic-category-dialog v-model="dialogVisible" :edit-data="currentRow" :parent-id="parentId"
+      :tree-data="tableData" @success="getBasicCostSubjectBaseList" />
   </div>
 </template>
 
@@ -97,6 +71,14 @@ const emit = defineEmits<{
   (e: "data-changed", hasData: boolean): void;
 }>();
 
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+
 // 查询参数
 const queryParams = ref({
   subName: "",
@@ -106,6 +88,7 @@ const queryParams = ref({
 const tableData = ref<CostCategoryBase[]>([]);
 const tableLoading = ref(false);
 const enabledLoading = ref(false);
+const vxeTableRef = ref();
 
 // 弹窗相关
 const dialogVisible = ref(false);
@@ -114,15 +97,14 @@ const parentId = ref<number>(0);
 
 // 表格列配置
 const tableColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "subName", label: "科目名称", align: "left" },
+  { prop: "subName", label: "科目名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
   { prop: "subCode", label: "科目编号", width: 120 },
   { prop: "allocRuleName", label: "分摊规则", width: 180 },
   { prop: "busiSegName", label: "业务归属", width: 120 },
-  { prop: "remark", label: "说明" },
-  { label: "管控方式", width: 100, slot: "ctrlMode" },
-  { label: "是否启用", width: 100, slot: "status" },
-  { label: "操作", width: 200, slot: "actions", fixed: "right" },
+  { prop: "remark", label: "说明", minWidth: 160 },
+  { label: "管控方式", width: 100, slots: { default: "ctrlMode" } },
+  { label: "是否启用", width: 100, slots: { default: "status" } },
+  { label: "操作", width: 200, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 获取标签文字
@@ -286,12 +268,26 @@ defineExpose({
   overflow: hidden;
   padding: 15px 15px;
   box-sizing: border-box;
+
   .el-form {
     flex-shrink: 0;
   }
 
-  .base-table {
+  .content {
     flex: 1;
+    display: flex;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .left {
+    flex: 1 1 55%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
+    overflow: hidden;
   }
 }
 </style>

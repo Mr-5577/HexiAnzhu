@@ -322,6 +322,8 @@ interface Emits {
         e: "cell-click",
         params: { row: any; column: EditableColumn; event: Event },
     ): void;
+    /** 行点击事件 */
+    (e: "row-click", params: { row: any; event: Event }): void;
 }
 const props = withDefaults(defineProps<Props>(), {
     modelValue: () => [],
@@ -1080,7 +1082,12 @@ const handleCellClick = (params: any) => {
     emit("cell-click", {
         row: params.row,
         column: col || params.column, // ✅ 优先传递原始列，找不到时兜底
-        event: params.event,
+        event: params.$event,
+    });
+    // 触发行点击事件
+    emit("row-click", {
+        row: params.row,
+        event: params.$event,
     });
 };
 

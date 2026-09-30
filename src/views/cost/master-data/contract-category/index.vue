@@ -1,3 +1,4 @@
+<!-- 合同类别 -->
 <template>
   <div class="contract-category-page">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
@@ -14,9 +15,8 @@
     <div class="content">
       <!-- 左：合同类别树形表格 -->
       <div class="left">
-        <base-table v-if="refreshTable" :columns="columns" :tableData="tableData" :loading="loading" :total="total"
-          :rowKey="'id'" :current-page="currentPage" :page-size="pageSize" :pagination="false" highlight-current-row
-          @row-click="onRowClick" @pagination-change="handlePaginationChange" :isExpandAll="isExpandAll">
+        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="loading"
+          :treeConfig="treeConfig" :readonly="true" :pagination="false" @row-click="onRowClick">
           <template #busiSpecId="{ row }">
             {{ getEnumLabel(specEnum, row?.busiSpecId) }}
           </template>
@@ -28,12 +28,12 @@
               :loading="enabledLoading" @change="handleEnabledChange(row)" />
           </template>
 
-          <template #actions="{ row }">
+          <template #action="{ row }">
             <el-button type="primary" link @click="handleAddSub(row)">添加下级</el-button>
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
             <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
-        </base-table>
+        </vxe-editable-table>
       </div>
 
       <!-- 右：合同模板设置 -->
@@ -63,6 +63,14 @@ import { purLeadDeptEnum, specEnum } from "@/constants/master-data/enums.ts";
 
 defineOptions({ name: "contract-category" });
 
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+
 // 查询参数
 const queryParams = ref({
   conTypeName: "",
@@ -70,7 +78,6 @@ const queryParams = ref({
 
 // 表格相关
 const refreshTable = ref(true);
-const isExpandAll = ref(false);
 const loading = ref(false);
 const enabledLoading = ref(false);
 const currentPage = ref(1);
@@ -90,16 +97,16 @@ const parentId = ref<number>(0);
 // 表格列配置
 const columns: TableColumnItem[] = [
   // { type: "index", label: "序号", width: "60", fixed: "left" },
-  { prop: "conTypeName", label: "分类名称", minWidth: 180, align: "left", fixed: "left"},
+  { prop: "conTypeName", label: "分类名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
   { prop: "conTypeCode", width: 86, label: "分类编码" },
-  { prop: "conTypePrefix", width: 86, label: "分类简码", formatter: (row: any) => row.conTypePrefix ?? '-' },
-  { prop: "busiTypeName", width: 100, label: "业务分类", formatter: (row: any) => row.busiTypeName ?? '-'  },
-  { prop: "busiSpecId", width: 86, label: "生产专业", slot: "busiSpecId" },
-  { prop: "purLeadDept", width: 110, label: "招采主导部门", slot: "purLeadDept" },
+  { prop: "conTypePrefix", width: 86, label: "分类简码", formatter: (val) => val ?? '-' },
+  { prop: "busiTypeName", width: 100, label: "业务分类", formatter: (val) => val ?? '-' },
+  { width: 86, label: "生产专业", slots: { default: "busiSpecId" } },
+  { width: 110, label: "招采主导部门", slots: { default: "purLeadDept" } },
   { prop: "remark", label: "类别说明", minWidth: 120 },
-  { label: "是否启用", width: 90, slot: "isEnabled" },
+  { label: "是否启用",width: 90, slots: { default: "isEnabled" } },
   { prop: "sort", label: "排序", width: 80 },
-  { label: "操作", width: 170, slot: "actions", fixed: "right" },
+  { label: "操作", width: 170, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 统一解析树节点主键（兼容 base-table 把 row 包成 { row, event } 的情况）
@@ -112,6 +119,7 @@ const getNodeId = (row: any): number | null => {
 
 // 点击树表格行 -> 选中分类（切换前若模板有改动会提示保存）
 const onRowClick = async (payload: any) => {
+  // console.log("onRowClick", payload);
   const row = payload?.row ?? payload;
   const id = getNodeId(row);
   if (id == null) return;
@@ -258,7 +266,6 @@ onMounted(() => {
     flex: 1;
     display: flex;
     min-height: 0;
-    margin-top: 12px;
     gap: 12px;
   }
 
