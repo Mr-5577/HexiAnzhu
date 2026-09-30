@@ -34,6 +34,10 @@
                     <!-- <el-form-item label="供应商名称" prop="supName">
                         <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
                     </el-form-item> -->
+                    <el-form-item label="合同分类" prop="conTypeIdList">
+                        <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                            :multiple="true" clearable filterable />
+                    </el-form-item>
                     <el-form-item label="申报期间" prop="reqDate">
                         <el-date-picker v-model="queryParams.reqDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
@@ -92,11 +96,13 @@ import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import dayjs from "dayjs";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatDateRange } from "@/utils/date-util";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import { buildTree } from "@/utils/tree";
 
 defineOptions({ name: "output-value-detail" });
 
@@ -107,6 +113,7 @@ const menuStore = useMenuStore();
 const queryParams = ref({
     segId: undefined,
     projIdList: [], // 项目ID列表
+    conTypeIdList: [], // 合同分类
     // conSysNo: undefined, // 合同编号
     // conName: undefined, // 合同名称
     // supName: undefined, // 供应商名称
@@ -128,6 +135,7 @@ const pageSize = ref(20);
 const total = ref(0);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
+const conTypeTreeData = ref([]);
 
 // 保存初始查询参数快照（不包含 conId）
 const initialFilters = ref<any>({});
@@ -206,6 +214,8 @@ const handleReset = () => {
     });
     queryParams.value.unit = "万元";
     router.replace({ path: route.path, query: {} })
+     // 默认选中合同分类-建安类
+    setDefaultConType();
     // 默认选中第一个板块
     selectedDefaultSeg();
     handleSearch();
@@ -339,15 +349,46 @@ const initQueryParams = async () => {
         }
     } else {
         // 没有路由参数，默认
-        selectedDefaultSeg();
+        setDefaultConType(); // 合同分类默认选中建安类
+        selectedDefaultSeg(); // 业务板块默认选中第一个
     }
     // 保存初始快照（在完成所有默认值赋值之后）
     initialFilters.value = getSnapshot(queryParams.value);
 };
 
+/**
+* 获取合同分类
+*/
+const getConTypeData = async () => {
+    try {
+        const res = await conTypeApi.getConTypeList();
+        if (res.code === 200) {
+            conTypeTreeData.value = buildTree(res.data || []); // 构建树形结构
+        }
+    } catch (error) {
+        console.error("获取合同分类失败:", error);
+    }
+};
+// 合同分类默认选中建安类
+const setDefaultConType = () => {
+    const jianAnNode = conTypeTreeData.value.find(item => item.conTypeCode == '2' && item.pid === 0);
+    if (jianAnNode) {
+        queryParams.value.conTypeIdList = collectLeafIds(jianAnNode);
+    }
+}
+// 获取合同分类叶子节点ID集合
+const collectLeafIds = (node, result = []) => {
+    if (!node.children || node.children.length === 0) {
+        // 叶子节点
+        result.push(node.id);
+        return result;
+    }
+    node.children.forEach(child => collectLeafIds(child, result));
+    return result;
+}
+
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
-    await selectedDefaultSeg();
+    await Promise.all([getProjectOptions(), getSegOptions(), getConTypeData()]);
     await initQueryParams();
     getDataList();
 });

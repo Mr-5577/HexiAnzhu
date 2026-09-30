@@ -2,7 +2,7 @@
 <template>
     <div class="project-output-wrapper">
         <!-- 查询卡片 -->
-        <BaseSearchCard :showExpandButton="false">
+        <BaseSearchCard>
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="segId">
@@ -26,14 +26,19 @@
                             @change="handleSearch" />
                     </el-form-item>
 
+                    <el-form-item label="合同分类" prop="conTypeIdList">
+                        <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                            :multiple="true" clearable filterable />
+                    </el-form-item>
+
                     <el-form-item label="截止月份" prop="endMonth">
                         <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择截止月份" :clearable="false" style="width: 150px" @change="handleSearch" />
+                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px" @change="handleSearch">
                             <el-option label="万元" value="万元" />
                             <el-option label="元" value="元" />
                         </el-select>
@@ -145,7 +150,10 @@ import { ElMessage } from "element-plus";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import { useRoute, useRouter } from "vue-router";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { buildTree } from "@/utils/tree";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 
 defineOptions({ name: "project-output" });
 
@@ -157,11 +165,13 @@ const queryParams = ref({
     projId: undefined,
     endMonth: dayjs().format("YYYY-MM"),
     unit: '万元',
+    conTypeIdList: [],
     keyWord: undefined,
 });
 
 const projectOptions = ref([]);
 const segOptions = ref([]);
+const conTypeTreeData = ref([]);
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -410,7 +420,7 @@ const paginatedData = computed(() => {
 
 const buildParams = () => {
     let segIdList = []
-    const { segId, ...rest } = queryParams.value;
+    const { segId, projId, ...rest } = queryParams.value;
     if (segId) {
         if (segId == 9999) {
             // 全部传空数组
@@ -421,7 +431,8 @@ const buildParams = () => {
     }
     const params = {
         ...rest,
-        segIds: segIdList,
+        segIdList: segIdList,
+        projIdList: projId ? [projId] : [],
     };
     return params;
 }
@@ -469,6 +480,9 @@ const handleReset = () => {
     // 3. 单位 → 万元
     queryParams.value.unit = '万元';
     queryParams.value.keyWord = undefined;
+    queryParams.value.conTypeIdList = [];
+    // 合同分类恢复默认：建安类叶子节点
+    setDefaultConType();
     // 最后刷新表格
     getDataList();
 
@@ -502,10 +516,41 @@ const handleExport = async () => {
         exportLoading.value = false;
     }
 };
-
+/**
+* 获取合同分类
+*/
+const getConTypeData = async () => {
+    try {
+        const res = await conTypeApi.getConTypeList();
+        if (res.code === 200) {
+            conTypeTreeData.value = buildTree(res.data || []); // 构建树形结构
+        }
+    } catch (error) {
+        console.error("获取合同分类失败:", error);
+    }
+};
+// 合同分类默认选中建安类
+const setDefaultConType = () => {
+    const jianAnNode = conTypeTreeData.value.find(item => item.conTypeCode == '2' && item.pid === 0);
+    if (jianAnNode) {
+        queryParams.value.conTypeIdList = collectLeafIds(jianAnNode);
+    }
+}
+// 获取合同分类叶子节点ID集合
+const collectLeafIds = (node, result = []) => {
+    if (!node.children || node.children.length === 0) {
+        // 叶子节点
+        result.push(node.id);
+        return result;
+    }
+    node.children.forEach(child => collectLeafIds(child, result));
+    return result;
+}
 
 onMounted(async () => {
-    await Promise.all([getSegOptions(), getProjectOptions()]);
+    await Promise.all([getSegOptions(), getProjectOptions(), getConTypeData()]);
+    // 设置默认合同分类
+    setDefaultConType();
     // 先默认选中第一个业务板块
     selectedDefaultSeg();
     // 再获取数据列表
