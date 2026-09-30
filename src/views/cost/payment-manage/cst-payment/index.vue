@@ -57,15 +57,15 @@
     </BaseSearchCard>
 
     <div class="table-wrapper">
-      <base-table :columns="columns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-        :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #status="{ row }">
           <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.status || 0)">
             {{ getEnumLabel(conBillStatusEnum, row?.status || 0) }}
           </el-tag>
         </template>
-
-        <template #actions="{ row }">
+        <template #action="{ row }">
           <el-button type="primary" link @click="handleEdit(row)"
             :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
             编辑
@@ -78,7 +78,7 @@
             详情
           </el-button>
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
   </div>
 </template>
@@ -123,25 +123,20 @@ const empTreeData = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "segName", label: "业务板块", width: 120 },
+  { prop: "segName", label: "业务板块", width: 90 },
   { prop: "bizTitle", label: "标题", width: 200 },
   { prop: "bizNo", label: "付款单号", width: 200 },
   { prop: "projName", label: "项目名称", width: 150 },
-  { prop: "processAmt", label: "事项计划金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.processAmt || 0) },
-  { prop: "sumAppyAmt", label: "累计已请款", width: 120, formatter: (row) => formatThousandWithPlaces(row.sumAppyAmt || 0) },
-  { prop: "sumOwedAmt", label: "剩余可请款金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.sumOwedAmt || 0) },
-  { prop: "reqAmt", label: "本次请款金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.reqAmt || 0) },
-  { prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.factReqAmt || 0) },
+  { prop: "processAmt", label: "事项计划金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "sumAppyAmt", label: "累计已请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "sumOwedAmt", label: "剩余可请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "reqAmt", label: "本次请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "reqDesc", label: "请款说明", width: 200 },
-  { slot: "status", label: "审批状态", width: 100 },
+  { slots: { default: "status" }, label: "审批状态", width: 100 },
   { prop: "createName", label: "创建人", width: 100 },
   { prop: "createDate", label: "创建日期", width: 120 },
-  {
-    label: "操作",
-    width: 180,
-    slot: "actions",
-    fixed: "right",
-  },
+  { label: "操作", width: 160, slots: { default: "action" }, fixed: "right" },
 ];
 // 手动分页
 const paginatedData = computed(() => {
@@ -181,10 +176,15 @@ const handlePaginationChange = (params: any) => {
   pageSize.value = params.pageSize;
 };
 const handleSearch = () => {
+  resetPagination();
   getDataList();
 };
-
+const resetPagination = () => {
+  currentPage.value = 1;
+  pageSize.value = 20;
+}
 const handleReset = () => {
+  resetPagination();
   queryParams.value = {
     segId: undefined,
     projId: undefined,

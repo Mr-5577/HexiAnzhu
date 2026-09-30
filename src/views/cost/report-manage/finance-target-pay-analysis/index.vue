@@ -304,7 +304,7 @@ const columns: any = computed(() => {
                         placement: "top",
                         width: "200px",
                     },
-                    formatter: (value) => formatPercent(value, 2),
+                    formatter: (value) => formatPercent(value),
                 },
                 {
                     prop: "unpaidDiffAmt",
@@ -328,7 +328,7 @@ const columns: any = computed(() => {
                         placement: "top",
                         width: "200px",
                     },
-                    formatter: (value) => formatPercent(value, 2),
+                    formatter: (value) => formatPercent(value),
                 },
             ],
         },

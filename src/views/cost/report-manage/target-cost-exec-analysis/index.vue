@@ -310,7 +310,7 @@ const columns: any = computed(() => {
             prop: 'occurRate',
             label: '发生率',
             width: 100,
-            formatter: (value) => formatPercent(value, 2),
+            formatter: (value) => formatPercent(value),
             headerTip: {
                 icon: "QuestionFilled",
                 content: "发生率=已发生不含税÷目标不含税",

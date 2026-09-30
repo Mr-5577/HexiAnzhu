@@ -118,9 +118,8 @@ import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
-import { formatPercent, formatThousandWithPlaces } from '@/utils/big-number'
+import { formatThousandWithPlaces } from '@/utils/big-number'
 import { ElMessage } from 'element-plus'
-import dayjs from "dayjs";
 import { calcMaxDepth, getSummaryData, levelMap } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
 import mdApi from '@/api/system/md-api.ts'

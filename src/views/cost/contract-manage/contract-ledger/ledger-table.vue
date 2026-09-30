@@ -67,8 +67,9 @@
       </template>
     </BaseSearchCard>
 
-    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+    <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="tableLoading"
+      :readonly="true" :pagination="true" :total="total" :page-size="pageSize" :current-page="currentPage"
+      @pagination-change="handlePaginationChange">
       <template #conProperty="{ row }">
         <span>{{ getEnumLabel(ConPropertyEnum, row?.conProperty || 0) }}</span>
       </template>
@@ -86,7 +87,7 @@
         </el-tag>
       </template>
 
-      <template #actions="{ row }">
+      <template #action="{ row }">
         <!-- 外部常驻按钮 -->
         <el-button type="primary" link @click="handleEdit(row)"
           :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
@@ -104,7 +105,7 @@
           删除
         </el-button>
       </template>
-    </base-table>
+    </vxe-editable-table>
   </div>
 </template>
 
@@ -130,6 +131,7 @@ import { useUserStore } from "@/stores/user-store";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 
 defineOptions({ name: "contract-ledger-table" });
 
@@ -179,30 +181,24 @@ const columns: TableColumnItem[] = [
   { prop: "conTypeName", label: "合同分类", width: 150 },
   { prop: "conSysNo", label: "合同编号", minWidth: 150 },
   { prop: "conName", label: "合同名称", width: 250 },
-  { slot: "conProperty", label: "合同类型", width: 90 },
+  { slots: { default: "conProperty" }, label: "合同类型", width: 90 },
   { prop: "companyName", label: "签约公司", minWidth: 200 },
   { prop: "supName", label: "供应商名称", minWidth: 200 },
-  { prop: "signAmt", label: "签约金额(含税)", minWidth: 120, formatType: "#,##0.00" },
-  { prop: "signExclAmt", label: "签约金额(不含税)", minWidth: 120, formatType: "#,##0.00" },
-  { prop: "taxAmt", label: "税额", minWidth: 100, formatType: "#,##0.00" },
-  { prop: "taxRate", label: "税率", minWidth: 90, formatType: "d%" },
+  { prop: "signAmt", label: "签约金额(含税)", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "signExclAmt", label: "签约金额(不含税)", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxAmt", label: "税额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxRate", label: "税率", minWidth: 90, formatter: (value) => `${roundToTwo(value)}%`, },
   { prop: "bldNames", label: "楼栋范围", minWidth: 90 },
-  { slot: "priceType", label: "计价方式", minWidth: 100 },
+  { slots: { default: "priceType" }, label: "计价方式", minWidth: 100 },
   { prop: "signDate", label: "签订日期", minWidth: 100 },
   { prop: "effectiveDate", label: "生效日期", minWidth: 100 },
   { prop: "expiryDate", label: "到期日期", minWidth: 100 },
-  { slot: "conStatus", label: "合同状态", minWidth: 90 },
-  { slot: "signStatus", label: "签署状态", minWidth: 90 },
+  { slots: { default: "conStatus" }, label: "合同状态", minWidth: 90 },
+  { slots: { default: "signStatus" }, label: "签署状态", minWidth: 90 },
   { prop: "agentName", label: "经办人", minWidth: 100 },
   { prop: "createName", label: "创建人", minWidth: 100 },
   { prop: "createDate", label: "创建时间", minWidth: 120 },
-  {
-    label: "操作",
-    prop: "actions",
-    width: 260,
-    slot: "actions",
-    fixed: "right",
-  },
+  { label: "操作", width: 240, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 获取列表数据
