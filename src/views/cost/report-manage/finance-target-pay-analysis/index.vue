@@ -285,7 +285,7 @@ const columns: any = computed(() => {
                 {
                     prop: "paidDiffAmt",
                     label: "目标成本与已付差异",
-                    minWidth: 160,
+                    minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -297,7 +297,7 @@ const columns: any = computed(() => {
                 {
                     prop: "paidRate",
                     label: "已付占目标成本比例",
-                    minWidth: 160,
+                    minWidth: 170,
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "已付占目标成本比例=已支付金额÷目标成本金额",
@@ -309,7 +309,7 @@ const columns: any = computed(() => {
                 {
                     prop: "unpaidDiffAmt",
                     label: "目标成本与未付差异",
-                    minWidth: 160,
+                    minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -321,7 +321,7 @@ const columns: any = computed(() => {
                 {
                     prop: "unpaidRate",
                     label: "未付占目标成本比例",
-                    minWidth: 160,
+                    minWidth: 170,
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "未付占目标成本比例=未支付金额÷目标成本金额",

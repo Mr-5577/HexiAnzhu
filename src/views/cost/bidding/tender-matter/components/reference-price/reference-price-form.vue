@@ -8,16 +8,13 @@
           @click="handleSave">
           保存
         </el-button>
-        <el-button type="success" plain icon="Promotion" @click="handleSubmit"
-          :disabled="isReadonly">
+        <el-button type="success" plain icon="Promotion" @click="handleSubmit" :disabled="isReadonly">
           提交
         </el-button>
-        <el-button type="danger" plain icon="Delete" @click="handleDelete"
-          :disabled="isReadonly || isAdd">
+        <el-button type="danger" plain icon="Delete" @click="handleDelete" :disabled="isReadonly || isAdd">
           删除
         </el-button>
-        <el-button type="warning" plain icon="Remove" @click="handleCancel"
-          :disabled="isReadonly || isAdd">
+        <el-button type="warning" plain icon="Remove" @click="handleCancel" :disabled="isReadonly || isAdd">
           作废
         </el-button>
         <el-button type="info" plain icon="View" :disabled="isAdd" @click="handleViewProcess">
@@ -33,8 +30,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
               <el-form-item label="标题" prop="bizTitle" required>
-                <el-input v-model="formData.bizTitle" clearable :disabled="isReadonly"
-                  placeholder="标题" />
+                <el-input v-model="formData.bizTitle" clearable :disabled="isReadonly" placeholder="标题" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -102,16 +98,16 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isReadonly" @success="handleAnnexSuccess"></base-upload>
+              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
     </div>
 
     <!-- 组价明细弹窗 -->
-    <amount-dialog v-model="amountDialogVisible" :disabled="isReadonly"
-      :currentRowData="currentRowData" @confirm="amountConfirm" :segId="detailData?.tender?.segId" />
+    <amount-dialog v-model="amountDialogVisible" :disabled="isReadonly" :currentRowData="currentRowData"
+      @confirm="amountConfirm" :segId="detailData?.tender?.segId" />
   </div>
 </template>
 
@@ -260,9 +256,9 @@ const dynamicColumns = computed<EditableColumn[]>(() => [
     width: 150,
     editable: false,
     formatter: (row) => {
-      if(row.costAlert === 0) return '🔴'
-      if(row.costAlert === 1) return '🟡'
-      if(row.costAlert === 2) return '🟢'
+      if (row.costAlert === 0) return '🔴'
+      if (row.costAlert === 1) return '🟡'
+      if (row.costAlert === 2) return '🟢'
       return ''
     }
   },
@@ -361,10 +357,6 @@ const getTenderInfo = async (tenderId: number) => {
 
 // 新增时初始化表格数据
 const initAddTableData = async () => {
-  if (!detailData.value) {
-    tableData.value = [];
-    return;
-  }
   const { items, tender } = detailData.value;
   if (items && items.length > 0) {
     const initialTableList = items.map((item: any) => ({
@@ -386,22 +378,7 @@ const initAddTableData = async () => {
       buildingOptions: [],
       amounts: [],
     }));
-    const buildingPromises = initialTableList.map(async (item, index) => {
-      if (item.projId) {
-        try {
-          const buildingRes = await projectAreaApi.getBuildingList({
-            projId: item.projId,
-          });
-          if (buildingRes.code === 200) {
-            initialTableList[index].buildingOptions = buildingRes.data || [];
-          }
-        } catch (error) {
-          console.error("获取楼栋列表失败:", error);
-        }
-      }
-      return initialTableList[index];
-    });
-    tableData.value = await Promise.all(buildingPromises);
+    tableData.value = initialTableList
   } else {
     tableData.value = [];
   }
@@ -450,59 +427,58 @@ const getBillDetail = async () => {
         };
       });
     }
-  } catch (error) { }
+  } catch (error) {
+    console.error("获取单据详情失败:", error);
+  }
 };
-
-const handleSave = async () => {
-  if (submitLoading.value) return
+// 校验表单
+const validateForm = () => {
   if (!formData.value.bizTitle) {
     ElMessage.error("请填写标题！");
     return false;
   }
   if (tableData.value.length === 0) {
     ElMessage.warning("暂无数据保存");
-    return;
+    return false;
   }
-  if (
-    tableData.value.some((item) => !item.referAmount && item.referAmount !== 0)
-  ) {
+  if (tableData.value.some((item) => !item.referAmount)) {
     ElMessage.error("不含税参考价不能为0");
-    return;
+    return false;
   }
-  if (
-    tableData.value.some((item) => !item.amounts || item.amounts.length === 0)
-  ) {
+  if (tableData.value.some((item) => !item.amounts?.length)) {
     ElMessage.error("请为列表中的每一项添加组价明细");
-    return;
+    return false;
   }
-
+  return true;
+};
+// 构建参数
+const buildParams = () => ({
+  bizItemCode: "ZB_CK", // 招标参考价
+  bill: {
+    id: billData.value.id || undefined,
+    tenderId: props.tenderId, // 事项ID
+    bizItemCode: "ZB_CK", // 招标参考价
+    bizTitle: formData.value.bizTitle, // 流程标题
+  },
+  tenderId: props.tenderId, // 事项ID
+  refers: tableData.value.map((item) => ({
+    ...item,
+    id: isAdd.value ? undefined : item.id,
+    tenderId: props.tenderId,
+    bldIds: Array.isArray(item.bldIds) ? item.bldIds.join(",") : "",
+    referRemark: item.referRemark || "",
+    costAlert: item.costAlert,
+    amounts: item.amounts || [],
+    buildingOptions: [],
+  })),
+  annexList: annexFileList.value, // 附件列表
+});
+const handleSave = async () => {
+  if (submitLoading.value) return
+  if (!validateForm()) return
   try {
     submitLoading.value = true;
-    const dataList = tableData.value.map((item) => {
-      const bldIds = Array.isArray(item.bldIds) ? item.bldIds : [];
-      return {
-        ...item,
-        id: isAdd.value ? undefined : item.id,
-        tenderId: props.tenderId,
-        bldIds: bldIds.join(","),
-        referRemark: item.referRemark || "",
-        costAlert: item.costAlert,
-        amounts: item.amounts || [],
-        buildingOptions: [],
-      };
-    });
-    const params = {
-      bizItemCode: "ZB_CK", // 招标参考价
-      bill: {
-        id: billData.value.id || undefined,
-        tenderId: props.tenderId, // 事项ID
-        bizItemCode: "ZB_CK", // 招标参考价
-        bizTitle: formData.value.bizTitle, // 流程标题
-      },
-      tenderId: props.tenderId, // 事项ID
-      refers: dataList, // 招标参考价
-      annexList: annexFileList.value, // 附件列表
-    };
+    const params = buildParams();
     const res = await biddingManageApi.saveBill(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
@@ -517,54 +493,10 @@ const handleSave = async () => {
 
 const handleSubmit = async () => {
   if (submitLoading.value) return
-  if (!formData.value.bizTitle) {
-    ElMessage.error("请填写标题！");
-    return false;
-  }
-  if (tableData.value.length === 0) {
-    ElMessage.warning("暂无数据保存");
-    return;
-  }
-  if (
-    tableData.value.some((item) => !item.referAmount && item.referAmount !== 0)
-  ) {
-    ElMessage.error("不含税参考价不能为0");
-    return;
-  }
-  if (
-    tableData.value.some((item) => !item.amounts || item.amounts.length === 0)
-  ) {
-    ElMessage.error("请为列表中的每一项添加组价明细");
-    return;
-  }
+  if (!validateForm()) return
   try {
     submitLoading.value = true;
-    const dataList = tableData.value.map((item) => {
-      const bldIds = Array.isArray(item.bldIds) ? item.bldIds : [];
-      return {
-        ...item,
-        id: isAdd.value ? undefined : item.id,
-        tenderId: props.tenderId,
-        bldIds: bldIds.join(","),
-        referRemark: item.referRemark || "",
-        costAlert: item.costAlert,
-        amounts: item.amounts || [],
-        buildingOptions: [],
-      };
-    });
-    const params = {
-      bizItemCode: "ZB_CK", // 招标参考价
-      bill: {
-        id: billData.value.id || undefined,
-        tenderId: props.tenderId, // 事项ID
-        bizItemCode: "ZB_CK", // 招标参考价
-        bizTitle: formData.value.bizTitle, // 流程标题
-      },
-      tenderId: props.tenderId, // 事项ID
-      refers: dataList, // 招标参考价
-      annexList: annexFileList.value, // 附件列表
-    };
-
+    const params = buildParams();
     const res = await biddingManageApi.submitBill(params);
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");
@@ -583,6 +515,7 @@ const handleSubmit = async () => {
       }
     }
   } catch (error) {
+    console.error("提交失败:", error);
   } finally {
     submitLoading.value = false;
   }

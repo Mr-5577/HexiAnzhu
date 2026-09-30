@@ -44,6 +44,11 @@
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
                 </template>
+
+                <!-- 空数据状态 -->
+                <template #empty>
+                    <el-empty :image-size="80" description="暂无数据" />
+                </template>
             </vxe-grid>
         </div>
 
