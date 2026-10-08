@@ -39,26 +39,6 @@
             <el-date-picker v-model="queryParams.payDate" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
               start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
-
-          <!-- <el-form-item label="标题" prop="wfTitle">
-            <el-input v-model="queryParams.wfTitle" placeholder="请输入标题" clearable style="width: 220px" />
-          </el-form-item>
-          <el-form-item label="合同/立项单号" prop="itemNo">
-            <el-input v-model="queryParams.itemNo" placeholder="请输入合同/立项单号" clearable style="width: 220px" />
-          </el-form-item>
-          <el-form-item label="合同/立项名称" prop="itemName">
-            <el-input v-model="queryParams.itemName" placeholder="请输入合同/立项名称" clearable style="width: 220px" />
-          </el-form-item>
-          <el-form-item label="供应商" prop="supName">
-            <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
-          </el-form-item>
-          <el-form-item label="付款单号" prop="reqNo">
-            <el-input v-model="queryParams.reqNo" placeholder="请输入付款单号" clearable style="width: 220px" />
-          </el-form-item>
-          <el-form-item label="收款方账户名" prop="pmAccountName">
-            <el-input v-model="queryParams.pmAccountName" placeholder="请输入" clearable style="width: 220px" />
-          </el-form-item> -->
-
         </el-form>
       </template>
       <template #actions>
@@ -82,8 +62,9 @@
 
       </div>
 
-      <base-table :columns="columns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-        :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
         <!-- 付款单号 -->
         <template #reqNo="{ row }">
           <el-link type="primary" :underline="'hover'" @click="handleViewDetail(row)">
@@ -104,8 +85,8 @@
         </template>
 
         <!-- 只有已审批并且未锁定才能登记 -->
-        <template #actions="{ row }">
-          <el-button type="primary" link @click="batchRegister(row)" :disabled="disabledRegister(row)">
+        <template #action="{ row }">
+          <!-- <el-button type="primary" link @click="batchRegister(row)" :disabled="disabledRegister(row)">
             批量登记
           </el-button>
           <el-button type="primary" link @click="singleRegister(row)" :disabled="disabledRegister(row)">
@@ -116,9 +97,10 @@
           </el-button>
           <el-button type="primary" link @click="handleEntry(row)" :disabled="disabledEntry(row)">
             入账
-          </el-button>
+          </el-button> -->
+          <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
 
     <!-- 批量付款登记 弹窗 -->
@@ -149,6 +131,7 @@ import { exportExcelWithStyle } from "@/utils/export-excel.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import TableActions from "@/components/base/table-actions.vue";
 
 defineOptions({ name: "payment-register" });
 
@@ -164,18 +147,12 @@ const bizITypeMapping = {
 const queryParams = ref({
   projId: undefined,
   segId: undefined,
-  itemNo: undefined,
-  itemName: undefined,
-  supName: undefined,
-  reqNo: undefined,
   belongMonth: undefined,
-  pmAccountName: undefined,
   applyDate: [],
   payDate: [],
   wfStatus: [40], // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
   payStatus: "未支付", // 未支付  部分支付  全部支付
   isLocked: undefined,
-  wfTitle: undefined,
   reqType: 0,
   keyWord: undefined,
 });
@@ -199,58 +176,89 @@ const columns: TableColumnItem[] = [
   { prop: "itemName", label: "合同/立项名称", width: 150 },
   { prop: "itemNo", label: "合同/立项单号", width: 200 },
   {
-    prop: "bizItemName", label: "单据类型", width: 150, formatter: (row) => {
+    prop: "bizItemName", label: "单据类型", width: 150, formatter: (val, row) => {
       const name = bizITypeMapping[row.bizType] || row.bizItemName
       return name
     }
   },
   { prop: "supName", label: "供应商", width: 150 },
-  { slot: "reqNo", label: "付款单号", width: 200 },
+  { slots: { default: "reqNo" }, label: "付款单号", width: 200 },
   { prop: "reqDesc", label: "付款申请说明", width: 200 },
   { prop: "belongMonth", label: "费用归属期间", width: 110 },
   { prop: "finaTypeName", label: "费用类型", width: 120 },
-  { prop: "payableAmt", label: "请款金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.payableAmt || 0) },
-  { prop: "paidAmt", label: "支付金额", width: 120, formatter: (row) => formatThousandWithPlaces(row.paidAmt || 0) },
+  { prop: "payableAmt", label: "请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "paidAmt", label: "支付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "payStatus", label: "付款状态", width: 100 },
   { prop: "applyUserName", label: "申请人", width: 90 },
   { prop: "maxPayDate", label: "最近支付日期", width: 100 },
   { prop: "applyDate", label: "申请日期", width: 100 },
-  { slot: "flowStatus", label: "审批流程", width: 100 },
-  { slot: "isLocked", label: "是否入账", width: 90 },
+  { slots: { default: "flowStatus" }, label: "审批流程", width: 100 },
+  { slots: { default: "isLocked" }, label: "是否入账", width: 90 },
+  { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
+];
+// 是否可以登记
+const canRegister = (row) => {
+  const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_REG)
+  return (
+    hasPermission &&
+    row.flowStatus === 40 &&      // 已审批
+    !row.isLocked &&              // 未入账
+    row.payStatus !== '全部支付'   // 未全部支付
+  )
+}
+
+// 是否可以入账
+const canEntry = (row) => {
+  const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_ENTRY)
+  return (
+    hasPermission &&
+    row.flowStatus === 40 &&      // 已审批
+    !row.isLocked &&              // 未入账
+    row.payStatus === '全部支付'   // 已全部支付
+  )
+}
+// 是否禁用登记
+const disabledRegister = (row) => !canRegister(row)
+// 是否禁用入账
+const disabledEntry = (row) => !canEntry(row)
+
+/** 操作项配置 */
+const actionList: any[] = [
   {
-    label: "操作",
-    prop: "actions",
-    width: 240,
-    slot: "actions",
-    fixed: "right",
+    key: "batch-register",
+    label: "批量登记",
+    type: "primary",
+    disabled: (row) => disabledRegister(row),
+  },
+  {
+    key: "single-register",
+    label: "单项登记",
+    type: "primary",
+    disabled: (row) => disabledRegister(row),
+  },
+  {
+    key: "detail",
+    label: "明细",
+    type: "primary",
+    disabled: (row) => row.flowStatus !== 40,
+  },
+  {
+    key: "entry",
+    label: "入账",
+    type: "primary",
+    disabled: (row) => disabledEntry(row),
   },
 ];
-const disabledRegister = (row) => {
-  const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_REG)
-  // 无权限 → 禁用
-  if (!hasPermission) return true
-  // 非已审批 → 禁用
-  if (row.flowStatus !== 40) return true
-  // 已入账 → 禁用
-  if (row.isLocked) return true
-  // 已全部支付 → 禁用
-  if (row.payStatus === '全部支付') return true
-  // 启用
-  return false
-}
-const disabledEntry = (row) => {
-  const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_ENTRY)
-  // 无权限 → 禁用
-  if (!hasPermission) return true
-  // 非已审批 → 禁用
-  if (row.flowStatus !== 40) return true
-  // 已入账 → 禁用
-  if (row.isLocked) return true
-  // 没有全部支付 → 禁用
-  if (row.payStatus !== '全部支付') return true
-  // 启用
-  return false
-}
+/** 统一事件分发 */
+const handleAction = ({ key, row }: { key: string; row: any }) => {
+  const map: Record<string, (r: any) => void> = {
+    'batch-register': batchRegister,
+    'single-register': singleRegister,
+    detail: handleView,
+    entry: handleEntry,
+  };
+  map[key]?.(row);
+};
 // 只查询审批中、已审批
 const processStatus = computed(() => {
   const filterData = costBillStatusEnum.filter((item) => item.value == 10 || item.value == 40);
