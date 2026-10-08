@@ -289,7 +289,7 @@ import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import ChooseFeePayDialog from "@/components/business/choose-feePay-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
-import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 
@@ -553,6 +553,11 @@ watch(
     formData.value.factReqAmt = toBig(newVal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invRecAmt = toBig(newVal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invOweAmt = toBig(oweInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+    // 实际请款金额变化，如果只有一条请款明细则自动更新付款金额
+    if (payWayTable.value.length === 1) {
+      payWayTable.value[0].payAmt = newVal;
+      payWayTable.value = [...payWayTable.value];
+    }
   },
   { immediate: true },
 );
@@ -562,18 +567,6 @@ watch(
   () => {
     formData.value.invRcvdAmt = toBig(receivedInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invOweAmt = toBig(oweInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
-  },
-  { immediate: true },
-);
-
-// 监听实际请款金额变化，如果只有一条请款明细则自动更新付款金额
-watch(
-  actualReqAmt,
-  (newVal) => {
-    if (payWayTable.value.length === 1) {
-      payWayTable.value[0].payAmt = newVal;
-      payWayTable.value = [...payWayTable.value];
-    }
   },
   { immediate: true },
 );
@@ -727,6 +720,7 @@ const invoiceMDetailColumns: any = [
   { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
   { prop: "taxAmt", label: "税额", minWidth: 120 },
+  { prop: "taxRate", label: "税率", width: 90, formatter: (row) => formatPercent(row?.taxRate), },
   { prop: "invType", label: "发票类型", minWidth: 120 },
   { slot: "annexName", label: "发票附件", minWidth: 200 },
   { label: "操作", slot: "actions", width: 180, fixed: "right" },
@@ -802,6 +796,13 @@ const invoiceMColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
   },
   {
+    prop: "taxRate",
+    label: "税率",
+    editable: false,
+    width: 90,
+    formatter: (row) => formatPercent(row?.taxRate),
+  },
+  {
     prop: "invType",
     label: "发票类型",
     editable: false,
@@ -818,7 +819,7 @@ const invoiceMColumns = computed<EditableColumn[]>(() => [
   {
     label: "操作",
     slot: "actions",
-    width: 260,
+    width: 200,
     fixed: "right",
   },
 ]);
@@ -929,7 +930,13 @@ const batchInvoiceRecognition = async (invoiceDataList: any[]) => {
     console.error("批量识别发票失败:", error);
   }
 };
-
+// 计算税率
+const calcTaxRate = (finalData: any): number => {
+  const notTax = toBig(finalData?.TotalPrice || 0);      // 不含税金额
+  const tax = toBig(finalData?.TotalTaxPrice || 0);      // 税额
+  if (notTax.isZero()) return 0;
+  return tax.div(notTax).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
 // 发票识别
 const invoiceRecognition = async (annexId: number, annexName: string) => {
   try {
@@ -977,6 +984,7 @@ const invoiceRecognition = async (annexId: number, annexName: string) => {
               : finalData.InvoiceValidate == 0
                 ? 2
                 : 0,
+          taxRate: calcTaxRate(finalData), // 计算发票税率
           invoiceDs: detailListData,
         };
         return newData;
@@ -1067,6 +1075,7 @@ const handleInspect = async (row: any) => {
               : finalData.InvoiceValidate == 0
                 ? 2
                 : 0,
+          taxRate: calcTaxRate(finalData), // 计算发票税率
           invoiceDs: detailListData,
         };
         updateRow(recogniRowIndex, newData);
@@ -1725,7 +1734,9 @@ const handleDelete = async () => {
         ElMessage.success("删除成功");
         goBack();
       }
-    } catch (error) { }
+    } catch (error) {
+      console.error("删除失败:", error);
+    }
   });
 };
 
@@ -1744,7 +1755,9 @@ const handleCancel = async () => {
         ElMessage.success("作废成功");
         goBack();
       }
-    } catch (error) { }
+    } catch (error) {
+      console.error("作废失败:", error);
+    }
   });
 };
 

@@ -330,7 +330,6 @@ import { commonApi } from "@/api/cost/common-api";
 import { NconBillInvoiceM } from "@/types/cost/non-contract-manage/cst-payment-type.ts";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api.ts";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { useDict } from "@/composables/use-dict.ts";
 import { dictMapping } from "@/utils/dict-mapping.ts";
 import CstProcessDialog from "./cst-process-dialog.vue";
@@ -345,7 +344,7 @@ import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import NconCostAllocationCard from "@/views/cost/cost-allocation/ncon-cost-alloc/ncon-cost-alloc-card.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
-import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useGoBack } from "@/composables/use-go-back";
 
@@ -377,7 +376,6 @@ const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
 const dedTypeOptions = ref([]);
-const cstProcessList = ref([]);
 const paymentFormRef = ref();
 const submitLoading = ref(false);
 const feeTypeOptions = ref([]);
@@ -761,6 +759,7 @@ const invoiceMDetailColumns = [
   { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
   { prop: "taxAmt", label: "税额", minWidth: 120 },
+  { prop: "taxRate", label: "税率", width: 90, formatter: (row) => formatPercent(row?.taxRate), },
   { prop: "invType", label: "发票类型", minWidth: 120 },
   { slot: "annexName", label: "发票附件", minWidth: 200 },
   { label: "操作", slot: "actions", width: 180, fixed: "right" },
@@ -841,6 +840,13 @@ const invoiceMColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
   },
   {
+    prop: "taxRate",
+    label: "税率",
+    editable: false,
+    width: 90,
+    formatter: (row) => formatPercent(row?.taxRate),
+  },
+  {
     prop: "invType",
     label: "发票类型",
     editable: false,
@@ -859,7 +865,7 @@ const invoiceMColumns = computed<EditableColumn[]>(() => [
   {
     label: "操作",
     slot: "actions",
-    width: 240,
+    width: 200,
     fixed: "right",
   },
 ]);
@@ -999,6 +1005,13 @@ const batchInvoiceRecognition = async (invoiceDataList: any[]) => {
     invoiceMTable.value = [...invoiceMTable.value, ...fallbackData];
   }
 };
+// 计算税率
+const calcTaxRate = (finalData: any): number => {
+  const notTax = toBig(finalData?.TotalPrice || 0);      // 不含税金额
+  const tax = toBig(finalData?.TotalTaxPrice || 0);      // 税额
+  if (notTax.isZero()) return 0;
+  return tax.div(notTax).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
 // 发票识别请求
 const invoiceRecognition = async (annexId: number, annexName: string) => {
   try {
@@ -1050,6 +1063,7 @@ const invoiceRecognition = async (annexId: number, annexName: string) => {
               : finalData.InvoiceValidate == 0
                 ? 2
                 : 0,
+          taxRate: calcTaxRate(finalData), // 计算发票税率
           invoiceDs: detailListData,
         };
         return newData;
@@ -1139,6 +1153,7 @@ const handleInspect = async (row: any) => {
               : finalData.InvoiceValidate == 0
                 ? 2
                 : 0,
+          taxRate: calcTaxRate(finalData), // 计算发票税率
           invoiceDs: detailListData,
         };
         updateRow(recogniRowIndex, newData);
@@ -1403,16 +1418,20 @@ const backfillData = async (data) => {
     if (payment.processId) {
       cstProcessData.value.id = payment.processId;
       cstProcessData.value.processAmt = payment.processAmt;
-      const process = cstProcessList.value.find(
-        (item) => item.id === payment.processId,
-      );
-      if (process) {
-        cstProcessData.value.id = process.id;
-        cstProcessData.value.processName = process.processName;
-        cstProcessData.value.processAmt = payment.processAmt;
-        cstProcessData.value.sumAppyAmt = payment.sumAppyAmt;
-        cstProcessData.value.sumOwedAmt = payment.sumOwedAmt;
-        cstProcessData.value.remark = process.remark;
+      cstProcessData.value.sumAppyAmt = payment.sumAppyAmt;
+      cstProcessData.value.sumOwedAmt = payment.sumOwedAmt;
+
+      const res = await cstProcessApi.getCstProcessDetail({
+        id: payment.processId,
+        isWithFlow: false,
+      });
+      if (res.code === 200 && res.data) {
+        const { process } = res.data;
+        if (process) {
+          cstProcessData.value.id = process.id;
+          cstProcessData.value.processName = process.processName;
+          cstProcessData.value.remark = process.remark;
+        }
       }
     }
   }
@@ -1602,10 +1621,11 @@ const buildSaveParams = () => {
     cstM: cstM, // 成本分摊
   };
 };
-
+// 校验数据
 const validateData = () => {
   // 如果是来票冲账，跳过款项调整校验，校验请款明细的校验，但是发票登记必填一条数据
   if (isOffsetByInvoice.value) {
+    // 来票冲账：发票登记 + 摘要
     if (!invoiceMTable.value || invoiceMTable.value.length === 0) {
       ElMessage.error("来票冲账必须填写至少一条发票登记信息");
       return false;
@@ -1617,42 +1637,49 @@ const validateData = () => {
         return false;
       }
     }
-    // 校验请款明细金额合计必须等于实际请款金额
-    const totalPay = toBig(totalPayAmt.value);
-    const actualAmt = toBig(actualReqAmt.value);
-    if (!totalPay.isEqualTo(actualAmt)) {
-      ElMessage.error(
-        `请款明细付款金额合计(${totalPay.decimalPlaces(2).toString()})必须等于实际请款金额(${actualAmt.decimalPlaces(2).toString()})`,
-      );
-      return false;
-    }
-    // ========== 校验：实际请款金额 <= 剩余金额 ==========
-    const factReqAmt = toBig(formData.value.factReqAmt || 0);
-    const owedAmt = toBig(cstProcessData.value.sumOwedAmt || 0);
-
-    // 只有当选择了关联立项且时才校验
-    if (cstProcessData.value.id) {
-      if (factReqAmt.isGreaterThan(owedAmt)) {
-        ElMessage.error(`实际请款金额不能大于剩余金额，请调整请款金额！`);
-        return false;
+  } else {
+    // 正常请款：扣款事项 + 请款明细逐行
+    // 校验扣款事项明细
+    if (dedTable.value && dedTable.value.length > 0) {
+      for (const item of dedTable.value) {
+        if (!item.dedName || item.dedName.trim() === "") {
+          ElMessage.error("扣款事项名称为必填项，请完善后提交");
+          return false;
+        }
+        if (!item.dedTypeId) {
+          ElMessage.error("扣款类型为必填项，请完善后提交");
+          return false;
+        }
+        if (!item.dedAmt || Number(item.dedAmt) === 0) {
+          ElMessage.error("扣款金额不能为0，请完善后提交");
+          return false;
+        }
       }
     }
-    return true;
-  }
-
-  // 校验扣款事项明细
-  if (dedTable.value && dedTable.value.length > 0) {
-    for (const item of dedTable.value) {
-      if (!item.dedName || item.dedName.trim() === "") {
-        ElMessage.error("扣款事项名称为必填项，请完善后提交");
+    // 校验请款明细
+    for (const item of payWayTable.value) {
+      if (!item.payDesc) {
+        ElMessage.error("请填写请款明细摘要");
         return false;
       }
-      if (!item.dedTypeId) {
-        ElMessage.error("扣款类型为必填项，请完善后提交");
+      if (!item.payWayId) {
+        ElMessage.error("请选择付款方式");
         return false;
       }
-      if (!item.dedAmt || Number(item.dedAmt) === 0) {
-        ElMessage.error("扣款金额不能为0，请完善后提交");
+      if (!item.payAmt || Number(item.payAmt) <= 0) {
+        ElMessage.error("付款金额必须大于0");
+        return false;
+      }
+      if (!item.bankName) {
+        ElMessage.error("请填写收款开户行");
+        return false;
+      }
+      if (!item.accountName) {
+        ElMessage.error("请填写收款账户名");
+        return false;
+      }
+      if (!item.bankAccount) {
+        ElMessage.error("请填写收款账号");
         return false;
       }
     }
@@ -1668,39 +1695,11 @@ const validateData = () => {
     return false;
   }
 
-  // 校验请款明细
-  for (const item of payWayTable.value) {
-    if (!item.payDesc) {
-      ElMessage.error("请填写请款明细摘要");
-      return false;
-    }
-    if (!item.payWayId) {
-      ElMessage.error("请选择付款方式");
-      return false;
-    }
-    if (!item.payAmt || Number(item.payAmt) <= 0) {
-      ElMessage.error("付款金额必须大于0");
-      return false;
-    }
-    if (!item.bankName) {
-      ElMessage.error("请填写收款开户行");
-      return false;
-    }
-    if (!item.accountName) {
-      ElMessage.error("请填写收款账户名");
-      return false;
-    }
-    if (!item.bankAccount) {
-      ElMessage.error("请填写收款账号");
-      return false;
-    }
-  }
-
   // ========== 校验：实际请款金额 <= 剩余金额 ==========
   const factReqAmt = toBig(formData.value.factReqAmt || 0);
   const owedAmt = toBig(cstProcessData.value.sumOwedAmt || 0);
 
-  // 只有当选择了关联立项且时才校验
+  // 只有当选择了关联立项时才校验
   if (cstProcessData.value.id) {
     if (factReqAmt.isGreaterThan(owedAmt)) {
       ElMessage.error(`实际请款金额不能大于剩余金额，请调整请款金额！`);
@@ -1881,15 +1880,6 @@ const handleViewProcess = async () => {
   }
 };
 
-const getCstProcessList = async () => {
-  try {
-    const res = await cstProcessApi.getCstProcessList();
-    if (res.code === 200) {
-      cstProcessList.value = res.data || [];
-    }
-  } catch (error) { }
-};
-
 const handleFileSuccess = (file: any) => {
   console.log("相关附件上传成功", file);
   annexFileList.value.push(file);
@@ -1952,7 +1942,7 @@ watch(
     formData.value.invRecAmt = toBig(newVal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     formData.value.invOweAmt = toBig(oweInvoiceAmt.value).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
     // 实际请款金额变化，如果只有一条请款明细并且请款类型为请款时，则自动更新付款金额，付款金额=实际请款金额
-    if (payWayTable.value.length === 1  && !isOffsetByInvoice.value) {
+    if (payWayTable.value.length === 1 && !isOffsetByInvoice.value) {
       payWayTable.value[0].payAmt = newVal;
       payWayTable.value = [...payWayTable.value];
     }
@@ -1972,7 +1962,6 @@ watch(
 
 onMounted(async () => {
   await initDictData();
-  await getCstProcessList();
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD");
   formData.value.belongMonth = dateUtil().format("YYYY-MM-DD");

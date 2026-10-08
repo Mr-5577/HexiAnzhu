@@ -3,6 +3,7 @@ import type { EditableColumn } from "@/components/base/editable-table.vue";
 import type { NavCard } from "@/composables/use-form-layout";
 import { AddProcessSrcEnum, invoiceStatusEnum } from "@/constants/contract-manage/enums";
 import { getEnumLabel } from "@/utils/enum";
+import { formatPercent } from "@/utils/big-number";
 
 /** 悬浮定位栏配置 */
   // —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
@@ -54,16 +55,13 @@ export const invoiceMColumns = [
   { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
   { prop: "taxAmt", label: "税额", minWidth: 120 },
+  { prop: "taxRate", label: "税率", width: 90, formatter: (row) => formatPercent(row?.taxRate) },
   { prop: "invType", label: "发票类型", minWidth: 120 },
   { slot: "annexName", label: "发票附件", minWidth: 200 },
   { label: "操作", slot: "actions", width: 180, fixed: "right" },
 ];
 
-// export const invoiceMColumns = (): ComputedRef<EditableColumn[]> =>
-//   computed<EditableColumn[]>(() => [
 export const createInvcColumns = () => {
-// export const invoiceMDetailColumns = (): ComputedRef<EditableColumn[]> =>
-//   computed<EditableColumn[]>(() => 
    return computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60, editable: false },
   {
@@ -134,6 +132,13 @@ export const createInvcColumns = () => {
     showOverflowTooltip: false,
   },
   {
+    prop: "taxRate",
+    label: "税率",
+    editable: false,
+    width: 90,
+    formatter: (row) => formatPercent(row?.taxRate),
+  },
+  {
     prop: "invType",
     label: "发票类型",
     editable: false,
@@ -150,7 +155,7 @@ export const createInvcColumns = () => {
   {
     label: "操作",
     slot: "actions",
-    width: 260,
+    width: 200,
     fixed: "right",
   },
 ]);

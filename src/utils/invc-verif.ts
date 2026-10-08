@@ -16,6 +16,7 @@
 
 /* 固定使用的识别接口（如路径不同，按你项目实际结构调整） */
 import { commonApi } from "@/api/cost/common-api";
+import { BigNumber, toBig } from "./big-number";
 
 /* ============================ 类型定义 ============================ */
 
@@ -59,6 +60,7 @@ export interface RecognizedInvoice {
   ocrRes?: string;
   validateRes?: string;
   status: InvoiceStatus;
+  taxRate?: number | string; // 发票税率
   invoiceDs: InvoiceDetailItem[];
   /** 本次识别是否成功（API 调用 + 解析是否顺利） */
   success: boolean;
@@ -82,6 +84,14 @@ export interface RecognizeInvoiceResponse {
 export type RecognizeInvoiceApi = (
   params: RecognizeInvoiceParams
 ) => Promise<RecognizeInvoiceResponse>;
+
+// 计算税率
+const calcTaxRate = (finalData: any): number => {
+  const notTax = toBig(finalData?.TotalPrice || 0);      // 不含税金额
+  const tax = toBig(finalData?.TotalTaxPrice || 0);      // 税额
+  if (notTax.isZero()) return 0;
+  return tax.div(notTax).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
 
 /* ====================== 纯函数：响应 → 标准对象 ====================== */
 
@@ -177,6 +187,7 @@ export function normalizeInvoiceResult(
     ocrRes: finalData.OCRRes || "",
     validateRes: finalData.ValidateRes || "",
     status,
+    taxRate: calcTaxRate(finalData), // 计算发票税率
     invoiceDs,
     success: true,
   };
