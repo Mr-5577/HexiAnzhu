@@ -292,6 +292,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
+import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 
 defineOptions({ name: "fee-payment-form" });
 
@@ -854,243 +855,66 @@ const handleUploadInvoice = async () => {
   uploadVisibleDialog.value = true;
 };
 
-// 获取上传的发票
+const invcRecognition = useInvoiceRecognition();
+
 const getAnnexFileList = async (fileList: any) => {
-  console.log("上传的发票", fileList);
-  if (fileList && fileList.length > 0) {
-    // 使用通知提示
-    const notify = ElNotification({
-      title: "发票识别中",
-      message: `正在识别 ${fileList.length} 张发票，请稍候...`,
-      type: "info",
-      duration: 0, // 不自动关闭
-      position: "top-right",
-    });
-    try {
-      await batchInvoiceRecognition(fileList);
-      // 关闭通知并显示成功
-      notify.close();
-      ElNotification({
-        title: "识别完成",
-        message: `成功识别 ${fileList.length} 张发票！`,
-        type: "success",
-        duration: 3000,
-        position: "top-right",
-      });
-    } catch (error) {
-      ElMessage.error("发票识别失败");
-    } finally {
-      notify.close();
-    }
-  }
-};
+  if (!fileList?.length) return;
 
-// 批量识别发票
-const batchInvoiceRecognition = async (invoiceDataList: any[]) => {
-  const recognitionPromises = invoiceDataList.map(async (item) => {
-    return await invoiceRecognition(item.id, item.annexName); // 发票识别请求
+  // ① 按文件名粗筛重复
+  const existNames = new Set(
+    invoiceMTable.value.filter((r) => r.success).map((r) => r.annexName),
+  );
+  const preFiltered = fileList.filter((f) => !existNames.has(f.annexName));
+  if (preFiltered.length < fileList.length) {
+    ElMessage.warning(`已按文件名跳过 ${fileList.length - preFiltered.length} 张重复文件`);
+  }
+
+  // ② 识别
+  const rows = await invcRecognition(preFiltered, {
+    conBillId: formData.value.nconBillId,
+    srcType: "NCON_FEE",
+    generateUuid: uuidv4,
   });
-
-  try {
-    const results: any = await Promise.allSettled(recognitionPromises);
-    console.log("识别结果List", results);
-
-    if (results && results.length > 0) {
-      const newData = results.map((result, index) => {
-        if (result.status === "fulfilled") {
-          return {
-            ...result.value,
-            uuid: uuidv4(),
-            id: undefined,
-            srcType: "NCON_FEE",
-            nconBillId: undefined,
-          };
-        } else {
-          const originalItem = invoiceDataList[index];
-          return {
-            annexId: originalItem.id,
-            annexName: originalItem.annexName,
-            uuid: uuidv4(),
-            id: undefined,
-            srcType: "NCON_FEE",
-            nconBillId: undefined,
-            invNo: undefined,
-            invDate: undefined,
-            totalAmt: 0,
-            notTaxAmt: 0,
-            taxAmt: 0,
-            invType: "",
-            invoiceDs: [],
-          };
-        }
-      });
-      invoiceMTable.value = [...invoiceMTable.value, ...newData];
-    }
-  } catch (error) {
-    console.error("批量识别发票失败:", error);
+  if (!rows) return;
+  const normalizedRows = rows.map((r) => ({
+    ...r,
+    conBillId: undefined, // 这里不需要传入conBillId
+    nconBillId: formData.value.nconBillId || undefined,
+  }));
+  console.log("识别结果", normalizedRows);
+  // ③ 按发票号精确去重
+  const norm = (v: any) => (v == null ? "" : String(v).trim());
+  const seen = new Set(
+    invoiceMTable.value.map((r) => norm(r.invNo)).filter(Boolean),
+  );
+  const uniqueRows = normalizedRows.filter((r) => {
+    const no = norm(r.invNo);
+    if (!no) return true;
+    if (seen.has(no)) return false;
+    seen.add(no);
+    return true;
+  });
+  if (uniqueRows.length < normalizedRows.length) {
+    ElMessage.warning(`已按发票号跳过 ${normalizedRows.length - uniqueRows.length} 张重复发票`);
   }
+  if (uniqueRows.length > 0) invoiceMTable.value.push(...uniqueRows);
 };
-// 计算税率
-const calcTaxRate = (finalData: any): number => {
-  const notTax = toBig(finalData?.TotalPrice || 0);      // 不含税金额
-  const tax = toBig(finalData?.TotalTaxPrice || 0);      // 税额
-  if (notTax.isZero()) return 0;
-  return tax.div(notTax).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
-};
-// 发票识别
-const invoiceRecognition = async (annexId: number, annexName: string) => {
-  try {
-    const res = await commonApi.recognizeAndCheckInvoice({ annexId: annexId });
-    console.log("识别结果", res);
-    if (res.code === 200 && res.data) {
-      const { checkData, finalData, recognizeData, isRepeat } = res.data;
-      if (finalData) {
-        let detailListData = [];
-        if (finalData.InvoiceProducts && finalData.InvoiceProducts.length > 0) {
-          finalData.InvoiceProducts.forEach((item: any) => {
-            detailListData.push({
-              itemName: item.Name,
-              size: item.SpecModel,
-              unit: item.MeasureUnit,
-              num: item.Qty,
-              price: item.Price,
-              totalAmt: item.Amount,
-              taxRate: item.TaxRate,
-              taxAmt: item.TaxPrice,
-            });
-          });
-        }
-        const newData = {
-          annexId: annexId,
-          annexName: annexName,
-          invNo: finalData.InvoiceNumber,
-          invDate: finalData.InvoiceDate,
-          totalAmt: finalData.Amount,
-          notTaxAmt: finalData.TotalPrice,
-          taxAmt: finalData.TotalTaxPrice,
-          invType: finalData.InvoiceCategoryName,
-          buyerCompany: finalData.BuyerCompany,
-          buyerTaxCode: finalData.BuyerTaxCode,
-          sellerCompany: finalData.InvoiceCompany,
-          sellerTaxCode: finalData.TaxpayerCode,
-          isValid: finalData.InvoiceValidate == 1 ? true : false,
-          isRepeat: isRepeat || false,
-          validateMsg: finalData.ValidateMsg,
-          ocrRes: recognizeData ? JSON.stringify(recognizeData) : "",
-          validateRes: checkData ? JSON.stringify(checkData) : "",
-          status:
-            finalData.InvoiceValidate == 1
-              ? 1
-              : finalData.InvoiceValidate == 0
-                ? 2
-                : 0,
-          taxRate: calcTaxRate(finalData), // 计算发票税率
-          invoiceDs: detailListData,
-        };
-        return newData;
-      } else {
-        return {
-          annexId: annexId,
-          annexName: annexName,
-          invoiceDs: [],
-        };
-      }
-    } else {
-      return {
-        annexId: annexId,
-        annexName: annexName,
-        invoiceDs: [],
-      };
-    }
-  } catch (error) {
-    return {
-      annexId: annexId,
-      annexName: annexName,
-      invoiceDs: [],
-    };
-  }
-};
-
 // 查验
 const handleInspect = async (row: any) => {
   if (!row.annexId) {
     ElMessage.warning("暂无发票！");
     return;
   }
-  const notify = ElNotification({
-    title: "发票查验中",
-    message: "正在查验发票，请稍候...",
-    type: "info",
-    duration: 0,
-    position: "top-right",
-  });
-  try {
-    const res = await commonApi.recognizeAndCheckInvoice({
-      annexId: row.annexId,
-    });
-    notify.close();
-    console.log("识别查验结果", res);
-    if (res.code === 200 && res.data) {
-      const { checkData, finalData, recognizeData, isRepeat } = res.data;
-      if (finalData) {
-        const recogniRowIndex = invoiceMTable.value.findIndex(
-          (item) => item.uuid == row.uuid,
-        );
-        let detailListData = [];
-        if (finalData.InvoiceProducts && finalData.InvoiceProducts.length > 0) {
-          finalData.InvoiceProducts.forEach((item: any) => {
-            detailListData.push({
-              itemName: item.Name,
-              size: item.SpecModel,
-              unit: item.MeasureUnit,
-              num: item.Qty,
-              price: item.Price,
-              totalAmt: item.Amount,
-              taxRate: item.TaxRate,
-              taxAmt: item.TaxPrice,
-            });
-          });
-        }
-        const newData = {
-          annexId: row.annexId,
-          annexName: row.annexName,
-          invNo: finalData.InvoiceNumber,
-          invDate: finalData.InvoiceDate,
-          totalAmt: finalData.Amount,
-          notTaxAmt: finalData.TotalPrice,
-          taxAmt: finalData.TotalTaxPrice,
-          invType: finalData.InvoiceCategoryName,
-          buyerCompany: finalData.BuyerCompany,
-          buyerTaxCode: finalData.BuyerTaxCode,
-          sellerCompany: finalData.InvoiceCompany,
-          sellerTaxCode: finalData.TaxpayerCode,
-          isValid: finalData.InvoiceValidate == 1 ? true : false,
-          isRepeat: isRepeat || false,
-          validateMsg: finalData.ValidateMsg,
-          ocrRes: recognizeData ? JSON.stringify(recognizeData) : "",
-          validateRes: checkData ? JSON.stringify(checkData) : "",
-          status:
-            finalData.InvoiceValidate == 1
-              ? 1
-              : finalData.InvoiceValidate == 0
-                ? 2
-                : 0,
-          taxRate: calcTaxRate(finalData), // 计算发票税率
-          invoiceDs: detailListData,
-        };
-        updateRow(recogniRowIndex, newData);
-        ElNotification({
-          title: "查验成功",
-          message: "已查验到发票相关信息",
-          type: "success",
-          duration: 3000,
-          position: "top-right",
-        });
-      }
-    }
-  } catch (error) {
-  } finally {
-    notify.close();
+  const invcData = await invcRecognitionRefresh(row);
+  if (!invcData?.success) {
+    ElMessage.warning("查验失败，请检查发票附件");
+    return;
+  }
+
+  const idx = invoiceMTable.value.findIndex((item) => item.uuid === row.uuid);
+  if (idx !== -1) {
+    Object.assign(invoiceMTable.value[idx], invcData);
+    invoiceMTable.value = [...invoiceMTable.value];
   }
 };
 
@@ -1462,6 +1286,7 @@ const buildSaveParams = () => {
         ocrRes: item.ocrRes || "",
         validateRes: item.validateRes || "",
         status: item.status ?? 0,
+        taxRate: item.taxRate || 0,
         buyerCompany: item.buyerCompany || "",
         buyerTaxCode: item.buyerTaxCode || "",
         sellerCompany: item.sellerCompany || "",
