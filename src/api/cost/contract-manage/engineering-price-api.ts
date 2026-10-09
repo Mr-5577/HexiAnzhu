@@ -8,6 +8,15 @@ export const engineeringPriceApi = {
   getAuditPriceList: (data: any) => {
     return http.post(`/con/auditPrice/list`, data);
   },
+  /** 导出工程核价列表 */
+  exportAuditPriceList: (data: any, filename: string = "工程核价.xlsx") => {
+    return http.exportFile(
+      "/con/auditPrice/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
   /** 查询单个合同工程核价-工程核价ID */
   getAuditPriceDetail: (data: { id: number; isWithFlow?: boolean }) => {
     return http.post(`/con/auditPrice/get`, data);

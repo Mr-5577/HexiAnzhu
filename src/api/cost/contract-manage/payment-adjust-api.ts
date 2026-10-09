@@ -8,6 +8,15 @@ export const paymentAdjustApi = {
   getDedList: (data: any) => {
     return http.post("/con/ded/list", data);
   },
+  /** 导出款项调整列表 */
+  exportDedList: (data: any, filename: string = "款项调整.xlsx") => {
+    return http.exportFile(
+      "/con/ded/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
   /** 查询单个合同奖罚 */
   getDedDetail: (data: { id: number; isWithFlow?: boolean }) => {
     return http.post(`/con/ded/get`, data);

@@ -16,7 +16,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、创建人" clearable style="width:636px" />
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -100,9 +100,13 @@ const total = ref(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 
 const tableColumns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "bizTitle", label: "标题", minWidth: 200 },
-  { prop: "bizNo", label: "单号", width: 180 },
+  { type: "index", label: "序号", width: 60, fixed: "left" },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
+  { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
+  { prop: "bizNo", label: "单号", minWidth: 150, fixed: "left" },
+  { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+
   { prop: "applyAmt", label: "申报金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "applyDesc", label: "申报说明", minWidth: 150 },
   { prop: "costingReviewAmt", label: "成本审核金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },

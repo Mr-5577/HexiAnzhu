@@ -1,12 +1,7 @@
 <!-- 新增 工程核价 -->
 <template>
   <div class="engineering-price-add-page">
-    <EngineeringPriceForm
-      mode="add"
-      :conId="conId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <EngineeringPriceForm mode="add" :conId="conId" />
   </div>
 </template>
 
@@ -21,13 +16,6 @@ const router = useRouter();
 
 const conId = Number(route.query.conId); // 合同ID
 
-const handleSuccess = () => {
-  router.back();
-};
-
-const handleCancel = () => {
-  router.back();
-};
 </script>
 
 <style scoped lang="scss">

@@ -8,6 +8,15 @@ export const specialMatterApi = {
   getSpecialList: (data: { conId: number }) => {
     return http.post("/con/special/list", data);
   },
+    /** 导出争议审核列表 */
+  exportSpecialList: (data: any, filename: string = "争议审核.xlsx") => {
+    return http.exportFile(
+      "/con/special/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
   /** 查询单个合同特殊事项-特殊事项ID */
   getSpecialDetail: (data: { id: number; isWithFlow?: boolean }) => {
     return http.post(`/con/special/get`, data);
