@@ -4,19 +4,34 @@
     <div class="table-header">
       <div class="header-title">
         <span class="title">楼栋业态面积详情</span>
-        <!-- <span class="subtitle"> 查看楼栋业态面积指标汇总 </span> -->
-        <span class="subtitle"> 当前生效版本标题：{{ currentVersionData.verTitle || '-' }} </span>
+        <!-- <span class="subtitle"> 当前生效版本标题：{{ currentVersionData.verTitle || '-' }} </span> -->
+        <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+          <el-form-item label="版本标题" prop="verMid">
+            <el-select v-model="queryParams.verMid" placeholder="请选择版本" :clearable="false" style="width: 220px"
+              @change="handleVersionChange">
+              <el-option v-for="item in versionList" :key="item.id" :label="item.verTitle" :value="item.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="">
+            <el-button type="primary" @click="handleSearch">
+              <el-icon>
+                <Search />
+              </el-icon>
+              查询
+            </el-button>
+            <el-button type="primary" :loading="exportLoading" @click="handleExport">
+              <el-icon>
+                <Download />
+              </el-icon>
+              导出
+            </el-button>
+            <!-- <el-button type="primary" @click="modalVisible = true">
+              <el-icon><Upload /></el-icon>
+              导入
+            </el-button> -->
+          </el-form-item>
+        </el-form>
       </div>
-      <!-- <div class="header-actions">
-        <el-button type="primary" @click="modalVisible = true">
-          <el-icon><Upload /></el-icon>
-          导入
-        </el-button>
-        <el-button type="primary">
-          <el-icon><Download /></el-icon>
-          导出
-        </el-button>
-      </div> -->
     </div>
     <base-table ref="tableRef" :columns="tableColumns" :tableData="tableList" rowKey="id" :loading="tableLoading"
       :showSummary="true" :pagination="false">
@@ -33,6 +48,7 @@ import { ElMessage } from "element-plus";
 import ImportIndicatorDialog from "./import-indicator-dialog.vue";
 import { TableColumnItem } from "@/components/base/base-table.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
+import { ExportColumn, exportExcelWithStyle } from "@/utils/export-excel";
 
 defineOptions({ name: "area-detail" });
 
@@ -54,6 +70,11 @@ const currentVersionData = ref({
   remark: "",
   verTypeName: ""
 });
+const versionList = ref([]);
+const queryParams = ref({
+  verMid: undefined, // 版本ID
+});
+const exportLoading = ref(false);
 
 // 表格列配置
 const tableColumns: TableColumnItem[] = [
@@ -77,9 +98,14 @@ const tableColumns: TableColumnItem[] = [
     ],
   },
   { prop: "houseNum", label: "户数", showSummary: true },
-  { prop: "elvNum", label: "电梯数" },
+  { prop: "elvNum", label: "电梯数", showSummary: true },
 ];
-
+const handleSearch = () => {
+  getDataList(queryParams.value.verMid);
+}
+const handleVersionChange = (val) => {
+  getDataList(val);
+}
 // 加载数据列表
 const getDataList = async (verMid: number) => {
   try {
@@ -106,18 +132,74 @@ const getCurrentVersionId = async () => {
     });
     if (res.code === 200) {
       const list = res.data || [];
+      versionList.value = list;
       // 获取当前生效版本的版本
       const currentVersion = list.find((item) => item.status == 1);
       if (currentVersion) {
         console.log("当前生效版本", currentVersion);
         currentVersionData.value = currentVersion;
-        const verMid = currentVersion.id;
-        getDataList(verMid); // 获取数据列表
+        queryParams.value.verMid = currentVersion.id;
+        getDataList(currentVersion.id); // 获取数据列表
       }
     }
   } catch (error) {
     ElMessage.error("获取当前版本失败");
     return null;
+  }
+};
+
+// 把表格列配置转成导出列配置（去掉 index 列，因为 exportExcelWithStyle 自带 includeIndex）
+const buildExportColumns = (): ExportColumn[] => {
+  const walk = (cols: TableColumnItem[]): ExportColumn[] => {
+    return cols
+      .filter((col) => col.type !== "index") // 去掉序号列
+      .map((col) => {
+        if (col.children && col.children.length) {
+          return {
+            label: col.label as string,
+            children: walk(col.children),
+          };
+        }
+        return {
+          label: col.label as string,
+          prop: col.prop,
+          // base-table 的 formatter 签名是 (row) => value，导出这边是 (row, index) => value
+          formatter: col.formatter
+            ? (row: any, index: number) => col.formatter!(row, col as any, index)
+            : undefined,
+        };
+      });
+  };
+  return walk(tableColumns);
+};
+
+const handleExport = async () => {
+  if (!tableList.value.length) {
+    ElMessage.warning("暂无数据可导出");
+    return;
+  }
+  try {
+    exportLoading.value = true;
+    const verTitle =
+      versionList.value.find((item) => item.id === queryParams.value.verMid)?.verTitle || "";
+    const fileName = `楼栋业态面积详情${verTitle ? `-${verTitle}` : ""}`;
+    await exportExcelWithStyle(
+      tableList.value,
+      buildExportColumns(),
+      fileName,
+      {
+        sheetName: "面积详情",
+        includeIndex: true,
+        indexLabel: "序号",
+        headerBgColor: "FFD3D3D3",
+      },
+    );
+    ElMessage.success("导出成功！");
+  } catch (error) {
+    console.error("导出失败:", error);
+    ElMessage.error("导出失败");
+  } finally {
+    exportLoading.value = false;
   }
 };
 watch(
@@ -151,7 +233,6 @@ onMounted(() => { });
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    margin-bottom: 20px;
 
     .header-title {
       display: flex;
@@ -162,23 +243,12 @@ onMounted(() => { });
         font-size: 18px;
         font-weight: 600;
         color: #303133;
+        margin-bottom: 10px;
       }
 
       .subtitle {
         font-size: 16px;
         color: #909399;
-      }
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-
-      .version-count {
-        font-size: 14px;
-        color: #606266;
       }
     }
   }
