@@ -72,7 +72,7 @@
       </template>
       <template #isVisible="scope">
         <!-- 页面是否可见 -->
-        <el-tag :type="scope.row.isVisible ? 'info' : 'success'" size="small">
+        <el-tag :type="scope.row.isVisible ? 'success' : 'info'" size="small">
           {{ scope.row.isVisible ? "是" : "否" }}
         </el-tag>
       </template>
