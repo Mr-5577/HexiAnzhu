@@ -1,43 +1,16 @@
 <!-- 选择合同变更 弹窗组件 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    title="选择合同变更"
-    width="1400px"
-    :confirm-loading="confirmLoading"
-    :confirm-text="'确定'"
-    @confirm="handleConfirm"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" title="选择合同变更" width="1400px" :confirm-loading="confirmLoading"
+    :confirm-text="'确定'" @confirm="handleConfirm" @close="handleClose">
     <div class="supplier-select-wrapper">
       <!-- 筛选区域 -->
-      <el-form
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-        size="default"
-      >
+      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
         <el-form-item label="变更事项名称" prop="changeName">
-          <el-input
-            v-model="queryParams.changeName"
-            placeholder="请输入变更事项名称"
-            clearable
-            style="width: 300px"
-          />
+          <el-input v-model="queryParams.changeName" placeholder="请输入变更事项名称" clearable style="width: 300px" />
         </el-form-item>
         <el-form-item label="变更类型" prop="changeType">
-          <el-select
-            v-model="queryParams.changeType"
-            placeholder="请选择变更类型"
-            style="width: 100px"
-            clearable
-          >
-            <el-option
-              v-for="item in ChangeTypeEnum"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
+          <el-select v-model="queryParams.changeType" placeholder="请选择变更类型" style="width: 100px" clearable>
+            <el-option v-for="item in ChangeTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -46,28 +19,12 @@
         </el-form-item>
       </el-form>
 
-      <base-table
-        ref="tableRef"
-        :row-key="'changeConId'"
-        :columns="tableColumns"
-        :table-data="tableData"
-        :loading="tableLoading"
-        :total="total"
-        :current-page="currentPage"
-        :page-size="pageSize"
-        :height="'400px'"
-        :highlight-current-row="true"
-        :selectionMode="props.selectionMode"
-        @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange"
-      >
+      <base-table ref="tableRef" :row-key="'changeConId'" :columns="tableColumns" :table-data="tableData"
+        :loading="tableLoading" :total="total" :current-page="currentPage" :page-size="pageSize" :height="'400px'"
+        :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
+        @pagination-change="handlePaginationChange">
         <template #changeType="{ row }">
-          <el-tag
-            size="small"
-            :type="getEnumType(ChangeTypeEnum, row?.changeType || 0)"
-          >
-            {{ getEnumLabel(ChangeTypeEnum, row?.changeType || 0) }}
-          </el-tag>
+          {{ getEnumLabel(ChangeTypeEnum, row?.changeType) }}
         </template>
       </base-table>
     </div>
@@ -86,26 +43,26 @@ interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
   conId: number | null, //合同ID;
-  isToAdd? : boolean ,//是否已转补充合同
-  isToVisa?:boolean,//是否已转签证
-  needVisa?:boolean,//是否需签证
-  status?:number, //审批状态
+  isToAdd?: boolean,//是否已转补充合同
+  isToVisa?: boolean,//是否已转签证
+  needVisa?: boolean,//是否需签证
+  status?: number, //审批状态
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
-  conId : null, //合同ID
-  isToAdd: null ,//是否已转补充合同
-  isToVisa:null,//是否已转签证
-  needVisa:null,//是否需签证
+  conId: null, //合同ID
+  isToAdd: null,//是否已转补充合同
+  isToVisa: null,//是否已转签证
+  needVisa: null,//是否需签证
   status: null, //审批状态
 });
 
 // Emits
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
-  select: [row:any];
+  select: [row: any];
 }>();
 
 // 弹窗显示状态
@@ -131,11 +88,11 @@ const tableRef = ref();
 const queryParams = ref({
   changeName: "",
   changeType: null,
-  conId : props.conId, //合同ID
-  isToAdd : props.isToAdd ,//是否已转补充合同
-  isToVisa:props.isToVisa,//是否已转签证
-  needVisa:props.needVisa,//是否需签证
-  status:props.status, //审批状态
+  conId: props.conId, //合同ID
+  isToAdd: props.isToAdd,//是否已转补充合同
+  isToVisa: props.isToVisa,//是否已转签证
+  needVisa: props.needVisa,//是否需签证
+  status: props.status, //审批状态
 });
 
 // 表格列配置
@@ -163,7 +120,7 @@ const tableColumns = [
     label: "预估变更金额",
     prop: "estChangeAmt",
     width: 150,
-    formatType:"#,##0.00",
+    formatType: "#,##0.00",
     showOverflowTooltip: true,
   },
   {
@@ -194,7 +151,7 @@ watch(
     if (val) {
       // 打开弹窗时重置状态并加载数据
       resetState();
-      queryParams.value.conId=props.conId;
+      queryParams.value.conId = props.conId;
       handleQuery();
     }
   },
@@ -211,12 +168,12 @@ const resetState = () => {
   pageSize.value = 20;
   queryParams.value = {
     changeName: "",
-    changeType:null,
-    conId : props.conId, //合同ID
-    isToAdd : props.isToAdd ,//是否已转补充合同
-    isToVisa:props.isToVisa,//是否已转签证
-    needVisa:props.needVisa,//是否需签证
-    status:props.status, //审批状态
+    changeType: null,
+    conId: props.conId, //合同ID
+    isToAdd: props.isToAdd,//是否已转补充合同
+    isToVisa: props.isToVisa,//是否已转签证
+    needVisa: props.needVisa,//是否需签证
+    status: props.status, //审批状态
   };
   // 清除表格高亮
   setTimeout(() => {
@@ -255,12 +212,12 @@ const handleQuery = () => {
 const handleReset = () => {
   queryParams.value = {
     changeName: "",
-    changeType:null,
-    conId : props.conId, //合同ID
-    isToAdd : props.isToAdd ,//是否已转补充合同
-    isToVisa:props.isToVisa,//是否已转签证
-    needVisa:props.needVisa,//是否需签证
-    status:props.status, //审批状态
+    changeType: null,
+    conId: props.conId, //合同ID
+    isToAdd: props.isToAdd,//是否已转补充合同
+    isToVisa: props.isToVisa,//是否已转签证
+    needVisa: props.needVisa,//是否需签证
+    status: props.status, //审批状态
   };
   handleQuery();
 };
@@ -272,7 +229,7 @@ const handlePaginationChange = (page: number, size: number) => {
   getDataList();
 };
 
-const handleSelectionChange = (row:any) => {
+const handleSelectionChange = (row: any) => {
   selectedRows.value = row;
 };
 

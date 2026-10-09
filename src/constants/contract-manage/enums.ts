@@ -102,8 +102,8 @@ export const VisaTypeEnum = [
 
 /** 变更类型 */
 export const ChangeTypeEnum = [
-  { value: 1, label: "工程指令", type: "success" },
-  { value: 2, label: "设计变更", type: "info" },
+  { value: 0, label: "工程指令", type: "success" },
+  { value: 1, label: "设计变更", type: "info" },
 ] as const;
 
 /** 扣款类型选项 */
