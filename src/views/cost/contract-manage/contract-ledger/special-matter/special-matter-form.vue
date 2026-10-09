@@ -1,4 +1,4 @@
-<!-- 特殊事项 -->
+<!-- 特殊事项/争议审核 -->
 <template>
   <div class="basic-form-content">
     <BillHeader :title="'争议审核'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
@@ -292,9 +292,6 @@ const clearMainCon = () => {
   formData.value.sumAppyAmt = 0;
   formData.value.sumPaidAmt = 0;
   formData.value.sumOwedAmt = 0;
-}
-const loadProjInfo = async () => {
-  
 }
 // 查询合同累计数据
 const getConTotal = async (inputConId) => {

@@ -417,7 +417,6 @@ const handleSubmit = async () => {
   const allValid = validateData();
   if (!allValid) return
 
-  debugger
   if (allValid) {
     submitLoading.value = true;
 
@@ -500,95 +499,56 @@ const getFinaSubjectListBySegId = async (segId: number) => {
     console.error("获取项目列表失败:", error);
   }
 };
-// 处理合同支付财务分摊数据
-const processConData = (list) => {
-  console.log("处理合同支付分摊数据", list);
-  if (list && list.length > 0) {
-    const data = list.map((item) => {
-      // 判断 finaDs 是否有数据
-      const hasFinaDs = item?.finaDs && item.finaDs.length > 0;
-      let finaDs;
-      if (hasFinaDs) {
-        // 有数据：使用原有数据记录，补充 uuid
-        finaDs = item.finaDs.map((fd: any) => ({
-          ...fd,
+
+/**
+ * 处理财务分摊数据（通用）
+ * @param list 后端分摊明细列表
+ * @param billField 账单ID字段名：'conBillId' | 'nconBillId'
+ * @param logLabel 日志标签
+ */
+const processAllocData = (
+  list: any[],
+  billField: 'conBillId' | 'nconBillId',
+  logLabel = '财务分摊'
+) => {
+  console.log(`处理${logLabel}数据`, list);
+  if (!list || list.length === 0) return;
+
+  mainTableData.value = list.map((item) => {
+    const hasFinaDs = item?.finaDs && item.finaDs.length > 0;
+    let finaDs;
+
+    if (hasFinaDs) {
+      // 有数据：使用原有数据，记录补充 uuid
+      finaDs = item.finaDs.map((fd: any) => {
+        // 使用当前行自己的 regPayAmtSum 和 finaSubAmt 判断
+        const regAmt = toBig(fd.regPayAmtSum || 0); // 已付金额
+        const finaAmt = toBig(fd.finaSubAmt || 0);
+        // 判断是否可拆分： 分摊金额 == 已付金额  不可拆分
+        const canSplit = finaAmt.isEqualTo(regAmt);
+        return { ...fd, uuid: uuidv4(), _disableSplit: canSplit };
+      });
+    } else if (!isView.value) {
+      // 没有数据：添加一行默认数据
+      finaDs = [
+        {
           uuid: uuidv4(),
-        }));
-      } else {
-        // 没有数据：添加一行默认数据
-        if (!isView.value) {
-          finaDs = [
-            {
-              uuid: uuidv4(),
-              id: undefined,
-              conBillId: item.conBillId,
-              payWayId: undefined,
-              pmWayId: item.id, // 赋值当前报销明细行的ID
-              finaSubDesc: item.payDesc,
-              finaOrgId: undefined,
-              finaSubId: undefined,
-              finaSubAmt: item.payAmt || 0,
-            },
-          ];
-        }
-      }
-      return {
-        ...item,
-        finaDs: finaDs,
-      };
-    });
-    mainTableData.value = data; // 将处理后的数据赋值给 tableData
-  }
-};
-// 处理非合同请款、费用报销财务分摊数据
-const processNconData = (list) => {
-  console.log("处理非合同财务分摊数据", list);
-  if (list && list.length > 0) {
-    const data = list.map((item) => {
-      // 判断 finaDs 是否有数据
-      const hasFinaDs = item?.finaDs && item.finaDs.length > 0;
-      let finaDs;
-      if (hasFinaDs) {
-        // 有数据：使用原有数据，记录补充 uuid
-        finaDs = item.finaDs.map((fd: any) => {
-          // 使用当前行自己的 regPayAmtSum 和 finaSubAmt 判断
-          const regAmt = toBig(fd.regPayAmtSum || 0); // 已付金额
-          const finaAmt = toBig(fd.finaSubAmt || 0);
-          // 判断是否可拆分： 分摊金额 == 已付金额  不可拆分
-          const canSplit = finaAmt.isEqualTo(regAmt);
-          return {
-            ...fd,
-            uuid: uuidv4(),
-            _disableSplit: canSplit,
-          };
-        });
-      } else {
-        // 没有数据：添加一行默认数据
-        if (!isView.value) {
-          finaDs = [
-            {
-              uuid: uuidv4(),
-              id: undefined,
-              nconBillId: item.nconBillId,
-              payWayId: undefined,
-              pmWayId: item.id, // 赋值当前报销明细行的ID
-              finaSubDesc: item.payDesc,
-              finaOrgId: undefined,
-              finaSubId: undefined,
-              finaSubAmt: item.payAmt || 0,
-              regPayAmtSum: 0,
-              _disableSplit: false, // 没有已付金额，可拆分
-            },
-          ];
-        }
-      }
-      return {
-        ...item,
-        finaDs: finaDs,
-      };
-    });
-    mainTableData.value = data; // 将处理后的数据赋值给 tableData
-  }
+          id: undefined,
+          [billField]: item[billField],
+          payWayId: undefined,
+          pmWayId: item.id, // 赋值当前报销明细行的ID
+          finaSubDesc: item.payDesc,
+          finaOrgId: undefined,
+          finaSubId: undefined,
+          finaSubAmt: item.payAmt || 0,
+          regPayAmtSum: 0,
+          _disableSplit: false,
+        },
+      ];
+    }
+
+    return { ...item, finaDs: finaDs ?? [] };
+  });
 };
 
 // 获取轻量级财务分摊详情
@@ -648,7 +608,8 @@ const getConFinanceAllocDetaiByBillId = async () => {
     console.log("合同分摊详情", res);
     if (res.code == 200) {
       const list = res.data || [];
-      processConData(list);
+      // 合同支付财务分摊数据
+      processAllocData(list, 'conBillId', '合同支付分摊');
     }
   } catch (error) { }
 };
@@ -660,10 +621,12 @@ const getNconFinanceAllocDetaiByBillId = async () => {
     console.log("非合同分摊详情", res);
     if (res.code == 200) {
       const list = res.data || [];
-      processNconData(list);
+      // 非合同请款、费用报销财务分摊数据
+      processAllocData(list, 'nconBillId', '非合同分摊');
     }
   } catch (error) { }
 };
+
 
 onMounted(async () => {
   // 判断是不是弹窗模式

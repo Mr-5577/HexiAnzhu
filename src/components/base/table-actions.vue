@@ -199,10 +199,10 @@ const handleCommand = (key: string) => {
         // 按 type 上色，和行内按钮保持语义一致
         // primary：主题蓝
         &.is-primary:not(.is-disabled) {
-            color: #409eff;
+            color: #2c7cb6;
 
             .action-icon {
-                color: #409eff;
+                color: #2c7cb6;
             }
 
             &:hover {
