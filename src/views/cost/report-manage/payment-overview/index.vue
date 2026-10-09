@@ -30,23 +30,10 @@
             </el-select>
           </el-form-item>
 
-          <!-- <el-form-item label="请款单号" prop="reqNo">
-            <el-input v-model="queryParams.reqNo" placeholder="请输入请款单号" clearable style="width: 220px" />
-          </el-form-item> -->
-
           <el-form-item label="归属月份" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
               value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
           </el-form-item>
-
-          <!-- <el-form-item label="收款方" prop="payeeName">
-            <el-input v-model="queryParams.payeeName" placeholder="请输入收款方" clearable style="width: 220px" />
-          </el-form-item> -->
-
-          <!-- <el-form-item label="申请人" prop="applyUserId">
-            <ChooseEmployee v-model="queryParams.applyUserId" :show-all-levels="false" placeholder="请选择" :width="220"
-              clearable filterable />
-          </el-form-item> -->
 
           <el-form-item label="申请日期" prop="applyDate">
             <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
@@ -89,6 +76,10 @@
                 children: 'children',
                 multiple: true,
               }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+          </el-form-item>
+          <el-form-item label="归档日期" prop="archDate">
+            <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
         </el-form>
       </template>
@@ -233,10 +224,7 @@ const queryParams = ref({
   segId: undefined,
   projIds: [],
   payCompId: undefined,
-  // reqNo: undefined,
   belongMonth: [],
-  // payeeName: undefined,
-  applyUserId: undefined,
   applyDate: [],
   wfStatus: [40], // 默认查询已审批通过的请款单
   isLocked: undefined,
@@ -244,6 +232,7 @@ const queryParams = ref({
   // statMonth: dayjs().format("YYYY-MM"),
   statMonth: undefined,
   finaTypeIds: [],
+  archDate: [],
   keyWord: undefined,
 });
 
@@ -367,7 +356,7 @@ const columns: any = [
     width: 110,
     formatter: (v) => formatThousandWithPlaces(v),
   },
-  { prop: "lastPayDate", label: "最近支付时间", width: 160 },
+  { prop: "lastPayDate", label: "最近支付时间", width: 120 },
   {
     prop: "unpaidAmt",
     label: "未付金额",
@@ -375,6 +364,7 @@ const columns: any = [
     formatter: (v) => formatThousandWithPlaces(v),
   },
   { prop: "auditStatusName", label: "审批状态", width: 90 },
+  { prop: "archDate", label: "流程归档日期", width: 120 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
   { prop: "confirmStatusName", label: "入账状态", width: 90 },
   { prop: "action", label: "操作", width: 100, fixed: "right", showOverflow: false, slots: { default: "action" } },
@@ -437,7 +427,7 @@ const calcStatistics = (data: any[]) => {
 };
 const buildParams = () => {
   let segIdList = []
-  const { belongMonth, applyDate, segId, ...rest } = queryParams.value;
+  const { belongMonth, applyDate, archDate, segId, ...rest } = queryParams.value;
   if (segId) {
     if (segId == 9999) {
       // 全部传空数组
@@ -453,6 +443,8 @@ const buildParams = () => {
     belongMonthEnd: belongMonth?.[1],
     reqDateStart: applyDate?.[0],
     reqDateEnd: applyDate?.[1],
+    archDateStart: archDate?.[0],
+    archDateEnd: archDate?.[1],
   };
   return params;
 }
@@ -529,7 +521,6 @@ const handleCellEventClick = (row: any) => {
     const params = {
       segId: row.segId,
       projId: row.projId,
-      // reqNo: row.reqNo,
       bizType: row.bizType,
       billId: row.billId,
     };

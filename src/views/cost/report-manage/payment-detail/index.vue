@@ -58,10 +58,6 @@
                             }" placeholder="请选择组织" style="width: 220px" clearable filterable />
                     </el-form-item>
 
-                    <!-- <el-form-item label="请款单号" prop="reqNo">
-                        <el-input v-model="queryParams.reqNo" placeholder="请输入请款单号" clearable style="width: 220px" />
-                    </el-form-item> -->
-
                     <el-form-item label="科目名称" prop="finaSubId">
                         <el-cascader v-model="queryParams.finaSubId" :options="subjectOptions" :show-all-levels="false"
                             :props="{
@@ -83,6 +79,11 @@
                         </el-select>
                     </el-form-item>
 
+                    <el-form-item label="归档日期" prop="archDate">
+                        <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
+                            value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
+                            style="width: 220px" />
+                    </el-form-item>
                 </el-form>
             </template>
             <template #actions>
@@ -152,7 +153,6 @@ const router = useRouter();
 const menuStore = useMenuStore();
 
 const queryParams = ref({
-    // reqNo: undefined,
     segId: undefined,
     projIds: [],
     payCompId: undefined,
@@ -165,6 +165,7 @@ const queryParams = ref({
     finaSubId: undefined,
     keyWord: undefined,
     wfStatus: [40],
+    archDate: [],
 });
 
 const segOptions = ref([]);
@@ -243,6 +244,7 @@ const columns: TableColumnItem[] = [
     { prop: "accountName", label: "收款方账户名", width: 150 },
     { prop: "bankAccount", label: "收款方账号", width: 150 },
     { prop: "status", label: "审批状态", width: 100, slots: { default: "status" } },
+    { prop: "archDate", label: "流程归档日期", width: 120 },
 ];
 
 const paginatedData = computed(() => {
@@ -252,7 +254,7 @@ const paginatedData = computed(() => {
 });
 
 const buildParams = () => {
-    const { applyDate, payDate, segId, ...rest } = queryParams.value;
+    const { applyDate, payDate, archDate, segId, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -269,7 +271,8 @@ const buildParams = () => {
         reqDateEnd: applyDate?.[1],
         payDateStart: payDate?.[0],
         payDateEnd: payDate?.[1],
-
+        archDateStart: archDate?.[0],
+        archDateEnd: archDate?.[1],
     };
     return params;
 }
