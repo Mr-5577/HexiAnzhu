@@ -45,4 +45,6 @@ export interface ProjectOutputQueryParam {
   unit: string;
   /** 是否导出（true 时触发导出接口） */
   isExport?: boolean;
+  /** 导出模式（'raw' 表示原始数据导出，'sheet' 表示工作表数据导出） */
+  exportMode?: 'raw' | 'sheet';
 }

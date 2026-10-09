@@ -504,7 +504,7 @@ const handleExport = async () => {
     try {
         exportLoading.value = true;
         const params = buildParams();
-        const fileBlob = await reportManageApi.exportProdValReport({ ...params, isExport: true });
+        const fileBlob = await reportManageApi.exportProdValReport({ ...params, isExport: true, exportMode: 'raw' });
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning("导出文件为空，请检查数据");
         } else {
