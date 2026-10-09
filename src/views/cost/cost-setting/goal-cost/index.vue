@@ -24,7 +24,7 @@
 import { ref, onMounted } from "vue";
 import CostVersion from "./components/cost-version/index.vue";
 import { ProjectTreeNode } from "@/types/cost/master-data/project-area-type.ts";
-import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue.vue";
+import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue";
 
 defineOptions({ name: "goal-cost" });
 
@@ -54,6 +54,7 @@ onMounted(() => { });
 .goal-cost-page {
   width: 100%;
   height: 100%;
+  min-height: 0;
   display: flex;
   gap: 10px;
   padding: 10px;

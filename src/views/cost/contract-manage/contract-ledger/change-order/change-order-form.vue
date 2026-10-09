@@ -144,7 +144,7 @@
     </div>
 
     <!-- ============ 选择合同 弹窗 ============ -->
-    <choose-con-dialog ref="conDialogRef" v-model="conDialogVisible" :projId="props.projId" @select="handleConSelect" />
+    <choose-con-dialog ref="conDialogRef" v-model="conDialogVisible" :projId="formData.projId" :compId="formData.compId" @select="handleConSelect" />
   </div>
 </template>
 

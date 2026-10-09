@@ -385,7 +385,7 @@
     <FloatNav :items="visibleNavCards" />
     <!-- ============ 选择主合同弹窗 ============ -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId="formData.projId" @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
     <choose-material-val-dialog ref="materialDialogRef" v-model="mtDialogVisible" :selectionMode="'multiple'"
       :conNo="formData.conSysNo" :cgType="formData.selfSupplyType" :is-uesd="false" @select="handleMaterialSelect" />
   </div>

@@ -203,7 +203,7 @@
 
   <!-- ============ 选择主合同弹窗 ============ -->
   <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-    :projId=formData.projId @select="handleMainConSelect" />
+    :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
 
   <!-- 选择变更弹窗 （已归档、需签证、未转签证）-->
   <choose-change-dialog ref="changeDialogRef" v-model="changeDialogVisible" :selectionMode="'single'"

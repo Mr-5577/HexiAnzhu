@@ -91,7 +91,7 @@
     </div>
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId=formData.projId @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
   </div>
 </template>
 
@@ -550,8 +550,8 @@ const initData = async () => {
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
     await createBillNo();
     if (props.conId) {
-      await getConMainData(props.conId);
-      await getConTotal(props.conId);
+      // await getConMainData(props.conId);
+      // await getConTotal(props.conId);
     }
   } else {
     if (specialId.value) {

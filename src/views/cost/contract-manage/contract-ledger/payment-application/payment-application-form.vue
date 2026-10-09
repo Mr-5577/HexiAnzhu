@@ -636,7 +636,7 @@
     <FloatNav :items="visibleNavCards" />
     <!-- ============ 选择主合同弹窗 ============ -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId=formData.projId @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
     <!-- 上传发票弹窗 -->
     <UploadInvoiceDialog v-model="uploadVisibleDialog" @success="getInvcData" />
     <!-- 发票明细 弹窗 -->

@@ -92,7 +92,7 @@
     </div>
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId=formData.projId @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
   </div>
 </template>
 
@@ -180,7 +180,7 @@ const initFormData = () => ({
   mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: undefined,
   compName: "",
   userName: "",
   createDate: "",
@@ -524,7 +524,7 @@ const initData = async () => {
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
     await createBillNo();
     if (props.conId) {
-      await getConMainData(props.conId);
+      // await getConMainData(props.conId); // 获取合同信息
     }
   } else if (isEdit.value || isDetail.value) {
     await loadDetail();

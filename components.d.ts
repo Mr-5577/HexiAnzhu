@@ -93,7 +93,7 @@ declare module 'vue' {
     ProjectTreeSelector2: typeof import('./src/components/business/project-tree-selector2.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
-    'SectorCompanyProjectTreet.vue': typeof import('./src/components/business/sector-company-project-treet.vue.vue')['default']
+    SectorCompanyProjectTreet: typeof import('./src/components/business/sector-company-project-treet.vue')['default']
     SegSelector: typeof import('./src/components/business/seg-selector.vue')['default']
     SummaryBar: typeof import('./src/components/business/summary-bar.vue')['default']
     TableActions: typeof import('./src/components/base/table-actions.vue')['default']

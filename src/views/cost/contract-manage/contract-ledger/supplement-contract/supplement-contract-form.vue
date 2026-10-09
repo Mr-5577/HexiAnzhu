@@ -249,7 +249,7 @@
     <FloatNav :items="visibleNavCards" />
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId=formData.projId @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
 
     <!-- 选择变更弹窗 (已归档、无需签证、未转补充合同的变更)-->
     <choose-change-dialog ref="contractDialogRef" v-model="changeDialogVisible" :selectionMode="'single'"
