@@ -19,12 +19,6 @@
           <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'210px'" :multiple="true"
             clearable filterable />
         </el-form-item>
-        <el-form-item label="合同状态" prop="conStatus">
-          <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable multiple collapse-tags
-            style="width: 210px">
-            <el-option v-for="item in ConStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="产值确认方式" prop="payMethod">
           <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
             :width="'210px'" />
@@ -33,10 +27,10 @@
           <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
             :width="'210px'" />
         </el-form-item>
-        <el-form-item label="签署状态" prop="signStatus">
+        <!-- <el-form-item label="签署状态" prop="signStatus">
           <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
             :width="'210px'" />
-        </el-form-item>
+        </el-form-item> -->
         <el-form-item label="创建日期" prop="time">
           <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
             end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 210px" clearable />
@@ -143,7 +137,7 @@ const queryParams = ref({
   projMguId: undefined,
   projId: props.projId,
   compId: props.compId,
-  conStatus: [],
+  conStatus: [40, 60],
   conName: undefined,
   supName: undefined,
   conTypeId: [],
@@ -202,7 +196,7 @@ const resetState = () => {
     projMguId: undefined,
     projId: props.projId,
     compId: props.compId,
-    conStatus: [],
+    conStatus: [40, 60],
     conName: undefined,
     supName: undefined,
     conTypeId: [],
