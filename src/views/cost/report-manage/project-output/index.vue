@@ -59,14 +59,24 @@
                     </el-icon>
                     重置
                 </el-button>
-                <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+                <el-dropdown @command="doExport"
                     :disabled="!menuStore.hasExactPermission(PERMISSIONS.PROJECT_OUTPUT_EXPORT)">
-                    <el-icon>
-                        <Download />
-                    </el-icon>
-                    导出
-                </el-button>
-
+                    <el-button type="primary" plain :loading="exportLoading" class="btn-export">
+                        <!-- <el-icon>
+                            <Download />
+                        </el-icon> -->
+                        导出
+                        <el-icon class="export-caret">
+                            <ArrowDown />
+                        </el-icon>
+                    </el-button>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item command="raw">普通导出</el-dropdown-item>
+                            <el-dropdown-item command="sheet">制表导出</el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
             </template>
         </BaseSearchCard>
 
@@ -140,13 +150,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, nextTick } from "vue";
-import { Calendar, Document, Files, TrendCharts, Money, Search, Refresh, Download } from '@element-plus/icons-vue';
+import { Calendar, Document, Files, TrendCharts, Money, Search, Refresh, Download, ArrowDown } from '@element-plus/icons-vue';
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { BigNumber, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import { useRoute, useRouter } from "vue-router";
@@ -492,8 +502,8 @@ const handlePaginationChange = (params: any) => {
     currentPage.value = params.currentPage;
     pageSize.value = params.pageSize;
 };
-
-const handleExport = async () => {
+// 导出
+const doExport = async (mode: 'raw' | 'sheet') => {
     if (!queryParams.value.projId) {
         tableData.value = [];
         total.value = 0;
@@ -504,7 +514,7 @@ const handleExport = async () => {
     try {
         exportLoading.value = true;
         const params = buildParams();
-        const fileBlob = await reportManageApi.exportProdValReport({ ...params, isExport: true, exportMode: 'raw' });
+        const fileBlob = await reportManageApi.exportProdValReport({ ...params, isExport: true, exportMode: mode });
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning("导出文件为空，请检查数据");
         } else {
