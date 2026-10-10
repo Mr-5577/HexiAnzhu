@@ -104,6 +104,7 @@ const columns: TableColumnItem[] = [
   { width: 86, label: "生产专业", slots: { default: "busiSpecId" } },
   { width: 110, label: "招采主导部门", slots: { default: "purLeadDept" } },
   { prop: "remark", label: "类别说明", minWidth: 120 },
+  { prop: "templateCount", label: "模版数量", width: 90 },
   { label: "是否启用",width: 90, slots: { default: "isEnabled" } },
   { prop: "sort", label: "排序", width: 80 },
   { label: "操作", width: 170, slots: { default: "action" }, fixed: "right" },
