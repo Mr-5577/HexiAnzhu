@@ -26,6 +26,10 @@
               <el-option v-for="item in processStatus" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
+          <el-form-item label="归档日期" prop="archDate">
+            <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item>
           <el-form-item label="请款类型" prop="reqType">
             <el-select v-model="queryParams.reqType" placeholder="请选择请款类型" style="width: 220px" clearable>
               <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
@@ -71,7 +75,7 @@
             {{ row.reqNo || "" }}
           </el-link>
         </template>
-        <!-- 审批流程 0=草稿，10=审批中，40=已审批，80=作废，99=其他 -->
+        <!-- 审批状态 0=草稿，10=审批中，40=已审批，80=作废，99=其他 -->
         <template #flowStatus="{ row }">
           <el-tag size="small" :type="getEnumType(costBillStatusEnum, row?.flowStatus || 0)">
             {{ getEnumLabel(costBillStatusEnum, row?.flowStatus || 0) }}
@@ -149,6 +153,7 @@ const queryParams = ref({
   segId: undefined,
   belongMonth: undefined,
   applyDate: [],
+  archDate: [],
   payDate: [],
   wfStatus: [40], // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
   payStatus: "未支付", // 未支付  部分支付  全部支付
@@ -192,7 +197,8 @@ const columns: TableColumnItem[] = [
   { prop: "applyUserName", label: "申请人", width: 90 },
   { prop: "maxPayDate", label: "最近支付日期", width: 100 },
   { prop: "applyDate", label: "申请日期", width: 100 },
-  { slots: { default: "flowStatus" }, label: "审批流程", width: 100 },
+  { slots: { default: "flowStatus" }, label: "审批状态", width: 100 },
+  { prop: "archDate", label: "归档日期", width: 150 },
   { slots: { default: "isLocked" }, label: "是否入账", width: 90 },
   { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
 ];
@@ -282,12 +288,14 @@ const paginatedData = computed(() => {
   return tableData.value.slice(start, end)
 });
 const buildParams = () => {
-  const { applyDate, payDate, payStatus, ...rest } = queryParams.value;
+  const { applyDate, payDate, archDate, payStatus, ...rest } = queryParams.value;
   return {
     ...rest,
     payStatus: payStatus === 'ALL' ? undefined : payStatus,
     reqDateStart: applyDate?.[0],
     reqDateEnd: applyDate?.[1],
+    archDateStart: archDate?.[0],
+    archDateEnd: archDate?.[1],
     payDateStart: payDate?.[0],
     payDateEnd: payDate?.[1],
   };
@@ -333,6 +341,7 @@ const handleReset = () => {
   queryParams.value.segId = undefined;
   queryParams.value.belongMonth = undefined;
   queryParams.value.applyDate = [];
+  queryParams.value.archDate = [];
   queryParams.value.payDate = [];
   queryParams.value.wfStatus = [40]; // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
   // queryParams.value.payStatus = "未支付";
@@ -392,11 +401,12 @@ const handleExport = async () => {
         { label: '最近支付日期', prop: 'maxPayDate', width: 100 },
         { label: '申请日期', prop: 'applyDate', width: 100 },
         {
-          label: '审批流程',
+          label: '审批状态',
           prop: 'flowStatus',
           formatter: (row: any) => getEnumLabel(costBillStatusEnum, row.flowStatus),
           width: 100,
         },
+        { prop: "archDate", label: "归档日期", width: 150 },
         {
           label: '是否入账',
           prop: 'isLocked',
@@ -445,56 +455,44 @@ const handleView = async (row) => {
   currentRow.value = row;
   viewDialog.value = true;
 };
+/**
+ * 确认入账/撤回入账
+ * @param row 当前行数据
+ * @param status 1:确认入账 0:撤回入账
+ */
+const handleConfirm = (row: any, status: 0 | 1) => {
+  const isEntry = status === 1;
+  const actionText = isEntry ? "入账" : "撤回入账";
+
+  ElMessageBox.confirm(`确认${actionText}吗？`, "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  })
+    .then(async () => {
+      try {
+        const params = {
+          bizType: row.bizType,
+          bizBillId: row.bizBillId,
+          status: status,
+        };
+        const res = await payRegisterApi.savePayConfirm(params);
+        if (res.code === 200) {
+          ElMessage.success("操作成功");
+          getDataList();
+        }
+      } catch (error) {
+        console.error(`${actionText}失败`, error);
+      }
+    })
+    .catch(() => { });
+};
 // 入账
-const handleEntry = async (row) => {
-  ElMessageBox.confirm(`确认入账吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const params = {
-          bizType: row.bizType,
-          bizBillId: row.bizBillId,
-          status: 1, // 0:未确认 1:确认
-        };
-        const res = await payRegisterApi.savePayConfirm(params);
-        if (res.code === 200) {
-          ElMessage.success("操作成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("操作失败", error);
-      }
-    })
-    .catch(() => { });
-};
+const handleEntry = (row: any) => handleConfirm(row, 1);
+
 // 入账撤回
-const handleRevoke = async (row) => {
-  ElMessageBox.confirm(`确认撤回入账吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const params = {
-          bizType: row.bizType,
-          bizBillId: row.bizBillId,
-          status: 0, // 0:未确认 1:确认
-        };
-        const res = await payRegisterApi.savePayConfirm(params);
-        if (res.code === 200) {
-          ElMessage.success("操作成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("操作失败", error);
-      }
-    })
-    .catch(() => { });
-};
+const handleRevoke = (row: any) => handleConfirm(row, 0);
+
 // 查看单据详情
 const handleViewDetail = async (row) => {
   const { bizType, bizId, projId } = row;

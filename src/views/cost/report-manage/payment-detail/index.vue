@@ -244,7 +244,7 @@ const columns: TableColumnItem[] = [
     { prop: "accountName", label: "收款方账户名", width: 150 },
     { prop: "bankAccount", label: "收款方账号", width: 150 },
     { prop: "status", label: "审批状态", width: 100, slots: { default: "status" } },
-    { prop: "archDate", label: "流程归档日期", width: 120 },
+    { prop: "archDate", label: "归档日期", width: 150 },
 ];
 
 const paginatedData = computed(() => {

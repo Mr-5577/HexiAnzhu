@@ -370,9 +370,11 @@ onMounted(async () => {
   padding: 10px;
   box-sizing: border-box;
   background: #f0f2f6;
+  overflow: hidden;
 
   .left-content {
     width: 248px;
+    height: 100%;
     flex-shrink: 0;
     background: #fff;
     border-radius: 8px;
@@ -381,6 +383,7 @@ onMounted(async () => {
     overflow: hidden;
 
     .search-box {
+      flex-shrink: 0;
       padding: 16px 10px;
       box-sizing: border-box;
       border-bottom: 1px solid #e4e7ed;

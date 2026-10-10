@@ -364,7 +364,7 @@ const columns: any = [
     formatter: (v) => formatThousandWithPlaces(v),
   },
   { prop: "auditStatusName", label: "审批状态", width: 90 },
-  { prop: "archDate", label: "流程归档日期", width: 120 },
+  { prop: "archDate", label: "归档日期", width: 150 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
   { prop: "confirmStatusName", label: "入账状态", width: 90 },
   { prop: "action", label: "操作", width: 100, fixed: "right", showOverflow: false, slots: { default: "action" } },
