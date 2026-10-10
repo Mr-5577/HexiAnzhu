@@ -18,6 +18,7 @@ export const conTypeApi = {
    * @param data.conTypeName - 合同类别名称（模糊查询）
    * @param data.majorIds - 所属职能专业ID列表（批量查询）
    * @param data.isNeedOutValue - 是否报产值：false-否，true-是
+   * @param data.segId - 业务板块ID（可选）
    * @param data.isEnabled - 是否启用：false-禁用，true-启用
    * @returns Promise 合同类别列表
    */

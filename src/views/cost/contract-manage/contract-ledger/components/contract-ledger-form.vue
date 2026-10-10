@@ -41,9 +41,22 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item prop="conTypeId" label="合同分类" required>
+              <!-- <el-form-item prop="conTypeId" label="合同分类" required>
                 <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
                   style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable />
+              </el-form-item> -->
+              <el-form-item prop="conTypeId" label="合同分类" required>
+                <!-- <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
+                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable /> -->
+                <el-cascader v-model="formData.conTypeId" :options="conTypeOptions" :collapse-tags-tooltip="true"
+                  :show-all-levels="false" :props="{
+                    expandTrigger: 'hover',
+                    emitPath: false,
+                    checkStrictly: false,
+                    value: 'id',
+                    label: 'conTypeName',
+                    children: 'children',
+                  }" placeholder="请选择合同分类" style="width: 100%" clearable filterable />
               </el-form-item>
             </el-col>
           </el-row>

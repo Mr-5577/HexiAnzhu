@@ -113,6 +113,8 @@ export interface ContractTypeQueryParams {
   isNeedOutValue?: boolean;
   /** 是否启用 */
   isEnabled?: boolean;
+  /** 业务板块ID */
+  segId?: number | string;
 }
 
 

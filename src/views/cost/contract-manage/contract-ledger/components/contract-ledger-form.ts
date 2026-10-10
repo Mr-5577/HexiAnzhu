@@ -442,7 +442,7 @@ export function useContractForm(
     if (isDetailMode.value) return;
     mainConDialogVisible.value = true;
   };
-  const handleMainConSelect = async(data) => {
+  const handleMainConSelect = async (data) => {
     if (data && data.length > 0) {
       let newData = data || [];
       if (formData.value.mainConId != newData[0].id) {
@@ -564,7 +564,7 @@ export function useContractForm(
     );
   const getConTypeList = () =>
     loadOptions(
-      () => conTypeApi.getConTypeList(),
+      () => conTypeApi.getConTypeList({ segId: formData.value.segId }),
       conTypeOptions,
       "获取合同分类失败:",
       (d) => buildTree(d),
@@ -660,7 +660,8 @@ export function useContractForm(
       getEmpTreeData(),
       // getProjectOptions(),
       getSupplierList(),
-      getConTypeList(),
+      // getConTypeList(),
+      ...(formData.value.segId ? [getConTypeList()] : []),
       initDictData(),
     ]);
   };
@@ -830,6 +831,11 @@ export function useContractForm(
         formData.value.companyId = null;
         formData.value.bldIds = [];
         formData.value.bldNames = "";
+
+        // 切项目清空分类，手动重载合同分类
+        formData.value.conTypeId = null;
+        await getConTypeList();
+
         getBuildingListByProjId(value);
         getCompanyListByProjId(value);
 
@@ -906,6 +912,9 @@ export function useContractForm(
         console.log("conMain.value", conMain);
         console.log("formData.value", formData.value);
         formData.value.projName = conMain?.projName;
+        // 回显后用回显出来的 segId 重新加载合同分类
+        await getConTypeList();
+
         payrateTable.value = billPayrates.map((item: any) => ({
           ...item,
           uuid: uuidv4(),
