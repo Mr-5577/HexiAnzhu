@@ -57,7 +57,7 @@
           <el-tab-pane label="未支付" name="未支付" />
           <el-tab-pane label="已支付(部分)" name="部分支付" />
           <el-tab-pane label="全部支付" name="全部支付" />
-          <el-tab-pane label="所有请款单" name="" />
+          <el-tab-pane label="所有请款单" name="ALL" />
         </el-tabs>
 
       </div>
@@ -157,7 +157,7 @@ const queryParams = ref({
   keyWord: undefined,
 });
 const tableLoading = ref(false);
-const tableData = ref([{ id: 1 }]);
+const tableData = ref([]);
 const batchDialog = ref(false);
 const singleDialog = ref(false);
 const viewDialog = ref(false);
@@ -221,7 +221,11 @@ const canEntry = (row) => {
 const disabledRegister = (row) => !canRegister(row)
 // 是否禁用入账
 const disabledEntry = (row) => !canEntry(row)
-
+// 是否可以入账撤回
+const canRevoke = (row) => {
+  const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_REVOKE)
+  return hasPermission && row.isLocked
+}
 /** 操作项配置 */
 const actionList: any[] = [
   {
@@ -248,6 +252,12 @@ const actionList: any[] = [
     type: "primary",
     disabled: (row) => disabledEntry(row),
   },
+  {
+    key: "revoke",
+    label: "入账撤回",
+    type: "primary",
+    disabled: (row) => !canRevoke(row),
+  },
 ];
 /** 统一事件分发 */
 const handleAction = ({ key, row }: { key: string; row: any }) => {
@@ -256,6 +266,7 @@ const handleAction = ({ key, row }: { key: string; row: any }) => {
     'single-register': singleRegister,
     detail: handleView,
     entry: handleEntry,
+    revoke: handleRevoke,
   };
   map[key]?.(row);
 };
@@ -270,18 +281,22 @@ const paginatedData = computed(() => {
   const end = start + pageSize.value;
   return tableData.value.slice(start, end)
 });
+const buildParams = () => {
+  const { applyDate, payDate, payStatus, ...rest } = queryParams.value;
+  return {
+    ...rest,
+    payStatus: payStatus === 'ALL' ? undefined : payStatus,
+    reqDateStart: applyDate?.[0],
+    reqDateEnd: applyDate?.[1],
+    payDateStart: payDate?.[0],
+    payDateEnd: payDate?.[1],
+  };
+};
 // 获取列表数据
 const getDataList = async () => {
   try {
     tableLoading.value = true;
-    const { applyDate, payDate, ...rest } = queryParams.value;
-    const params = {
-      ...rest,
-      reqDateStart: queryParams.value.applyDate?.[0],
-      reqDateEnd: queryParams.value.applyDate?.[1],
-      payDateStart: queryParams.value.payDate?.[0],
-      payDateEnd: queryParams.value.payDate?.[1],
-    };
+    const params = buildParams();
     tableData.value = [];
     const mainRes = await payRegisterApi.getPayLedgerMain(params);
     if (mainRes.code === 200) {
@@ -314,18 +329,16 @@ const resetPagination = () => {
 }
 const handleReset = () => {
   resetPagination();
-  Object.keys(queryParams.value).forEach((key) => {
-    if (Array.isArray(queryParams.value[key])) {
-      queryParams.value[key] = [];
-    } else {
-      queryParams.value[key] = undefined;
-    }
-  });
+  queryParams.value.projId = undefined;
+  queryParams.value.segId = undefined;
+  queryParams.value.belongMonth = undefined;
+  queryParams.value.applyDate = [];
+  queryParams.value.payDate = [];
   queryParams.value.wfStatus = [40]; // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
-  // 默认查询未支付
   // queryParams.value.payStatus = "未支付";
-  // 请款类型默认请款
-  queryParams.value.reqType = 0
+  queryParams.value.isLocked = undefined;
+  queryParams.value.reqType = 0;
+  queryParams.value.keyWord = undefined;
   getDataList();
 };
 const changeWfStatus = (val) => {
@@ -339,14 +352,7 @@ const changeWfStatus = (val) => {
 const handleExport = async () => {
   try {
     exportLoading.value = true;
-    const { applyDate, payDate, ...rest } = queryParams.value;
-    const params = {
-      ...rest,
-      reqDateStart: queryParams.value.applyDate?.[0],
-      reqDateEnd: queryParams.value.applyDate?.[1],
-      payDateStart: queryParams.value.payDate?.[0],
-      payDateEnd: queryParams.value.payDate?.[1],
-    };
+    const params = buildParams();
     const res = await payRegisterApi.getPayLedgerMain(params);
     if (res.code === 200) {
       let list = res.data || [];
@@ -452,6 +458,31 @@ const handleEntry = async (row) => {
           bizType: row.bizType,
           bizBillId: row.bizBillId,
           status: 1, // 0:未确认 1:确认
+        };
+        const res = await payRegisterApi.savePayConfirm(params);
+        if (res.code === 200) {
+          ElMessage.success("操作成功");
+          getDataList();
+        }
+      } catch (error) {
+        console.error("操作失败", error);
+      }
+    })
+    .catch(() => { });
+};
+// 入账撤回
+const handleRevoke = async (row) => {
+  ElMessageBox.confirm(`确认撤回入账吗？`, "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  })
+    .then(async () => {
+      try {
+        const params = {
+          bizType: row.bizType,
+          bizBillId: row.bizBillId,
+          status: 0, // 0:未确认 1:确认
         };
         const res = await payRegisterApi.savePayConfirm(params);
         if (res.code === 200) {

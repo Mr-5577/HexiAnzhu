@@ -63,7 +63,8 @@ export const PERMISSIONS = {
   FINA_ALLOC_NCON_FEE: "fina-alloc:ncon-fee", // 非合同费用报销-财务分摊
   PAY_REG_DETAIL: "payment-register:detail", // 付款登记-明细
   PAY_LEDGER_REG: "payment-ledger:register", // 付款台账-登记
-  PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-录入
+  PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-入账
+  PAY_LEDGER_REVOKE: "payment-ledger:revoke", // 付款台账-入账撤回
 
   // 报表管理
   CON_OVERVIEW_EXPORT: "contract-overview:export", // 合同执行概览-导出
