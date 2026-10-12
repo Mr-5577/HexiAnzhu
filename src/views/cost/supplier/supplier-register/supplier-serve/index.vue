@@ -3,50 +3,30 @@
   <div class="supplier-service-page">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
       <el-form-item label="服务类别" prop="supTypeId">
-        <el-cascader
-          v-model="queryParams.supTypeId"
-          :options="segmentOptions"
-          :show-all-levels="false"
-          :props="{
-            expandTrigger: 'hover',
-            emitPath: false,
-            checkStrictly: false,
-            value: 'id',
-            label: 'supTypeName',
-            children: 'children',
-          }"
-          placeholder="请选择供应商类别"
-          style="width: 200px"
-          clearable
-        />
+        <el-cascader v-model="queryParams.supTypeId" :options="segmentOptions" :show-all-levels="false" :props="{
+          expandTrigger: 'hover',
+          emitPath: false,
+          checkStrictly: false,
+          value: 'id',
+          label: 'supTypeName',
+          children: 'children',
+        }" placeholder="请选择供应商类别" style="width: 200px" clearable />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleSearch">
           搜索
         </el-button>
         <el-button icon="Refresh" @click="handleReset">重置</el-button>
-        <el-button
-          type="primary"
-          @click="handleAdd"
-          :disabled="!props.supplierId"
-          v-if="!isView"
-        >
+        <el-button type="primary" @click="handleAdd" :disabled="!props.supplierId" v-if="!isReadonly">
           新增服务类别
         </el-button>
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :loading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :loading="tableLoading" :pagination="false">
       <!-- 操作列 -->
-      <template #actions="{ row }" v-if="!isView">
+      <template #actions="{ row }">
         <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
         <el-button link type="danger" @click="handleDelete(row)">
           删除
@@ -55,13 +35,8 @@
     </base-table>
 
     <!-- 供应商服务弹窗 -->
-    <add-edit-service-dialog
-      v-model="modalVisible"
-      :edit-data="editServiceData"
-      :sup-id="props.supplierId"
-      :segment-options="segmentOptions"
-      @success="handleModalSuccess"
-    />
+    <add-edit-service-dialog v-model="modalVisible" :edit-data="editServiceData" :sup-id="props.supplierId"
+      :segment-options="segmentOptions" @success="handleModalSuccess" />
   </div>
 </template>
 
@@ -73,6 +48,7 @@ import AddEditServiceDialog from "./add-edit-service-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
 import { supTypeApi } from "@/api/cost/master-data/supplier-category-api.ts";
 import { buildTree } from "@/utils/tree.ts";
+import { useUserStore } from "@/stores/user-store";
 
 defineOptions({ name: "supplier-service" });
 
@@ -82,7 +58,11 @@ const props = defineProps<{
   mode?: "add" | "edit" | "view";
 }>();
 
-const isView = computed(() => props.mode === "view"); // 是否为查看模式
+const userStore = useUserStore();
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return props.mode === "view"; // 是否为查看模式
+});
 
 const modalVisible = ref(false);
 const editServiceData = ref<SupplierSegment | null>(null);
@@ -97,18 +77,21 @@ const queryParams = ref({
 const tableLoading = ref(false);
 const tableData = ref<SupplierSegment[]>([]);
 // 表格列配置
-const tableColumns = ref([
-  { type: "index", label: "序号", width: 60 },
-  { label: "服务类别", prop: "supTypeName", minWidth: 150 },
-  {
-    label: "是否主类别",
-    prop: "isPrimary",
-    minWidth: 160,
-    formatter: (row) => (row.isPrimary ? "是" : "否"),
-  },
-  { label: "备注", prop: "remark", minWidth: 200 },
-  { label: "操作", slot: "actions", width: 200, fixed: "right" },
-]);
+const tableColumns = computed(() => {
+  const cols: any = [
+    { type: "index", label: "序号", width: 60 },
+    { label: "服务类别", prop: "supTypeName", minWidth: 150 },
+    {
+      label: "是否主类别", prop: "isPrimary", minWidth: 160,
+      formatter: (row) => (row.isPrimary ? "是" : "否")
+    },
+    { label: "备注", prop: "remark", minWidth: 200 },
+  ];
+  if (!isReadonly.value) {
+    cols.push({ label: "操作", slot: "actions", width: 200, fixed: "right" });
+  }
+  return cols;
+});
 
 // 加载数据
 const getSupplierServeData = async () => {
@@ -176,7 +159,7 @@ const handleDelete = (row: SupplierSegment) => {
         console.error("删除失败", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 /**
  * 获取服务类别列表
@@ -187,7 +170,7 @@ const getSegList = async () => {
     if (res.code === 200) {
       segmentOptions.value = buildTree(res.data || []);
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 // watch(
@@ -203,7 +186,7 @@ const getSegList = async () => {
 //   { immediate: true },
 // );
 onMounted(() => {
-  if(props.supplierId) {
+  if (props.supplierId) {
     getSegList();
     getSupplierServeData();
   }

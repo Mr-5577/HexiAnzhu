@@ -3,22 +3,15 @@
   <div class="project-performance-page">
     <el-form :inline="true">
       <el-form-item>
-        <el-button type="primary" @click="handleAdd" v-if="!isView">
+        <el-button type="primary" @click="handleAdd" v-if="!isReadonly">
           新增业绩
         </el-button>
         <el-button icon="Refresh" @click="handleRefresh">刷新列表</el-button>
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :loading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :loading="tableLoading" :pagination="false">
       <!-- 合同金额格式化 -->
       <template #conAmount="{ row }">
         <span>{{ row.conAmount ? row.conAmount.toFixed(2) : "-" }}</span>
@@ -34,7 +27,7 @@
       </template>
 
       <!-- 操作列 -->
-      <template #actions="{ row }" v-if="!isView">
+      <template #actions="{ row }">
         <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
         <el-button link type="danger" @click="handleDelete(row)">
           删除
@@ -43,12 +36,8 @@
     </base-table>
 
     <!-- 新增/编辑 业绩弹窗 -->
-    <add-edit-performance-dialog
-      v-model="modalVisible"
-      :edit-data="editPerfData"
-      :sup-id="props.supplierId"
-      @success="handleModalSuccess"
-    />
+    <add-edit-performance-dialog v-model="modalVisible" :edit-data="editPerfData" :sup-id="props.supplierId"
+      @success="handleModalSuccess" />
   </div>
 </template>
 
@@ -58,6 +47,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import type { SupplierPerf } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditPerformanceDialog from "./add-edit-performance-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
+import { useUserStore } from "@/stores/user-store";
 
 defineOptions({ name: "project-performance" });
 
@@ -67,7 +57,12 @@ const props = defineProps<{
   mode?: "add" | "edit" | "view";
 }>();
 
-const isView = computed(() => props.mode === "view"); // 是否为查看模式
+const userStore = useUserStore();
+// 超级管理员可编辑；否则查看模式下只读
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return props.mode === "view";
+});
 
 const tableLoading = ref(false);
 const modalVisible = ref(false);
@@ -75,17 +70,23 @@ const editPerfData = ref<SupplierPerf | null>(null);
 
 // 列表数据
 const tableData = ref<SupplierPerf[]>([]);
+
 // 表格列配置
-const tableColumns = ref([
-  { type: "index", label: "序号", width: 60 },
-  { label: "项目名称", prop: "projName", minWidth: 200 },
-  { label: "合作单位", prop: "companyName", minWidth: 150 },
-  { label: "合同金额", slot: "conAmount", width: 150 },
-  { label: "合同概述", prop: "conDesc", minWidth: 200 },
-  { label: "开始日期", slot: "startDate", width: 120 },
-  { label: "结束日期", slot: "endDate", width: 120 },
-  { label: "操作", slot: "actions", width: 180, fixed: "right" },
-]);
+const tableColumns = computed(() => {
+  const cols: any = [
+    { type: "index", label: "序号", width: 60 },
+    { label: "项目名称", prop: "projName", minWidth: 200 },
+    { label: "合作单位", prop: "companyName", minWidth: 150 },
+    { label: "合同金额", slot: "conAmount", width: 150 },
+    { label: "合同概述", prop: "conDesc", minWidth: 200 },
+    { label: "开始日期", slot: "startDate", width: 120 },
+    { label: "结束日期", slot: "endDate", width: 120 },
+  ];
+  if (!isReadonly.value) {
+    cols.push({ label: "操作", slot: "actions", width: 180, fixed: "right" });
+  }
+  return cols;
+});
 
 // 加载数据
 const getPerfList = async () => {
@@ -146,7 +147,7 @@ const handleDelete = (row: SupplierPerf) => {
         console.error("删除失败", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 
 // watch(
@@ -161,7 +162,7 @@ const handleDelete = (row: SupplierPerf) => {
 //   { immediate: true },
 // );
 onMounted(() => {
-  if(props.supplierId) {
+  if (props.supplierId) {
     getPerfList
   }
 })

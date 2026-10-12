@@ -3,7 +3,7 @@
   <base-modal
     v-model="dialogVisible"
     :title="dialogTitle"
-    width="600px"
+    width="700px"
     :confirm-loading="submitLoading"
     @confirm="handleSubmit"
     @cancel="handleClose"

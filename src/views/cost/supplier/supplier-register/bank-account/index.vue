@@ -3,22 +3,15 @@
   <div class="bank-account-page">
     <el-form :inline="true">
       <el-form-item>
-        <el-button type="primary" @click="handleAdd" v-if="!isView">
+        <el-button type="primary" @click="handleAdd" v-if="!isReadonly">
           新增银行账户
         </el-button>
         <el-button icon="Refresh" @click="handleRefresh">刷新列表</el-button>
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :loading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :loading="tableLoading" :pagination="false">
       <!-- 是否默认 -->
       <template #isDefault="{ row }">
         <el-tag :type="row.isDefault ? 'success' : 'info'" size="small">
@@ -34,7 +27,7 @@
       </template>
 
       <!-- 操作列 -->
-      <template #actions="{ row }" v-if="!isView">
+      <template #actions="{ row }">
         <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
         <el-button link type="danger" @click="handleDelete(row)">
           删除
@@ -43,13 +36,8 @@
     </base-table>
 
     <!-- 新增/编辑 银行账户弹窗 -->
-    <add-edit-bank-dialog
-      v-model="modalVisible"
-      :edit-data="editBankData"
-      :sup-id="props.supplierId"
-      :isDefault="tableData.length == 0"
-      @success="handleModalSuccess"
-    />
+    <add-edit-bank-dialog v-model="modalVisible" :edit-data="editBankData" :sup-id="props.supplierId"
+      :isDefault="tableData.length == 0" @success="handleModalSuccess" />
   </div>
 </template>
 
@@ -59,6 +47,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import type { SupplierBank } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditBankDialog from "./add-edit-bank-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
+import { useUserStore } from "@/stores/user-store";
 
 defineOptions({ name: "bank-account" });
 
@@ -68,7 +57,12 @@ const props = defineProps<{
   mode?: "add" | "edit" | "view"; // 模式
 }>();
 
-const isView = computed(() => props.mode === "view"); // 是否为查看模式
+const userStore = useUserStore();
+// 超级管理员可编辑；否则查看模式下只读
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return props.mode === "view";
+});
 
 const tableLoading = ref(false);
 const modalVisible = ref(false);
@@ -77,16 +71,21 @@ const editBankData = ref<SupplierBank | null>(null);
 // 列表数据
 const tableData = ref<SupplierBank[]>([]);
 // 表格列配置
-const tableColumns = ref([
-  { type: "index", label: "序号", width: 60 },
-  { label: "银行户名", prop: "accountName", minWidth: 120 },
-  { label: "开户银行", prop: "bankName", minWidth: 150 },
-  { label: "银行账号", prop: "bankAccount", minWidth: 150 },
-  { label: "是否默认", slot: "isDefault", width: 120 },
-  { label: "是否启用", slot: "isEnabled", width: 120 },
-  { label: "备注", prop: "remark", minWidth: 150 },
-  { label: "操作", slot: "actions", width: 180, fixed: "right" },
-]);
+const tableColumns = computed(() => {
+  const cols: any = [
+    { type: "index", label: "序号", width: 60 },
+    { label: "银行户名", prop: "accountName", minWidth: 120 },
+    { label: "开户银行", prop: "bankName", minWidth: 150 },
+    { label: "银行账号", prop: "bankAccount", minWidth: 150 },
+    { label: "是否默认", slot: "isDefault", width: 120 },
+    { label: "是否启用", slot: "isEnabled", width: 120 },
+    { label: "备注", prop: "remark", minWidth: 150 },
+  ];
+  if (!isReadonly.value) {
+    cols.push({ label: "操作", slot: "actions", width: 180, fixed: "right" });
+  }
+  return cols;
+});
 
 // 加载数据
 const getBankAccountList = async () => {
@@ -146,7 +145,7 @@ const handleDelete = (row: SupplierBank) => {
         console.error("删除失败", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 
 // watch(
@@ -161,7 +160,7 @@ const handleDelete = (row: SupplierBank) => {
 //   { immediate: true },
 // );
 onMounted(() => {
-  if(props.supplierId) {
+  if (props.supplierId) {
     getBankAccountList();
   }
 })
