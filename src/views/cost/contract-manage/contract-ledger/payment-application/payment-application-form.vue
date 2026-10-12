@@ -297,9 +297,9 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="计划请款金额" prop="reqAmt" required>
-                <el-input-number v-model="formData.reqAmt" :min="0" :precision="2" :controls="false"
-                  style="width: 100%" />
+              <el-form-item label="计划请款金额" prop="reqAmt" :required="!isOffsetByInvoice">
+                <el-input-number v-model="formData.reqAmt" :min="0" :precision="2" :controls="false" style="width: 100%"
+                  :disabled="isOffsetByInvoice" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -946,6 +946,10 @@ const payWayColumns = computed(() => {
 const changeReqType = (val) => {
   payWayTable.value = [];
   addPayWay(); // 新增一行
+  // 来票冲账：计划请款金额强制 0
+  if (val === 1) {
+    formData.value.reqAmt = 0;
+  }
 }
 const dedColumns = createDedColumns({
   dedTypeOptions,
@@ -1915,7 +1919,7 @@ const backfillData = async (data) => {
     formData.value.finaTypeId = payment.finaTypeId;
     formData.value.isRise = payment.isRise;
     formData.value.leavePayAmt = payment.leavePayAmt;
-    formData.value.reqAmt = payment.reqAmt;
+    formData.value.reqAmt = payment.reqType == 1 ? 0 : payment.reqAmt; // 早期数据修改，默认为0
     formData.value.pbAmount = payment.pbAmount;
     formData.value.changeAmt = payment.changeAmt;
     formData.value.factReqAmt = payment.factReqAmt;
@@ -1999,13 +2003,14 @@ const formRules = computed(() => {
     finaTypeId: requiredRule("费用类型"),
     payTypeId: requiredRule("款项类型"),
     reqType: requiredRule("请款类型"),
-    reqAmt: moneyRule("请款总金额"),
+    // reqAmt: moneyRule("请款总金额"),
     conTypeName: requiredRule("合同分类"),
     isRise: requiredRule("是否提高支付比例"),
     isLastPay: requiredRule("是否最后一笔支付"),
     bankAccount: requiredInputRule("银行账号"),
   };
   if (!isOffsetByInvoice.value) {
+    rules.reqAmt = moneyRule("请款总金额");
     rules.isModifyAcc = requiredRule("是否修改支付账号");
   }
   return rules;
@@ -2166,7 +2171,7 @@ const buildSubmitParams = () => {
       finaTypeId: formData.value.finaTypeId,
       isRise: formData.value.isRise,
       leavePayAmt: formData.value.leavePayAmt,
-      reqAmt: formData.value.reqAmt,
+      reqAmt: isOffsetByInvoice.value ? 0 : formData.value.reqAmt,
       pbAmount: formData.value.pbAmount,
       changeAmt: dedSumData.value.totalAmt,
       factReqAmt: actualReqAmt.value,

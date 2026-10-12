@@ -101,9 +101,9 @@
 
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="本次请款金额" prop="reqAmt" required>
+              <el-form-item label="本次请款金额" prop="reqAmt" :required="!isOffsetByInvoice">
                 <el-input-number v-model="formData.reqAmt" :precision="2" :controls="false" style="width: 100%"
-                  :disabled="isReadonly" />
+                  :disabled="isReadonly || isOffsetByInvoice" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -1099,6 +1099,7 @@ const changeReqType = (newVal: number) => {
     dedTable.value = [];
     payWayTable.value = [];
     addPayWay();
+    formData.value.reqAmt = 0; // 来票冲账金额强制 0
     if (isEdit.value) {
       formData.value.isLastRec = paymentData.value.isLastRec ? 1 : 0;
     }
@@ -1189,21 +1190,13 @@ const loadDetail = async () => {
 };
 
 const backfillData = async (data) => {
-  const {
-    payment,
-    payWays,
-    invoiceMs,
-    deds,
-    costAllocs,
-    cstM,
-    annexList,
-    flowBase,
-    bill,
-    flowList,
-  } = data;
+  const { payment, payWays, invoiceMs, deds, costAllocs, cstM, annexList, flowBase, bill, flowList } = data;
 
   if (payment) {
+    // 回填数据到表单
     Object.assign(formData.value, payment);
+    formData.value.reqAmt = payment.reqType == 1 ? 0 : payment.reqAmt; // 历史数据的来票冲账时金额为0
+
     if (payment.processId) {
       cstProcessData.value.id = payment.processId;
       cstProcessData.value.processAmt = payment.processAmt;
@@ -1298,7 +1291,7 @@ const buildSaveParams = () => {
     belongMonth: formData.value.belongMonth,
     finaTypeId: formData.value.finaTypeId,
     reqType: formData.value.reqType,
-    reqAmt: toBig(formData.value.reqAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+    reqAmt: isOffsetByInvoice.value ? 0 : toBig(formData.value.reqAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
     factReqAmt: toBig(formData.value.factReqAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
     reqDesc: formData.value.reqDesc,
     invRecAmt: toBig(formData.value.invRecAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),

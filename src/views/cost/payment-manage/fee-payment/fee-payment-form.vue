@@ -48,9 +48,9 @@
             </el-col>
 
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="请款金额" prop="reqAmt" required>
+              <el-form-item label="请款金额" prop="reqAmt" :required="!isOffsetByInvoice">
                 <el-input-number v-model="formData.reqAmt" :precision="2" :controls="false" style="width: 100%"
-                  :disabled="isReadonly" />
+                  :disabled="isReadonly || isOffsetByInvoice" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -459,7 +459,6 @@ const openFeePayDialog = () => {
 }
 // 获取选中的数据
 const getSelectData = async (data) => {
-  console.log('选择的数据', data);
   if (data && data.length > 0) {
     const [firstData] = data
     formData.value.srcBillId = firstData.nconBillId
@@ -881,7 +880,7 @@ const getAnnexFileList = async (fileList: any) => {
     conBillId: undefined, // 这里不需要传入conBillId
     nconBillId: formData.value.nconBillId || undefined,
   }));
-  console.log("识别结果", normalizedRows);
+  console.log("识别结果数据回填", normalizedRows);
   // ③ 按发票号精确去重
   const norm = (v: any) => (v == null ? "" : String(v).trim());
   const seen = new Set(
@@ -1052,6 +1051,7 @@ const changeReqType = (newVal: number) => {
     dedTable.value = [];
     payWayTable.value = [];
     addPayWay();
+    formData.value.reqAmt = 0; // 来票冲账请款金额强制 0
   } else {
     // 正常请款：清空请款明细，新增一条
     payWayTable.value = [];
@@ -1065,7 +1065,6 @@ const changeReqType = (newVal: number) => {
 };
 
 const getFinaList = (data) => {
-  console.log("获取的财务分摊数据", data);
   payWayTable.value = data || [];
 };
 const updateData = () => {
@@ -1145,19 +1144,12 @@ const loadDetail = async () => {
 
 // 数据回填
 const backfillData = async (data) => {
-  const {
-    annexList,
-    bill,
-    deds,
-    invoiceMs,
-    payWays,
-    payment,
-    flowBase,
-    flowList,
-  } = data;
+  const { annexList, bill, deds, invoiceMs, payWays, payment, flowBase, flowList } = data;
 
   if (payment) {
+    // 数据回填表单
     Object.assign(formData.value, payment);
+    formData.value.reqAmt = payment.reqType == 1 ? 0 : payment.reqAmt; // 来票冲账请款金额强制 0
   }
 
   billData.value = { ...billData.value, ...bill };
@@ -1237,7 +1229,7 @@ const buildSaveParams = () => {
     finaTypeId: formData.value.finaTypeId,
     reqType: formData.value.reqType,
     processNo: formData.value.processNo,
-    reqAmt: formData.value.reqAmt,
+    reqAmt: isOffsetByInvoice.value ? 0 : formData.value.reqAmt, // 如果是来票冲账，请款金额为0
     factReqAmt: formData.value.factReqAmt,
     reqDesc: formData.value.reqDesc,
     invRecAmt: formData.value.invRecAmt,
@@ -1265,6 +1257,7 @@ const buildSaveParams = () => {
     }));
 
   const invoiceMs: NconBillInvoiceM[] = [];
+  console.log("发票登记数据", invoiceMTable.value);
   invoiceMTable.value.forEach((item) => {
     if (item.annexId) {
       const invM = {
@@ -1481,6 +1474,8 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 
 // ==================== 保存 ====================
 const handleSave = async () => {
+  const params = buildSaveParams();
+  console.log("save", params);
   if (submitLoading.value) return;
   try {
     await feePaymentFormRef.value?.validate();
@@ -1493,7 +1488,6 @@ const handleSave = async () => {
     // }
     submitLoading.value = true;
     const params = buildSaveParams();
-    console.log("save", params);
     try {
       const res = await feePaymentApi.saveFeePayment(params);
       if (res.code === 200 && res.data) {
@@ -1605,7 +1599,6 @@ const handleViewProcess = async () => {
 };
 
 const handleFileSuccess = (file: any) => {
-  console.log("相关附件上传成功", file);
   annexFileList.value.push(file);
 };
 
