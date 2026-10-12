@@ -121,13 +121,13 @@ const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: "60" },
   { prop: "bizTitle", label: "标题", minWidth: 200 },
   { prop: "remark", label: "版本说明", minWidth: 200 },
-  { prop: "projName", label: "项目名称", width: 150 },
-  { prop: "versionNo", label: "版本号", minWidth: 200 },
-  { prop: "versionTypeName", label: "版本类型", width: 120 },
+  { prop: "projName", label: "项目名称", width: 140 },
+  { prop: "versionNo", label: "版本号", minWidth: 170 },
+  { prop: "versionTypeName", label: "版本类型", width: 90 },
   { prop: "areaVerMTitle", label: "面积版本", width: 200 },
-  { prop: "segName", label: "业务板块", width: 120 },
+  { prop: "segName", label: "业务板块", width: 90 },
   { slot: "isEnabled", label: "当前使用", width: 90 },
-  { slot: "status", label: "审批状态", width: 100 },
+  { slot: "status", label: "审批状态", width: 90 },
   { label: "操作", width: 320, slot: "actions", fixed: "right" },
 ];
 

@@ -48,9 +48,21 @@
       <template #actions>
         <el-input v-model="queryParams.keyWord" placeholder="请输入标题、合同/立项单号、合同/立项名称、供应商名称、付款单号、收款方账户名" clearable
           style="width:636px" />
-        <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
-        <el-button @click="handleReset">重置</el-button>
-        <el-button type="primary" :loading="exportLoading" @click="handleExport">导出</el-button>
+        <el-button type="primary" @click="handleSearch"> 
+          <el-icon>
+            <Search />
+          </el-icon>搜索
+        </el-button>
+        <el-button @click="handleReset">
+          <el-icon>
+            <Refresh />
+          </el-icon> 重置
+        </el-button>
+        <el-button type="primary" :loading="exportLoading" @click="handleExport">
+          <el-icon>
+            <Download />
+          </el-icon>导出
+        </el-button>
       </template>
     </BaseSearchCard>
 

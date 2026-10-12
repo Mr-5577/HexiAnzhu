@@ -36,23 +36,7 @@
               style="width: 220px" clearable />
           </el-form-item>
 
-          <!-- <el-form-item label="合同名称" prop="conName">
-            <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="供应商名称" prop="supName">
-            <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="合同编号" prop="conSysNo">
-            <el-input v-model="queryParams.conSysNo" placeholder="请输入合同编号" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="关联编号" prop="bizNo">
-            <el-input v-model="queryParams.bizNo" placeholder="请输入关联编号" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="经办人" prop="agentId">
-            <ChooseEmployee v-model="queryParams.agentId" :show-all-levels="false" placeholder="请选择"
-              style="width: 180px" clearable filterable />
-          </el-form-item>
-          <el-form-item label="创建人" prop="createId">
+          <!-- <el-form-item label="创建人" prop="createId">
             <ChooseEmployee v-model="queryParams.createId" :show-all-levels="false" placeholder="请选择"
               style="width: 180px" clearable filterable />
           </el-form-item> -->
@@ -61,9 +45,21 @@
       <template #actions>
         <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
           style="width:636px" />
-        <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
-        <el-button @click="handleReset">重置</el-button>
-        <el-button type="primary" @click="handleAdd">新增</el-button>
+        <el-button type="primary" @click="handleSearch">
+          <el-icon>
+            <Search />
+          </el-icon>搜索
+        </el-button>
+        <el-button @click="handleReset">
+          <el-icon>
+            <Refresh />
+          </el-icon> 重置
+        </el-button>
+        <el-button type="primary" @click="handleAdd">
+          <el-icon>
+            <Plus />
+          </el-icon>新增
+        </el-button>
       </template>
     </BaseSearchCard>
 
@@ -157,13 +153,8 @@ const queryParams = ref({
   projMguId: undefined,
   projId: undefined,
   conStatus: [],
-  conName: undefined,
-  supName: undefined,
   conTypeId: [],
-  agentId: undefined,
   createId: undefined,
-  conSysNo: undefined,
-  bizNo: undefined,
   payMethod: undefined,
   conProperty: undefined,
   signStatus: undefined,

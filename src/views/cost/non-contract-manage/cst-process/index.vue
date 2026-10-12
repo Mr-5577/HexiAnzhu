@@ -21,39 +21,26 @@
             <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
               start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
-
-          <!-- <el-form-item label="事项名称" prop="processName">
-            <el-input v-model="queryParams.processName" placeholder="请输入事项名称" clearable style="width: 220px" />
-          </el-form-item>
-
-          <el-form-item label="单据编号" prop="bizNo">
-            <el-input v-model="queryParams.bizNo" placeholder="请输入事项名称" clearable style="width: 220px" />
-          </el-form-item>
-
-          <el-form-item label="创建人" prop="createId">
-            <el-cascader ref="projCascaderRef" v-model="queryParams.createId" :options="empTreeData"
-              :show-all-levels="false" :props="{
-                expandTrigger: 'click',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'orgId',
-                label: 'orgName',
-                children: 'children',
-                // 通过 leaf 属性标识哪些是叶子节点（可选的）
-                leaf: (data) => {
-                  // dataType: 0 表示人员，即叶子节点
-                  return data.dataType === 0;
-                },
-              }" placeholder="请选择" style="width: 220px" clearable filterable />
-          </el-form-item> -->
-
         </el-form>
       </template>
       <template #actions>
         <el-input v-model="queryParams.keyWord" placeholder="请输入事项名称、单据编号、创建人" clearable style="width:636px" />
-        <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
-        <el-button @click="handleReset">重置</el-button>
-        <el-button type="primary" @click="handleAdd">新增</el-button>
+        <el-button type="primary" @click="handleSearch">
+          <el-icon>
+            <Search />
+          </el-icon>
+          搜索
+        </el-button>
+        <el-button @click="handleReset">
+          <el-icon>
+            <Refresh />
+          </el-icon> 重置
+        </el-button>
+        <el-button type="primary" @click="handleAdd">
+          <el-icon>
+            <Plus />
+          </el-icon>新增
+        </el-button>
       </template>
     </BaseSearchCard>
 
@@ -108,10 +95,7 @@ const userStore = useUserStore();
 const queryParams = ref({
   projId: undefined,
   segId: undefined,
-  processName: undefined,
-  bizNo: undefined,
   status: undefined,
-  createId: undefined,
   time: [],
   keyWord: undefined
 });
@@ -152,10 +136,7 @@ const getDataList = async () => {
     const params = {
       projId: queryParams.value.projId,
       segId: queryParams.value.segId,
-      processName: queryParams.value.processName,
       status: queryParams.value.status,
-      createId: queryParams.value.createId,
-      bizNo: queryParams.value.bizNo,
       createDateStart: queryParams.value.time?.[0] || "",
       createDateEnd: queryParams.value.time?.[1] || "",
       keyWord: queryParams.value.keyWord
@@ -189,10 +170,7 @@ const handleReset = () => {
   queryParams.value = {
     projId: undefined,
     segId: undefined,
-    processName: undefined,
-    bizNo: undefined,
     status: undefined,
-    createId: undefined,
     time: [],
     keyWord: undefined
   };
@@ -248,7 +226,7 @@ const getEmpTreeData = async () => {
   }
 };
 onMounted(async () => {
-  await Promise.all([getEmpTreeData()]);
+  // await Promise.all([getEmpTreeData()]);
   getDataList();
 });
 </script>

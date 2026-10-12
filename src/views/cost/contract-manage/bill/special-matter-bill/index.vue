@@ -29,17 +29,21 @@
                 <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
                 <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
                     :disabled="refreshing" @click="handleRefresh">
-                    <el-icon class="refresh-icon">
-                        <Refresh />
+                    <el-icon>
+                        <Search />
                     </el-icon>
-                    <span>{{ refreshing ? "搜索中" : "搜索" }}</span>
+                    {{ refreshing ? "搜索中" : "搜索" }}
                 </el-button>
-                <el-button @click="handleReset">重置</el-button>
+                <el-button @click="handleReset">
+                    <el-icon>
+                        <Refresh />
+                    </el-icon> 重置
+                </el-button>
                 <el-button type="primary" class="add-btn" @click="handleAdd">
                     <el-icon>
                         <Plus />
                     </el-icon>
-                    <span>新增</span>
+                    新增
                 </el-button>
                 <el-button type="primary" class="btn-export" plain :loading="exportLoading" @click="handleExport">
                     <el-icon>
