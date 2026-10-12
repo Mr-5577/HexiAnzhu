@@ -100,11 +100,10 @@ const calcTaxRate = (finalData: any): number => {
  * 纯函数，无副作用，便于单测与复用。
  */
 export function normalizeInvoiceResult(
-  finalData: any | null | undefined,
+  resultData: any | null | undefined,
   meta: { annexId: number; annexName: string },
-  isRepeat :boolean,
 ): RecognizedInvoice {
-  
+  const { checkData, finalData, recognizeData, isRepeat } = resultData;
   if (!finalData) {
     return {
       annexId: meta.annexId,
@@ -184,8 +183,8 @@ export function normalizeInvoiceResult(
     isValid: validate === 1,
     isRepeat: isRepeat,
     validateMsg: finalData.ValidateMsg,
-    ocrRes: finalData.OCRRes || "",
-    validateRes: finalData.ValidateRes || "",
+    ocrRes: recognizeData ? JSON.stringify(recognizeData) : "",
+    validateRes: checkData ? JSON.stringify(checkData) : "",
     status,
     taxRate: calcTaxRate(finalData), // 计算发票税率
     invoiceDs,
@@ -208,7 +207,8 @@ export async function recognizeInvoice(
   try {
     const res = await api({ annexId, annexName });
     if (res && res.code === 200 && res.data) {
-      return normalizeInvoiceResult(res.data.finalData, { annexId, annexName },res.data.isRepeat);
+      console.log("识别结果", res.data);
+      return normalizeInvoiceResult(res.data, { annexId, annexName });
     }
     return {
       annexId,
