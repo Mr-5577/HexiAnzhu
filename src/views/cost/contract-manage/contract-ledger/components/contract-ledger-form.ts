@@ -831,6 +831,14 @@ export function useContractForm(
         formData.value.companyId = null;
         formData.value.bldIds = [];
         formData.value.bldNames = "";
+        // 清除主合同以及事项信息
+        formData.value.mainConId = null;
+        formData.value.mainConName = "";
+        formData.value.mainConExpiryDate = null;
+        formData.value.tenderItemId = null;
+        formData.value.tenderItemName = "";
+        formData.value.awardId = null;
+        formData.value.bidAmount = null;
 
         // 切项目清空分类，手动重载合同分类
         formData.value.conTypeId = null;
@@ -845,7 +853,10 @@ export function useContractForm(
       }
     }
   };
-
+  const handleCompChange = () => {
+    formData.value.conSysNo = "";
+    formData.value.conPhyNo = "";
+  };
   // ---- 公司联动 ----
   const changeCompany = (value: number) => {
     const selectedCompany = companyOptions.value.find(
@@ -1288,6 +1299,7 @@ export function useContractForm(
     paymentTypeOptions,
     // 联动
     changeProject,
+    handleCompChange,
     handleBuildingChange,
     changeCompany,
     changeConEffectDate,

@@ -15,7 +15,7 @@
         :rules="formRules" label-position="left" label-width="120px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片2：基本信息 ====== -->
         <FormCard id="card-basic" icon="📄" title="基本信息" :disabled="isReadonly"
@@ -406,6 +406,7 @@ const {
   conTypeOptions,
   // 联动
   changeProject,
+  handleCompChange,
   handleBuildingChange,
   changeCompany,
   changeConEffectDate,

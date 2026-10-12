@@ -12,7 +12,7 @@
         :rules="formRules" label-width="130px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片2：主合同信息 ====== -->
         <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.main">
@@ -833,6 +833,10 @@ const changeProject = async (value: number) => {
   // 程序化重置了若干字段，清除误报的必填红
   await nextTick();
   formRef.value?.clearValidate();
+};
+// 处理公司变更
+const handleCompChange = () => {
+  changeProject(formData.value.projId);
 };
 
 // ---- 主合同选择 ----

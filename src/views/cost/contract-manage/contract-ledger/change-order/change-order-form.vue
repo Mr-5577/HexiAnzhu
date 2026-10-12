@@ -1,3 +1,4 @@
+<!-- 变更申请表单 -->
 <template>
   <div class="basic-form-content">
     <!-- ============ 顶部操作栏 ============ -->
@@ -13,7 +14,7 @@
         class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片2：变更信息 ====== -->
         <FormCard id="card-main" icon="📄" title="变更信息" v-model:collapsed="collapsedCards.basic">
@@ -144,7 +145,8 @@
     </div>
 
     <!-- ============ 选择合同 弹窗 ============ -->
-    <choose-con-dialog ref="conDialogRef" v-model="conDialogVisible" :projId="formData.projId" :compId="formData.compId" @select="handleConSelect" />
+    <choose-con-dialog ref="conDialogRef" v-model="conDialogVisible" :projId="formData.projId" :compId="formData.compId"
+      @select="handleConSelect" />
   </div>
 </template>
 
@@ -448,9 +450,11 @@ const getConMainData = async (conId) => {
       id: conId,
     });
     if (res.code === 200 && res.data) {
-      const {
-        conMain,
-      } = res.data;
+      const { conMain } = res.data;
+      // 主合同的公司信息赋值给表单
+      formData.value.compId = conMain.companyId;
+      formData.value.compName = conMain.companyName;
+
       tableList.value[tableList.value.length - 1].conId = conMain.id;
       tableList.value[tableList.value.length - 1].conName = conMain.conName;
       tableList.value[tableList.value.length - 1].supName = conMain.supName;
@@ -511,6 +515,10 @@ const changeProject = async (value: number) => {
       formRef.value?.clearValidate();
     }
   }
+};
+// 切换公司 → 清空已关联的合同明细
+const handleCompChange = () => {
+  tableList.value = [];
 };
 
 // ==================== 附件上传 ====================

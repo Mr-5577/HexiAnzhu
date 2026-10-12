@@ -10,7 +10,7 @@
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <BillInfo ref="billInfoRef" v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- 合同信息 -->
         <div class="item-card">
@@ -231,9 +231,23 @@ const formRules: FormRules = {
   dedName: [{ required: true, message: "请输入事项名称", trigger: "change" }],
 };
 
+// 清空主合同信息
+const clearMainCon = () => {
+  formData.value.conName = "";
+  formData.value.conId = "";
+  formData.value.conSysNo = "";
+  formData.value.conProperty = "";
+  formData.value.supId = "";
+  formData.value.supName = "";
+}
 // 选择项目
 const changeProject = async (value: number) => {
   console.log("选择项目", value);
+  clearMainCon();
+};
+// 切换公司 -> 清空合同
+const handleCompChange = () => {
+  clearMainCon();
 };
 // 初始化数据字典
 const { getDictList, loadDicts } = useDict([dictMapping.dedType]);
@@ -256,12 +270,12 @@ const handleMainConSelect = (data) => {
   console.log("选择合同", data);
   if (data && data.length > 0) {
     let newData = data || [];
-    getConMainData(newData[0].id);
+    getConMainData(newData[0].id, false); // 获取合同信息，只回填合同信息，不回填项目信息
   }
 };
 
-// 获取主合同信息
-const getConMainData = async (inConId) => {
+// 获取主合同信息，并根据 isSelect 决定是否回填项目信息
+const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
   if (inConId === formData.value.conId) return;
   try {
@@ -270,9 +284,18 @@ const getConMainData = async (inConId) => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
-      if (formData.value.projId != conMain.projId) {
-        // billInfoRef.value?.handleProjectChange(conMain.projId)
+      if(isSelect){
+        if (formData.value.projId != conMain.projId) {
+          await billInfoRef.value?.handleProjectChange(conMain.projId)
+        }
+        formData.value.projId = conMain.projId;
+        formData.value.projName = conMain.projName || "";
+        formData.value.segId = conMain.segId;
+        formData.value.segName = conMain.segName;
+        formData.value.compId = conMain.companyId;
+        formData.value.compName = conMain.companyName || "";
       }
+
       formData.value.conName = conMain.conName;
       formData.value.conId = conMain.id;
       formData.value.conSysNo = conMain.conSysNo;
@@ -284,14 +307,7 @@ const getConMainData = async (inConId) => {
     console.error("获取合同信息失败:", error);
   }
 };
-const clearMainCon = () => {
-  formData.value.conName = "";
-  formData.value.conId = "";
-  formData.value.conSysNo = "";
-  formData.value.conProperty = "";
-  formData.value.supId = "";
-  formData.value.supName = "";
-}
+
 /**
  * 调整类型变化时，根据类型强制金额符号并保留两位小数
  * dicValue == "1"  -> 奖励，必须为正数
@@ -337,7 +353,7 @@ const loadDetail = async () => {
       flowListData.value = { ...flowListData.value, ...flowList };
       flowBaseData.value = { ...flowBaseData.value, ...flowBase };
       if (bill.conId) {
-        await getConMainData(bill.conId);
+        await getConMainData(bill.conId, false);
       }
       // 填充表单数据
       formData.value = {
@@ -524,7 +540,8 @@ const initData = async () => {
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
     await createBillNo();
     if (props.conId) {
-      // await getConMainData(props.conId); // 获取合同信息
+      // 从合同入口进入：回填项目、公司、合同全部信息
+      await getConMainData(props.conId, true); // 获取合同信息
     }
   } else if (isEdit.value || isDetail.value) {
     await loadDetail();

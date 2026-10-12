@@ -14,7 +14,7 @@
         :validate-on-rule-change="false" label-width="134px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片：基本信息 ====== -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
@@ -1629,36 +1629,6 @@ const getConPayType = async () => {
     console.error("查询合同款项信息失败:", error);
   }
 };
-
-// 切换项目
-const changeProject = async (value: number) => {
-  if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.segNo = segNo || "";
-
-      // 清空原合同相关信息
-      clearContractInfo();
-
-      // 重新获取依赖项目的下拉数据
-      feeTypeOptions.value = [];
-      finaOrgOptions.value = [];
-      finaSubOptions.value = [];
-      getPayTypeOptions(segId);
-      getFinaOrgOptions(value, segId);
-      getFinaSubOptions(value, segId);
-      // 程序化重置了若干字段，清除误报的必填红
-      await nextTick();
-      formRef.value?.clearValidate();
-    }
-  }
-};
-
 // 清空与合同相关的回填字段（切换项目时调用）
 const clearContractInfo = () => {
   const f = formData.value;
@@ -1694,6 +1664,38 @@ const clearContractInfo = () => {
   f.unlockAmt = 0;
   f.payTypeIsCtrl = null;
   f.isLastPay = null;
+};
+// 切换项目
+const changeProject = async (value: number) => {
+  if (value) {
+    const res = await projectAreaApi.getInfoByProjId({ id: value });
+    if (res.code === 200 && res.data) {
+      const { compName, compId, segId, segName, segNo } = res.data;
+      formData.value.compId = compId || "";
+      formData.value.compName = compName || "";
+      formData.value.segId = segId || "";
+      formData.value.segName = segName || "";
+      formData.value.segNo = segNo || "";
+
+      // 清空原合同相关信息
+      clearContractInfo();
+
+      // 重新获取依赖项目的下拉数据
+      feeTypeOptions.value = [];
+      finaOrgOptions.value = [];
+      finaSubOptions.value = [];
+      getPayTypeOptions(segId);
+      getFinaOrgOptions(value, segId);
+      getFinaSubOptions(value, segId);
+      // 程序化重置了若干字段，清除误报的必填红
+      await nextTick();
+      formRef.value?.clearValidate();
+    }
+  }
+};
+// 切换公司 → 清空已选合同
+const handleCompChange = () => {
+  clearContractInfo();
 };
 
 // 获取合同累计金额信息 0=产值,1=应付,2=请款,3=已付,4=欠款,7=变更,8=签证,9=解锁应付,10=补充合同

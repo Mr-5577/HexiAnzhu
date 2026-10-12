@@ -12,7 +12,7 @@
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
         :validate-on-rule-change="false" label-width="130px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
@@ -1234,7 +1234,17 @@ const changeProject = async (value: number) => {
     }
   }
 };
-
+// 处理公司变更
+const handleCompChange = () => {
+  // 切换公司时，清除已选合同及相关明细
+  clearContractInfo();
+  // 以下按需清空，建议一起清空避免脏数据
+  // nonSelfSupplyTable.value = [];
+  // materialTable.value = [];
+  // materialMinorTable.value = [];
+  // payTypeList.value = [{ label: '全部', value: 'all' }];
+  // cust_pay_type.value = 'all';
+};
 // 清空与合同相关的回填字段（切换项目时调用）
 const clearContractInfo = () => {
   const f = formData.value;
@@ -1268,6 +1278,11 @@ const getConDetail = async (inputConId) => {
         await changeProject(conMain.projId);
         formData.value.projId = conMain.projId;
       }
+      formData.value.segId = conMain.segId;
+      formData.value.segName = conMain.segName;
+      formData.value.compId = conMain.companyId;
+      formData.value.compName = conMain.companyName || "";
+
       billPayratesList.value = billPayrates || []; // 产值明细（非甲供材）的款项类型
       formData.value.conId = conMain?.id;
       formData.value.conName = conMain?.conName || "";

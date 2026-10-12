@@ -14,7 +14,7 @@
         class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片2：变更信息 ====== -->
         <FormCard id="card-change" icon="📄" title="变更信息" v-model:collapsed="collapsedCards.basic">
@@ -22,7 +22,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
                 <PickInput v-model="formData.conName" placeholder="请选择主合同" :readonly="isReadonly"
-                  v-model:model-value-id="formData.conId" @pick="openMainConDialog" />
+                  v-model:model-value-id="formData.conId" @pick="openMainConDialog" @clear="clearMainCon" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -467,7 +467,7 @@ const handleMainConSelect = (data) => {
       conId.value = newData[0].id;
       formData.value.conId = newData[0].id;
       formData.value.conName = newData[0].conName;
-      formData.value.supId = newData[0].supID;
+      formData.value.supId = newData[0].supId;
       formData.value.supName = newData[0].supName;
       formData.value.conTypeId = newData[0].conTypeId;
       formData.value.conTypeName = newData[0].conTypeName;
@@ -512,12 +512,14 @@ const getConMainData = async (conId) => {
       id: conId,
     });
     if (res.code === 200 && res.data) {
-      const {
-        conMain,
-      } = res.data;
+      const { conMain } = res.data;
+      // 用合同的公司覆盖项目接口的公司
+      formData.value.compId = conMain.companyId;
+      formData.value.compName = conMain.companyName;
+
       formData.value.conId = conMain.id;
       formData.value.conName = conMain.conName;
-      formData.value.supId = conMain.supID;
+      formData.value.supId = conMain.supId;
       formData.value.supName = conMain.supName;
       formData.value.conTypeId = conMain.conTypeId;
       formData.value.conTypeName = conMain.conTypeName;
@@ -576,30 +578,39 @@ const loadProjectInfo = async (value: number) => {
       formData.value.segId = segId || undefined;
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
-      formData.value.compId = compId || null;
+      formData.value.compId = compId || undefined;
       formData.value.compName = compName || "";
     }
   } catch (error) {
     console.error("获取项目信息失败:", error);
   }
 };
+// 清除合同信息
+const clearMainCon = () => {
+  formData.value.conId = null;
+  formData.value.conName = "";
+  formData.value.supId = null;
+  formData.value.supName = "";
+  formData.value.conTypeId = null;
+  formData.value.conTypeName = "";
+  formData.value.changeId = "";
+  formData.value.changeName = "";
+}
 const changeProject = async (value: number) => {
   if (value) {
     projId.value = value;
     // 清除以下相关信息
-    formData.value.conId = null
-    formData.value.conName = ""
-    formData.value.supId = null
-    formData.value.supName = ""
-    formData.value.changeId = ""
-    formData.value.changeName = ""
+    clearMainCon();
 
     // 程序化重置了若干字段，清除误报的必填红
     await nextTick();
     formRef.value?.clearValidate();
   }
 };
-
+// 切换公司 → 清空合同信息
+const handleCompChange = () => {
+  clearMainCon();
+};
 
 // ==================== 附件上传 ====================
 const handleUploadSuccess = (fileList: any) => {
