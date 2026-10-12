@@ -35,7 +35,7 @@ onMounted(() => { });
   width: 100%;
   height: 100%;
   display: flex;
-  background: #fff;
+  // background: #fff;
 
   .content {
     width: 100%;

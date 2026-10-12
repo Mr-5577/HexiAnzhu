@@ -11,7 +11,7 @@ export const invoiceManageApi = {
    * @returns
    */
   getInvoiceLedger: (params: { projId?: number; segId?: number }) => {
-    return http.get("/inv/getInvoiceLedger", params);
+    return http.get("/pay/invoice/ledger", params);
   },
   /**
    * @name 查询发票明细
@@ -20,6 +20,6 @@ export const invoiceManageApi = {
    * @returns
    */
   getInvoiceDetail: (params: { billId?: number; srcType?: string }) => {
-    return http.get("/inv/getInvoiceLedgerDetail", params);
+    return http.get("/pay/invoice/ledgerDetail", params);
   },
 };
