@@ -4,52 +4,53 @@
     @confirm="handleConfirm" @close="handleClose">
     <div class="contract-select-wrapper">
       <!-- 筛选区域 -->
-      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="100px">
-        <el-form-item label="所属项目" prop="projName">
-          <projectSelector v-model="queryParams.projId" :show-all-levels="false" placeholder="请选择项目" width="210px"
-            filterable :disabled="onlyProj" @change="handleProjChange" />
-        </el-form-item>
-        <el-form-item label="项目所属公司" prop="compId">
-          <el-select v-model="queryParams.compId" placeholder="请选择公司" clearable filterable :disabled="onlyProj"
-            style="width: 210px">
-            <el-option v-for="item in companyList" :key="item.id" :label="item.compName" :value="item.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="合同分类" prop="conTypeId">
-          <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'210px'" :multiple="true"
-            clearable filterable />
-        </el-form-item>
-        <el-form-item label="产值确认方式" prop="payMethod">
-          <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
-            :width="'210px'" />
-        </el-form-item>
-        <el-form-item label="合同类型" prop="conProperty">
-          <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
-            :width="'210px'" />
-        </el-form-item>
-        <!-- <el-form-item label="签署状态" prop="signStatus">
-          <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
-            :width="'210px'" />
-        </el-form-item> -->
-        <el-form-item label="创建日期" prop="time">
-          <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
-            end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 210px" clearable />
-        </el-form-item>
-        <el-form-item label="签约日期" prop="signingTime">
-          <el-date-picker v-model="queryParams.signingTime" type="daterange" range-separator="-"
-            start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
-            style="width: 210px" clearable />
-        </el-form-item>
-        <!-- 关键字查询 -->
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="100px">
+            <el-form-item label="所属项目" prop="projName">
+              <projectSelector v-model="queryParams.projId" :show-all-levels="false" placeholder="请选择项目" width="210px"
+                filterable :disabled="onlyProj" @change="handleProjChange" />
+            </el-form-item>
+            <el-form-item label="项目所属公司" prop="compId">
+              <el-select v-model="queryParams.compId" placeholder="请选择公司" clearable filterable :disabled="onlyProj"
+                style="width: 210px">
+                <el-option v-for="item in companyList" :key="item.id" :label="item.compName" :value="item.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="合同分类" prop="conTypeId">
+              <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'210px'" :multiple="true"
+                clearable filterable />
+            </el-form-item>
+            <el-form-item label="产值确认方式" prop="payMethod">
+              <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
+                :width="'210px'" />
+            </el-form-item>
+            <el-form-item label="合同类型" prop="conProperty">
+              <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
+                :width="'210px'" />
+            </el-form-item>
+            <!-- <el-form-item label="签署状态" prop="signStatus">
+              <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+                :width="'210px'" />
+            </el-form-item> -->
+            <el-form-item label="创建日期" prop="time">
+              <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
+                end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 210px" clearable />
+            </el-form-item>
+            <el-form-item label="签约日期" prop="signingTime">
+              <el-date-picker v-model="queryParams.signingTime" type="daterange" range-separator="-"
+                start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+                style="width: 210px" clearable />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
           <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-            style="width: 652px" />
-        </el-form-item>
-        <el-form-item>
+            style="width: 636px" />
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
 
       <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :height="'400px'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
@@ -87,6 +88,7 @@ import EnumSelect from "@/components/base/base-enum-select.vue";
 import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import mdApi from "@/api/system/md-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
 
 // Props
 interface Props {
@@ -379,7 +381,7 @@ defineExpose({
 .contract-select-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  // gap: 16px;
   min-height: 500px;
 
   :deep(.base-table) {

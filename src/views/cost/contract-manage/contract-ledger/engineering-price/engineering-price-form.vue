@@ -86,7 +86,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审减金额" prop="costingCutAmt" required>
-                <el-input-number v-model="formData.costingCutAmt" :min="0" :precision="2" :controls="false"
+                <el-input-number v-model="formData.costingCutAmt" :precision="2" :controls="false"
                   placeholder="" disabled style="width: 100%">
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
@@ -117,14 +117,14 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审核金额" prop="auditReviewAmt" required>
-                <el-input-number v-model="formData.auditReviewAmt" :min="0" :precision="2" :controls="false"
+                <el-input-number v-model="formData.auditReviewAmt" :precision="2" :controls="false"
                   placeholder="请输入审计审核金额" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审减金额" prop="auditCutAmt" required>
-                <el-input-number v-model="formData.auditCutAmt" :min="0" :precision="2" :controls="false" placeholder=""
-                  disabled style="width: 100%">
+                <el-input-number v-model="formData.auditCutAmt" :precision="2" :controls="false" placeholder="" disabled
+                  style="width: 100%">
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
                       <el-tooltip effect="dark" content="审计审核金额 = 审计审核金额 - 成本审核金额" placement="top">

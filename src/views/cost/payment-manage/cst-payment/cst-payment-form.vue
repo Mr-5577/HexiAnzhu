@@ -524,7 +524,7 @@ const clearCstProcess = () => {
   feeTypeFlatOptions.value = [];
 }
 // 选择项目
-const changeProject = async (value: number) => {
+const changeProject = () => {
   clearCstProcess();
 };
 // 切换公司 -> 清空立项信息
@@ -1103,9 +1103,7 @@ const payWayColumns = computed<EditableColumn[]>(() => {
 // 新增用户切换处理函数
 const changeReqType = (newVal: number) => {
   // 只读状态不处理
-  if (!userStore.isSuperAdmin) {
-    if (isReadonly.value) return;
-  };
+  if (isReadonly.value) return;
 
   if (newVal === 1) {
     // 来票冲账：清空扣款事项，请款明细保留一条
@@ -1543,8 +1541,6 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 };
 
 const handleSave = async () => {
-  const params = buildSaveParams();
-  console.log("保存参数", params);
   if (submitLoading.value) return
   try {
     // 校验表单
