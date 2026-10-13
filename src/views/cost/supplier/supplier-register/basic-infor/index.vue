@@ -4,11 +4,6 @@
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
         <el-row :gutter="24">
-          <el-col :xs="24" :sm="8" :md="8" :lg="16" :xl="16">
-            <el-form-item label="供应商名称" prop="supName" required>
-              <el-input v-model="formData.supName" :disabled="isReadonly" placeholder="请输入供应商名称" />
-            </el-form-item>
-          </el-col>
           <el-col :xs="24" :sm="8" :md="8" :lg="8" :xl="8">
             <el-form-item label="供应商类型" prop="supTypeId">
               <el-cascader v-model="formData.supTypeId" :disabled="isReadonly" :options="supplierTypeList"
@@ -20,6 +15,11 @@
                   label: 'supTypeName',
                   children: 'children',
                 }" placeholder="请选择供应商类别" style="width: 100%" clearable filterable />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="8" :md="8" :lg="16" :xl="16">
+            <el-form-item label="供应商名称" prop="supName" required>
+              <el-input v-model="formData.supName" :disabled="isReadonly" placeholder="请输入供应商名称" />
             </el-form-item>
           </el-col>
           <!-- <el-col :xs="24" :sm="8" :md="8" :lg="8" :xl="8">
