@@ -143,7 +143,10 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const isReadonly = computed(() => isDetail.value || !!billData.value.status);
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const billData = ref({
   id: undefined,
@@ -176,7 +179,7 @@ const initFormData = () => ({
   mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: undefined,
   compName: "",
   userName: "",
   createDate: "",
@@ -258,7 +261,9 @@ const handleUploadSuccess = (file: any) => {
   tempFileList.value.push(file);
 };
 const openMainConDialog = () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  }
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -313,38 +318,38 @@ const getConTotal = async (inputConId) => {
   if (!inputConId) return;
   try {
     // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证，10=补充合同
-    formData.value.sumProdVal = 0;
-    formData.value.sumPayAmt = 0;
-    formData.value.sumChangeAmt = 0;
-    formData.value.addAmt = 0;
+    formData.value.sumProdVal = 0; // 累计产值
+    formData.value.sumPayAmt = 0; // 累计应付
+    formData.value.sumChangeAmt = 0; // 累计变更签证
+    formData.value.addAmt = 0; // 补充合同金额
+    formData.value.sumPaidAmt = 0; // 累计已付
+    formData.value.sumOwedAmt = 0; // 累计欠款
+
+    // 类型与 formData 字段的映射，用于统一累加
+    const typeToFieldMap: Record<number, keyof typeof formData.value> = {
+      0: 'sumProdVal',    // 产值
+      1: 'sumPayAmt',     // 应付
+      3: 'sumPaidAmt',    // 已付
+      4: 'sumOwedAmt',    // 欠款
+      7: 'sumChangeAmt',  // 变更
+      8: 'sumChangeAmt',  // 签证（与变更累加到同一字段）
+      10: 'addAmt',       // 补充合同
+    };
+
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
-      typeList: [0, 1, 7, 8, 10],
+      typeList: [0, 1, 3, 4, 7, 8, 10],
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
       list.forEach((item) => {
-        // 归档 + 在途
+        const field: any = typeToFieldMap[item.type];
+        if (!field) return; // 忽略未映射的类型
+
+        // 归档金额 + 在途金额
         const total = toBig(item.archAmt || 0).plus(toBig(item.inTransAmt || 0));
-        switch (item.type) {
-          case 0: // 产值
-            formData.value.sumProdVal = toBig(formData.value.sumProdVal).plus(total).toNumber();
-            break;
-          case 1: // 应付
-            formData.value.sumPayAmt = toBig(formData.value.sumPayAmt).plus(total).toNumber();
-            break;
-          case 7: // 变更
-            formData.value.sumChangeAmt = toBig(formData.value.sumChangeAmt).plus(total).toNumber();
-            break;
-          case 8: // 签证
-            formData.value.sumChangeAmt = toBig(formData.value.sumChangeAmt).plus(total).toNumber();
-            break;
-          case 10: // 补充合同
-            formData.value.addAmt = toBig(formData.value.addAmt).plus(total).toNumber();
-            break;
-          default:
-            break;
-        }
+        // 累加到对应字段
+        formData.value[field] = toBig(formData.value[field]).plus(total).toNumber();
       });
     }
   } catch (error) {
@@ -407,12 +412,12 @@ const loadDetail = async () => {
         createDate: special.createDate,
         conId: bill.conId,
 
-        signAmt: special.signAmt,
-        sumProdVal: special.totalProdVal,
-        sumPayAmt: special.totalPayable,
-        sumAppyAmt: special.totalAppyAmt,
-        sumPaidAmt: special.totalPaid,
-        sumOwedAmt: special.totalOwed,
+        signAmt: special.signAmt, // 合同金额
+        sumProdVal: special.totalProdVal, // 累计产值
+        sumPayAmt: special.totalPayable, // 累计应付
+        sumAppyAmt: special.totalAppyAmt, // 累计请款
+        sumPaidAmt: special.totalPaid, // 累计已付
+        sumOwedAmt: special.totalOwed, // 累计欠款
         specialDesc: special.specialDesc,
       };
       if (annexList && annexList.length > 0) {
@@ -443,11 +448,11 @@ const buildParams = () => {
       id: formData.value.id,
       conBillId: formData.value.conBillId,
       status: formData.value.status,
-      signAmt: formData.value.signAmt,
-      totalProdVal: formData.value.sumProdVal,
-      totalPayable: formData.value.sumPayAmt,
-      totalPaid: formData.value.sumPaidAmt,
-      totalOwed: formData.value.sumOwedAmt,
+      signAmt: formData.value.signAmt, // 合同金额
+      totalProdVal: formData.value.sumProdVal, // 累计产值
+      totalPayable: formData.value.sumPayAmt, // 累计应付
+      totalPaid: formData.value.sumPaidAmt, // 累计已付
+      totalOwed: formData.value.sumOwedAmt, // 累计欠款
       specialDesc: formData.value.specialDesc,
     },
     annexList: tempFileList.value || [],
@@ -457,7 +462,9 @@ const buildParams = () => {
 
 // 保存
 const handleSave = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   // 校验表单
@@ -480,7 +487,9 @@ const handleSave = async () => {
 }
 // 提交
 const handleSubmit = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   // 校验表单

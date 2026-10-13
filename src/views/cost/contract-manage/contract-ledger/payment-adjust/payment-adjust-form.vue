@@ -148,7 +148,10 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-const isReadonly = computed(() => isDetail.value || !!billData.value.status);
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const billData = ref({
   id: undefined,
@@ -258,7 +261,9 @@ const handleUploadSuccess = (file: any) => {
 };
 // 打开主合同弹窗
 const openMainConDialog = () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  }
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -284,7 +289,7 @@ const getConMainData = async (inConId, isSelect = false) => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
-      if(isSelect){
+      if (isSelect) {
         if (formData.value.projId != conMain.projId) {
           await billInfoRef.value?.handleProjectChange(conMain.projId)
         }
@@ -419,7 +424,9 @@ const buildParams = () => {
 }
 
 const handleSave = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
@@ -442,7 +449,9 @@ const handleSave = async () => {
 }
 // 提交
 const handleSubmit = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {

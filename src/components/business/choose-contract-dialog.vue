@@ -92,8 +92,8 @@ import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  projId?: number, // 项目ID
-  compId?: number, // 项目所属公司ID
+  projId?: number | undefined, // 项目ID
+  compId?: number | undefined, // 项目所属公司ID
 }
 
 const props = withDefaults(defineProps<Props>(), {
