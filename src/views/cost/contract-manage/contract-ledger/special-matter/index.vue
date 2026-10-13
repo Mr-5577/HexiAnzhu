@@ -20,8 +20,8 @@
           </template>
           <template #actions>
             <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
-            <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
-              @click="handleRefresh">
+            <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
+              :disabled="refreshing" @click="handleRefresh">
               <el-icon class="refresh-icon">
                 <Refresh />
               </el-icon>
@@ -46,7 +46,7 @@
               {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
             </el-tag>
           </template>
-  
+
           <template #action="{ row }">
             <el-button type="primary" link class="row-link" @click="handleEdit(row)"
               :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
@@ -102,12 +102,12 @@ const total = ref(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 
 const tableColumns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
-  { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
-  { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
-  { prop: "bizNo", label: "单号", minWidth: 150, fixed: "left" },
-  { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+  { type: "index", label: "序号", width: 60 },
+  { prop: "segName", label: "业务板块", width: 90 },
+  { prop: "projName", label: "项目名称", width: 150 },
+  { prop: "bizTitle", label: "标题", minWidth: 150 },
+  { prop: "bizNo", label: "单号", minWidth: 150 },
+  { prop: "conSysNo", label: "合同编号", width: 150 },
 
   { slots: { default: "status" }, label: "审批状态", width: 120 },
   { prop: "createName", label: "创建人", width: 120 },

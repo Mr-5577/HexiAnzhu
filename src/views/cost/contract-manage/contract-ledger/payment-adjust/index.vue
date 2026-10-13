@@ -109,12 +109,12 @@ const total = ref(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 
 const tableColumns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
-  { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
-  { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
-  { prop: "bizNo", label: "单号", minWidth: 150, fixed: "left" },
-  { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+  { type: "index", label: "序号", width: 60 },
+  { prop: "segName", label: "业务板块", width: 90 },
+  { prop: "projName", label: "项目名称", width: 150 },
+  { prop: "bizTitle", label: "标题", minWidth: 150 },
+  { prop: "bizNo", label: "单号", minWidth: 150 },
+  { prop: "conSysNo", label: "合同编号", width: 150 },
 
   { prop: "dedName", label: "事项名称", minWidth: 200 },
   { prop: "dedTypeName", label: "调整类型", minWidth: 150 },
