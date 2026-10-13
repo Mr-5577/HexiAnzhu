@@ -12,7 +12,7 @@
     <div class="form-scroll-area">
       <el-form ref="paymentFormRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <div class="item-card">
           <div class="section-title">立项信息
@@ -293,7 +293,7 @@
 
     <!-- 关联立项 弹窗 -->
     <CstProcessDialog v-model="processDialogVisible" :projId="formData.projId" :segId="formData.segId"
-      @success="handleDemandSelect" />
+      :compId="formData.compId" @success="handleDemandSelect" />
 
     <!-- 上传发票弹窗 -->
     <UploadInvoiceDialog v-model="uploadVisibleDialog" @success="getAnnexFileList" />
@@ -442,6 +442,7 @@ const flowListData = ref({
 const initFormData = () => ({
   id: undefined,
   nconBillId: undefined,
+  bizNo: "",
   belongMonth: dateUtil().format("YYYY-MM"),
   finaTypeId: undefined,
   reqType: 0, // 请款类型，0-正常请款，1-来票冲账
@@ -460,7 +461,7 @@ const initFormData = () => ({
   mguName: userStore.userInfo?.mguName,
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: undefined,
   compName: "",
   userName: "",
   createDate: "",
@@ -505,9 +506,8 @@ const { getDictList, getDictTree, loadDicts } = useDict(
     treeDictCodes: [dictMapping.dedType],
   },
 );
-
-// 选择项目
-const changeProject = async (value: number) => {
+// 清除关联立项相关信息
+const clearCstProcess = () => {
   // 清空关联立项信息
   // 清空了关联立项信息也需要清除费用类型数据，非合同请款的费用类型是通过关联立项带出的
   cstProcessData.value = {
@@ -522,7 +522,16 @@ const changeProject = async (value: number) => {
   formData.value.finaTypeId = undefined;
   feeTypeOptions.value = [];
   feeTypeFlatOptions.value = [];
+}
+// 选择项目
+const changeProject = async (value: number) => {
+  clearCstProcess();
 };
+// 切换公司 -> 清空立项信息
+const handleCompChange = () => {
+  clearCstProcess();
+};
+
 // 获取费用类型
 const getpayTypeOptions = async (segId: number) => {
   try {
@@ -564,6 +573,10 @@ const changeProcess = () => {
   // 如果没有选择项目进行提示
   if (!formData.value.projId) {
     ElMessage.error("请先选择项目");
+    return;
+  }
+  if (!formData.value.compId) {
+    ElMessage.error("请先选择公司");
     return;
   }
   processDialogVisible.value = true;
@@ -1284,6 +1297,7 @@ const buildSaveParams = () => {
   const payment = {
     id: paymentData.value.id || undefined,
     nconBillId: formData.value.nconBillId,
+    bizNo: formData.value.bizNo,
     segId: formData.value.segId,
     projId: formData.value.projId,
     compId: formData.value.compId,
@@ -1672,6 +1686,18 @@ const initDictData = async () => {
   await loadDicts();
   dedTypeOptions.value = getDictList(dictMapping.dedType);
 };
+// 生成编号
+const generateCstPayNo = async () => {
+  try {
+    const res = await commonApi.getBillNo({ bizType: 'NCON_CST' });
+    if (res.code === 200) {
+      formData.value.bizNo = res.data;
+      billData.value.bizNo = res.data;
+    }
+  } catch (error) {
+    console.error("生成单号失败:", error);
+  }
+};
 
 // 1. 实际请款金额 = 本次请款金额 + 扣款金额汇总
 const actualReqAmt = computed(() => {
@@ -1750,6 +1776,7 @@ onMounted(async () => {
   formData.value.belongMonth = dateUtil().format("YYYY-MM-DD");
   if (props.mode === "add") {
     initFormData();
+    await generateCstPayNo();
     setTimeout(() => {
       addPayWay();
     });

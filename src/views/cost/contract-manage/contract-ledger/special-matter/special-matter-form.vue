@@ -317,7 +317,7 @@ const getConMainData = async (inConId, isSelect = false) => {
 const getConTotal = async (inputConId) => {
   if (!inputConId) return;
   try {
-    // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证，10=补充合同
+    // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证,9=解锁应付,10=补充合同
     formData.value.sumProdVal = 0; // 累计产值
     formData.value.sumPayAmt = 0; // 累计应付
     formData.value.sumChangeAmt = 0; // 累计变更签证

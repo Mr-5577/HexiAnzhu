@@ -378,6 +378,7 @@ const financeAllocVisible = ref(false); // 财务分摊弹窗
 const initFormData = () => ({
   id: undefined,
   nconBillId: undefined,
+  bizNo: "",
   belongMonth: dateUtil().format("YYYY-MM"),
   finaTypeId: undefined,
   reqType: 0, // 请款类型,默认请款==> 0:请款,1:来票冲账
@@ -1221,6 +1222,7 @@ const buildSaveParams = () => {
   const payment = {
     id: paymentData.value.id || undefined,
     nconBillId: formData.value.nconBillId,
+    bizNo: formData.value.bizNo,
     segId: formData.value.segId,
     projId: formData.value.projId,
     compId: formData.value.compId,
@@ -1610,6 +1612,19 @@ const initDictData = async () => {
 /** 是否「来票冲账」 1：来票冲账  0：请款 */
 const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
 
+// 生成编号
+const generateFeePayNo = async () => {
+  try {
+    const res = await commonApi.getBillNo({ bizType: 'NCON_FEE' });
+    if (res.code === 200) {
+      formData.value.bizNo = res.data;
+      billData.value.bizNo = res.data;
+    }
+  } catch (error) {
+    console.error("生成单号失败:", error);
+  }
+};
+
 onMounted(async () => {
   await initDictData();
   formData.value.userName = userStore.userInfo?.empName || "";
@@ -1617,6 +1632,7 @@ onMounted(async () => {
   formData.value.belongMonth = dateUtil().format("YYYY-MM-DD");
   if (props.mode === "add") {
     initFormData();
+    await generateFeePayNo();
     setTimeout(() => {
       addPayWay();
     });
