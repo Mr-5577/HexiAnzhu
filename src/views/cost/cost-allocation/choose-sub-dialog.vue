@@ -581,7 +581,7 @@ const getCostSubjectProjList = async (projectId: number) => {
     console.log("目标成本科目列表：", res);
     if( res.code === 200) {
       const list = res.data || [];
-      // 提取所有 subId
+      // 提取所有成本科目 subId
       const subIds: any = new Set(list.map((item: any) => item.id));
       // 获取基础成本科目列表
       const costSubjectsRes = await costCategoryApi.getCostSubjectBase({
