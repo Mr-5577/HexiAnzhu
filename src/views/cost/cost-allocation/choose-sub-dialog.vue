@@ -569,6 +569,31 @@ const findLeafIds = (subIds: number[]): number[] => {
   return leafIds;
 };
 /**
+ * 用项目科目副本的 业务归属/分摊规则 覆盖 base 树节点值。
+ * 项目级口径以 h_md_cost_subject_proj 的 seg_id/alloc_rule 为权威，
+ * base 仅在新建副本时作初始快照；副本未设置的节点保留 base 值兜底。
+ */
+const overlayCopySegToTree = (nodes: any[], copySegMap: Map<number, any>) => {
+  if (!nodes?.length || copySegMap.size === 0) return;
+  nodes.forEach((node: any) => {
+    const copy = copySegMap.get(node.id);
+    if (copy) {
+      if (copy.busiSegId != null) {
+        node.busiSegId = copy.busiSegId;
+        node.segName = copy.busiSegName || node.segName;
+      }
+      if (copy.allocRule != null) {
+        node.allocRule = copy.allocRule;
+        node.allocRuleName = copy.allocRuleName || node.allocRuleName;
+      }
+    }
+    if (node.children?.length) {
+      overlayCopySegToTree(node.children, copySegMap);
+    }
+  });
+};
+
+/**
  * 获取目标成本科目列表
  */
 const getCostSubjectProjList = async (projectId: number) => {
@@ -581,8 +606,15 @@ const getCostSubjectProjList = async (projectId: number) => {
     console.log("目标成本科目列表：", res);
     if( res.code === 200) {
       const list = res.data || [];
-      // 提取所有 subId
+      // 提取所有 subId，并按项目副本构建 业务归属/分摊规则 映射
+      // （项目级口径以副本 seg_id/alloc_rule 为权威，base 仅作新建副本时的初始快照）
       const subIds: any = new Set(list.map((item: any) => item.id));
+      const copySegMap = new Map<number, any>();
+      list.forEach((item: any) => {
+        if (item.busiSegId != null || item.allocRule != null) {
+          copySegMap.set(item.id, item);
+        }
+      });
       // 获取基础成本科目列表
       const costSubjectsRes = await costCategoryApi.getCostSubjectBase({
         isWithParent: true,
@@ -598,6 +630,8 @@ const getCostSubjectProjList = async (projectId: number) => {
           subTreeData,
           Array.from(subIds),
         );
+        // 用副本的归属/分摊规则覆盖 base 树节点值（副本未设置的保留 base 兜底）
+        overlayCopySegToTree(filteredTreeData, copySegMap);
         // 过滤掉 土地成本和费用类 以及建安类下的预留费用 得到树形数据
         treeData.value = filterReservedCost(filteredTreeData);
 
