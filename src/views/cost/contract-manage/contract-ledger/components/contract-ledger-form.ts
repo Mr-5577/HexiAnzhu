@@ -914,6 +914,12 @@ export function useContractForm(
         billData.value = { ...billData.value, ...bill };
         flowListData.value = { ...flowListData.value, ...flowList };
         flowBaseData.value = { ...flowBaseData.value, ...flowBase };
+
+        // ★ 步骤1：先把 segId 写进去，getConTypeList 才能按板块拉到分类树
+        formData.value.segId = conMain.segId;
+        // ★ 步骤2：先加载分类树，确保 conTypeOptions 已就绪
+        await getConTypeList();
+        // ★ 步骤3：再赋值 formData。此刻 watch 触发，isJianAn 能正确算出 true/false
         formData.value = parseContractData(
           conMain,
           conMainExt,
@@ -923,8 +929,6 @@ export function useContractForm(
         console.log("conMain.value", conMain);
         console.log("formData.value", formData.value);
         formData.value.projName = conMain?.projName;
-        // 回显后用回显出来的 segId 重新加载合同分类
-        await getConTypeList();
 
         payrateTable.value = billPayrates.map((item: any) => ({
           ...item,

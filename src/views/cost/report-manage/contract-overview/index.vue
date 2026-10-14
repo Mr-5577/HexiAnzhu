@@ -40,10 +40,6 @@
                         </el-select>
                     </el-form-item> -->
 
-                    <!-- <el-form-item label="供应商名称" prop="supName">
-                        <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
-                    </el-form-item> -->
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
@@ -127,7 +123,6 @@ const queryParams = ref({
     projIdList: [],      // 项目ID列表（多选级联）
     signDate: [],      // 签约日期范围 [开始, 结束]
     companyId: undefined,      // 甲方签约公司
-    // supName: undefined,          // 供应商名称
     conProperty: undefined,      // 合同类型
     conTypeIdList: undefined,       // 合同分类（多选级联）
     payMethod: undefined,        // 产值确认方式

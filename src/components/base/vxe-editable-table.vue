@@ -124,9 +124,10 @@ export interface EditableColumn {
         default?: string; // 默认内容插槽名
         header?: string; // 表头插槽名
         edit?: string; // 编辑状态插槽名
+        content?: string; // 展开行内容插槽名
     };
-    /** 列类型：checkbox（多选）| index（序号）| radio（单选） */
-    type?: "checkbox" | "index" | "radio";
+    /** 列类型：checkbox（多选）| index（序号）| radio（单选）| expand（展开） */
+    type?: "checkbox" | "index" | "radio" | "expand";
     /** 是否为树形节点列（显示展开箭头） */
     treeNode?: boolean;
     /** 表头提示配置 */
@@ -137,6 +138,8 @@ export interface EditableColumn {
     | "select" // 下拉选择器
     | "number" // 数字输入框
     | "date" // 日期选择器
+    | "datetime" // 日期时间选择器
+    | "year" // 年份选择器
     | "month" // 月份选择器
     | "switch" // 开关
     | "textarea" // 文本域
@@ -289,6 +292,8 @@ interface Props {
         column: any;
         columnIndex: number;
     }) => { rowspan: number; colspan: number } | void;
+    /** 展开行配置 */
+    expandConfig?: any;
 }
 
 /**
@@ -538,6 +543,8 @@ const gridOptions = computed<VxeGridProps>(() => ({
     footerRowConfig: props.footerRowConfig,
     // 👇 把合并方法传给 vxe-grid
     spanMethod: props.spanMethod as any,
+    // 展开行配置
+    expandConfig: props.expandConfig,
 }));
 
 /**
@@ -667,6 +674,29 @@ const getEditRender = (col: EditableColumn): any => {
             };
         }
 
+        case "datetime": {
+            return {
+                name: "VxeDatePicker",
+                props: {
+                    ...commonProps,
+                    type: "datetime",
+                    format: "yyyy-MM-dd HH:mm:ss",
+                    valueFormat: "yyyy-MM-dd HH:mm:ss",
+                },
+            };
+        }
+
+        case "year": {
+            return {
+                name: "VxeDatePicker",
+                props: {
+                    ...commonProps,
+                    type: "year",
+                    format: "yyyy",
+                    valueFormat: "yyyy",
+                },
+            };
+        }
         case "month": {
             return {
                 name: "VxeDatePicker",
@@ -753,6 +783,16 @@ const getOptions = (col: EditableColumn): any[] => {
  */
 const convertColumn = (col: EditableColumn): any => {
     // ===== 特殊列类型 =====
+    //   展开列
+    if (col.type === "expand") {
+        return {
+            type: "expand",
+            width: col.width || 34,
+            align: col.align || "center",
+            fixed: col.fixed,
+            slots: col.slots || { content: "expandContent" },
+        };
+    }
     if (col.type === "checkbox") {
         return {
             type: "checkbox",
@@ -1201,6 +1241,11 @@ defineExpose({
     },
     /** 取消编辑 */
     cancelEdit: () => gridRef.value?.clearEdit(),
+    /** 设置所有行的展开状态 */
+    setAllRowExpand: (expand: boolean) => gridRef.value?.setAllRowExpand(expand),
+    /** 设置指定行的展开状态 */
+    setRowExpand: (row: any, expand: boolean) =>
+        gridRef.value?.setRowExpand(row, expand),
 });
 
 onMounted(() => {
@@ -1359,29 +1404,34 @@ watch(
                 }
             }
 
-            // 编辑状态样式
+            // 正在编辑的单元格样式
+            .vxe-body--column.col--active,
             .vxe-cell--edit {
-
-                .vxe-input,
-                .vxe-select,
-                .vxe-date-picker,
-                .vxe-cascader {
-                    .vxe-input--inner {
-                        border-radius: 0;
-                        border-color: #409eff;
-                        height: 28px;
-                        padding: 0 8px;
-                        font-size: 14px;
-                    }
+                .vxe-input .vxe-input--inner {
+                    border-radius: 0;
+                    border-color: #409eff;
+                    height: 30px;
+                    padding: 0 8px;
+                    font-size: 13px;
                 }
 
-                .vxe-textarea {
-                    .vxe-textarea--inner {
-                        border-radius: 0;
-                        border-color: #409eff;
-                        font-size: 14px;
-                        padding: 4px 8px;
-                    }
+                .vxe-select .vxe-input--inner,
+                .vxe-date-picker .vxe-input--inner,
+                .vxe-datetime-picker .vxe-input--inner,
+                .vxe-year-picker .vxe-input--inner,
+                .vxe-cascader .vxe-input--inner {
+                    border-radius: 0;
+                    border-color: #409eff;
+                    height: 30px;
+                    padding: 0 8px;
+                    font-size: 13px;
+                }
+
+                .vxe-textarea .vxe-textarea--inner {
+                    border-radius: 0;
+                    border-color: #409eff;
+                    font-size: 13px;
+                    padding: 4px 8px;
                 }
 
                 .vxe-switch {
