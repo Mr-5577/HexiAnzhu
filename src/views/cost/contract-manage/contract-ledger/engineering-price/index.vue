@@ -1,68 +1,64 @@
 <!-- 工程核价 列表 -->
 <template>
   <div class="engineering-price-wrapper">
-    <!-- 使用建设占位组件 -->
-    <BuildingPlaceholder v-if="!userStore.isSuperAdmin" />
-    <template v-else>
-      <div class="table-header">
-        <BaseSearchCard>
-          <template #form>
-            <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
-              <el-form-item label="审批状态" prop="statusList">
-                <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
-                  placeholder="请选择审批状态" :width="'220px'" />
-              </el-form-item>
-              <el-form-item label="创建日期" prop="createDate">
-                <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
-                  value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
-              </el-form-item>
-            </el-form>
-          </template>
-          <template #actions>
-            <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
-            <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
-              :disabled="refreshing" @click="handleRefresh">
-              <el-icon class="refresh-icon">
-                <Refresh />
-              </el-icon>
-              <span>{{ refreshing ? "搜索中" : "搜索" }}</span>
-            </el-button>
-            <el-button @click="handleReset">重置</el-button>
-            <el-button type="primary" class="add-btn" @click="handleAdd">
-              <el-icon>
-                <Plus />
-              </el-icon>
-              <span>新增</span>
-            </el-button>
-          </template>
-        </BaseSearchCard>
-      </div>
-      <div class="table-wrapper">
-        <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
-          :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
-          :current-page="currentPage" @pagination-change="handlePaginationChange">
-          <template #status="{ row }">
-            <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
-              {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
-            </el-tag>
-          </template>
+    <div class="table-header">
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
+            <el-form-item label="审批状态" prop="statusList">
+              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                placeholder="请选择审批状态" :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
+          <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
+            @click="handleRefresh">
+            <el-icon class="refresh-icon">
+              <Refresh />
+            </el-icon>
+            <span>{{ refreshing ? "搜索中" : "搜索" }}</span>
+          </el-button>
+          <el-button @click="handleReset">重置</el-button>
+          <el-button type="primary" class="add-btn" @click="handleAdd">
+            <el-icon>
+              <Plus />
+            </el-icon>
+            <span>新增</span>
+          </el-button>
+        </template>
+      </BaseSearchCard>
+    </div>
+    <div class="table-wrapper">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #status="{ row }">
+          <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
+            {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
+          </el-tag>
+        </template>
 
-          <template #action="{ row }">
-            <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-              :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-              编辑
-            </el-button>
-            <el-button type="primary" link class="row-link" @click="handleDetail(row)">
-              详情
-            </el-button>
-            <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-              :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-              删除
-            </el-button>
-          </template>
-        </vxe-editable-table>
-      </div>
-    </template>
+        <template #action="{ row }">
+          <el-button type="primary" link class="row-link" @click="handleEdit(row)"
+            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            编辑
+          </el-button>
+          <el-button type="primary" link class="row-link" @click="handleDetail(row)">
+            详情
+          </el-button>
+          <el-button type="danger" link class="row-link" @click="handleDelete(row)"
+            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            删除
+          </el-button>
+        </template>
+      </vxe-editable-table>
+    </div>
   </div>
 </template>
 
