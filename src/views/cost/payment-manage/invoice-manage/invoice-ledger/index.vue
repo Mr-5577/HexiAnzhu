@@ -11,10 +11,13 @@
           <el-form-item label="项目名称" prop="projId">
             <ProjectSelector v-model="queryParams.projId" :width="220" />
           </el-form-item>
+          <el-form-item label="发票状态" prop="status">
+            <EnumSelect v-model="queryParams.status" :options="[]" clearable placeholder="请选择状态" :width="'220px'" />
+          </el-form-item>
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称" clearable style="width:636px" />
+        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称" clearable style="width:636px" />
         <el-button type="primary" @click="handleSearch">
           <el-icon>
             <Search />
@@ -25,6 +28,11 @@
             <Refresh />
           </el-icon> 重置
         </el-button>
+        <el-button type="primary" plain :loading="exportLoading" @click="handleExport">
+          <el-icon>
+            <Download />
+          </el-icon> 导出
+        </el-button>
       </template>
     </BaseSearchCard>
 
@@ -33,8 +41,8 @@
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #action="{ row }">
-          <el-button type="primary" link @click="handleDetail(row)">
-            详情
+          <el-button type="primary" link @click="invoiceDetail(row)">
+            查看发票
           </el-button>
         </template>
       </vxe-editable-table>
@@ -54,15 +62,19 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import InvoiceDetailDialog from "./invoice-detail-dialog.vue";
+import EnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "invoice-ledger" });
 
 const queryParams = ref({
   segId: undefined,
   projId: undefined,
+  status: undefined,
   keyWord: undefined,
 });
 
+const submitLoading = ref(false);
+const exportLoading = ref(false);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -75,22 +87,38 @@ const detailRow = ref<any>(null);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "projName", label: "项目名称", width: 120 },
-  { prop: "segName", label: "业务板块", width: 90 },
-  { prop: "conName", label: "合同名称", minWidth: 150 },
-  { prop: "conSysNo", label: "合同编号", width: 160 },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
+  { prop: "conName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
+  { prop: "conSysNo", label: "合同/事项编号", width: 180, fixed: "left" },
   { prop: "supName", label: "供应商名称", minWidth: 150 },
   {
-    prop: "signAmt", label: "合同金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
+    prop: "signAmt", label: "合同/事项金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
   },
-  { prop: "settleStatus", label: "结算状态", width: 100 },
+  { prop: "settleStatus", label: "结算状态", width: 90 },
+  { prop: "ww1", label: "预结算/结算金额", width: 120 },
+  { prop: "ww2", label: "合同产值", width: 90 },
+  { prop: "ww3", label: "应付款", width: 90 },
   { prop: "sumPayAmt", label: "累计请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "ww4", label: "累计扣款", width: 90 },
+  { prop: "ww5", label: "实际请款", width: 90 },
   {
     prop: "sumInvoiceAmt", label: "发票金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
   },
   {
+    prop: "ww6",
+    label: "产值欠票",
+    width: 120,
+    formatter: (val) => formatThousandWithPlaces(val),
+    headerTip: {
+      icon: "QuestionFilled",
+      content: "产值欠票=合同产值-发票金额",
+      placement: "top",
+    },
+  },
+  {
     prop: "sumOwedInvoiceAmt",
-    label: "欠费金额",
+    label: "请款欠票",
     width: 120,
     formatter: (val) => formatThousandWithPlaces(val),
     // 提示：欠票金额=累计请款-发票金额
@@ -100,7 +128,7 @@ const columns: TableColumnItem[] = [
     //   placement: "top",
     // },
   },
-  { prop: "sumInvoiceCount", label: "发票数", width: 90 },
+  { prop: "sumInvoiceCount", label: "发票数量", width: 90 },
   { label: "操作", width: 100, slots: { default: "action" }, fixed: "right" },
 ];
 
@@ -119,6 +147,7 @@ const getDataList = async () => {
     const params = {
       segId: queryParams.value.segId,
       projId: queryParams.value.projId,
+      status: queryParams.value.status,
       keyWord: queryParams.value.keyWord,
     };
     const res = await invoiceManageApi.getInvoiceLedger(params);
@@ -153,12 +182,15 @@ const handleReset = () => {
   queryParams.value = {
     segId: undefined,
     projId: undefined,
+    status: undefined,
     keyWord: undefined,
   };
   getDataList();
 };
-// 详情
-const handleDetail = (row: any) => {
+// 导出
+const handleExport = async () => { }
+// 发票详情
+const invoiceDetail = (row: any) => {
   console.log("row", row);
   detailRow.value = row;
   detailVisible.value = true;
@@ -177,9 +209,9 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  // padding: 15px;
-  // box-sizing: border-box;
-  // background: #fff;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: #f8f6f6;
 
   .table-wrapper {
     display: flex;

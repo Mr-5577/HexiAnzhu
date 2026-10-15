@@ -1,33 +1,35 @@
 <template>
   <div class="invoice-manage-page">
-    <!-- 功能建设中占位 -->
-    <BuildingPlaceholder v-if="true" />
+    <BuildingPlaceholder v-if="false" />
     <div class="content" v-else>
-      <el-tabs v-model="activeTab" @tab-change="changeTab">
-        <el-tab-pane label="合同发票台账" name="invoice-ledger" style="height: 100%">
-          <invoice-ledger v-show="activeTab === 'invoice-ledger'" />
-        </el-tab-pane>
-        <el-tab-pane label="发票核验明细" name="invoice-verification" style="height: 100%">
-          <invoice-verification v-show="activeTab === 'invoice-verification'" />
-        </el-tab-pane>
-      </el-tabs>
+      <!-- 顶部切换 -->
+      <div class="tabs-header">
+        <el-segmented v-model="activeTab" :options="tabOptions" size="default" />
+      </div>
+
+      <!-- 内容区：用 v-if 按需挂载，省内存 -->
+      <div class="tab-body">
+        <InvoiceLedger v-if="activeTab === 'invoice-ledger'" />
+        <InvoiceVerification v-else-if="activeTab === 'invoice-verification'" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import InvoiceLedger from "./invoice-ledger/index.vue";
 import InvoiceVerification from "./invoice-verification/index.vue";
 
 defineOptions({ name: "invoice-manage" });
 
-const activeTab = ref("invoice-ledger");
+const activeTab = ref<"invoice-ledger" | "invoice-verification">("invoice-ledger");
 
-const changeTab = (name: string) => {
-  activeTab.value = name;
-};
-onMounted(() => { });
+// 支持字符串数组或对象数组
+const tabOptions = [
+  { label: "合同发票台账", value: "invoice-ledger" },
+  { label: "发票核验明细", value: "invoice-verification" },
+];
 </script>
 
 <style lang="scss" scoped>
@@ -35,61 +37,72 @@ onMounted(() => { });
   width: 100%;
   height: 100%;
   display: flex;
-  // background: #fff;
+}
 
-  .content {
-    width: 100%;
-    height: 100%;
-    flex: 1;
+.content {
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  .tabs-header {
+    padding: 10px 15px;
     background: #fff;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0 15px 15px;
-    box-sizing: border-box;
+    border-radius: 8px 8px 0 0;
 
-    :deep(.el-tabs) {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-
-      .el-tabs__header {
-        margin: 0 0 16px 0;
-
-        .el-tabs__active-bar {
-          background-color: #409eff;
-        }
-
-        .el-tabs__item {
-          font-size: 14px;
-
-          &:hover {
-            color: #409eff;
-          }
-
-          &.is-active {
-            color: #409eff;
-          }
-        }
-      }
-
-      .el-tabs__content {
-        flex: 1;
-        overflow: hidden;
-      }
+    :deep(.el-segmented) {
+      --el-segmented-item-selected-color: #fff;
+      --el-segmented-item-selected-bg-color: transparent;
+      --el-segmented-item-hover-bg-color: #eef2f6;
+      padding: 3px;
+      background: #f4f6f8;
+      border-radius: 10px;
+      height: 36px;
+      box-sizing: border-box;
     }
 
-    .tab-placeholder {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 200px;
-      color: #909399;
-      background: #fafafa;
+    :deep(.el-segmented__group) {
+      gap: 2px;
+    }
+
+    :deep(.el-segmented__item) {
       border-radius: 8px;
-      border: 1px dashed #dcdfe6;
+      font-size: 14px;
+      font-weight: 500;
+      color: #4e5969;
+      transition: color 0.25s ease;
     }
+
+    :deep(.el-segmented__item:hover:not(.is-selected)) {
+      color: #0a649c; // hover 时给主色提示
+    }
+
+    :deep(.el-segmented__item.is-selected) {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    :deep(.el-segmented__item-selected) {
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0a649c 0%, #063958 100%);
+      box-shadow: 0 2px 8px rgba(10, 100, 156, 0.28); // 主色投影
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    :deep(.el-segmented__item-label) {
+      padding: 0 22px;
+      line-height: 30px;
+    }
+  }
+
+  .tab-body {
+    flex: 1;
+    overflow: hidden;
+    min-height: 0; // 关键：flex 子项允许收缩
   }
 }
 </style>

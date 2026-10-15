@@ -78,12 +78,12 @@ const columns: TableColumnItem[] = [
   { prop: "projName", label: "项目名称", width: 120 },
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "conName", label: "合同名称", minWidth: 150 },
-  { prop: "conSysNo", label: "合同编号", width: 160 },
+  { prop: "conSysNo", label: "合同编号", width: 180 },
   { prop: "supName", label: "供应商名称", minWidth: 150 },
   {
     prop: "signAmt", label: "合同金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
   },
-  { prop: "settleStatus", label: "结算状态", width: 100 },
+  { prop: "settleStatus", label: "结算状态", width: 90 },
   { prop: "sumPayAmt", label: "累计请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   {
     prop: "sumInvoiceAmt", label: "发票金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
@@ -100,7 +100,7 @@ const columns: TableColumnItem[] = [
     //   placement: "top",
     // },
   },
-  { prop: "sumInvoiceCount", label: "发票数", width: 90 },
+  { prop: "sumInvoiceCount", label: "发票数量", width: 90 },
   { label: "操作", width: 100, slots: { default: "action" }, fixed: "right" },
 ];
 

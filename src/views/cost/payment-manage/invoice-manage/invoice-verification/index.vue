@@ -1,307 +1,182 @@
 <!-- 发票核验 列表 -->
 <template>
   <div class="invoice-verification-wrapper">
-    <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
-      <el-form-item label="业务板块" prop="segId">
-        <SegSelector v-model="queryParams.segId" :width="180" />
-      </el-form-item>
-      <el-form-item label="请款单号" prop="payCode">
-        <el-input v-model="queryParams.payCode" placeholder="请输入请款单号" clearable style="width: 180px" />
-      </el-form-item>
-      <el-form-item label="发票号" prop="invoiceCode">
-        <el-input v-model="queryParams.invoiceCode" placeholder="请输入发票号" clearable style="width: 180px" />
-      </el-form-item>
-      <el-form-item label="发票类型" prop="invoiceType">
-        <el-select v-model="queryParams.invoiceType" placeholder="请选择发票类型" style="width: 180px" clearable>
-          <el-option v-for="item in invoiceTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="请款人" prop="applicant">
-        <el-input v-model="queryParams.applicant" placeholder="请输入请款人" clearable style="width: 180px" />
-      </el-form-item>
-      <el-form-item label="合同名称" prop="conName">
-        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
-      </el-form-item>
-      <el-form-item label="查验状态" prop="verifyStatus">
-        <el-select v-model="queryParams.verifyStatus" placeholder="请选择查验状态" style="width: 180px" clearable>
-          <el-option v-for="item in verifyStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </el-form-item>
+    <BaseSearchCard>
+      <template #form>
+        <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
+          <el-form-item label="业务板块" prop="segId">
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+          </el-form-item>
 
-      <el-form-item>
-        <el-button type="primary" @click="handleSearch">搜索</el-button>
-        <el-button @click="handleReset">重置</el-button>
-      </el-form-item>
-    </el-form>
-
-    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :pagination="false">
-      <template #actions="{ row }">
-        <el-button type="primary" link @click="handleDetail(row)">
-          核查详情
+          <el-form-item label="项目名称" prop="projId">
+            <ProjectSelector v-model="queryParams.projId" :width="220" />
+          </el-form-item>
+          <el-form-item label="发票状态" prop="status">
+            <EnumSelect v-model="queryParams.status" :options="[]" clearable placeholder="请选择状态" :width="'220px'" />
+          </el-form-item>
+        </el-form>
+      </template>
+      <template #actions>
+        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称" clearable style="width:636px" />
+        <el-button type="primary" @click="handleSearch">
+          <el-icon>
+            <Search />
+          </el-icon> 搜索
         </el-button>
-        <el-button type="success" link @click="handleManualPass(row)">
-          人工通过
+        <el-button @click="handleReset">
+          <el-icon>
+            <Refresh />
+          </el-icon> 重置
         </el-button>
-        <el-button type="danger" link @click="handleManualReject(row)">
-          人工驳回
-        </el-button>
-        <el-button type="primary" link @click="handleInvoiceDetail(row)">
-          发票明细
+        <el-button type="primary" plain :loading="exportLoading" @click="handleExport">
+          <el-icon>
+            <Download />
+          </el-icon> 导出
         </el-button>
       </template>
-    </base-table>
-    <!-- 发票明细 -->
-    <InvoiceDetailDialog v-model="dialogVisible" />
-    <!-- 核查详情 -->
-    <InspectionDetailDialog v-model="inspectionDialog" />
+    </BaseSearchCard>
+
+    <div class="table-wrapper">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #action="{ row }">
+          <el-button type="primary" link @click="verifyDetail(row)">
+            核查详情
+          </el-button>
+          <el-button type="primary" link>
+            人工通过
+          </el-button>
+          <el-button type="primary" link>
+            人工驳回
+          </el-button>
+          <el-button type="primary" link @click="invoiceDetail(row)">
+            发票明细
+          </el-button>
+        </template>
+      </vxe-editable-table>
+    </div>
+
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, onMounted, computed } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { largeScreenApi } from "@/api/sales/large-screen-api";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
-import InspectionDetailDialog from "./inspection-detail-dialog.vue";
-import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api.ts";
+import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
+import { formatThousandWithPlaces } from "@/utils/big-number";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
+import EnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "invoice-verification" });
 
-// 状态映射
-const statusMap = {
-  0: "待查验",
-  1: "合格发票",
-  2: "待人工审核",
-  3: "人工通过",
-  4: "人工拒绝",
-};
-
-// 查询参数
 const queryParams = ref({
   segId: undefined,
-  payCode: undefined,
-  invoiceCode: undefined,
-  invoiceType: undefined,
-  applicant: undefined,
-  conName: undefined,
-  verifyStatus: undefined,
+  projId: undefined,
+  status: undefined,
+  keyWord: undefined,
 });
 
-const projectOptions = ref([]); // 项目列表
-const segOptions = ref([]); // 业务板块列表
+const submitLoading = ref(false);
+const exportLoading = ref(false);
 const tableLoading = ref(false);
-const tableData = ref([]);
-const dialogVisible = ref(false);
-const inspectionDialog = ref(false);
+const currentPage = ref<number>(1);
+const pageSize = ref<number>(20);
+const total = ref<number>(0);
+const tableData = ref<any[]>([]);
 
-// 下拉选项
-const invoiceTypeOptions = ref([
-  { value: "vat_special", label: "增值税专用发票" },
-  { value: "vat_common", label: "增值税普通发票" },
-  { value: "electronic", label: "电子发票" },
-  { value: "other", label: "其他" },
-]);
+// 详情弹窗
+const detailVisible = ref(false);
+const detailRow = ref<any>(null);
 
-const verifyStatusOptions = ref([
-  { value: "pending", label: "待查验" },
-  { value: "passed", label: "合格票据" },
-  { value: "failed", label: "问题票据" },
-  { value: "manual_pass", label: "人工通过" },
-  { value: "manual_reject", label: "人工驳回" },
-]);
-
-// 表格列配置
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  { prop: "invNo", label: "发票号", width: 140 },
-  { prop: "invType", label: "发票类型", width: 120 },
-  { prop: "bizNo", label: "请款单号", width: 150 },
-  { prop: "invAmt", label: "发票金额", width: 120 },
-  { prop: "reqAmt", label: "请款金额", width: 120 },
-  { prop: "conName", label: "合同名称", width: 200 },
-  { prop: "supName", label: "供应商名称", width: 150 },
-  { prop: "compName", label: "甲方公司", width: 200 },
-  { prop: "reqDate", label: "请款日期", width: 120 },
-  {
-    prop: "status",
-    label: "查验状态",
-    width: 120,
-    formatter: (row: any) => {
-      const status = row.status;
-      return statusMap[status as keyof typeof statusMap] || status;
-    },
-  },
-  { prop: "validateMsg", label: "结果描述", width: 200 },
-  { label: "操作", width: 340, slot: "actions", fixed: "right" },
+  { prop: "ww1", label: "发票号", width: 100 },
+  { prop: "ww2", label: "发票类型", width: 120 },
+  { prop: "ppd", label: "请款单号", width: 150 },
+  { prop: "psp", label: "含税金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "pddp", label: "不含税金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "ppx", label: "税额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "pdfp", label: "开票日期", width: 140 },
+  { prop: "pcxp", label: "请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "pxvxp", label: "供应商名称", width: 180 },
+  { prop: "pewrp", label: "请款日期", width: 120 },
+  { prop: "pvdsp", label: "查验状态", width: 120 },
+  { prop: "psadp", label: "结果描述", width: 180 },
+  { label: "操作", width: 200, slots: { default: "action" }, fixed: "right" },
 ];
+
+// 手动分页
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return tableData.value.slice(start, end);
+});
 
 // 获取列表数据
 const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-
-    const params = { ...queryParams.value };
-    const res = await invoiceManageApi.getInvoiceDetail({});
+    const params = {
+      segId: queryParams.value.segId,
+      projId: queryParams.value.projId,
+      status: queryParams.value.status,
+      keyWord: queryParams.value.keyWord,
+    };
+    const res = await invoiceManageApi.getInvoiceLedger(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
+      total.value = res.data?.length || 0;
     }
-
-    // 模拟数据
-    // await new Promise((resolve) => setTimeout(resolve, 500));
-    // tableData.value = [
-    //   {
-    //     id: 1,
-    //     invoiceCode: "INV-2024-001",
-    //     invoiceTypeName: "增值税专用发票",
-    //     payCode: "PAY-2024-001",
-    //     invoiceAmount: 10000.0,
-    //     payAmount: 10000.0,
-    //     conName: "2024年度信息化建设项目合同",
-    //     supplierName: "XX科技有限公司",
-    //     partyACompany: "XX集团股份有限公司",
-    //     applyDate: "2026-01-15",
-    //     verifyStatusName: "查验通过",
-    //     resultDesc: "发票信息核对一致，查验通过",
-    //   },
-    //   {
-    //     id: 2,
-    //     invoiceCode: "INV-2024-002",
-    //     invoiceTypeName: "增值税普通发票",
-    //     payCode: "PAY-2024-002",
-    //     invoiceAmount: 5000.0,
-    //     payAmount: 5000.0,
-    //     conName: "2024年度咨询服务合同",
-    //     supplierName: "XX咨询有限公司",
-    //     partyACompany: "XX集团股份有限公司",
-    //     applyDate: "2026-01-16",
-    //     verifyStatusName: "待查验",
-    //     resultDesc: "",
-    //   },
-    //   {
-    //     id: 3,
-    //     invoiceCode: "INV-2024-003",
-    //     invoiceTypeName: "电子发票",
-    //     payCode: "PAY-2024-003",
-    //     invoiceAmount: 2000.0,
-    //     payAmount: 2000.0,
-    //     conName: "2024年度办公设备采购合同",
-    //     supplierName: "XX办公用品有限公司",
-    //     partyACompany: "XX集团股份有限公司",
-    //     applyDate: "2026-01-17",
-    //     verifyStatusName: "查验失败",
-    //     resultDesc: "发票号码与税务系统记录不一致，请核实",
-    //   },
-    // ];
   } catch (error) {
-    console.error("获取发票核验列表失败:", error);
-    ElMessage.error("获取列表数据失败");
+    console.error("获取发票台账列表失败:", error);
   } finally {
     tableLoading.value = false;
   }
 };
 
-// 搜索
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
+};
+
+const resetPagination = () => {
+  currentPage.value = 1;
+  pageSize.value = 20;
+};
+
 const handleSearch = () => {
+  resetPagination();
   getDataList();
 };
 
-// 重置
 const handleReset = () => {
-  // 重置所有查询字段
-  Object.keys(queryParams).forEach((key) => {
-    queryParams[key] = undefined;
-  });
+  resetPagination();
+  queryParams.value = {
+    segId: undefined,
+    projId: undefined,
+    status: undefined,
+    keyWord: undefined,
+  };
   getDataList();
 };
-
+// 导出
+const handleExport = async () => { }
 // 核查详情
-const handleDetail = (row: any) => {
-  console.log("查看核查详情:", row);
-  inspectionDialog.value = true;
+const verifyDetail = (row: any) => {
+  console.log("row", row);
+};
+// 发票详情
+const invoiceDetail = (row: any) => {
+  console.log("row", row);
+  detailRow.value = row;
+  detailVisible.value = true;
 };
 
-// 人工通过
-const handleManualPass = (row: any) => {
-  ElMessageBox.confirm(
-    `确认对发票 ${row.invoiceCode} 进行人工通过操作吗？`,
-    "人工通过确认",
-    {
-      confirmButtonText: "确认通过",
-      cancelButtonText: "取消",
-      type: "warning",
-    },
-  )
-    .then(async () => {
-      try {
-        // TODO: 调用人工通过接口
-        // await invoiceApi.manualPass({ id: row.id });
-        ElMessage.success(`发票 ${row.invoiceCode} 已人工通过`);
-        getDataList(); // 刷新列表
-      } catch (error) {
-        console.error("人工通过失败:", error);
-        ElMessage.error("操作失败，请重试");
-      }
-    })
-    .catch(() => {
-      // 取消操作
-    });
-};
-
-// 人工驳回
-const handleManualReject = (row: any) => {
-  ElMessageBox.prompt(`请输入驳回原因`, `人工驳回 - ${row.invoiceCode}`, {
-    confirmButtonText: "确认驳回",
-    cancelButtonText: "取消",
-    inputType: "textarea",
-    inputValidator: (value) => {
-      if (!value || value.trim() === "") {
-        return "请输入驳回原因";
-      }
-      return true;
-    },
-  })
-    .then(async ({ value }) => {
-      try {
-        // TODO: 调用人工驳回接口
-        // await invoiceApi.manualReject({ id: row.id, rejectReason: value });
-        ElMessage.success(`发票 ${row.invoiceCode} 已驳回`);
-        getDataList(); // 刷新列表
-      } catch (error) {
-        console.error("人工驳回失败:", error);
-        ElMessage.error("操作失败，请重试");
-      }
-    })
-    .catch(() => {
-      // 取消操作
-    });
-};
-
-// 发票明细
-const handleInvoiceDetail = (row: any) => {
-  console.log("查看发票明细:", row);
-  dialogVisible.value = true;
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
-// 初始化
-onMounted(async () => {
-  await Promise.all([getProjectOptions()]);
+onMounted(() => {
   getDataList();
 });
 </script>
@@ -314,18 +189,19 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  background: #fff;
-  padding: 16px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: #f8f6f6;
 
-  :deep(.el-form) {
-    .el-form-item {
-      margin-bottom: 16px;
-    }
-  }
-
-  :deep(.base-table) {
+  .table-wrapper {
+    display: flex;
+    flex-direction: column;
     flex: 1;
-    min-height: 0;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    padding: 12px 12px;
   }
 }
 </style>

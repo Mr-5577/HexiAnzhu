@@ -1,17 +1,17 @@
 <!-- 发票台账详情 弹窗 -->
 <template>
-  <base-modal v-model="dialogVisible" title="发票台账详情" width="1250px" :showConfirmButton="false" :showCancelButton="false"
+  <base-modal v-model="dialogVisible" title="发票台账详情" width="1300px" :showConfirmButton="false" :showCancelButton="false"
     @close="handleClose">
     <div class="invoice-detail-content">
       <!-- 基本信息 -->
       <el-descriptions :column="4" class="info-descriptions" border>
-        <el-descriptions-item label-width="100px" label="项目名称">
-          {{ rowData?.projName || "-" }}
-        </el-descriptions-item>
         <el-descriptions-item label-width="100px" label="业务板块">
           {{ rowData?.segName || "-" }}
         </el-descriptions-item>
-        <el-descriptions-item label-width="100px" label="合同名称">
+        <el-descriptions-item label-width="100px" label="项目名称">
+          {{ rowData?.projName || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label-width="100px" label="合同名称" :span="2">
           {{ rowData?.conName || "-" }}
         </el-descriptions-item>
         <el-descriptions-item label-width="100px" label="合同编号">

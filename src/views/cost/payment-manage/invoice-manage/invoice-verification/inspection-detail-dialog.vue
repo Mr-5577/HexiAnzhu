@@ -1,13 +1,7 @@
 <!-- 票据查验详情 弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    :title="'票据查验详情'"
-    width="1000px"
-    :showConfirmButton="false"
-    :showCancelButton="false"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" :title="'票据查验详情'" width="1000px" :showConfirmButton="false"
+    :showCancelButton="false" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
       这里是查验详情数据
     </div>
