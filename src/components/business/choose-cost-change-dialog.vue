@@ -5,13 +5,13 @@
     <div class="supplier-select-wrapper">
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
-        <el-form-item label="变更事项名称" prop="changeName">
-          <el-input v-model="queryParams.changeName" placeholder="请输入变更事项名称" clearable style="width: 300px" />
-        </el-form-item>
         <el-form-item label="变更类型" prop="changeType">
-          <el-select v-model="queryParams.changeType" placeholder="请选择变更类型" style="width: 100px" clearable>
-            <el-option v-for="item in ChangeTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+          <EnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
+            :width="'220px'" />
+        </el-form-item>
+        <el-form-item label="关键字" prop="changeType">
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、变更名称、创建人" clearable
+            style="width:636px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleQuery">查询</el-button>
@@ -37,6 +37,7 @@ import { ElMessage } from "element-plus";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import EnumSelect from "@/components/base/base-enum-select.vue";
 
 // Props
 interface Props {
@@ -86,19 +87,22 @@ const tableRef = ref();
 
 // 查询参数
 const queryParams = ref({
-  changeName: "",
-  changeType: null,
+  changeType: undefined,
   conId: props.conId, //合同ID
   isToAdd: props.isToAdd,//是否已转补充合同
   isToVisa: props.isToVisa,//是否已转签证
   needVisa: props.needVisa,//是否需签证
   status: props.status, //审批状态
+  keyWord: undefined, //关键字
 });
 
 // 表格列配置
 const tableColumns = [
   { type: "selection", width: 50, fixed: "left" },
-  { type: "index", label: "序号", width: 60, fixed: "left" },
+  { type: "index", label: "序号", width: 60 },
+  { prop: "bizTitle", label: "标题", minWidth: 150, showOverflowTooltip: true, },
+  { prop: "changeNo", label: "变更单号", minWidth: 150, showOverflowTooltip: true, },
+  { prop: "conSysNo", label: "合同编号", width: 180, showOverflowTooltip: true, },
   {
     label: "合同名称",
     prop: "conName",
@@ -167,13 +171,13 @@ const resetState = () => {
   currentPage.value = 1;
   pageSize.value = 20;
   queryParams.value = {
-    changeName: "",
-    changeType: null,
+    changeType: undefined,
     conId: props.conId, //合同ID
     isToAdd: props.isToAdd,//是否已转补充合同
     isToVisa: props.isToVisa,//是否已转签证
     needVisa: props.needVisa,//是否需签证
     status: props.status, //审批状态
+    keyWord: undefined,
   };
   // 清除表格高亮
   setTimeout(() => {
@@ -187,7 +191,12 @@ const resetState = () => {
 const getDataList = async () => {
   try {
     tableLoading.value = true;
-    const res = await changeOrderApi.getChangeConList({ ...queryParams.value });
+    const { status, ...rest } = queryParams.value;
+    const params = {
+      ...rest,
+      statusList: status ? [status] : undefined,
+    }
+    const res = await changeOrderApi.getChangeConList(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = tableData.value.length;
@@ -211,13 +220,13 @@ const handleQuery = () => {
 // 重置
 const handleReset = () => {
   queryParams.value = {
-    changeName: "",
-    changeType: null,
+    changeType: undefined,
     conId: props.conId, //合同ID
     isToAdd: props.isToAdd,//是否已转补充合同
     isToVisa: props.isToVisa,//是否已转签证
     needVisa: props.needVisa,//是否需签证
     status: props.status, //审批状态
+    keyWord: undefined,
   };
   handleQuery();
 };

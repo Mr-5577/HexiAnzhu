@@ -393,9 +393,7 @@ const companyOptions = ref([]); // 签约公司选项
 const conTypeOptions = ref([]); // 合同分类选项
 const supplierOptions = ref([]); // 供应商选项
 const buildingOptions = ref([]); // 楼栋选项
-const proProfOptions = ref([]); // 生产专业列表
 const empTreeOptions = ref([]); // 组织及人员
-const visaList = ref([]); // 签证单据列表
 
 // 数据字典
 const { getDictList, loadDicts } = useDict([dictMapping.proProf], {
@@ -1203,20 +1201,6 @@ const getBuildingListByProjId = async (projId: number) => {
   }
 };
 
-
-// // 获取签证单据列表
-// const getVisaData = async () => {
-//   try {
-//     const res = await visaManagementApi.getVisaList({
-//       conId: props.conId,
-//     });
-//     if (res.code === 200) {
-//       visaList.value = res.data || [];
-//     }
-//   } catch (error) {
-//     console.error("获取签证单据列表失败:", error);
-//   }
-// };
 // 生成合同编号
 const createConNo = async () => {
   try {
@@ -1360,7 +1344,6 @@ const initData = async () => {
     addPrice();
   }
 
-  // await getVisaData();
   if (props.mode === "edit" || props.mode === "detail") {
     await getSupplementContractDetail();
   }

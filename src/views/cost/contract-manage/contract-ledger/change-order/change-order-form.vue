@@ -204,6 +204,8 @@ defineOptions({ name: "change-order-form" });
 // ==================== Props & Emits ====================
 interface Props {
   mode?: "add" | "edit" | "detail";
+  /** 入口来源：'contract' 合同下进入（带 projId/conId），'crossContract' 跨合同入口（不带条件） */
+  entryType?: "contract" | "crossContract";
   projId?: number;
   conId?: number;
   conName?: string;
@@ -212,6 +214,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   mode: "add",
+  entryType: "contract",
   projId: undefined,
   conId: undefined,
   conName: "",
@@ -231,6 +234,8 @@ const conId = computed<number | undefined>(() => {
   const first = tableList.value[0];
   return first?.conId || props.conId;
 });
+// 便捷判断，是否跨合同进入
+const isCrossContract = computed(() => props.entryType === "crossContract");
 
 // ==================== 选项数据 ====================
 const changeReasonOptions = ref([]);
@@ -324,7 +329,7 @@ const initFormData = () => ({
   branchName: "",
   projId: undefined,
   projName: undefined,
-  compId: null,
+  compId: undefined,
   compName: "",
   userName: userStore.userInfo?.empName,
   createDate: dateUtil().format("YYYY-MM-DD"),
@@ -386,6 +391,14 @@ const conDialogVisible = ref(false);
 // 选择合同
 const handleLinkCon = async () => {
   if (isDetail.value) return;
+  if (!formData.value.projId) {
+    ElMessage.warning("请先选择项目");
+    return;
+  }
+  if (!formData.value.compId) {
+    ElMessage.warning("请先选择公司");
+    return;
+  }
   conDialogVisible.value = true;
 }
 const handleConSelect = (data) => {
@@ -411,7 +424,7 @@ const currentRowAlloc = ref(null);
 const handleAllocDetail = (row: any) => {
   console.log('当前行数据', row);
   // 如果有传入项目ID，则打开内部弹窗
-  if (props.projId) {
+  if (formData.value.projId) {
     currentRowAlloc.value = row;
     dialogVisible.value = true;
   } else {
@@ -499,7 +512,7 @@ const changeProject = async (value: number) => {
       formData.value.segId = segId || "";
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
-      formData.value.compId = compId || null;
+      formData.value.compId = compId || undefined;
       formData.value.compName = compName || "";
       // formData.value.bldIds = [];
       // formData.value.bldNames = "";
@@ -771,12 +784,7 @@ const handleFormDataSubmit = async () => {
     if (!validateConListable(true)) return;
 
     const params = buildSubmitParams();
-    let res;
-    if (formData.value.id) {
-      res = await changeOrderApi.submitChangeCon(params);
-    } else {
-      res = await changeOrderApi.submitChangeCon(params);
-    }
+    const res = await changeOrderApi.submitChangeCon(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
@@ -807,16 +815,21 @@ const initData = async () => {
   if (isAdd.value) {
     formData.value = initFormData();
     await generateChangeNo();
-    formData.value.projId = props.projId;
-    if (formData.value.projId) {
-      await changeProject(formData.value.projId);
-    }
-    setTimeout(() => {
-      formRef.value?.clearValidate();
-    }, 0);
-    addLinkCon();
-    if (tableList.value.length > 0 && props.conId) {
-      await getConMainData(props.conId)
+
+    if (isCrossContract.value) {
+      // ===== 跨合同入口 =====
+    } else {
+      // ===== 合同入口 =====
+      formData.value.projId = props.projId;
+      if (formData.value.projId) {
+        await changeProject(formData.value.projId);
+      }
+      setTimeout(() => formRef.value?.clearValidate(), 0);
+
+      addLinkCon();
+      if (tableList.value.length > 0 && props.conId) {
+        await getConMainData(props.conId);
+      }
     }
   } else if (isEdit.value || isDetail.value) {
     changeId.value = props.changeId;
