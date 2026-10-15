@@ -364,7 +364,9 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
 }
-
+.pa-filter {
+  padding-top: 10px;
+}
 /* —— 刷新按钮：重点优化 —— */
 .refresh-btn {
   display: inline-flex;

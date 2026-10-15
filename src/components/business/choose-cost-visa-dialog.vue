@@ -1,51 +1,25 @@
 <!-- 选择合同签证 弹窗组件 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    title="选择合同签证"
-    width="1400px"
-    :confirm-loading="confirmLoading"
-    :confirm-text="'确定'"
-    @confirm="handleConfirm"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" title="选择合同签证" width="1400px" :confirm-loading="confirmLoading"
+    :confirm-text="'确定'" @confirm="handleConfirm" @close="handleClose">
     <div class="supplier-select-wrapper">
       <!-- 筛选区域 -->
-      <el-form
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-        size="default"
-      >
-        <el-form-item label="签证名称" prop="visaName">
-          <el-input
-            v-model="queryParams.visaName"
-            placeholder="请输入签证名称"
-            clearable
-            style="width: 300px"
-          />
+      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
+        <el-form-item label="关键字" prop="keyWord">
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、签证名称、创建人" clearable
+            style="width:500px" />
         </el-form-item>
+
         <el-form-item>
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
 
-      <base-table
-        ref="tableRef"
-        :row-key="'visaId'"
-        :columns="tableColumns"
-        :table-data="tableData"
-        :loading="tableLoading"
-        :total="total"
-        :current-page="currentPage"
-        :page-size="pageSize"
-        :height="'400px'"
-        :highlight-current-row="true"
-        :selectionMode="props.selectionMode"
-        @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange"
-      >
+      <base-table ref="tableRef" :row-key="'visaId'" :columns="tableColumns" :table-data="tableData"
+        :loading="tableLoading" :total="total" :current-page="currentPage" :page-size="pageSize" :height="'400px'"
+        :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
+        @pagination-change="handlePaginationChange">
       </base-table>
     </div>
   </base-modal>
@@ -61,22 +35,22 @@ interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
   conId: number | null;
-  isToAdd? : boolean ,//是否已转补充合同
-  status?:number, //审批状态
+  isToAdd?: boolean,//是否已转补充合同
+  status?: number, //审批状态
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
-  conId : null,
-  isToAdd: null ,
-  status : null ,
+  conId: null,
+  isToAdd: null,
+  status: null,
 });
 
 // Emits
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
-  select: [row:any];
+  select: [row: any];
 }>();
 
 // 弹窗显示状态
@@ -100,40 +74,43 @@ const tableRef = ref();
 
 // 查询参数
 const queryParams = ref({
-  visaName: "",
-  conId:props.conId,
-  isToAdd: props.isToAdd ,
-  status : props.status ,
+  keyWord: undefined,
+  conId: props.conId,
+  isToAdd: props.isToAdd,
+  status: props.status,
 });
 
 // 表格列配置
 const tableColumns = [
   { type: "selection", width: 50, fixed: "left" },
   { type: "index", label: "序号", width: 60, fixed: "left" },
+  { prop: "bizTitle", label: "标题", minWidth: 150, showOverflowTooltip: true },
+  { prop: "bizNo", label: "签证单号", width: 150, showOverflowTooltip: true },
+  { prop: "conSysNo", label: "合同编号", width: 160, showOverflowTooltip: true },
   {
     label: "合同名称",
     prop: "conName",
-    width: 250,
+    width: 150,
     showOverflowTooltip: true,
   },
   {
     label: "签证名称",
     prop: "bizTitle",
-    width: 250,
+    width: 150,
     showOverflowTooltip: true,
   },
   {
     label: "申报金额",
     prop: "auditReviewAmt",
     width: 120,
-    formatType:"#,##0.00",
+    formatType: "#,##0.00",
     showOverflowTooltip: true,
   },
   {
     label: "审核金额",
     prop: "auditReviewAmt",
     width: 120,
-    formatType:"#,##0.00",
+    formatType: "#,##0.00",
     showOverflowTooltip: true,
   },
   {
@@ -151,6 +128,7 @@ const tableColumns = [
   {
     label: "签证说明",
     prop: "visaApplyDesc",
+    width: 150,
     showOverflowTooltip: true,
   },
 ];
@@ -178,10 +156,10 @@ const resetState = () => {
   currentPage.value = 1;
   pageSize.value = 20;
   queryParams.value = {
-    visaName: "",
-    conId:props.conId,
-    isToAdd: props.isToAdd ,
-    status : props.status ,
+    keyWord: undefined,
+    conId: props.conId,
+    isToAdd: props.isToAdd,
+    status: props.status,
   };
   // 清除表格高亮
   setTimeout(() => {
@@ -219,10 +197,10 @@ const handleQuery = () => {
 // 重置
 const handleReset = () => {
   queryParams.value = {
-    visaName: "",
-    conId:props.conId,
-    isToAdd: props.isToAdd ,
-    status : props.status ,
+    keyWord: undefined,
+    conId: props.conId,
+    isToAdd: props.isToAdd,
+    status: props.status,
   };
   handleQuery();
 };
@@ -234,7 +212,7 @@ const handlePaginationChange = (page: number, size: number) => {
   getDataList();
 };
 
-const handleSelectionChange = (row:any) => {
+const handleSelectionChange = (row: any) => {
   selectedRows.value = row;
 };
 

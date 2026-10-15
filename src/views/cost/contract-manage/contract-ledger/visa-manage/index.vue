@@ -2,7 +2,6 @@
 <!-- 补充合同 列表（样式优化版 · 合并真实逻辑） -->
 <template>
   <div class="supplement-contract-table">
-    <!-- <div class="pa-card">  -->
     <!-- 顶部工具栏：标题 + 数量 + 刷新 -->
     <div class="pa-toolbar">
       <div class="pa-toolbar__title">
@@ -15,16 +14,26 @@
 
     <!-- 筛选区域 -->
     <div class="pa-filter">
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item label="签证名称" prop="bizTitle">
-          <el-input v-model="queryParams.bizTitle" placeholder="" clearable style="width: 300px" />
-        </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.status" placeholder="请选择审批状态" style="width: 100px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true">
+            <el-form-item label="审批状态" prop="statusList">
+              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                placeholder="请选择审批状态" :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="合同分类" prop="conTypeIdList">
+              <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                :multiple="true" clearable filterable />
+            </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、创建人" clearable
+            style="width:576px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -39,23 +48,25 @@
             </el-icon>
             <span>新增</span>
           </el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
     </div>
+    <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
+      :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+      :current-page="currentPage" @pagination-change="handlePaginationChange">
 
-    <base-table :columns="tableColumns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
-      <template #status="{ row }">
-        <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
-          {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
-        </el-tag>
-      </template>
       <template #visaType="{ row }">
         <el-tag size="small" :type="getEnumType(VisaTypeEnum, row?.visaType || null)">
           {{ getEnumLabel(VisaTypeEnum, row?.visaType || null) }}
         </el-tag>
       </template>
-      <template #actions="{ row }">
+      <template #status="{ row }">
+        <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
+          {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
+        </el-tag>
+      </template>
+
+      <template #action="{ row }">
         <el-button type="primary" link class="row-link" @click="handleEdit(row)"
           :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
           编辑
@@ -63,17 +74,13 @@
         <el-button type="primary" link class="row-link" @click="handleDetail(row)">
           详情
         </el-button>
-        <!-- <el-button type="primary" link class="row-link" @click="handleApprove(row)">
-            审批
-          </el-button> -->
         <el-button type="danger" link class="row-link" @click="handleDelete(row)"
           :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
           删除
         </el-button>
       </template>
-    </base-table>
+    </vxe-editable-table>
   </div>
-  <!-- </div>  -->
 </template>
 
 <script setup lang="ts">
@@ -87,6 +94,10 @@ import { useUserStore } from "@/stores/user-store";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { AddTypeEnum, VisaTypeEnum } from "@/constants/contract-manage/enums";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import { formatThousandWithPlaces } from "@/utils/big-number";
+import EnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "visa-management" });
 
@@ -96,8 +107,10 @@ const props = defineProps<{
 }>();
 
 const queryParams = ref({
-  bizTitle: "",
-  status: null,
+  statusList: [],
+  createDate: [],
+  conTypeIdList: [],
+  keyWord: undefined,
 });
 
 const router = useRouter();
@@ -111,22 +124,23 @@ const userStore = useUserStore();
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  { slot: "visaType", label: "签证类型", width: 90 },
-  { prop: "bizTitle", label: "签证名称" },
-  // { prop: "changeType", label: "变更类型" },
-  // { slot: "changeName", label: "变更事项" },
-  { prop: "visaApplyAmt", label: "申请签证金额", width: 120, formatType: "#,##0.00", },
-  { prop: "auditReviewAmt", label: "审核签证金额", width: 120, formatType: "#,##0.00", },
-  { slot: "status", label: "状态", width: 90 },
-  { prop: "visaApplyDesc", label: "签证说明" },
+  { prop: "segName", label: "业务板块", width: 90 },
+  { prop: "projName", label: "项目名称", width: 140 },
+  { prop: "bizTitle", label: "标题", minWidth: 150 },
+  { prop: "bizNo", label: "签证单号", width: 150 },
+  { prop: "conSysNo", label: "合同编号", width: 160 },
+  { prop: "conName", label: "合同名称", width: 180 },
+  // { prop: "conTypeName", label: "合同分类", width: 120 },
+  { slots: { default: "visaType" }, label: "签证类型", width: 90 },
+  // { prop: "bizTitle", label: "签证名称", width: 150 },
+  { prop: "visaApplyAmt", label: "申请签证金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "auditReviewAmt", label: "审核签证金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "visaApplyDesc", label: "签证说明", minWidth: 150 },
+
+  { prop: "status", label: "审批状态", width: 90, slots: { default: "status" } },
   { prop: "createName", label: "创建人", width: 90 },
-  { prop: "createDate", label: "创建日期", width: 150 },
-  {
-    label: "操作",
-    width: 200,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "createDate", label: "创建时间", width: 150 },
+  { prop: "action", label: "操作", width: 140, fixed: "right", slots: { default: "action" } },
 ];
 // 手动分页
 const paginatedData = computed(() => {
@@ -134,6 +148,16 @@ const paginatedData = computed(() => {
   const end = start + pageSize.value;
   return tableData.value.slice(start, end)
 });
+
+// 构建查询参数
+const buildQueryParams = () => {
+  const { createDate, ...rest } = queryParams.value;
+  return {
+    ...rest,
+    createDateStart: createDate?.[0],
+    createDateEnd: createDate?.[1],
+  }
+}
 // 获取列表数据
 const getDataList = async () => {
   if (!props.conId) {
@@ -142,9 +166,11 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await visaManagementApi.getVisaList({
-      conId: props.conId, ...queryParams.value,
-    });
+    const params = {
+      ...buildQueryParams(),
+      conId: props.conId
+    };
+    const res = await visaManagementApi.getVisaList(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = res.data?.length || 0;
@@ -189,8 +215,13 @@ const resetPagination = () => {
   pageSize.value = 20;
 }
 const handleReset = () => {
-  queryParams.value.bizTitle = "";
-  queryParams.value.status = null;
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
   resetPagination();
   getDataList();
 };
@@ -327,8 +358,7 @@ onMounted(() => {
 
 /* 筛选区域 */
 .pa-filter {
-  padding: 12px 14px 0;
-
+  padding-top: 10px;
   :deep(.el-form-item) {
     margin-bottom: 12px;
   }

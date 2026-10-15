@@ -254,6 +254,8 @@ defineOptions({ name: "visa-management-form" });
 // ==================== Props & Emits ====================
 interface Props {
   mode: "add" | "edit" | "detail";
+  /** 入口来源：'contract' 合同下进入（带 projId/conId），'crossContract' 跨合同入口（不带条件） */
+  entryType?: "contract" | "crossContract";
   conId?: number;
   visaId?: number;
   projId?: number;
@@ -261,6 +263,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   mode: "add",
+  entryType: "contract",
   visaId: undefined,
   conId: undefined,
   projId: undefined,
@@ -295,13 +298,13 @@ const isReadonly = computed(() => {
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+const isCrossContract = computed(() => props.entryType === "crossContract");
 
 // ==================== 表单相关 ====================
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
 
 // ==================== 选项数据 ====================
-const changeOrderOptions = ref([]);
 const wasteCostReasonOptions = ref([]);
 
 const changeReasonOptions = ref([]);
@@ -359,7 +362,7 @@ const initFormData = () => ({
   createDate: dateUtil().format("YYYY-MM-DD"),
   deptName: userStore.userInfo?.deptName,
   mguName: userStore.userInfo?.mguName,
-  compId: null,
+  compId: undefined,
   compName: "",
   status: 0, // 状态 0 草稿，5 审批中，10 已审批，30 已作废
 
@@ -536,24 +539,6 @@ const initDictData = async () => {
   await loadDicts();
   wasteCostReasonOptions.value = getDictList(dictMapping.invalidCostReason); // 无效成本原因
   changeReasonOptions.value = getDictList(dictMapping.changeReason); // 变更原因列表
-};
-
-// 获取变更合同列表
-const getChangeOrderList = async () => {
-  if (!conId.value) {
-    changeOrderOptions.value = [];
-    return;
-  }
-  try {
-    const res = await changeOrderApi.getChangeConList({
-      conId: conId.value,
-    });
-    if (res.code === 200) {
-      changeOrderOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取变更合同列表失败:", error);
-  }
 };
 
 // 生成单号
@@ -805,6 +790,7 @@ const handleDelete = async () => {
 };
 
 const handleFormDataSave = async () => {
+  if (submitLoading.value) return;
   submitLoading.value = true;
   try {
     await formRef.value.validateField(["bizTitle", "projId", "conId", "compId"]);
@@ -825,17 +811,13 @@ const handleFormDataSave = async () => {
 };
 
 const handleFormDataSubmit = async () => {
+  if (submitLoading.value) return;
   submitLoading.value = true;
   try {
     await formRef.value.validate();
 
     const params = buildSubmitParams();
-    let res;
-    if (formData.value.id) {
-      res = await visaManagementApi.submitVisa(params);
-    } else {
-      res = await visaManagementApi.submitVisa(params);
-    }
+    const res = await visaManagementApi.submitVisa(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
@@ -892,12 +874,18 @@ const initData = async () => {
   if (isAdd.value) {
     formData.value = initFormData();
     await generateVisaNo(); // 生成单号
-    formData.value.projId = projId.value;
-    if (formData.value.projId) {
-      await loadProjectInfo(formData.value.projId);
-    }
-    if (props.conId) {
-      await getConMainData(props.conId)
+
+    if (isCrossContract.value) {
+      // ===== 跨合同入口：不预置任何条件 =====
+    } else {
+      // ===== 合同入口：原有逻辑 =====
+      formData.value.projId = projId.value;
+      if (formData.value.projId) {
+        await loadProjectInfo(formData.value.projId);
+      }
+      if (props.conId) {
+        await getConMainData(props.conId);
+      }
     }
     nextTick(() => {
       formRef.value?.clearValidate();
