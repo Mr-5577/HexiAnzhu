@@ -3,7 +3,7 @@
 /**
  * 合同执行概览 列表
  */
-export interface ConExecutionReportVO {
+export interface VoConExecutionReport {
   // ===== 合同基本信息 =====
   /** 业务板块 */
   segName: string;

@@ -1781,7 +1781,7 @@ const getConSumData = async (conId) => {
 
     const stMap = new Map();
     res.data.forEach((item) => {
-      stMap.set(item.type, item.archivedAmt || 0);
+      stMap.set(item.type, item.archAmt || 0);
     });
 
     const [preSettleAmt, settledAmt] = [0, 1].map((type) => stMap.get(type) || 0);
