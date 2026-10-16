@@ -56,9 +56,7 @@
       :current-page="currentPage" @pagination-change="handlePaginationChange">
 
       <template #visaType="{ row }">
-        <el-tag size="small" :type="getEnumType(VisaTypeEnum, row?.visaType || null)">
-          {{ getEnumLabel(VisaTypeEnum, row?.visaType || null) }}
-        </el-tag>
+        {{ getEnumLabel(VisaTypeEnum, row?.visaType || null) }}
       </template>
       <template #status="{ row }">
         <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
@@ -130,9 +128,9 @@ const tableColumns: TableColumnItem[] = [
   { prop: "bizNo", label: "签证单号", width: 150 },
   { prop: "conSysNo", label: "合同编号", width: 160 },
   { prop: "conName", label: "合同名称", width: 180 },
+  { prop: "supName", label: "供应商名称", width: 180 },
   // { prop: "conTypeName", label: "合同分类", width: 120 },
   { slots: { default: "visaType" }, label: "签证类型", width: 90 },
-  // { prop: "bizTitle", label: "签证名称", width: 150 },
   { prop: "visaApplyAmt", label: "申请签证金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "auditReviewAmt", label: "审核签证金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "visaApplyDesc", label: "签证说明", minWidth: 150 },
@@ -176,7 +174,7 @@ const getDataList = async () => {
       total.value = res.data?.length || 0;
     }
   } catch (error) {
-    console.error("获取工程核价列表失败:", error);
+    console.error("获取列表失败:", error);
   } finally {
     tableLoading.value = false;
   }
@@ -359,6 +357,7 @@ onMounted(() => {
 /* 筛选区域 */
 .pa-filter {
   padding-top: 10px;
+
   :deep(.el-form-item) {
     margin-bottom: 12px;
   }

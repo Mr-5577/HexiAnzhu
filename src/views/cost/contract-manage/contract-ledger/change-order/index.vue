@@ -140,8 +140,10 @@ const tableColumns: TableColumnItem[] = [
   { prop: "supName", label: "供应商名称", width: 180 },
   { slots: { default: "changeType" }, label: "变更类型", width: 90 },
   { prop: "changeName", label: "变更名称", width: 300 },
-  { prop: "changeAmt", label: "预估变更金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "changeAmt", label: "变更金额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "estChangeAmt", label: "预估变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "changeReasonDesc", label: "变更原因", width: 150 },
+  { prop: "needVisaName", label: "是否需签证", width: 90 },
   { prop: "status", label: "审批状态", width: 90, slots: { default: "status" } },
   { prop: "createName", label: "创建人", width: 90 },
   { prop: "createDate", label: "创建时间", width: 150 },
@@ -364,9 +366,11 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
 }
+
 .pa-filter {
   padding-top: 10px;
 }
+
 /* —— 刷新按钮：重点优化 —— */
 .refresh-btn {
   display: inline-flex;

@@ -178,11 +178,10 @@ const getDataList = async () => {
       tableData.value = res.data || [];
       total.value = tableData.value.length;
     } else {
-      ElMessage.error(res.message || "加载定标明细列表失败");
+      ElMessage.error(res.message || "加载列表失败");
     }
   } catch (error) {
-    console.error("加载定标明细列表失败:", error);
-    ElMessage.error("加载定标明细列表失败");
+    console.error("加载列表失败:", error);
   } finally {
     tableLoading.value = false;
   }
