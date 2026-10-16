@@ -211,7 +211,13 @@ const exportLoading = ref(false);
 
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
-    { prop: "reqNo", label: "请款单号", width: 150, fixed: "left" },
+    {
+        prop: "reqNo", label: "请款单号", width: 150, fixed: "left",
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            handleViewPayDetail(data)
+        },
+    },
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     {
@@ -353,6 +359,47 @@ const handleExport = async () => {
         exportLoading.value = false;
     }
 };
+
+
+// 查看请款详情
+const handleViewPayDetail = (row: any) => {
+    if (!row) return;
+    const { bizType, bizId, projId } = row;
+    if (!bizType || !bizId) return;
+    switch (bizType) {
+        case 'CON_PAY':
+            // 合同支付
+            router.push({
+                path: "/con/payment-application/detail",
+                query: {
+                    paymentId: bizId, // 付款ID
+                    projId: projId,
+                },
+            });
+            break;
+        case 'NCON_FEE':
+            // 费用报销
+            router.push({
+                path: "/ncon/fee-payment/detail",
+                query: {
+                    feePaymentId: bizId, // 费用报销ID
+                },
+            });
+            break;
+        case 'NCON_CST':
+            // 非合同请款
+            router.push({
+                path: "/ncon/cst-payment/detail",
+                query: {
+                    cstPaymentId: bizId, // 非合同请款ID
+                },
+            });
+            break;
+        default:
+            break;
+    }
+}
+
 // 项目数据
 const getProjectOptions = async () => {
     try {
@@ -497,6 +544,7 @@ const initQueryParams = () => {
     // 保存初始快照（在完成所有默认值赋值之后）
     initialFilters.value = getSnapshot(queryParams.value);
 };
+
 onMounted(async () => {
     await Promise.all([getProjectOptions(), getSegOptions()]);
     // // 先设置默认板块

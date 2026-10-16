@@ -29,7 +29,7 @@
     </el-row>
 
     <!-- 分摊详情弹窗 -->
-    <NconCostAllocDialog v-model="dialogVisible" :bizBillId="bizBillId" :bizType="props.bizType"
+    <NconCostAllocDialog v-model="dialogVisible" :bizBillId="props.bizBillId" :bizType="props.bizType"
       :dialogMode="props.dialogMode" @select="getData" />
   </div>
 </template>

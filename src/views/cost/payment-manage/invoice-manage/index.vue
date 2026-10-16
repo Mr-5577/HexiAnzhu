@@ -7,7 +7,7 @@
         <el-segmented v-model="activeTab" :options="tabOptions" size="default" />
       </div>
 
-      <!-- 内容区：用 v-if 按需挂载，省内存 -->
+      <!-- 内容区 -->
       <div class="tab-body">
         <InvoiceLedger v-if="activeTab === 'invoice-ledger'" />
         <InvoiceVerification v-else-if="activeTab === 'invoice-verification'" />
