@@ -742,6 +742,7 @@ const handleDedSave = async ({ row, column, newValue, oldValue, rowIndex }) => {
 const invoiceMTable = ref([]);
 const invoiceMDetailColumns = [
   { type: "index", label: "序号", width: 60 },
+  { prop: "invNo", label: "发票号", minWidth: 120 },
   {
     // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
     prop: "status",
@@ -768,7 +769,6 @@ const invoiceMDetailColumns = [
   },
   { prop: "validateMsg", label: "查验结果", minWidth: 120 },
 
-  { prop: "invNo", label: "发票号", minWidth: 120 },
   { prop: "invDate", label: "开票日期", minWidth: 120 },
   { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
@@ -781,6 +781,14 @@ const invoiceMDetailColumns = [
 
 const invoiceMColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60, editable: false },
+  {
+    prop: "invNo",
+    label: "发票号",
+    editable: false,
+    editType: "input",
+    minWidth: 150,
+    showOverflowTooltip: false,
+  },
   {
     // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
     prop: "status",
@@ -813,14 +821,6 @@ const invoiceMColumns = computed<EditableColumn[]>(() => [
     editable: false,
   },
 
-  {
-    prop: "invNo",
-    label: "发票号",
-    editable: false,
-    editType: "input",
-    minWidth: 150,
-    showOverflowTooltip: false,
-  },
   {
     prop: "invDate",
     label: "开票日期",
