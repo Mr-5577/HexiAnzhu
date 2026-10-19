@@ -1500,6 +1500,7 @@ const loadDetail = async () => {
     formData.value.id = prodVal.id;
     formData.value.conId = bill.conId;
     formData.value.conName = prodVal.conName;
+    formData.value.conSysNo = prodVal?.conSysNo || "";
     formData.value.supId = prodVal.supId;
     formData.value.supName = prodVal.supName;
     formData.value.conTypeId = prodVal.conTypeId;
