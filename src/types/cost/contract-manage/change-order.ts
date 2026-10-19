@@ -81,7 +81,7 @@ export interface ContractChange {
   statusName?: string;
   /** 变更名称 */
   changeName?: string;
-  /** 变更类型：1-工程指令 2-设计变更 */
+  /** 变更类型：0-工程指令 1-设计变更 */
   changeType?: number;
   /** 变更类型名称 */
   changeTypeName?: string;
@@ -121,7 +121,7 @@ export interface ContractChangeData {
   status?: number;
   /** 变更名称 */
   changeName?: string;
-  /** 变更类型：1-工程指令 2-设计变更 */
+  /** 变更类型：0-工程指令 1-设计变更 */
   changeType?: number;
   /** 变更原因ID */
   changeReasonId?: number;
