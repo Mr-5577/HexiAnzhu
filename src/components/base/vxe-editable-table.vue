@@ -36,10 +36,11 @@
             <vxe-grid ref="gridRef" v-bind="gridOptions" :data="internalData" :columns="computedColumns"
                 :loading="loading" :row-config="rowConfig" :tree-config="treeConfig" :edit-config="editConfig"
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
-                :max-height="maxHeight" :column-config="columnConfig" :show-header-overflow="true" :show-overflow="true"
-                @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
-                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
-                @cell-click="handleCellClick">
+                :max-height="maxHeight" :column-config="columnConfig" :header-cell-config="headerCellConfig"
+                :cell-config="cellConfig" :footer-cell-config="footerCellConfig" :edit-rules="computedEditRules"
+                :show-header-overflow="true" :show-overflow="true" @checkbox-change="handleCheckboxChange"
+                @checkbox-all="handleCheckboxAll" @radio-change="handleRadioChange" @edit-actived="handleEditActived"
+                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -74,6 +75,7 @@ import {
 import { Refresh } from "@element-plus/icons-vue";
 import type { VxeGridInstance, VxeGridProps } from "vxe-table";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
+import { ElMessage } from "element-plus";
 
 // ===================== 类型定义 =====================
 export interface HeaderTipConfig {
@@ -99,6 +101,38 @@ export interface HeaderTipConfig {
     width?: string | number;
 }
 
+/**
+ * vxe-table 校验规则
+ */
+export interface VxeValidatorRule {
+    /** 指定校验的字段名 */
+    field?: string;
+    /** 是否必填，true 时表头会自动显示红色星号  */
+    required?: boolean;
+    /** 最小长度 / 最小值 - `type` 为 `'number'` 时表示数值大小比较 */
+    min?: number;
+    /** 最大长度 / 最大值 - `type` 为 `'number'` 时表示数值大小比较 */
+    max?: number;
+    /**
+     * 数据校验的类型
+     * @default 'string'
+     */
+    type?: "number" | "string" | "array";
+    /** 正则校验 */
+    pattern?: RegExp | string;
+    /** 自定义校验方法 */
+    validator?: (params: {
+        cellValue: any;
+        rule: VxeValidatorRule;
+        rules: VxeValidatorRule[];
+        row: any;
+        rowIndex: number;
+        column: any;
+        columnIndex: number;
+    }) => Error | Promise<any> | void | null;
+    /** 校验提示内容 */
+    message?: string;
+}
 /**
  * 可编辑列配置接口
  */
@@ -141,19 +175,25 @@ export interface EditableColumn {
     | "datetime" // 日期时间选择器
     | "year" // 年份选择器
     | "month" // 月份选择器
-    | "switch" // 开关
-    | "textarea" // 文本域
     | "cascader"; // 级联选择器
-    /** 编辑校验规则 */
-    editRules?: Array<{
-        required?: boolean;
-        message?: string;
-        trigger?: string;
-    }>;
+    /**
+     * 编辑校验规则（列级）
+     * - 只写规则数组即可，不需要再包一层 `{ [field]: [...] }`
+     * - 组件内部会自动聚合到 vxe-grid 的 editRules 上
+     * - 支持多级表头（children 里的规则也会被收集）
+     * @example
+     * editRules: [
+     *   { required: true, message: '请输入合同编号' },
+     *   { min: 3, max: 20, message: '长度 3-20 个字符' },
+     * ]
+     */
+    editRules?: VxeValidatorRule[];
     /** 是否可编辑，默认为 true */
     editable?: boolean;
     /** 禁用状态，支持布尔值或函数 */
     disabled?: boolean | ((row: any) => boolean);
+    /** 禁用时的提示消息 */
+    disabledTip?: string | ((row: any) => string | null | undefined);
     /** 占位符文本 */
     placeholder?: string;
     /** 选项数据，支持静态数组或动态函数 */
@@ -166,14 +206,28 @@ export interface EditableColumn {
     multiple?: boolean;
     /** 数字间隔 */
     step?: number;
+    /** 数字输入类型：'number' | 'integer' | 'float'，默认 'float' */
+    numberType?: "number" | "integer" | "float";
+    /** 小数位数（当numberType设置为float时才生效） */
+    digits?: number;
+    /** 最小值，仅 number 类型有效 */
     min?: number;
+    /** 最大值，仅 number 类型有效 */
     max?: number;
     /** 级联选择器配置 */
     cascaderProps?: {
-        children?: string;
-        label?: string;
-        value?: string;
+        /** 选项文本字段名，默认 'label' */
+        labelField?: string;
+        /** 选项值字段名，默认 'value' */
+        valueField?: string;
+        /** 子节点字段名，默认 'children' */
+        childrenField?: string;
+        /** 是否多选，默认 false */
+        multiple?: boolean;
+        /** 是否只返回叶子节点值 */
         emitPath?: boolean;
+        /** 自定义过滤方法 */
+        filterMethod?: (params: { node: any; filterValue: string }) => boolean;
     };
     // ===== 子列（多级表头） =====
     children?: EditableColumn[];
@@ -204,14 +258,31 @@ export interface EditableColumn {
  * 组件 Props 接口
  */
 interface Props {
-    /** 表格数据（推荐使用 v-model:tableData 绑定） */
+    /** 表格数据（推荐使用 v-model=tableData 绑定） */
     modelValue?: any[];
-    /** 表格数据（兼容旧版，推荐使用 modelValue） */
-    tableData?: any[];
     /** 列配置，定义了表格的结构和行为 */
     columns: EditableColumn[];
     /** 行数据的唯一标识字段，用于选中、编辑等场景，默认 'id' */
     rowKey?: string;
+    /** 表头单元格配置 */
+    headerCellConfig?: {
+        height?: number;
+    };
+    /** 表格单元格配置 */
+    cellConfig?: {
+        height?: number;
+    };
+    /** 表尾单元格配置 */
+    footerCellConfig?: {
+        height?: number;
+    };
+    /**
+     * 全局校验规则（兜底）
+     * 适用于"所有表格都需要"的通用规则，避免在每个列的 editRules 里重复写。
+     * 列级 `editRules` 优先级更高，同名字段会被列级覆盖。
+     * key 为字段名，value 为该字段的规则数组。
+     */
+    editRules?: Record<string, VxeValidatorRule[]>;
     /** 加载状态（显示加载动画） */
     loading?: boolean;
     /** 是否只读（禁用所有编辑功能） */
@@ -302,8 +373,6 @@ interface Props {
 interface Emits {
     /** 更新表格数据（v-model:tableData） */
     (e: "update:modelValue", data: any[]): void;
-    /** 更新表格数据（兼容旧版） */
-    (e: "update:tableData", data: any[]): void;
     /** 更新当前页码 */
     (e: "update:currentPage", page: number): void;
     /** 更新每页条数 */
@@ -332,8 +401,11 @@ interface Emits {
 }
 const props = withDefaults(defineProps<Props>(), {
     modelValue: () => [],
-    tableData: () => [],
     rowKey: "id",
+    headerCellConfig: () => ({ height: 30 }),
+    cellConfig: () => ({ height: 30 }),
+    footerCellConfig: () => ({ height: 30 }),
+    editRules: () => ({}),
     loading: false,
     pagination: false,
     pageSize: 20,
@@ -379,10 +451,6 @@ const emit = defineEmits<Emits>();
 const gridRef = ref<VxeGridInstance>();
 /** 表格容器引用（用于高度计算） */
 const tableWrapperRef = ref<HTMLElement>();
-/** 内部当前页码（用于分页） */
-const internalCurrentPage = ref(props.currentPage);
-/** 内部每页条数（用于分页） */
-const internalPageSize = ref(props.pageSize);
 /** 选中的行数据 */
 const selectedRows = ref<any[]>([]);
 
@@ -390,10 +458,7 @@ const selectedRows = ref<any[]>([]);
  * 实际数据源
  */
 const actualData = computed(() => {
-    if (props.modelValue !== undefined) {
-        return props.modelValue;
-    }
-    return props.tableData;
+    return props.modelValue;
 });
 
 /**
@@ -407,11 +472,21 @@ const internalData = ref<any[]>([]);
 watch(
     () => actualData.value,
     (newData) => {
-        if (newData && newData.length > 0) {
-            internalData.value = [...newData];
-        } else {
-            internalData.value = [];
+        // 引用相同 → 编辑回写场景，跳过
+        if (newData === internalData.value) return;
+
+        // 内容相同（浅比较）→ 也跳过，避免无意义重载
+        if (
+            Array.isArray(newData) &&
+            newData.length === internalData.value.length &&
+            newData.every((r, i) => r === internalData.value[i])
+        ) {
+            return;
         }
+
+        // 把新数据直接赋给 internalData，而不是展开复制
+        // 这样 internalData.value 和 props.modelValue 始终是同一引用
+        internalData.value = Array.isArray(newData) ? newData : [];
     },
     { immediate: true, deep: false },
 );
@@ -478,6 +553,30 @@ const columnConfig = computed(() => ({
 }));
 
 /**
+ * 聚合校验规则：全局 editRules + 列级 editRules
+ * - 列级优先级更高，会覆盖同名字段的全局规则
+ */
+const computedEditRules: any = computed<Record<string, VxeValidatorRule[]>>(
+    () => {
+        const merged: Record<string, VxeValidatorRule[]> = { ...props.editRules };
+
+        // 递归遍历列配置，把列级 editRules 挂到对应字段上
+        const walk = (cols: EditableColumn[]) => {
+            for (const c of cols) {
+                // 只处理"有字段名 + 有规则 + 规则为非空数组"的列
+                if (c.prop && Array.isArray(c.editRules) && c.editRules.length > 0) {
+                    merged[c.prop] = c.editRules; // 列级覆盖全局
+                }
+                if (c.children?.length) walk(c.children);
+            }
+        };
+        walk(props.columns);
+
+        return merged;
+    },
+);
+
+/**
  * 编辑配置
  */
 const editConfig: any = computed(() => {
@@ -486,9 +585,44 @@ const editConfig: any = computed(() => {
     }
     return {
         trigger: props.editTrigger,
+        enabled: true,
+        showIcon: true,
         mode: props.editMode,
-        showStatus: true,
+        showStatus: false,
         autoClear: true,
+        showAsterisk: true,
+        // 动态校验是否可编辑：由列配置的 disabled 决定
+        beforeEditMethod: ({ row, column }: any) => {
+            // 找到该列在原始 columns 里的配置
+            const col = findColumnByField(props.columns, column.field);
+            if (!col) return true;
+
+            // 列级开关：editable === false 不允许编辑
+            if (col.editable === false) return false;
+
+            // 动态 disabled：函数调用，布尔直接用
+            const disabled =
+                typeof col.disabled === "function"
+                    ? col.disabled(row)
+                    : col.disabled === true;
+            if (disabled) {
+                // 解析提示文案
+                let tip: string | null | undefined;
+                if (typeof col.disabledTip === "function") {
+                    tip = col.disabledTip(row);
+                } else {
+                    tip = col.disabledTip;
+                }
+                // 有提示才弹
+                if (tip) {
+                    ElMessage.warning(tip);
+                }
+                return false;
+            }
+
+            // 4. 默认允许
+            return true;
+        },
     };
 });
 
@@ -528,7 +662,7 @@ const gridOptions = computed<VxeGridProps>(() => ({
     stripe: props.stripe,
     showOverflow: true, // 全局开启内容溢出显示 tooltip
     showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
-    keepSource: true,
+    keepSource: false,
     // 合计行配置
     showFooter: props.showFooter,
     footerData:
@@ -539,9 +673,9 @@ const gridOptions = computed<VxeGridProps>(() => ({
         props.footerData && props.footerData.length > 0
             ? undefined
             : props.footerMethod || defaultFooterMethod,
-    // 👇 合并默认合计行样式，外部可覆盖
+    // 合并默认合计行样式，外部可覆盖
     footerRowConfig: props.footerRowConfig,
-    // 👇 把合并方法传给 vxe-grid
+    // 把合并方法传给 vxe-grid
     spanMethod: props.spanMethod as any,
     // 展开行配置
     expandConfig: props.expandConfig,
@@ -630,13 +764,13 @@ const getEditRender = (col: EditableColumn): any => {
     const commonProps = {
         size: "small",
         placeholder: col.placeholder || "",
-        disabled: col.disabled,
+        disabled: false,
     };
 
     switch (col.editType) {
         case "select": {
             return {
-                name: "VxeSelect",
+                name: "ElSelect",
                 options: getOptions(col),
                 props: {
                     ...commonProps,
@@ -654,37 +788,42 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     step: col.step ? col.step : 1, // 数字间隔
-                    type: 'float',
-                    digits: 2, // 小数位数
+                    type: col.numberType || "float",
+                    digits: col.digits ?? 2, // 控制小数位数,仅当 type='float' 时生效
                     min: col.min,
                     max: col.max,
+                    controlConfig: {
+                        enabled: false,
+                    },
+                    clearable: true,
                 },
             };
         }
 
         case "date": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "date",
-                    format: "yyyy-MM-dd",
-                    valueFormat: "yyyy-MM-dd",
+                    format: "YYYY-MM-DD",
+                    valueFormat: "YYYY-MM-DD",
                 },
             };
         }
 
         case "datetime": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "datetime",
-                    format: "yyyy-MM-dd HH:mm:ss",
-                    valueFormat: "yyyy-MM-dd HH:mm:ss",
+                    format: "YYYY-MM-DD HH:mm:ss",
+                    valueFormat: "YYYY-MM-DD HH:mm:ss",
                 },
             };
         }
+
 
         case "year": {
             return {
@@ -697,6 +836,7 @@ const getEditRender = (col: EditableColumn): any => {
                 },
             };
         }
+
         case "month": {
             return {
                 name: "VxeDatePicker",
@@ -709,38 +849,34 @@ const getEditRender = (col: EditableColumn): any => {
             };
         }
 
-        case "switch": {
-            return {
-                name: "VxeSwitch",
-                props: commonProps,
-            };
-        }
-
-        case "textarea": {
-            return {
-                name: "VxeTextarea",
-                props: {
-                    ...commonProps,
-                    rows: 2,
-                },
-            };
-        }
-
         case "cascader": {
+            const rawOptions = Array.isArray(col.options) ? col.options : [];
+            const labelField = col.cascaderProps?.labelField || "label";
+            const valueField = col.cascaderProps?.valueField || "value";
+            const childrenField = col.cascaderProps?.childrenField || "children";
             return {
-                name: "VxeCascader",
-                options: getOptions(col),
+                name: "ElCascader",
                 props: {
                     ...commonProps,
-                    children: col.cascaderProps?.children || "children",
-                    label: col.cascaderProps?.label || "label",
-                    value: col.cascaderProps?.value || "value",
-                    emitPath:
-                        col.cascaderProps?.emitPath !== undefined
-                            ? col.cascaderProps.emitPath
-                            : false,
-                    filterable: true,
+                    options: rawOptions,
                     clearable: true,
+                    filterable: true,
+                    showAllLevels: false, // 是否显示完整路径
+                    collapseTags: true, // 多选时是否折叠tag
+                    props: {
+                        value: valueField,
+                        label: labelField,
+                        children: childrenField,
+                        multiple: col.cascaderProps?.multiple ?? false, // 是否多选
+                        checkStrictly: false, // 父子不互相关联
+                        emitPath: (col.cascaderProps as any)?.emitPath ?? false, // 不返回整个路径，只返回叶子节点值
+                    },
+                },
+                events: {
+                    change: (params) => {
+                        const { $table } = params;
+                        $table?.updateStatus?.(params);
+                    },
                 },
             };
         }
@@ -752,6 +888,7 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     type: "text",
+                    clearable: true,
                 },
             };
         }
@@ -775,7 +912,52 @@ const getOptions = (col: EditableColumn): any[] => {
     }
     return [];
 };
-
+// 级联选项 value → label 缓存
+const cascaderLabelMapCache = new WeakMap<object, Map<any, string>>();
+// 递归构建 Map
+const buildCascaderLabelMap = (
+    options: any[],
+    valueField: string,
+    labelField: string,
+    childrenField: string,
+    map = new Map<any, string>(),
+): Map<any, string> => {
+    for (const opt of options) {
+        // 同一 value 只存一次（后面的不覆盖前面的，保持首次出现）
+        if (!map.has(opt[valueField])) {
+            map.set(opt[valueField], opt[labelField]);
+        }
+        const children = opt[childrenField];
+        if (Array.isArray(children) && children.length) {
+            buildCascaderLabelMap(
+                children,
+                valueField,
+                labelField,
+                childrenField,
+                map,
+            );
+        }
+    }
+    return map;
+};
+// 获取 Map
+const getCascaderLabelMap = (
+    options: any[],
+    valueField: string,
+    labelField: string,
+    childrenField: string,
+): Map<any, string> => {
+    const cached = cascaderLabelMapCache.get(options);
+    if (cached) return cached;
+    const map = buildCascaderLabelMap(
+        options,
+        valueField,
+        labelField,
+        childrenField,
+    );
+    cascaderLabelMapCache.set(options, map);
+    return map;
+};
 /**
  * 转换列配置为 vxe-table 格式
  * @param col 自定义列配置
@@ -828,7 +1010,7 @@ const convertColumn = (col: EditableColumn): any => {
         sortable: col.sortable || false,
         fixed: col.fixed,
         showOverflow: col.showOverflow !== false,
-        slots: col.slots || {},
+        slots: { ...(col.slots || {}) },
         resizable: true,
         treeNode: col.treeNode || false,
     };
@@ -850,9 +1032,6 @@ const convertColumn = (col: EditableColumn): any => {
     // 只有 editable !== false 且未禁用时才启用编辑
     if (col.editable !== false && !props.readonly) {
         baseCol.editRender = getEditRender(col);
-        if (col.editRules && col.editRules.length > 0) {
-            baseCol.editRules = col.editRules;
-        }
     }
 
     // 当配置了 dict 且 dictData 中存在对应字典时，自动进行值到文本的映射
@@ -873,6 +1052,57 @@ const convertColumn = (col: EditableColumn): any => {
                 value: d[valueField],
             }));
         }
+    }
+
+    //  ===== cascader 值 → label 自动映射（预构建 Map）=====
+    if (
+        col.editType === "cascader" &&
+        Array.isArray(col.options) && // 只处理静态数组，函数式 options 无法缓存
+        !col.formatter // 用户自定义 formatter 优先，不覆盖
+    ) {
+        const valueField = col.cascaderProps?.valueField || "value";
+        const labelField = col.cascaderProps?.labelField || "label";
+        const childrenField = col.cascaderProps?.childrenField || "children";
+        // 默认 false（单值），只有显式传 true 才走数组分支
+        const emitPath = (col.cascaderProps as any)?.emitPath === true;
+        const isMultiple = col.cascaderProps?.multiple === true; // 多选时，值是数组，需要特殊处理
+
+        const options = col.options as any[];
+
+        baseCol.formatter = (params: any) => {
+            const raw = params.cellValue;
+            // 惰性获取 Map：第一次渲染时构建，之后全部命中缓存
+            const labelMap = getCascaderLabelMap(
+                options,
+                valueField,
+                labelField,
+                childrenField,
+            );
+            // 多选：值是数组，逐个映射后拼接
+            if (isMultiple) {
+                if (!Array.isArray(raw) || raw.length === 0) return "";
+                if (emitPath) {
+                    // raw 是二维数组，每条路径取最后一级
+                    return raw
+                        .map((path) => {
+                            if (!Array.isArray(path) || path.length === 0) return "";
+                            return labelMap.get(path[path.length - 1]) ?? "";
+                        })
+                        .filter(Boolean)
+                        .join("、");
+                }
+                // 一维数组：直接映射
+                return raw.map((v: any) => labelMap.get(v) ?? v).join("、");
+            }
+            if (emitPath) {
+                // 值是路径数组，只显示最后一级
+                if (!Array.isArray(raw) || raw.length === 0) return "";
+                return labelMap.get(raw[raw.length - 1]) ?? "";
+            }
+            // 值是单值
+            if (raw === null || raw === undefined || raw === "") return "";
+            return labelMap.get(raw) ?? "";
+        };
     }
 
     // ===== 自定义格式化 =====
@@ -930,7 +1160,7 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
 
     // 找到第一个可作为合计标签的列
     const labelColumnIndex = leafColumns.findIndex(
-        (col) => col.type && ["checkbox", "index", "radio"].includes(col.type || ""),
+        (col) => col.type && ["checkbox", "index", "radio", "expand"].includes(col.type || ""),
     );
 
     // 按列顺序生成合计值
@@ -993,26 +1223,30 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
     return [sumRow]; // 返回二维数组，支持多行合计
 };
 
+
+// 编辑快照直接挂在行对象上（Symbol 不可枚举，不影响 JSON/遍历）
+const EDIT_SNAPSHOT_KEY = Symbol("__edit_snapshot__");
 /**
- * 编辑前的值快照
- * key = `${rowKey}_${field}`  value = 编辑前的值（对象类型会深拷贝）
+ * 空值归一化：null / undefined → ''，避免同一"空"值因类型不同被判为变更
  */
-const editSnapshot = new Map<string, any>();
+const normalizeEmpty = (v: any) => (v === null || v === undefined ? "" : v);
 
 /**
  * 单元格进入编辑状态：记录旧值
  */
 const handleEditActived = ({ row, column }: any) => {
     if (!column?.field) return;
-    const key = `${row[props.rowKey]}_${column.field}`;
     const value = row[column.field];
-    // 对象/数组要深拷贝，否则 vxe 直接改 row 会污染快照
-    editSnapshot.set(
-        key,
+
+    // 惰性创建快照对象
+    if (!(row as any)[EDIT_SNAPSHOT_KEY]) {
+        (row as any)[EDIT_SNAPSHOT_KEY] = Object.create(null);
+    }
+
+    (row as any)[EDIT_SNAPSHOT_KEY][column.field] =
         value !== null && typeof value === "object"
             ? JSON.parse(JSON.stringify(value))
-            : value,
-    );
+            : value;
 };
 
 /**
@@ -1020,45 +1254,46 @@ const handleEditActived = ({ row, column }: any) => {
  * @param params 事件参数，包含行、列、新值、旧值等
  */
 const handleEditClosed = (params: any) => {
-    const { row, column } = params;
+    const { row, rowIndex, column, columnIndex, $event } = params; // 获取单元格的值
     if (!column?.field) return;
 
     const field = column.field;
-    const key = `${row[props.rowKey]}_${field}`;
-    const newValue = row[field];
-    const oldValue = editSnapshot.get(key);
+    const snapshot = (row as any)[EDIT_SNAPSHOT_KEY];
+    const oldValue = snapshot ? snapshot[field] : undefined;
 
+    // 清掉当前字段的快照；没有待处理字段时整块释放
+    if (snapshot) {
+        delete snapshot[field];
+        if (Object.keys(snapshot).length === 0) {
+            delete (row as any)[EDIT_SNAPSHOT_KEY];
+        }
+    }
+
+    const newValue = row[field];
+    // 如果新旧值相等，则不触发更新（避免不必要的更新）
+    // 这里需要深度比较（对象类型需要）
     // 深度比较（对象类型需要）
     const isEqual =
-        newValue === oldValue ||
+        normalizeEmpty(newValue) === normalizeEmpty(oldValue) ||
         (newValue !== null &&
+            oldValue !== null &&
             typeof newValue === "object" &&
+            typeof oldValue === "object" &&
             JSON.stringify(newValue) === JSON.stringify(oldValue));
 
     // 当值发生变化时才触发更新
     if (!isEqual) {
-        const newData = [...internalData.value];
-
         // 更新数据
-        emit("update:modelValue", newData);
-        emit("update:tableData", newData);
+        emit("update:modelValue", internalData.value);
 
         // data-change 事件
-        emit("data-change", {
-            row,
-            field,
-            newValue,
-            oldValue,
-        });
+        emit("data-change", { row, field, newValue, oldValue });
 
         // 合计行刷新
         if (props.showFooter) {
             nextTick(() => gridRef.value?.updateFooter?.());
         }
     }
-
-    // 清理快照，避免内存泄漏
-    editSnapshot.delete(key);
 };
 
 /**
@@ -1088,24 +1323,38 @@ const handleRadioChange = (_params: any) => {
     emit("selection-change", selectedRows.value);
 };
 
+// 以 columns 数组引用为 key，缓存「字段名 → 列配置」的索引
+const fieldIndexCache = new WeakMap<
+    EditableColumn[],
+    Map<string, EditableColumn>
+>();
 /**
- * 递归查找列配置（支持多级表头）
+ * 获取所有叶子节点列
+ * （支持多级表头）
  */
+const getFieldIndex = (
+    columns: EditableColumn[],
+): Map<string, EditableColumn> => {
+    const cached = fieldIndexCache.get(columns);
+    if (cached) return cached;
+    const map = new Map<string, EditableColumn>();
+    const walk = (cols: EditableColumn[]) => {
+        for (const c of cols) {
+            if (c.prop) map.set(c.prop, c);
+            if (c.children?.length) walk(c.children);
+        }
+    };
+    walk(columns);
+    fieldIndexCache.set(columns, map);
+    return map;
+};
 const findColumnByField = (
     columns: EditableColumn[],
-    field: string
+    field: string,
 ): EditableColumn | undefined => {
-    for (const col of columns) {
-        if (col.prop === field) {
-            return col;
-        }
-        if (col.children) {
-            const found = findColumnByField(col.children, field);
-            if (found) return found;
-        }
-    }
-    return undefined;
+    return getFieldIndex(columns).get(field);
 };
+
 /**
  * 单元格点击事件
  */
@@ -1160,6 +1409,29 @@ const clearSelection = () => {
     selectedRows.value = [];
 };
 
+// watch 内部数据变化时刷新合计（数据编辑后自动更新）
+watch(
+    () => internalData.value,
+    () => {
+        if (props.showFooter) {
+            nextTick(() => {
+                gridRef.value?.updateFooter?.();
+            });
+        }
+    },
+    { deep: false },
+);
+
+onMounted(() => {
+    // 合计行数据更新（若显示合计）
+    if (props.showFooter) {
+        nextTick(() => {
+            gridRef.value?.updateFooter?.();
+        });
+    }
+});
+
+
 /**
  * 暴露给父组件的方法
  */
@@ -1167,11 +1439,15 @@ defineExpose({
     /** 获取当前编辑后的数据 */
     getData: () => internalData.value,
     /** 获取原始数据（未编辑的版本） */
-    getOriginalData: () => actualData.value,
+    getOriginalData: () => {
+        return gridRef.value?.getTableData?.()?.fullData ?? internalData.value;
+    },
     /** 刷新数据（从外部重新加载） */
     refresh: () => {
-        if (actualData.value) {
-            internalData.value = [...actualData.value];
+        if (actualData.value !== internalData.value) {
+            internalData.value = Array.isArray(actualData.value)
+                ? actualData.value
+                : [];
         }
     },
     /** 更新合计行数据（手动触发重新计算） */
@@ -1247,31 +1523,6 @@ defineExpose({
     setRowExpand: (row: any, expand: boolean) =>
         gridRef.value?.setRowExpand(row, expand),
 });
-
-onMounted(() => {
-    if (actualData.value && actualData.value.length > 0) {
-        internalData.value = [...actualData.value];
-    }
-    // 合计行数据更新（若显示合计）
-    if (props.showFooter) {
-        nextTick(() => {
-            gridRef.value?.updateFooter?.();
-        });
-    }
-});
-
-// watch 内部数据变化时刷新合计（数据编辑后自动更新）
-watch(
-    () => internalData.value,
-    () => {
-        if (props.showFooter) {
-            nextTick(() => {
-                gridRef.value?.updateFooter?.();
-            });
-        }
-    },
-    { deep: false },
-);
 </script>
 
 <style lang="scss" scoped>
@@ -1338,6 +1589,7 @@ watch(
                         color: #515a6e !important;
                         font-weight: 600;
                         font-size: 14px;
+                        padding: 0 8px;
                     }
 
                     // 表头提示图标样式
@@ -1363,37 +1615,6 @@ watch(
                 }
             }
 
-            .vxe-table--body-wrapper {
-                .vxe-body--row {
-                    height: 30px !important;
-
-                    &.row--current {
-                        background-color: #e0ecfc !important;
-                    }
-
-                    &:hover {
-                        background-color: #f0f5ff !important;
-                    }
-
-                    //   单元格样式
-                    .vxe-body--column {
-                        height: 30px !important;
-                        font-size: 14px;
-                        color: #4c4d4e;
-                    }
-                }
-
-                .vxe-body--column {
-                    height: 30px !important;
-
-                    .vxe-cell {
-                        height: 100% !important;
-                        min-height: 30px !important;
-                        max-height: 30px !important;
-                    }
-                }
-            }
-
             //   可点击单元格样式
             .clickable-cell {
                 cursor: pointer;
@@ -1404,38 +1625,20 @@ watch(
                 }
             }
 
-            // 正在编辑的单元格样式
-            .vxe-body--column.col--active,
-            .vxe-cell--edit {
-                .vxe-input .vxe-input--inner {
-                    border-radius: 0;
-                    border-color: #409eff;
-                    height: 30px;
-                    padding: 0 8px;
-                    font-size: 13px;
-                }
+            // 调整body单元格样式
+            .vxe-table--body {
+                tr td {
+                    .vxe-cell {
+                        padding: 0 8px !important; // 去掉单元格默认的内边距
 
-                .vxe-select .vxe-input--inner,
-                .vxe-date-picker .vxe-input--inner,
-                .vxe-datetime-picker .vxe-input--inner,
-                .vxe-year-picker .vxe-input--inner,
-                .vxe-cascader .vxe-input--inner {
-                    border-radius: 0;
-                    border-color: #409eff;
-                    height: 30px;
-                    padding: 0 8px;
-                    font-size: 13px;
-                }
+                        .vxe-cell--wrapper {
 
-                .vxe-textarea .vxe-textarea--inner {
-                    border-radius: 0;
-                    border-color: #409eff;
-                    font-size: 13px;
-                    padding: 4px 8px;
-                }
-
-                .vxe-switch {
-                    vertical-align: middle;
+                            .el-input,
+                            .el-select .el-select__wrapper {
+                                height: 28px; // 设置可编辑表单的高度
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1445,21 +1648,14 @@ watch(
 // 合计行统一样式（覆盖 vxe-table 默认）
 .table-wrapper {
     :deep(.vxe-table--footer-wrapper) {
-        .vxe-table--footer-inner-wrapper {
-            height: 30px !important;
-        }
-
         .vxe-footer--row {
-            height: 30px !important;
             background: #f5f7fa !important;
 
             .vxe-footer--column {
                 .vxe-cell {
-                    min-height: 30px !important;
-                    height: 30px !important;
-                    line-height: 30px !important;
-                    font-weight: 600;
-                    color: #1a3c5e;
+                    padding: 0 8px !important;
+                    font-weight: 500;
+                    // color: #303841;
                 }
             }
         }

@@ -769,7 +769,9 @@ const loadAllocationData = async () => {
       // 当有分摊信息时使用分摊信息
       if (res?.data) {
         apportionInfo.value = { ...apportionInfo.value, ...res.data };
-        segId.value = res.data?.segId || undefined;
+        if (res.data?.segId) {
+          segId.value = res.data?.segId;
+        }
         pageParams.value.projId = res.data?.projId;
         pageParams.value.bizType = bizType;
         pageParams.value.billId = billId;
