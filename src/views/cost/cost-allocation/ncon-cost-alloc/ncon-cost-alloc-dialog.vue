@@ -3,14 +3,13 @@
   <base-modal v-model="dialogVisible" title="成本分摊" width="1500px" :top="'8vh'" :confirm-loading="confirmLoading"
     :confirm-text="'确定'" :showConfirmButton="props.dialogMode != 'view'" :showCancelButton="props.dialogMode != 'view'"
     @confirm="handleConfirm" @close="handleClose">
-    <NconCostAlloc ref="costAllocationRef" :bizBillId="bizBillId" :bizType="props.bizType" :isDialogMode="true"
+    <NconCostAlloc ref="costAllocationRef" :bizBillId="props.bizBillId" :bizType="props.bizType" :isDialogMode="true"
       :dialogMode="props.dialogMode"></NconCostAlloc>
   </base-modal>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { ElMessage } from "element-plus";
 import NconCostAlloc from "./index.vue";
 
 interface Props {
@@ -23,7 +22,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   bizType: undefined,
-  dialogMode: "view", // 弹窗模式，默认为查看模式 view  edit
+  dialogMode: "edit", // 弹窗模式，默认为查看模式 view  edit
   bizBillId: undefined,
 });
 
