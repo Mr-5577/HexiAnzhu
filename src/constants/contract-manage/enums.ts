@@ -179,6 +179,23 @@ export const invoiceStatusEnum = [
   { value: 3, label: "人工通过", type: "success" }, // 绿色 - 通过
   { value: 4, label: "人工拒绝", type: "danger" }, // 红色 - 拒绝
 ];
+/** 发票类型 枚举 */
+export const invoiceTypesEnum = [
+  { value: "01", label: "增值税专用发票" },
+  { value: "03", label: "机动车销售统一发票" },
+  { value: "04", label: "增值税普通发票" },
+  { value: "10", label: "增值税电子普通发票" },
+  { value: "11", label: "增值税普通发票（卷票）" },
+  { value: "14", label: "增值税电子普通发票（通行费）" },
+  { value: "15", label: "二手车销售统一发票" },
+  { value: "20", label: "增值税电子专用发票" },
+  { value: "31", label: "电子发票（增值税专用发票）" },
+  { value: "32", label: "电子发票（普通发票）" },
+  { value: "51", label: "电子发票（铁路电子客票）" },
+  { value: "59", label: "电子发票（通行费发票）" },
+  { value: "61", label: "电子发票（航空运输电子客票行程单）" },
+  { value: "其他", label: "未知发票" },
+];
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(

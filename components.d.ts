@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     BaseChart: typeof import('./src/components/base/base-chart.vue')['default']
+    BaseEnumCascader: typeof import('./src/components/base/base-enum-cascader.vue')['default']
     BaseEnumSelect: typeof import('./src/components/base/base-enum-select.vue')['default']
     BaseFloatNav: typeof import('./src/components/base/base-float-nav.vue')['default']
     BaseFormCard: typeof import('./src/components/base/base-form-card.vue')['default']

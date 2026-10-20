@@ -1,4 +1,4 @@
-<!-- 发票核验 列表 -->
+<!-- 发票总览 列表 -->
 <template>
   <div class="invoice-verification-wrapper">
     <BaseSearchCard>
@@ -7,23 +7,27 @@
           <el-form-item label="业务板块" prop="segId">
             <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
           </el-form-item>
-
-          <el-form-item label="项目名称" prop="projId">
-            <ProjectSelector v-model="queryParams.projId" :width="220" />
+          <el-form-item label="项目名称" prop="projIds">
+            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
           </el-form-item>
-          <el-form-item label="发票状态" prop="status">
-            <EnumSelect v-model="queryParams.status" :options="[]" clearable placeholder="请选择状态" :width="'220px'" />
+          <el-form-item label="发票状态" prop="invStatus">
+            <EnumSelect v-model="queryParams.invStatus" :options="invoiceStatusEnum" multiple clearable
+              placeholder="请选择状态" :width="'220px'" />
+          </el-form-item>
+          <el-form-item label="发票类型" prop="invTypes">
+            <EnumSelect v-model="queryParams.invTypes" :options="invoiceTypesEnum" :valueKey="'label'"
+              :labelKey="'label'" multiple clearable placeholder="请选择发票类型" :width="'220px'" />
           </el-form-item>
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称" clearable style="width:636px" />
-        <el-button type="primary" @click="handleSearch">
+        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、发票号" clearable style="width:636px" />
+        <el-button type="primary" :loading="submitLoading" @click="handleSearch">
           <el-icon>
             <Search />
           </el-icon> 搜索
         </el-button>
-        <el-button @click="handleReset">
+        <el-button :loading="submitLoading" @click="handleReset">
           <el-icon>
             <Refresh />
           </el-icon> 重置
@@ -37,26 +41,34 @@
     </BaseSearchCard>
 
     <div class="table-wrapper">
-      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+      <div v-if="hasLocate" class="locate-tip">
+        <el-icon class="locate-tip__icon">
+          <Filter />
+        </el-icon>
+        <span class="locate-tip__label">穿透定位：</span>
+        <span class="locate-tip__no" :title="locateParams.itemNo">
+          {{ locateParams.itemNo }}
+        </span>
+        <span class="locate-tip__sep">|</span>
+        <span class="locate-tip__name" :title="locateParams.itemName">
+          {{ locateParams.itemName }}
+        </span>
+        <el-button type="primary" link size="small" class="locate-tip__clear" @click="clearLocate">
+          取消穿透
+        </el-button>
+      </div>
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #action="{ row }">
-          <el-button type="primary" link @click="verifyDetail(row)">
-            核查详情
-          </el-button>
-          <el-button type="primary" link>
-            人工通过
-          </el-button>
-          <el-button type="primary" link>
-            人工驳回
-          </el-button>
-          <el-button type="primary" link @click="invoiceDetail(row)">
-            发票明细
-          </el-button>
+          <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
         </template>
       </vxe-editable-table>
     </div>
-
+    <!-- 发票明细 -->
+    <InvoiceDetailDialog v-model="detailVisible" :invId="rowInvId" />
+    <!-- 查验详情 -->
+    <InspectionDetailDialog v-model="verifyDetailVisible" :annexId="verifyAnnexId" />
   </div>
 </template>
 
@@ -64,18 +76,29 @@
 import { ref, onMounted, computed } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
-import { formatThousandWithPlaces } from "@/utils/big-number";
+import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { buildFileUrl } from "@/utils/file-path-util";
+import { commonApi } from "@/api/cost/common-api";
+import { invoiceStatusEnum, invoiceTypesEnum } from "@/constants/contract-manage/enums";
+import TableActions from "@/components/base/table-actions.vue";
+import InvoiceDetailDialog from "./invoice-detail-dialog.vue";
+import InspectionDetailDialog from "./inspection-detail-dialog.vue";
 
 defineOptions({ name: "invoice-verification" });
 
+// ✅ 一次性定位参数（用户不可见，只用于"按合同定位")
+const locateParams = ref<{ conId?: number | undefined, processId?: number | undefined, billId?: number | undefined, rowType?: string | undefined, itemName?: string, itemNo?: string }>({});
+
 const queryParams = ref({
   segId: undefined,
-  projId: undefined,
-  status: undefined,
+  projIds: [],
+  invStatus: [],
+  invTypes: [],
   keyWord: undefined,
 });
 
@@ -87,53 +110,120 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 
-// 详情弹窗
+// 发票明细弹窗
 const detailVisible = ref(false);
-const detailRow = ref<any>(null);
+const rowInvId = ref(undefined);
+const verifyDetailVisible = ref(false);
+const verifyAnnexId = ref(undefined);
+
+// 是否有定位参数
+const hasLocate = computed(
+  () => !!(locateParams.value.conId || locateParams.value.processId || locateParams.value.billId)
+);
 
 const columns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "ww1", label: "发票号", width: 100 },
-  { prop: "ww2", label: "发票类型", width: 120 },
-  { prop: "ppd", label: "请款单号", width: 150 },
-  { prop: "psp", label: "含税金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "pddp", label: "不含税金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "ppx", label: "税额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "pdfp", label: "开票日期", width: 140 },
-  { prop: "pcxp", label: "请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "pxvxp", label: "供应商名称", width: 180 },
-  { prop: "pewrp", label: "请款日期", width: 120 },
-  { prop: "pvdsp", label: "查验状态", width: 120 },
-  { prop: "psadp", label: "结果描述", width: 180 },
-  { label: "操作", width: 200, slots: { default: "action" }, fixed: "right" },
+  { type: "index", label: "序号", width: 60, fixed: "left" },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
+  { prop: "compName", label: "甲方公司", width: 120, fixed: "left" },
+  { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
+  { prop: "itemNo", label: "合同/事项编号", width: 180, fixed: "left" },
+  { prop: "invNo", label: "发票号", width: 150 },
+  { prop: "invStatusName", label: "发票状态", width: 100 },
+  { prop: "isValidName", label: "查验真假", width: 90 },
+  { prop: "isRepeatName", label: "是否重复", width: 90 },
+  { prop: "validateMsg", label: "查验结果", width: 150 },
+  { prop: "invDate", label: "开票日期", width: 120 },
+  { prop: "invcAmt", label: "发票总金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "notTaxAmt", label: "不含税金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxAmt", label: "税额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxRate", label: "税率", width: 90, formatter: (val) => formatPercent(val) },
+  { prop: "invType", label: "发票类型", width: 150 },
+  {
+    prop: "annexId", label: "发票附件", width: 100,
+    formatter: (v) => {
+      return v ? "查看附件" : "";
+    },
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (row) => {
+      handleViewAnnex(row);
+    },
+  },
+  { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
 ];
-
-// 手动分页
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return tableData.value.slice(start, end);
-});
-
+/** 操作项配置 */
+const actionList: any[] = [
+  {
+    key: "verify-detail",
+    label: "查验详情",
+    type: "primary",
+  },
+  {
+    key: "invoice-detail",
+    label: "发票明细",
+    type: "primary",
+  },
+  {
+    key: "pass",
+    label: "人工通过",
+    type: "primary",
+    disabled: (row) => !(row.invStatus == 0 || row.invStatus == 1 || row.invStatus == 2 || row.invStatus == 4),
+  },
+  {
+    key: "reject",
+    label: "人工驳回",
+    type: "primary",
+    disabled: (row) => row.invStatus != 3,
+  },
+];
+/** 统一事件分发 */
+const handleAction = ({ key, row }: { key: string; row: any }) => {
+  const map: Record<string, (r: any) => void> = {
+    'verify-detail': verifyDetail,
+    reject: handleReject, // 人工驳回
+    pass: handlePass, // 人工通过
+    'invoice-detail': invoiceDetail,
+  };
+  map[key]?.(row);
+};
+const buildParams = () => {
+  let segIds = []
+  const { segId, ...rest } = queryParams.value;
+  if (segId) {
+    segIds = [segId];
+  } else {
+    segIds = [];
+  }
+  const params = {
+    ...rest,
+    segIds: segIds,
+    conId: locateParams.value.conId, // 一次性定位参数（用户不可见，只用于"按合同定位"）
+    processId: locateParams.value.processId, // 一次性定位参数（用户不可见，只用于"按流程定位"）
+    billId: locateParams.value.billId, // 一次性定位参数（用户不可见，只用于"按账单定位"）
+    bizType: locateParams.value.rowType, // 一次性定位参数（用户不可见，只用于"按流程定位"）
+  };
+  return params;
+}
 // 获取列表数据
 const getDataList = async () => {
   try {
+    submitLoading.value = true;
     tableLoading.value = true;
     tableData.value = [];
     const params = {
-      segId: queryParams.value.segId,
-      projId: queryParams.value.projId,
-      status: queryParams.value.status,
-      keyWord: queryParams.value.keyWord,
+      ...buildParams(),
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
     };
-    const res = await invoiceManageApi.getInvoiceLedger(params);
-    if (res.code === 200) {
-      tableData.value = res.data || [];
-      total.value = res.data?.length || 0;
+    const res = await invoiceManageApi.getInvoiceList(params);
+    if (res.code === 200 && res.data) {
+      tableData.value = res.data?.records || [];
+      total.value = res.data?.total || 0;
     }
   } catch (error) {
-    console.error("获取发票台账列表失败:", error);
+    console.error("获取发票列表失败:", error);
   } finally {
+    submitLoading.value = false;
     tableLoading.value = false;
   }
 };
@@ -141,6 +231,7 @@ const getDataList = async () => {
 const handlePaginationChange = (params: any) => {
   currentPage.value = params.currentPage;
   pageSize.value = params.pageSize;
+  getDataList();
 };
 
 const resetPagination = () => {
@@ -148,37 +239,147 @@ const resetPagination = () => {
   pageSize.value = 20;
 };
 
+/** 用户主动搜索：丢弃定位参数 */
 const handleSearch = () => {
+  locateParams.value = {}; // 丢弃定位参数
   resetPagination();
   getDataList();
 };
-
+/** 用户重置：丢弃定位参数 + 清空可见条件 */
 const handleReset = () => {
+  locateParams.value = {}; // 丢弃定位参数
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
   resetPagination();
-  queryParams.value = {
-    segId: undefined,
-    projId: undefined,
-    status: undefined,
-    keyWord: undefined,
-  };
+  getDataList();
+};
+/** 点击定位提示上的 ×，退出定位模式 */
+const clearLocate = () => {
+  locateParams.value = {};
+  resetPagination();
   getDataList();
 };
 // 导出
-const handleExport = async () => { }
+const handleExport = async () => {
+  try {
+    exportLoading.value = true
+    const params = buildParams();
+    const fileBlob = await invoiceManageApi.exportInvoiceList({ ...params, isExport: true })
+    if (!fileBlob || fileBlob.size === 0) {
+      ElMessage.warning('导出文件为空，请检查数据')
+    } else {
+      ElMessage.success('导出成功！')
+    }
+  } catch (error) {
+    console.error('导出失败:', error)
+  } finally {
+    exportLoading.value = false
+  }
+}
 // 核查详情
 const verifyDetail = (row: any) => {
-  console.log("row", row);
+  if (!row.annexId) {
+    ElMessage.warning("该发票没有附件，无法查看查验详情");
+    return;
+  }
+  verifyAnnexId.value = row.annexId;
+  verifyDetailVisible.value = true;
 };
+
+// 人工通过
+const handlePass = (row: any) => manualAudit(row, { title: '人工通过', label: '通过原因', api: invoiceManageApi.invoicePass });
+// 人工驳回
+const handleReject = (row: any) => manualAudit(row, { title: '人工驳回', label: '驳回原因', api: invoiceManageApi.invoiceReject });
+const manualAudit = async (row: any, opt: {
+  title: string;
+  label: string;
+  api: (p: any) => Promise<any>;
+}) => {
+  let value = '';
+  try {
+    ({ value } = await ElMessageBox.prompt(`请输入${opt.label}`, opt.title, {
+      confirmButtonText: `确认${opt.label.slice(0, 2)}`,
+      cancelButtonText: '关闭',
+      type: 'warning',
+      inputType: 'textarea',
+      inputValidator: (v) => (v?.trim() ? true : `${opt.label}不能为空`),
+    }));
+  } catch {
+    return; // 用户取消
+  }
+  try {
+    const res = await opt.api({ invId: row.invId, srcType: row.srcType, reason: value.trim() });
+    if (res.code === 200) {
+      ElMessage.success('操作成功');
+      getDataList();
+    }
+  } catch (error) {
+    console.error(error);
+  }
+};
+
 // 发票详情
-const invoiceDetail = (row: any) => {
-  console.log("row", row);
-  detailRow.value = row;
+const invoiceDetail = async (row: any) => {
+  if (!row.invId) return;
+  rowInvId.value = row.invId;
   detailVisible.value = true;
+};
+// 查看附件
+const handleViewAnnex = async (row: any) => {
+  if (!row.annexId) {
+    ElMessage.warning("该附件不存在");
+    return;
+  }
+  try {
+    const res = await commonApi.getFileList({ annexId: row.annexId });
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      const file = res.data[0];
+      const fileUrl = file.annexPath;
+      if (fileUrl) {
+        const url = buildFileUrl(fileUrl);
+        window.open(url, "_blank");
+      } else {
+        ElMessage.error("无法获取附件地址");
+      }
+    } else {
+      ElMessage.error("附件不存在");
+    }
+  } catch (error) {
+    ElMessage.error("查看附件失败，请稍后重试");
+  }
+};
+/** 由父组件调用：根据信息定位发票 */
+const searchInvoiceByLocate = (params: {
+  conId?: number | undefined;
+  processId?: number | undefined;
+  billId?: number | undefined;
+  rowType?: string | undefined;
+  itemNo?: string;
+  itemName?: string;
+}) => {
+  // 初始化查询参数
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
+  // 隐藏定位参数
+  locateParams.value = { conId: params.conId, itemName: params.itemName, itemNo: params.itemNo, rowType: params.rowType, processId: params.processId, billId: params.billId };
+  resetPagination();
+  getDataList();
 };
 
 onMounted(() => {
   getDataList();
 });
+defineExpose({ searchInvoiceByLocate });
 </script>
 
 <style lang="scss" scoped>
@@ -202,6 +403,63 @@ onMounted(() => {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     overflow: hidden;
     padding: 12px 12px;
+    min-height: 0;
+  }
+
+  .locate-tip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #4e5969;
+    background: #eef6ff;
+    border: 1px solid #c6e2ff;
+    border-radius: 6px;
+
+    &__icon {
+      flex-shrink: 0;
+      color: #0a649c;
+      font-size: 15px;
+    }
+
+    &__label {
+      flex-shrink: 0;
+      color: #86909c;
+    }
+
+    &__name {
+      flex-shrink: 0;
+      max-width: 30%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #4e5969;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__sep {
+      flex-shrink: 0;
+      color: #c6e2ff;
+    }
+
+    &__no {
+      flex-shrink: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+      color: #0a649c;
+
+    }
+
+    &__clear {
+      flex-shrink: 0;
+      margin-left: auto;
+    }
   }
 }
 </style>

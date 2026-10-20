@@ -1005,7 +1005,9 @@ const refreshConSumData = async () => {
 // ---- 材料收货选择 ----
 const mtDialogVisible = ref(false);
 const openMaterialDialog = () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin) {
+    if (isDetail.value) return;
+  };
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
