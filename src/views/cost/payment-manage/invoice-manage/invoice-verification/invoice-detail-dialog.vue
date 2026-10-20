@@ -90,46 +90,4 @@ watch(
   padding-right: 8px;
   box-sizing: border-box;
 }
-
-.info-descriptions {
-  margin-bottom: 16px;
-
-  :deep(.el-descriptions__label) {
-    margin-right: 0;
-  }
-
-  :deep(.el-descriptions__body) {
-    .el-descriptions__table {
-      table-layout: fixed;
-    }
-
-    .el-descriptions__table td {
-      word-wrap: break-word;
-      word-break: break-all;
-      white-space: normal;
-    }
-  }
-}
-
-.invoice-list-section {
-  .title {
-    font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 12px;
-    padding-left: 12px;
-    box-sizing: border-box;
-    position: relative;
-
-    &::before {
-      content: "";
-      width: 4px;
-      height: 16px;
-      background: linear-gradient(180deg, #409eff, #66b1ff);
-      border-radius: 2px;
-      position: absolute;
-      left: 0;
-      top: 5px;
-    }
-  }
-}
 </style>

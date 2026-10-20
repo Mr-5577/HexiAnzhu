@@ -237,16 +237,16 @@ const isShowCostAllocation = computed(() => {
 
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
+  const id = Number(formData.value.finaTypeId);
   // 找到选择的费用类型
   const targetData = feeTypeFlatOptions.value.find(
-    (item) => item.id === formData.value.finaTypeId,
+    (item) => Number(item.id) === id,
   );
   if (!targetData) return false;
   // 找到费用类型所属大类
   const largeData = feeTypeFlatOptions.value.find(
-    (item) => item.id === targetData.pid,
+    (item) => Number(item.id) === Number(targetData.pid),
   );
-
   // 如果大类存在且 finaTypeCode === '03'（建安类），则显示成本分摊
   return !!(largeData && largeData.finaTypeCode === "03");
 });
@@ -307,7 +307,7 @@ const loadDetail = async () => {
       flowListData.value = { ...flowListData.value, ...flowList };
       // 通过业务板块查询费用类型
       if (process.segId) {
-        getpayTypeOptions(process.segId);
+        await getpayTypeOptions(process.segId);
       }
       formData.value.bizTitle = bill.bizTitle || "";
       formData.value.segId = process.segId || undefined;
