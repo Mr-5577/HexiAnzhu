@@ -25,7 +25,7 @@ export const paymentRequestApi = {
   getPayDetail: (data: { id: number; isWithFlow?: boolean }) => {
     return http.formPost("/con/pay/get", data);
   },
-  /** 新增合同支付 ConPaySaveParam*/
+  /** 新增合同支付 ConPaySaveReq*/
   addPay: (data: any) => {
     return http.post("/con/pay/save", data);
   },
