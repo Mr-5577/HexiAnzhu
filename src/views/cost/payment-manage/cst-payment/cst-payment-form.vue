@@ -376,6 +376,13 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
+// 付款方式
+const PAY_WAY_TYPE = {
+  TRANSFER: 2066,          // 转账
+  ACCOUNT_DEDUCTION: 2071, // 账扣
+  OFFSET: 2112,            // 冲账
+} as const;
+
 const dedTypeOptions = ref([]);
 const paymentFormRef = ref();
 const submitLoading = ref(false);
@@ -390,7 +397,7 @@ const payTypeOptions = computed(() => {
     return list
   } else {
     // 过滤掉冲账选项
-    return list.filter((item) => item.id != 2112);
+    return list.filter((item) => item.id != PAY_WAY_TYPE.OFFSET);
   }
 });
 
@@ -1145,8 +1152,8 @@ const addPayWay = () => {
     id: undefined,
     srcType: "NCON_CST",
     nconBillId: undefined,
-    // 付款方式，2066：转账  2071：账扣  2112:冲账
-    payWayId: isOffsetByInvoice.value ? 2112 : undefined, // 请款类型为来票冲账时，支付方式默认为冲账
+    // 付款方式  2066:转账  2071:账扣  2112:冲账
+    payWayId: isOffsetByInvoice.value ? PAY_WAY_TYPE.OFFSET : undefined, // 请款类型为来票冲账时，支付方式默认为冲账
     bankName: "",
     accountName: "",
     bankAccount: "",
@@ -1465,17 +1472,21 @@ const validateData = () => {
         ElMessage.error("付款金额必须大于0");
         return false;
       }
-      if (!item.bankName) {
-        ElMessage.error("请填写收款开户行");
-        return false;
-      }
-      if (!item.accountName) {
-        ElMessage.error("请填写收款账户名");
-        return false;
-      }
-      if (!item.bankAccount) {
-        ElMessage.error("请填写收款账号");
-        return false;
+      // 付款方式为「账扣」时，收款开户行/收款账户名/收款账号非必填
+      const isAccountDeduction = Number(item.payWayId) === PAY_WAY_TYPE.ACCOUNT_DEDUCTION;
+      if (!isAccountDeduction) {
+        if (!item.bankName) {
+          ElMessage.error("请填写收款开户行");
+          return false;
+        }
+        if (!item.accountName) {
+          ElMessage.error("请填写收款账户名");
+          return false;
+        }
+        if (!item.bankAccount) {
+          ElMessage.error("请填写收款账号");
+          return false;
+        }
       }
     }
   }
