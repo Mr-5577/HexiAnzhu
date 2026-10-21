@@ -1,13 +1,7 @@
 <!-- 合同结算 详情 -->
 <template>
   <div class="contract-settle-detail-page">
-    <ContractSettleForm
-      mode="detail"
-      :con-id="conId"
-      :settle-id="settleId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <ContractSettleForm mode="detail" :con-id="conId" :settle-id="settleId" />
   </div>
 </template>
 
@@ -23,13 +17,6 @@ defineOptions({ name: "contract-settle-detail" });
 const conId = Number(route.query.conId); // 合同id
 const settleId = Number(route.query.settleId); // 结算id
 
-const handleSuccess = () => {
-  router.back();
-};
-
-const handleCancel = () => {
-  router.back();
-};
 </script>
 
 <style scoped lang="scss">
