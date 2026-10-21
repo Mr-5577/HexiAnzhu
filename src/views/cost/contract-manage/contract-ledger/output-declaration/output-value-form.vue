@@ -37,8 +37,6 @@
                 <el-input v-model="formData.conTypeName" placeholder=" " style="width: 100%" disabled />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="签约合同金额" prop="signAmt">
                 <el-input-number v-model="formData.signAmt" :precision="2" :controls="false" placeholder="0.00"
@@ -63,8 +61,6 @@
                   style="width: 100%" disabled />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="期初产值金额" prop="sumProdVal">
                 <el-input-number v-model="formData.sumProdVal" :precision="2" :controls="false" placeholder="0.00"
@@ -92,6 +88,18 @@
                   <el-option label="甲供材-主材" :value="1" />
                   <el-option label="甲供材-零星" :value="2" />
                 </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="税率" prop="taxRate">
+                <el-input v-model="formData.taxRate" placeholder=" " style="width: 100%" disabled>
+                  <template #append>%</template>
+                </el-input>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="已付预付款金额" prop="prepaidAmt">
+                <el-input v-model="formData.prepaidAmt" placeholder=" " style="width: 100%" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -595,6 +603,8 @@ const initFormData = () => ({
   sumOwedAmt: 0, // 累计欠款
   isSelfSupply: false, // 是否甲供材，0-否，1-是
   selfSupplyType: null, // 甲供材类型，1-主材，2-零星
+  taxRate: 0, // 税率
+  prepaidAmt: 0, // 已付预付款金额
 
   // 产值信息
   payMethod: undefined, // 产值确认方式
@@ -1267,6 +1277,8 @@ const clearContractInfo = () => {
   f.sumAppyAmt = 0;
   f.sumPaidAmt = 0;
   f.sumOwedAmt = 0;
+  f.taxRate = 0;
+  f.prepaidAmt = 0;
 };
 
 // 查询合同详情
@@ -1296,6 +1308,7 @@ const getConDetail = async (inputConId) => {
       formData.value.conTypeName = conMain?.conTypeName || "";
       formData.value.signAmt = conMain?.signAmt || 0;
       formData.value.payMethod = conMain?.payMethod;
+      formData.value.taxRate = conMain?.taxRate || 0;
     }
   } catch (error) {
     console.error("查询合同详情失败:", error);
@@ -1306,14 +1319,15 @@ const getConDetail = async (inputConId) => {
 const getConTotal = async (inputConId) => {
   if (!inputConId) return;
   try {
-    // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证，10=补充合同
+    // 0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证，10=补充合同, 14=已付预付款金额
     formData.value.sumProdVal = 0;
     formData.value.sumPayAmt = 0;
     formData.value.sumChangeAmt = 0;
     formData.value.addAmt = 0;
+    formData.value.prepaidAmt = 0;
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
-      typeList: [0, 1, 7, 8, 10],
+      typeList: [0, 1, 7, 8, 10, 14],
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -1335,6 +1349,9 @@ const getConTotal = async (inputConId) => {
             break;
           case 10: // 补充合同
             formData.value.addAmt = toBig(formData.value.addAmt).plus(total).toNumber();
+            break;
+          case 14: // 已付预付款金额
+            formData.value.prepaidAmt = toBig(formData.value.prepaidAmt).plus(total).toNumber();
             break;
           default:
             break;
@@ -1485,6 +1502,7 @@ const loadDetail = async () => {
     formData.value.projId = flowBase.projId;
     formData.value.projName = flowBase.projName;
     await changeProject(formData.value.projId);
+    await getConInfoAmt(bill.conId);
     formData.value.conBillId = prodVal.conBillId;
     formData.value.flowId = billData.value.flowId;
     formData.value.segId = flowBaseData.value.segId;
@@ -1528,6 +1546,7 @@ const loadDetail = async () => {
     formData.value.totalPayVal = prodVal.totalPayVal;
     formData.value.isSelfSupply = prodVal.isMaterial;
     formData.value.selfSupplyType = prodVal.materialType;
+    formData.value.taxRate = conMain.taxRate;
 
     cust_pay_type.value = 'all'; // 初始化为全部
     let defaultList: any = [{ label: '全部', value: 'all' }];
@@ -1560,7 +1579,27 @@ const loadDetail = async () => {
     }
   }
 };
+// 单独获取 已付预付款金额 
+const getConInfoAmt = async (conId: any) => {
+  if (!conId) return;
+  try {
+    const res = await cumulativeDataApi.getAccumData({
+      conId: conId,
+      typeList: [14], // 14: 已付预付款金额
+    });
+    if (res.code === 200 && res.data) {
+      const list = res.data || [];
+      const tagetData = list.find((item) => item.type == 14);
+      if (tagetData) {
+        // 归档 + 在途
+        const total = toBig(tagetData.archAmt || 0).plus(toBig(tagetData.inTransAmt || 0));
+        formData.value.prepaidAmt = total.toNumber();
+      }
+    }
+  } catch (error) {
 
+  }
+}
 // 初始化（新增/编辑/详情）
 const initData = async () => {
   loadingForm.value = true;
