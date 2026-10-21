@@ -27,7 +27,7 @@ const activeTab = ref<"invoice-ledger" | "invoice-verification">("invoice-ledger
 
 const tabOptions = [
   { label: "合同发票台账", value: "invoice-ledger" },
-  { label: "发票总览列表", value: "invoice-verification" },
+  { label: "发票明细列表", value: "invoice-verification" },
 ];
 
 const verificationRef = ref<InstanceType<typeof InvoiceVerification>>();

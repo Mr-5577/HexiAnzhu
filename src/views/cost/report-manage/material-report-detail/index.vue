@@ -127,13 +127,15 @@ const projectData = computed(() => {
 
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
-
+    { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+    { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
+    { prop: "recvNo", label: "接收单号", width: 150, fixed: "left" },
     {
         label: "接收产值",
         children: [
-            { prop: "segName", label: "业务板块", width: 90 },
-            { prop: "projName", label: "项目名称", width: 150 },
-            { prop: "recvNo", label: "接收单号", width: 150 },
+            // { prop: "segName", label: "业务板块", width: 90 },
+            // { prop: "projName", label: "项目名称", width: 150 },
+            // { prop: "recvNo", label: "接收单号", width: 150 },
             { prop: "recvDate", label: "接收日期", width: 110 },
             { prop: "conSysNo", label: "合同编号", width: 150 },
             { prop: "conName", label: "合同名称", width: 200 },
@@ -146,16 +148,13 @@ const columns: TableColumnItem[] = [
             { prop: "brand", label: "品牌", width: 100 },
             { prop: "materialQuality", label: "材质", width: 100 },
             { prop: "unit", label: "单位", width: 80 },
-            {
-                prop: "recvNum", label: "接收数量", width: 110,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "recvNum", label: "接收数量", width: 100 },
             {
                 prop: "recvPrice", label: "接收单价", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             {
-                prop: "recvProdVal", label: "接收产值", width: 120,
+                prop: "recvProdVal", label: "接收产值", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             { prop: "recvUser", label: "接收人", width: 90 },
@@ -167,23 +166,23 @@ const columns: TableColumnItem[] = [
         children: [
             { prop: "prodBillNo", label: "产值单号", width: 150 },
             {
-                prop: "applyProdVal", label: "申报产值", width: 120,
+                prop: "applyProdVal", label: "申报产值", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             {
-                prop: "applyPayAmt", label: "申报应付", width: 120,
+                prop: "applyPayAmt", label: "申报应付", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             {
-                prop: "costProdVal", label: "成本确认产值", width: 120,
+                prop: "costProdVal", label: "成本确认产值", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
             {
-                prop: "costPayAmt", label: "成本确认应付", width: 120,
+                prop: "costPayAmt", label: "成本确认应付", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
-            { prop: "prodStatusName", label: "产值审批状态", width: 120 },
-            { prop: "prodDate", label: "产值申报日期", width: 120 },
+            { prop: "prodStatusName", label: "产值审批状态", width: 110 },
+            { prop: "prodDate", label: "产值申报日期", width: 110 },
             { prop: "applyUser", label: "申报人", width: 90 },
         ],
     },
@@ -230,7 +229,7 @@ const getDataList = async () => {
             total.value = list?.length || 0;
         }
     } catch (error) {
-        console.error("获取请款执行概览列表失败:", error);
+        console.error("获取列表失败:", error);
     } finally {
         submitLoading.value = false;
         tableLoading.value = false;

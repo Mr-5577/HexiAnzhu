@@ -24,7 +24,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同编号" prop="conSysNo">
-                <el-input v-model="formData.conSysNo" placeholder="合同系统编号" disabled style="width: 100%" />
+                <el-input v-model="formData.conSysNo" placeholder=" " disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -108,25 +108,25 @@
         <FormCard id="card-settle" icon="💰" title="结算申报" v-model:collapsed="collapsedCards.settle">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="结算类型" prop="settleType">
+              <el-form-item label="结算类型" prop="settleType" required>
                 <EnumSelect v-model="formData.settleType" :options="[]" clearable placeholder="请选择结算类型"
                   :width="'100%'" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="申报结算金额" prop="applySettleAmt">
+              <el-form-item label="申报结算金额" prop="applySettleAmt" required>
                 <el-input-number v-model="formData.applySettleAmt" placeholder="申报结算金额" :precision="2" :controls="false"
                   :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item prop="settlePayPlanDate" label="结算款计划付款日期" required label-width="150">
+              <el-form-item prop="settlePayPlanDate" label="结算款计划付款日期" label-width="150" required>
                 <el-date-picker v-model="formData.settlePayPlanDate" type="date" placeholder="请选择日期"
                   value-format="YYYY-MM-DD" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :span="24">
-              <el-form-item label="申报说明" prop="specialDesc" required>
+              <el-form-item label="申报说明" prop="specialDesc">
                 <el-input v-model="formData.specialDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
                   placeholder="请输入申报说明" :disabled="isReadonly" />
               </el-form-item>
@@ -142,9 +142,9 @@
         </FormCard>
 
         <!-- 款项调整 -->
-        <FormCard id="card-ded" icon="⚖️" title="奖罚调整" v-model:collapsed="collapsedCards.ded">
+        <FormCard id="card-ded" icon="⚖️" title="款项调整" v-model:collapsed="collapsedCards.ded">
           <vxe-editable-table ref="vxeTableRef" v-model="dedTable" :columns="dedColumns" :rowKey="'id'" :readonly="true"
-            :pagination="false" :height="'220px'">
+            :pagination="false" :height="'200px'">
           </vxe-editable-table>
           <div class="deduction-summary">
             合计：<span>999</span>
@@ -156,25 +156,25 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="收到资料时间" prop="receiveMaterialDate">
-                <el-date-picker v-model="formData.receiveMaterialDate" type="date" placeholder="请选择日期"
+                <el-date-picker v-model="formData.receiveMaterialDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本经办人签字日期" prop="costHandlerSignDate" label-width="150px">
-                <el-date-picker v-model="formData.costHandlerSignDate" type="date" placeholder="请选择日期"
+                <el-date-picker v-model="formData.costHandlerSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本负责人签字日期" prop="costLeaderSignDate" label-width="150px">
-                <el-date-picker v-model="formData.costLeaderSignDate" type="date" placeholder="请选择日期"
+                <el-date-picker v-model="formData.costLeaderSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审核金额" prop="costAuditAmt">
-                <el-input-number v-model="formData.costAuditAmt" :precision="2" :controls="false" placeholder="请输入"
+                <el-input-number v-model="formData.costAuditAmt" :precision="2" :controls="false" placeholder=""
                   style="width: 100%" disabled />
               </el-form-item>
             </el-col>
@@ -202,7 +202,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审核金额" prop="auditAuditAmt">
-                <el-input-number v-model="formData.auditAuditAmt" :precision="2" :controls="false" placeholder="请输入"
+                <el-input-number v-model="formData.auditAuditAmt" :precision="2" :controls="false" placeholder=""
                   style="width: 100%" disabled />
               </el-form-item>
             </el-col>
@@ -224,7 +224,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计岗签字日期" prop="auditSignDate">
-                <el-date-picker v-model="formData.auditSignDate" type="date" placeholder="请选择日期"
+                <el-date-picker v-model="formData.auditSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
@@ -258,19 +258,8 @@
                   style="width: 100%" />
               </el-form-item>
             </el-col>
-            <el-col :xs="24" :sm="12" :md="6" :lg="6" :xl="6">
-              <el-form-item label="款项类型" prop="unpaidAmt">
-                <el-input v-model="formData.unpaidAmt" disabled style="width: 100%" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="6" :lg="6" :xl="6">
-              <el-form-item label="计划付款日期" prop="warrantyPayDate" required>
-                <el-date-picker v-model="formData.warrantyPayDate" type="date" placeholder="请选择日期"
-                  value-format="YYYY-MM-DD" style="width: 100%" :disabled="isReadonly" />
-              </el-form-item>
-            </el-col>
             <el-col :span="24">
-              <el-form-item label="最终结算说明" prop="finalSettleDesc" required>
+              <el-form-item label="最终结算说明" prop="finalSettleDesc">
                 <el-input v-model="formData.finalSettleDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
                   placeholder="请输入最终结算说明" :disabled="isReadonly" />
               </el-form-item>
@@ -283,6 +272,13 @@
               </el-form-item>
             </el-col>
           </el-row>
+        </FormCard>
+
+        <!-- ============ 应付尾款 ============ -->
+        <FormCard id="card-finalPay" icon="💴" title="应付尾款" v-model:collapsed="collapsedCards.finalPay">
+          <vxe-editable-table ref="finalPayTableRef" v-model="finalPayTable" :columns="finalPayColumns" :rowKey="'id'"
+            :readonly="true" :pagination="false" :height="'200px'">
+          </vxe-editable-table>
         </FormCard>
 
         <!-- 合同附件 -->
@@ -352,6 +348,7 @@ const NAV_CARDS = [
   { id: "card-cost", icon: "💵", label: "成本审核" },
   { id: "card-audit", icon: "🔍", label: "审计审核" },
   { id: "card-final", icon: "🧮", label: "最终审定" },
+  { id: "card-finalPay", icon: "💴", label: "应付尾款" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 const { collapsedCards, toggleCard } = useFormLayout(NAV_CARDS);
@@ -434,11 +431,11 @@ const initFormData = () => ({
   receiveMaterialDate: "", // 收到资料时间
   costHandlerSignDate: "", // 成本经办人签字日期
   costLeaderSignDate: "", // 成本负责人签字日期
-  costAuditAmt: 0, // 成本审核金额(B)
-  costReduceAmt: 0, // 成本审减金额(C=B-A)，A=预结算合同金额
+  costAuditAmt: 0, // 成本审核金额
+  costReduceAmt: 0, // 成本审减金额
   // 审计审核
-  auditAuditAmt: 0, // 审计审核金额(F)
-  auditReduceAmt: 0, // 审计审减金额(G=F-D)，D=成本审核金额(B)
+  auditAuditAmt: 0, // 审计审核金额
+  auditReduceAmt: 0, // 审计审减金额
   auditSignDate: "", // 审计岗签字日期
   // 最终审定
   finalSettleAmt: 0, // 最终结算金额
@@ -447,7 +444,6 @@ const initFormData = () => ({
   unpaidAmt: 0, // 结算额未付款 = 最终结算金额 - 累计已付款
   // 款项类型
   warrantyAmt: 0, // 质保金金额
-  warrantyPayDate: "", // 质保金计划付款日期
   settlePaymentAmt: 0, // 结算款金额（自动计算，可修改）
   settlePaymentDate: "", // 结算款计划付款日期
   // 最终结算说明
@@ -466,6 +462,8 @@ const formRef = ref<FormInstance>();
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
 const billInfoRef = ref();
+
+// 款项调整表格
 const dedTable = ref([]);
 const dedColumns = [
   { prop: "segName", label: "调整类型", minWidth: 120 },
@@ -475,6 +473,14 @@ const dedColumns = [
   { prop: "contractName", label: "涉及调整单数量", minWidth: 120 },
 ]
 
+// 应付尾款表格
+const finalPayTable = ref([]);
+const finalPayColumns = [
+  { prop: "payTypeName", label: "款项类型", minWidth: 120 },
+  { prop: "payAmt", label: "应付金额", minWidth: 120 },
+  { prop: "planPayDate", label: "计划付款日期", minWidth: 120 },
+];
+
 // 表单校验规则
 const formRules: FormRules = {
   bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
@@ -482,12 +488,9 @@ const formRules: FormRules = {
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
   compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   conId: [{ required: true, message: "请选择合同", trigger: "change" }],
-  specialDesc: [{ required: true, message: "请输入争议内容", trigger: "change" }],
   finalSettleAmt: [{ required: true, message: "请输入最终结算金额", trigger: "blur" }],
   finalSettleSignDate: [{ required: true, message: "请选择最终结算签字日期", trigger: "change" }],
   warrantyAmt: [{ required: true, message: "请输入质保金金额", trigger: "blur" }],
-  warrantyPayDate: [{ required: true, message: "请选择质保金计划付款日期", trigger: "change" }],
-  finalSettleDesc: [{ required: true, message: "请输入最终结算说明", trigger: "blur" }],
 };
 
 // 生成单据编号
@@ -508,6 +511,8 @@ const clearMainCon = () => {
   formData.value.conSysNo = undefined;
   formData.value.supId = undefined;
   formData.value.supName = undefined;
+  formData.value.conTypeId = undefined;
+  formData.value.conTypeName = undefined;
   formData.value.signAmt = 0;
   formData.value.addAmt = 0;
   formData.value.preSettleAmt = 0;

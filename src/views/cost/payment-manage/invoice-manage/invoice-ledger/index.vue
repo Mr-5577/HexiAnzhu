@@ -74,11 +74,6 @@
       <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
-        <template #action="{ row }">
-          <el-button type="primary" link @click="viewInvoice(row)">
-            查看发票
-          </el-button>
-        </template>
       </vxe-editable-table>
     </div>
   </div>
@@ -142,18 +137,18 @@ const columns: TableColumnItem[] = [
   { prop: "supName", label: "供应商名称", minWidth: 150 },
   { prop: "settleStatus", label: "结算状态", width: 90 },
   { prop: "settleAmt", label: "预结算/结算金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "reqAmt", label: "累计请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "factReqAmt", label: "实际请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "dedAmt", label: "款项调整", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "prodAmt", label: "合同产值", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "payAmt", label: "应付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "reqAmt", label: "累计请款", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "factReqAmt", label: "实际请款", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "dedAmt", label: "款项调整", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "prodAmt", label: "产值金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "payAmt", label: "应付金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   {
-    prop: "invcAmt", label: "发票金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
+    prop: "invcAmt", label: "收票金额", width: 110, formatter: (val) => formatThousandWithPlaces(val)
   },
   {
     prop: "reqInvOweAmt",
     label: "请款欠票",
-    width: 120,
+    width: 110,
     formatter: (val) => formatThousandWithPlaces(val),
     headerTip: {
       icon: "QuestionFilled",
@@ -164,7 +159,7 @@ const columns: TableColumnItem[] = [
   {
     prop: "prodInvOweAmt",
     label: "产值欠票",
-    width: 120,
+    width: 110,
     formatter: (val) => formatThousandWithPlaces(val),
     headerTip: {
       icon: "QuestionFilled",
@@ -172,9 +167,14 @@ const columns: TableColumnItem[] = [
       placement: "top",
     },
   },
-  { prop: "payInvOweAmt", label: "应付欠票", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "invcCount", label: "发票数量", width: 90 },
-  { label: "操作", width: 100, slots: { default: "action" }, fixed: "right" },
+  { prop: "payInvOweAmt", label: "应付欠票", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  {
+    prop: "invcCount", label: "发票数量", width: 90,
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (row) => {
+      viewInvoice(row);
+    },
+  },
 ];
 
 const buildParams = () => {
@@ -269,6 +269,10 @@ const handleExport = async () => {
 }
 // 发票
 const viewInvoice = (row: any) => {
+  if (row.invcCount == 0) {
+    ElMessage.warning('该合同/事项暂无发票！')
+    return
+  }
   emit("view-invoice", row);
 };
 // 板块切换

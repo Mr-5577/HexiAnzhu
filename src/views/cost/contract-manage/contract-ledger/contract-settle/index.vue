@@ -103,10 +103,10 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await contractSettleApi.getSettleList({ conId: props.conId });
-    if (res.code === 200) {
-      tableData.value = res.data || [];
-    }
+    // const res = await contractSettleApi.getSettleList({ conId: props.conId });
+    // if (res.code === 200) {
+    //   tableData.value = res.data || [];
+    // }
   } catch (error) {
     console.error("获取列表失败:", error);
   } finally {

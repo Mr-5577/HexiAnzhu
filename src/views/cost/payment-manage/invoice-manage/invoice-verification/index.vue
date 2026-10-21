@@ -91,7 +91,7 @@ import InspectionDetailDialog from "./inspection-detail-dialog.vue";
 
 defineOptions({ name: "invoice-verification" });
 
-// ✅ 一次性定位参数（用户不可见，只用于"按合同定位")
+// 定位参数，用于穿透定位
 const locateParams = ref<{ conId?: number | undefined, processId?: number | undefined, billId?: number | undefined, rowType?: string | undefined, itemName?: string, itemNo?: string }>({});
 
 const queryParams = ref({
@@ -167,22 +167,22 @@ const actionList: any[] = [
     key: "pass",
     label: "人工通过",
     type: "primary",
-    disabled: (row) => !(row.invStatus == 0 || row.invStatus == 1 || row.invStatus == 2 || row.invStatus == 4),
+    disabled: (row) => row?.invStatus != 2, // 仅待人工审核可人工通过
   },
   {
     key: "reject",
     label: "人工驳回",
     type: "primary",
-    disabled: (row) => row.invStatus != 3,
+    disabled: (row) => row?.invStatus != 2, // 仅待人工审核可人工驳回
   },
 ];
 /** 统一事件分发 */
 const handleAction = ({ key, row }: { key: string; row: any }) => {
   const map: Record<string, (r: any) => void> = {
-    'verify-detail': verifyDetail,
+    'verify-detail': verifyDetail, // 查验详情
     reject: handleReject, // 人工驳回
     pass: handlePass, // 人工通过
-    'invoice-detail': invoiceDetail,
+    'invoice-detail': invoiceDetail, // 发票明细
   };
   map[key]?.(row);
 };
@@ -197,10 +197,10 @@ const buildParams = () => {
   const params = {
     ...rest,
     segIds: segIds,
-    conId: locateParams.value.conId, // 一次性定位参数（用户不可见，只用于"按合同定位"）
-    processId: locateParams.value.processId, // 一次性定位参数（用户不可见，只用于"按流程定位"）
-    billId: locateParams.value.billId, // 一次性定位参数（用户不可见，只用于"按账单定位"）
-    bizType: locateParams.value.rowType, // 一次性定位参数（用户不可见，只用于"按流程定位"）
+    conId: locateParams.value.conId, // 定位参数
+    processId: locateParams.value.processId, // 定位参数
+    billId: locateParams.value.billId, // 定位参数
+    bizType: locateParams.value.rowType, // 定位参数
   };
   return params;
 }
@@ -331,10 +331,7 @@ const invoiceDetail = async (row: any) => {
 };
 // 查看附件
 const handleViewAnnex = async (row: any) => {
-  if (!row.annexId) {
-    ElMessage.warning("该附件不存在");
-    return;
-  }
+  if (!row.annexId) return;
   try {
     const res = await commonApi.getFileList({ annexId: row.annexId });
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -370,7 +367,7 @@ const searchInvoiceByLocate = (params: {
       queryParams.value[key] = undefined;
     }
   });
-  // 隐藏定位参数
+  // 定位参数
   locateParams.value = { conId: params.conId, itemName: params.itemName, itemNo: params.itemNo, rowType: params.rowType, processId: params.processId, billId: params.billId };
   resetPagination();
   getDataList();

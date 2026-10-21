@@ -57,7 +57,7 @@ const COST_ROUTE: Record<string, string> = {
   CON_QZ: "/oa/con/cost-alloc", // 签证合同
   CON_PROD: "/oa/con/cost-alloc", // 产值合同
   CON_PRE_SETTLE: "/home", // 合同预结算
-  CON_SETTLE: "/home", // 合同结算
+  CON_SETTLE: "/oa/con/cost-alloc", // 合同结算
   NCON_CST: "/oa/ncon/cost-alloc", // 非合同请款
   NCON_PROC: "/oa/ncon/cost-alloc", // 非合同立项
 };
@@ -78,7 +78,7 @@ const DEFAULT_ROUTE: Record<string, string> = {
   CON_PROD: "/oa/output-declaration", // 合同产值
   CON_PAY: "/oa/payment-application", // 合同支付
   CON_PRE_SETTLE: "/home", // 合同预结算
-  CON_SETTLE: "/home", // 合同结算
+  CON_SETTLE: "/oa/con/settle", // 合同结算
   NCON_PROC: "/oa/ncon/cst-process", // 非合同立项
   NCON_CST: "/oa/ncon/cst-payment", // 非合同请款
   NCON_FEE: "/oa/ncon/fee-payment", // 费用报销

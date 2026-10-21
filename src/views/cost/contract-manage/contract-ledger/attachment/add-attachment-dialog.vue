@@ -61,7 +61,7 @@ const submitLoading = ref(false);
 const conAddList = ref([]);
 
 const formData = ref({
-  linkConType: null, // 合同类型
+  linkConType: 'CON', // 合同类型,CON:主合同,ADD:补充合同
   linkConId: null, // 关联合同
   annexType: null, // 附件类型
   annexSrc: null, // 附件来源
@@ -155,6 +155,7 @@ watch(
   (val) => {
     visible.value = val;
     if (val) {
+      formData.value.linkConType = 'CON';
       formData.value.annexSrc = 1;
       formData.value.annexType = 1;
     } else {
