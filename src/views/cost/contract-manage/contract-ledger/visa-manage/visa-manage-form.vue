@@ -195,7 +195,7 @@
       </el-form>
 
       <!-- 成本分摊 :visible="!isAdd" -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_QZ)" style="margin-top: 15px;"
+      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_QZ)" style="margin-top: 15px;"
         :visible="!isAdd" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_QZ'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
@@ -242,7 +242,7 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
 import { requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";

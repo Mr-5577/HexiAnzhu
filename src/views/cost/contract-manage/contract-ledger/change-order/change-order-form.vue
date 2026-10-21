@@ -103,26 +103,24 @@
                 {{ getEnumLabel(invalidCostReasonOptions, row?.wasteCostReasonId || null) }}
               </el-tag>
             </template>
-            <template #actions="{ row }">
-              <el-button link type="primary" @click="handleAllocDetail(row)"
-                v-if="isReadonly && menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)"
-                :disabled="!isReadonly">
+            <template #actions="{ row }" v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)">
+              <el-button link type="primary" @click="handleAllocDetail(row)">
                 分摊
               </el-button>
-              <el-button link type="danger" @click="deleteLinkCon(row)" v-if="!isReadonly" :disabled="isReadonly">
-                删除
-              </el-button>
-
             </template>
           </base-table>
-          <DetailTableCard ref="detailtableRef" v-if="!isReadonly" title="变更明细" :count="tableList.length" add-text=""
+          <DetailTableCard ref="detailtableRef" v-else title="变更明细" :count="tableList.length" add-text=""
             v-model="tableList" :show-summary="true" :highlight-current-row="false" :height="'220px'"
             :disabled="isDetail" :loading="tableLoading" :columns="linkConColumns" :show-add="false" @add="addLinkCon">
             <template #header-extra>
               <el-button type="primary" size="small" @click="handleLinkCon">🔗关联合同</el-button>
             </template>
             <template #actions="{ row }">
-              <el-button link type="danger" @click="deleteLinkCon(row)" v-if="!isReadonly" :disabled="isReadonly">
+              <el-button link type="primary" @click="handleAllocDetail(row)"
+                v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)">
+                分摊
+              </el-button>
+              <el-button link type="danger" @click="deleteLinkCon(row)">
                 删除
               </el-button>
             </template>
@@ -140,7 +138,7 @@
       </el-form>
 
       <!-- 分摊详情弹窗 -->
-      <ConCostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId"
+      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId"
         :bizType="formType.CON_CHANGE" :bizKeyId="currentRowAlloc?.cstM?.bizKeyId" @select="getData" />
     </div>
 
@@ -192,7 +190,7 @@ import { BOOL_OPTIONS, NAV_CARDS, createLinkConColumns, linkConViewColumns } fro
 import { requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { dateUtil } from "@/utils/date-util.ts";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
-import ConCostAllocDialog from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-dialog.vue";
+import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -299,8 +297,9 @@ const isAdd = computed(() => mode.value === "add");
 const isEdit = computed(() => mode.value === "edit");
 const isDetail = computed(() => mode.value === "detail");
 
+const isSuperAdmin = computed(() => userStore.isSuperAdmin);
 const isReadonly = computed(() => {
-  if (userStore.isSuperAdmin) return false;
+  if (isSuperAdmin.value) return false;                 // 超管永远可编辑
   return isDetail.value || !!billData.value.status
 });
 

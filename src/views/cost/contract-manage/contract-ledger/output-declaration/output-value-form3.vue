@@ -367,7 +367,7 @@
       </el-form>
 
       <!-- 成本分摊  合同产值只有甲供材才有成本分摊 -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
+      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
         :visible="!isAdd && formData.isSelfSupply" :allocation-status="cstMData.allocStatus"
         :warning-status="cstMData.allocWarn" :bizType="'CON_PROD'" :bizBillId="billData.id"
         @selectData="getSelectCostAlloc" />
@@ -424,7 +424,7 @@ import FloatNav from "@/components/base/base-float-nav.vue";
 import { moneyRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { DynamicScroller } from "vue-virtual-scroller";
