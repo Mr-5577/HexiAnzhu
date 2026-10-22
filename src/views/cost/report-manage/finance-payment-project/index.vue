@@ -125,6 +125,7 @@ import { calcMaxDepth, getSummaryData, levelMap } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
 import mdApi from '@/api/system/md-api.ts'
 import { buildProjectTree } from '../utils/finance-payment-project.ts'
+import { formatDateRange } from '@/utils/date-util.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
 
@@ -368,8 +369,8 @@ const buildParams = () => {
     return {
         ...rest,
         segIds,
-        payDateStart: payDate?.[0],
-        payDateEnd: payDate?.[1],
+        payDateStart: formatDateRange(payDate, 'start'),
+        payDateEnd: formatDateRange(payDate, 'end'),
         level: 99,
     }
 }
