@@ -403,6 +403,7 @@
     <!-- ============ 选择主合同弹窗 ============ -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
       :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
+    <!-- 选择材料合同到货记录弹窗 -->
     <choose-material-val-dialog ref="materialDialogRef" v-model="mtDialogVisible" :selectionMode="'multiple'"
       :conNo="formData.conSysNo" :cgType="formData.selfSupplyType" :is-uesd="false" @select="handleMaterialSelect" />
   </div>
@@ -1045,7 +1046,10 @@ const handleMaterialSelect = async (data) => {
           materialTable.value[dataIndex].mtUnit = item.mtUnit;
           materialTable.value[dataIndex].recvNum = item.recvNum;
           materialTable.value[dataIndex].recvPrice = item.recvPrice;
-          materialTable.value[dataIndex].recvProdAmt = item.recvVal;
+          const recvProdAmt = toBig(item.recvVal ?? 0)
+            .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+            .toNumber();
+          materialTable.value[dataIndex].recvProdAmt = recvProdAmt;
           materialTable.value[dataIndex].fineAmt = item.dedAmt;
           materialTable.value[dataIndex].prodVal = prodVal;
           materialTable.value[dataIndex].payRate = 100;
@@ -1071,7 +1075,10 @@ const handleMaterialSelect = async (data) => {
           materialMinorTable.value[dataIndex].mtName = item.mtTypeName;
           materialMinorTable.value[dataIndex].recvNum = item.recvNum;
           materialMinorTable.value[dataIndex].recvPrice = item.recvPrice;
-          materialMinorTable.value[dataIndex].recvProdAmt = item.recvVal;
+          const recvProdAmt = toBig(item.recvVal ?? 0)
+            .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+            .toNumber();
+          materialMinorTable.value[dataIndex].recvProdAmt = recvProdAmt;
           materialMinorTable.value[dataIndex].fineAmt = item.dedAmt;
           materialMinorTable.value[dataIndex].prodVal = prodValMinor;
           materialMinorTable.value[dataIndex].payRate = 100;
@@ -1753,7 +1760,7 @@ const validateProdTables = async () => {
       // 使用 BigNumber 比较
       const prodVal = toBig(row.prodVal || 0);
       const payAmt = toBig(row.payAmt || 0);
-      const recvProdAmt = toBig(row.recvProdAmt || 0);
+      const recvProdAmt = toBig(row.recvProdAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP);
 
       if (prodVal.isZero()) {
         ElMessage.error("产值明细表中，本次申报产值金额不能为0！");
@@ -1771,7 +1778,7 @@ const validateProdTables = async () => {
         ElMessage.error("产值明细表中，施工期间、产值期间、计划付款期间均不能为空！");
         return false;
       }
-      if (row.payDate < row.prodValPeriod) {
+      if (dayjs(row.payDate).startOf("month").isBefore(dayjs(row.prodValPeriod).startOf("month"))) {
         ElMessage.error("产值明细表中，计划付款期间不能早于产值期间！");
         return false;
       }
@@ -1914,7 +1921,7 @@ const handleSave = async () => {
 
 // 提交
 const handleSubmit = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();

@@ -5,13 +5,14 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segId">
-                        <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
+                        <SegSelector v-model="queryParams.segId" :width="220" multiple :isAuth="true"
+                            @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
                     </el-form-item>
                     <el-form-item label="生产专业" prop="wfStatus">
-                        <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" clearable
+                        <EnumSelect v-model="queryParams.wfStatus" :options="proProfOptions" :labelKey="'dicLabel'" :valueKey="'id'" clearable
                             placeholder="请选择生产专业" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
@@ -95,6 +96,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { formatThousandWithPlaces } from "@/utils/big-number.ts";
 import { useUserStore } from "@/stores/user-store";
 import { useRouter } from "vue-router";
+import { useDict } from "@/composables/use-dict";
+import { dictMapping } from "@/utils/dict-mapping";
 
 defineOptions({ name: "contract-settle-bill" });
 
@@ -124,6 +127,10 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 const conAllocVisible = ref(false);
+// 数据字典
+const { getDictList, loadDicts } = useDict([dictMapping.proProf]);
+// 生产专业
+const proProfOptions = computed(() => getDictList(dictMapping.proProf));
 
 const tableColumns = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -313,6 +320,7 @@ const handleDelete = ({ id }) => {
 const changeSeg = (val: number) => { };
 
 onMounted(() => {
+    loadDicts()
     getDataList();
 });
 </script>

@@ -1,6 +1,6 @@
 <template>
   <div class="invoice-manage-page">
-    <BuildingPlaceholder v-if="true" />
+    <BuildingPlaceholder v-if="false" />
     <template v-else>
       <!-- 顶部切换 -->
       <div class="tabs-header">

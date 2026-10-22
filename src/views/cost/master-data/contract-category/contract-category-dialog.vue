@@ -31,7 +31,7 @@
         <el-col :span="12">
           <el-form-item prop="busiSpecId" label="生产专业" required>
             <el-select v-model="formData.busiSpecId" placeholder="请选择" clearable style="width: 100%">
-              <el-option v-for="item in specEnum" :key="item.value" :label="item.label" :value="item.value" />
+              <el-option v-for="item in proProfOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -93,12 +93,13 @@ import type {
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
-import { purLeadDeptEnum, specEnum } from "@/constants/master-data/enums";
+import { purLeadDeptEnum } from "@/constants/master-data/enums";
 
 const props = defineProps<{
   modelValue: boolean;
   editData?: ContractType | null;
   parentId?: number;
+  proProfOptions?: any[];
 }>();
 
 const emit = defineEmits<{

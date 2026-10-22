@@ -42,15 +42,6 @@ export const YesOrNoStatusEnum = [
 ]
 
 /**
- * 生产专业 枚举
- */
-export const specEnum = [
-  { value: 1, label: "土建" },
-  { value: 2, label: "安装" },
-  { value: 3, label: "装修" },
-] as const;
-
-/**
  * 招采主导部门 枚举
  */
 export const purLeadDeptEnum = [

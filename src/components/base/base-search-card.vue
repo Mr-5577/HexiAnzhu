@@ -1,4 +1,4 @@
-<!-- src/components/base/base-search-card.vue -->
+<!-- 列表查询条件布局卡片-->
 <template>
     <div class="search-card">
         <div class="search-form-wrapper" :class="{ 'is-collapsed': !isExpand }">
