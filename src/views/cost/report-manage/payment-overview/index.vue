@@ -313,7 +313,7 @@ const columns: any = [
   { prop: "itemNo", label: "合同/事项编号", width: 150 },
   { prop: "itemName", label: "合同/事项名称", width: 150 },
   { prop: "finaOrgName", label: "费用所属组织", width: 130 },
-  { prop: "finaSubName", label: "报账科目", width: 120 },
+  { prop: "finaSubPlainName", label: "费用科目", width: 120 },
   { prop: "payCompName", label: "支付公司", width: 150 },
   { prop: "reqDesc", label: "摘要", width: 200 },
   { prop: "belongMonth", label: "费用所属月份", width: 110 },
