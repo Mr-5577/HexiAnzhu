@@ -1,13 +1,16 @@
 import { computed, type ComputedRef, type Ref } from "vue";
 import type { EditableColumn } from "@/components/base/editable-table.vue";
 import type { NavCard } from "@/composables/use-form-layout";
-import { AddProcessSrcEnum, invoiceStatusEnum } from "@/constants/contract-manage/enums";
+import {
+  AddProcessSrcEnum,
+  invoiceStatusEnum,
+} from "@/constants/contract-manage/enums";
 import { getEnumLabel } from "@/utils/enum";
 import { formatPercent } from "@/utils/big-number";
 
 /** 悬浮定位栏配置 */
-  // —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
-export const NAV_CARDS :NavCard[]= [
+// —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
+export const NAV_CARDS: NavCard[] = [
   { id: "card-base", icon: "📋", label: "合同信息" },
   { id: "card-pay", icon: "💰", label: "付款申请" },
   { id: "card-account", icon: "💳", label: "收款账号" },
@@ -18,12 +21,11 @@ export const NAV_CARDS :NavCard[]= [
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 
-
-
 // ==================== 发票登记 ====================
 export const invoiceMColumns = [
-//const invoiceMDetailColumns = [
+  //const invoiceMDetailColumns = [
   { type: "index", label: "序号", width: 60 },
+  { prop: "invNo", label: "发票号", minWidth: 120 },
   {
     // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
     prop: "status",
@@ -50,117 +52,120 @@ export const invoiceMColumns = [
   },
   { prop: "validateMsg", label: "查验结果", minWidth: 120 },
 
-  { prop: "invNo", label: "发票号", minWidth: 120 },
   { prop: "invDate", label: "开票日期", minWidth: 120 },
   { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
   { prop: "taxAmt", label: "税额", minWidth: 120 },
-  { prop: "taxRate", label: "税率", width: 90, formatter: (row) => formatPercent(row?.taxRate) },
+  {
+    prop: "taxRate",
+    label: "税率",
+    width: 90,
+    formatter: (row) => formatPercent(row?.taxRate),
+  },
   { prop: "invType", label: "发票类型", minWidth: 120 },
   { slot: "annexName", label: "发票附件", minWidth: 200 },
   { label: "操作", slot: "actions", width: 180, fixed: "right" },
 ];
 
 export const createInvcColumns = () => {
-   return computed<EditableColumn[]>(() => [
-  { type: "index", label: "序号", width: 60, editable: false },
-  {
-    // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
-    prop: "status",
-    label: "发票状态",
-    width: 90,
-    editable: false,
-    formatter: (row) => {
-      const target = getEnumLabel(invoiceStatusEnum, row?.status || 0);
-      return target || "--";
+  return computed<EditableColumn[]>(() => [
+    { type: "index", label: "序号", width: 60, editable: false },
+    {
+      prop: "invNo",
+      label: "发票号",
+      editable: false,
+      minWidth: 120,
+      showOverflowTooltip: false,
     },
-  },
-  {
-    prop: "isValid",
-    label: "查验真假",
-    width: 90,
-    editable: false,
-    formatter: (row) => (row.isValid ? "真发票" : "假发票"),
-  },
-  {
-    prop: "isRepeat",
-    label: "是否重复",
-    width: 90,
-    editable: false,
-    formatter: (row) => (row.isRepeat ? "是" : "否"),
-  },
-  {
-    prop: "validateMsg",
-    label: "查验结果",
-    width: 120,
-    editable: false,
-  },
+    {
+      // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
+      prop: "status",
+      label: "发票状态",
+      width: 90,
+      editable: false,
+      formatter: (row) => {
+        const target = getEnumLabel(invoiceStatusEnum, row?.status || 0);
+        return target || "--";
+      },
+    },
+    {
+      prop: "isValid",
+      label: "查验真假",
+      width: 90,
+      editable: false,
+      formatter: (row) => (row.isValid ? "真发票" : "假发票"),
+    },
+    {
+      prop: "isRepeat",
+      label: "是否重复",
+      width: 90,
+      editable: false,
+      formatter: (row) => (row.isRepeat ? "是" : "否"),
+    },
+    {
+      prop: "validateMsg",
+      label: "查验结果",
+      width: 120,
+      editable: false,
+    },
 
-  {
-    prop: "invNo",
-    label: "发票号",
-    editable: false,
-    minWidth: 120,
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "invDate",
-    label: "开票日期",
-    editable: false,
-    minWidth: 100,
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "totalAmt",
-    label: "发票总金额",
-    editable: false,
-    minWidth: 120,
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "notTaxAmt",
-    label: "不含税金额",
-    editable: false,
-    minWidth: 120,
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "taxAmt",
-    label: "税额",
-    editable: false,
-    minWidth: 120,
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "taxRate",
-    label: "税率",
-    editable: false,
-    width: 90,
-    formatter: (row) => formatPercent(row?.taxRate),
-  },
-  {
-    prop: "invType",
-    label: "发票类型",
-    editable: false,
-    minWidth: 120,
-    showOverflowTooltip: false,
-  },
-  {
-    slot: "annexName",
-    label: "发票附件",
-    editable: false,
-    minWidth: 200,
-    showOverflowTooltip: false,
-  },
-  {
-    label: "操作",
-    slot: "actions",
-    width: 200,
-    fixed: "right",
-  },
-]);
-}
-
+    {
+      prop: "invDate",
+      label: "开票日期",
+      editable: false,
+      minWidth: 100,
+      showOverflowTooltip: false,
+    },
+    {
+      prop: "totalAmt",
+      label: "发票总金额",
+      editable: false,
+      minWidth: 120,
+      showOverflowTooltip: false,
+    },
+    {
+      prop: "notTaxAmt",
+      label: "不含税金额",
+      editable: false,
+      minWidth: 120,
+      showOverflowTooltip: false,
+    },
+    {
+      prop: "taxAmt",
+      label: "税额",
+      editable: false,
+      minWidth: 120,
+      showOverflowTooltip: false,
+    },
+    {
+      prop: "taxRate",
+      label: "税率",
+      editable: false,
+      width: 90,
+      formatter: (row) => formatPercent(row?.taxRate),
+    },
+    {
+      prop: "invType",
+      label: "发票类型",
+      editable: false,
+      minWidth: 120,
+      showOverflowTooltip: false,
+    },
+    {
+      slot: "annexName",
+      label: "发票附件",
+      editable: false,
+      minWidth: 200,
+      showOverflowTooltip: false,
+    },
+    {
+      label: "操作",
+      slot: "actions",
+      width: 200,
+      fixed: "right",
+    },
+  ]);
+};
 
 // ==================== 扣款事项 ====================
 export const dedDetailColumns = [
@@ -172,85 +177,84 @@ export const dedDetailColumns = [
 ];
 
 interface DedColumnOptions {
-  dedTypeOptions: Ref<any[]>;  // 扣款类型
+  dedTypeOptions: Ref<any[]>; // 扣款类型
 }
 
 export const createDedColumns = (options: DedColumnOptions) => {
   const { dedTypeOptions } = options;
-  
-  return computed<EditableColumn[]>(() => [
-  { type: "index", label: "序号", width: 60, editable: false },
-  {
-    prop: "dedName",
-    label: "事项名称",
-    editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 350,
-  },
-  {
-    prop: "dedTypeId",
-    label: "类型",
-    editable: true,
-    editType: "select",
-    showOverflowTooltip: false,
-    // 自定义键名
-    optionLabelField: "dicLabel",
-    optionValueField: "id",
-    options: dedTypeOptions .value || [],
-    width:150,
-  },
-  // {
-  //   prop: "dedAmt",
-  //   label: "应扣款金额",
-  //   editable: true,
-  //   editType: "number",
-  //   showOverflowTooltip: false,
-  // },
-  {
-    prop: "dedThisAmt",
-    label: "金额(元)",
-    editable: true,
-    editType: "number",
-    showOverflowTooltip: false,
-    width:150,
-    showSummary: true,
-    min: -Infinity,
-  },
-  // {
-  //   prop: "dedAlreadyAmt",
-  //   label: "已扣款金额",
-  //   editable: true,
-  //   editType: "number",
-  //   showOverflowTooltip: false,
-  // },
-  // {
-  //   prop: "dedLeaveAmt",
-  //   label: "未扣金额",
-  //   editable: true,
-  //   editType: "number",
-  //   showOverflowTooltip: false,
-  // },
-  {
-    prop: "dedDesc",
-    label: "事项说明",
-    editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
 
-  },
-  {
-    label: "操作",
-    width: 100,
-    slot: "actions",
-    fixed: "right",
-  },
-]);
-}
+  return computed<EditableColumn[]>(() => [
+    { type: "index", label: "序号", width: 60, editable: false },
+    {
+      prop: "dedName",
+      label: "事项名称",
+      editable: true,
+      editType: "input",
+      showOverflowTooltip: false,
+      width: 350,
+    },
+    {
+      prop: "dedTypeId",
+      label: "类型",
+      editable: true,
+      editType: "select",
+      showOverflowTooltip: false,
+      // 自定义键名
+      optionLabelField: "dicLabel",
+      optionValueField: "id",
+      options: dedTypeOptions.value || [],
+      width: 150,
+    },
+    // {
+    //   prop: "dedAmt",
+    //   label: "应扣款金额",
+    //   editable: true,
+    //   editType: "number",
+    //   showOverflowTooltip: false,
+    // },
+    {
+      prop: "dedThisAmt",
+      label: "金额(元)",
+      editable: true,
+      editType: "number",
+      showOverflowTooltip: false,
+      width: 150,
+      showSummary: true,
+      min: -Infinity,
+    },
+    // {
+    //   prop: "dedAlreadyAmt",
+    //   label: "已扣款金额",
+    //   editable: true,
+    //   editType: "number",
+    //   showOverflowTooltip: false,
+    // },
+    // {
+    //   prop: "dedLeaveAmt",
+    //   label: "未扣金额",
+    //   editable: true,
+    //   editType: "number",
+    //   showOverflowTooltip: false,
+    // },
+    {
+      prop: "dedDesc",
+      label: "事项说明",
+      editable: true,
+      editType: "input",
+      showOverflowTooltip: false,
+    },
+    {
+      label: "操作",
+      width: 100,
+      slot: "actions",
+      fixed: "right",
+    },
+  ]);
+};
 
 // ==================== 付款方式 ====================
 interface PayWayColumnOptions {
-  payWayOptions: Ref<any[]>;  // 项目选项（响应式）
+  payWayOptions: Ref<any[]>; // 项目选项（响应式）
 }
 export const createPayWayColumns = (options: PayWayColumnOptions) => {
   const { payWayOptions } = options;
@@ -273,7 +277,7 @@ export const createPayWayColumns = (options: PayWayColumnOptions) => {
       // 自定义键名
       optionLabelField: "dicLabel",
       optionValueField: "id",
-      options:payWayOptions.value,
+      options: payWayOptions.value,
     },
     {
       prop: "payAmt",
@@ -311,13 +315,13 @@ export const payWayDetailColumns = [
 ];
 
 interface FinanceColumnOptions {
-  projectOptions: Ref<any[]>;  // 项目选项（响应式）
-  subjectOptions: Ref<any[]>;  // 科目选项（响应式）
+  projectOptions: Ref<any[]>; // 项目选项（响应式）
+  subjectOptions: Ref<any[]>; // 科目选项（响应式）
 }
 
 export const createFinanceColumns = (options: FinanceColumnOptions) => {
   const { projectOptions, subjectOptions } = options;
-  
+
   return computed<EditableColumn[]>(() => [
     { type: "index", label: "序号", width: 60, editable: false },
     {
@@ -328,7 +332,7 @@ export const createFinanceColumns = (options: FinanceColumnOptions) => {
       showOverflowTooltip: false,
       optionLabelField: "projName",
       optionValueField: "id",
-      options: projectOptions.value,  // ✅ 使用传入的响应式数据
+      options: projectOptions.value, // ✅ 使用传入的响应式数据
     },
     {
       prop: "acctProjId",
@@ -351,7 +355,7 @@ export const createFinanceColumns = (options: FinanceColumnOptions) => {
       showOverflowTooltip: false,
       optionLabelField: "subName",
       optionValueField: "id",
-      options: subjectOptions.value,  // ✅ 使用传入的响应式数据
+      options: subjectOptions.value, // ✅ 使用传入的响应式数据
     },
     {
       prop: "subAmt",
@@ -425,12 +429,12 @@ export const createFinanceColumns = (options: FinanceColumnOptions) => {
 export const createProcessColumns = (): ComputedRef<EditableColumn[]> =>
   computed<EditableColumn[]>(() => [
     { type: "index", label: "序号", width: 60, editable: false },
-    {     
+    {
       prop: "srcType",
       label: "事项来源",
       editable: true,
       disabled: true,
-      width:120,
+      width: 120,
       editType: "select",
       showOverflowTooltip: false,
       optionLabelField: "label",
@@ -444,7 +448,7 @@ export const createProcessColumns = (): ComputedRef<EditableColumn[]> =>
       disabled: (row: any) => row.srcType !== 2,
       editType: "input",
       showOverflowTooltip: false,
-      width:350,
+      width: 350,
     },
     {
       prop: "processAmt",
@@ -454,7 +458,7 @@ export const createProcessColumns = (): ComputedRef<EditableColumn[]> =>
       disabled: (row: any) => row.srcType !== 2,
       editType: "number",
       showOverflowTooltip: false,
-      width:200,
+      width: 200,
     },
     {
       prop: "visaApplyDate",
@@ -463,7 +467,7 @@ export const createProcessColumns = (): ComputedRef<EditableColumn[]> =>
       editType: "date",
       disabled: (row: any) => row.srcType !== 2,
       showOverflowTooltip: false,
-      width:120,
+      width: 120,
     },
     {
       prop: "remark",
@@ -490,7 +494,7 @@ export const createPriceColumns = (): ComputedRef<EditableColumn[]> =>
       editable: true,
       editType: "input",
       showOverflowTooltip: false,
-      width:250,
+      width: 250,
     },
     {
       prop: "itemAmt",
@@ -499,7 +503,7 @@ export const createPriceColumns = (): ComputedRef<EditableColumn[]> =>
       editable: true,
       editType: "number",
       showOverflowTooltip: false,
-      width:200,
+      width: 200,
     },
     {
       prop: "itemTaxRate",
@@ -508,7 +512,7 @@ export const createPriceColumns = (): ComputedRef<EditableColumn[]> =>
       editable: true,
       editType: "number",
       showOverflowTooltip: false,
-      width:100,
+      width: 100,
     },
     {
       prop: "itemExclAmt",
@@ -517,7 +521,7 @@ export const createPriceColumns = (): ComputedRef<EditableColumn[]> =>
       editable: false,
       editType: "number",
       showOverflowTooltip: false,
-      width:200,
+      width: 200,
     },
     {
       prop: "itemTaxAmt",
@@ -526,7 +530,7 @@ export const createPriceColumns = (): ComputedRef<EditableColumn[]> =>
       editable: false,
       editType: "number",
       showOverflowTooltip: false,
-      width:200,
+      width: 200,
     },
     {
       prop: "remark",

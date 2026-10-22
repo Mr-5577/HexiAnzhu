@@ -311,7 +311,7 @@
         </FormCard>
       </el-form>
       <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
+      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
         :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
@@ -358,7 +358,7 @@ import {
   SealTypesEnum,
 } from "@/constants/contract-manage/enums";
 import { BOOL_OPTIONS } from "./contract-form-config";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";

@@ -103,26 +103,24 @@
                 {{ getEnumLabel(invalidCostReasonOptions, row?.wasteCostReasonId || null) }}
               </el-tag>
             </template>
-            <template #actions="{ row }">
-              <el-button link type="primary" @click="handleAllocDetail(row)"
-                v-if="isReadonly && menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)"
-                :disabled="!isReadonly">
+            <template #actions="{ row }" v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)">
+              <el-button link type="primary" @click="handleAllocDetail(row)">
                 分摊
               </el-button>
-              <el-button link type="danger" @click="deleteLinkCon(row)" v-if="!isReadonly" :disabled="isReadonly">
-                删除
-              </el-button>
-
             </template>
           </base-table>
-          <DetailTableCard ref="detailtableRef" v-if="!isReadonly" title="变更明细" :count="tableList.length" add-text=""
+          <DetailTableCard ref="detailtableRef" v-else title="变更明细" :count="tableList.length" add-text=""
             v-model="tableList" :show-summary="true" :highlight-current-row="false" :height="'220px'"
             :disabled="isDetail" :loading="tableLoading" :columns="linkConColumns" :show-add="false" @add="addLinkCon">
             <template #header-extra>
               <el-button type="primary" size="small" @click="handleLinkCon">🔗关联合同</el-button>
             </template>
             <template #actions="{ row }">
-              <el-button link type="danger" @click="deleteLinkCon(row)" v-if="!isReadonly" :disabled="isReadonly">
+              <el-button link type="primary" @click="handleAllocDetail(row)"
+                v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_BG)">
+                分摊
+              </el-button>
+              <el-button link type="danger" @click="deleteLinkCon(row)">
                 删除
               </el-button>
             </template>
@@ -140,7 +138,7 @@
       </el-form>
 
       <!-- 分摊详情弹窗 -->
-      <ConCostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId"
+      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId"
         :bizType="formType.CON_CHANGE" :bizKeyId="currentRowAlloc?.cstM?.bizKeyId" @select="getData" />
     </div>
 
@@ -192,7 +190,7 @@ import { BOOL_OPTIONS, NAV_CARDS, createLinkConColumns, linkConViewColumns } fro
 import { requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { dateUtil } from "@/utils/date-util.ts";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
-import ConCostAllocDialog from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-dialog.vue";
+import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -204,6 +202,8 @@ defineOptions({ name: "change-order-form" });
 // ==================== Props & Emits ====================
 interface Props {
   mode?: "add" | "edit" | "detail";
+  /** 入口来源：'contract' 合同下进入（带 projId/conId），'crossContract' 跨合同入口（不带条件） */
+  entryType?: "contract" | "crossContract";
   projId?: number;
   conId?: number;
   conName?: string;
@@ -212,6 +212,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   mode: "add",
+  entryType: "contract",
   projId: undefined,
   conId: undefined,
   conName: "",
@@ -231,6 +232,8 @@ const conId = computed<number | undefined>(() => {
   const first = tableList.value[0];
   return first?.conId || props.conId;
 });
+// 便捷判断，是否跨合同进入
+const isCrossContract = computed(() => props.entryType === "crossContract");
 
 // ==================== 选项数据 ====================
 const changeReasonOptions = ref([]);
@@ -294,8 +297,9 @@ const isAdd = computed(() => mode.value === "add");
 const isEdit = computed(() => mode.value === "edit");
 const isDetail = computed(() => mode.value === "detail");
 
+const isSuperAdmin = computed(() => userStore.isSuperAdmin);
 const isReadonly = computed(() => {
-  if (userStore.isSuperAdmin) return false;
+  if (isSuperAdmin.value) return false;                 // 超管永远可编辑
   return isDetail.value || !!billData.value.status
 });
 
@@ -324,7 +328,7 @@ const initFormData = () => ({
   branchName: "",
   projId: undefined,
   projName: undefined,
-  compId: null,
+  compId: undefined,
   compName: "",
   userName: userStore.userInfo?.empName,
   createDate: dateUtil().format("YYYY-MM-DD"),
@@ -386,6 +390,14 @@ const conDialogVisible = ref(false);
 // 选择合同
 const handleLinkCon = async () => {
   if (isDetail.value) return;
+  if (!formData.value.projId) {
+    ElMessage.warning("请先选择项目");
+    return;
+  }
+  if (!formData.value.compId) {
+    ElMessage.warning("请先选择公司");
+    return;
+  }
   conDialogVisible.value = true;
 }
 const handleConSelect = (data) => {
@@ -411,7 +423,7 @@ const currentRowAlloc = ref(null);
 const handleAllocDetail = (row: any) => {
   console.log('当前行数据', row);
   // 如果有传入项目ID，则打开内部弹窗
-  if (props.projId) {
+  if (formData.value.projId) {
     currentRowAlloc.value = row;
     dialogVisible.value = true;
   } else {
@@ -499,7 +511,7 @@ const changeProject = async (value: number) => {
       formData.value.segId = segId || "";
       formData.value.segNo = segNo || "";
       formData.value.segName = segName || "";
-      formData.value.compId = compId || null;
+      formData.value.compId = compId || undefined;
       formData.value.compName = compName || "";
       // formData.value.bldIds = [];
       // formData.value.bldNames = "";
@@ -771,12 +783,7 @@ const handleFormDataSubmit = async () => {
     if (!validateConListable(true)) return;
 
     const params = buildSubmitParams();
-    let res;
-    if (formData.value.id) {
-      res = await changeOrderApi.submitChangeCon(params);
-    } else {
-      res = await changeOrderApi.submitChangeCon(params);
-    }
+    const res = await changeOrderApi.submitChangeCon(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
@@ -807,16 +814,21 @@ const initData = async () => {
   if (isAdd.value) {
     formData.value = initFormData();
     await generateChangeNo();
-    formData.value.projId = props.projId;
-    if (formData.value.projId) {
-      await changeProject(formData.value.projId);
-    }
-    setTimeout(() => {
-      formRef.value?.clearValidate();
-    }, 0);
-    addLinkCon();
-    if (tableList.value.length > 0 && props.conId) {
-      await getConMainData(props.conId)
+
+    if (isCrossContract.value) {
+      // ===== 跨合同入口 =====
+    } else {
+      // ===== 合同入口 =====
+      formData.value.projId = props.projId;
+      if (formData.value.projId) {
+        await changeProject(formData.value.projId);
+      }
+      setTimeout(() => formRef.value?.clearValidate(), 0);
+
+      addLinkCon();
+      if (tableList.value.length > 0 && props.conId) {
+        await getConMainData(props.conId);
+      }
     }
   } else if (isEdit.value || isDetail.value) {
     changeId.value = props.changeId;

@@ -240,7 +240,7 @@
         </FormCard>
       </el-form>
       <!-- 成本分摊  :visible="!isAdd && isJianAn" -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
+      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
         :visible="!isAdd && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_ADD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
@@ -313,15 +313,13 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
-import EditableTable from "@/components/base/editable-table.vue";
-import type { EditableColumn } from "@/components/base/editable-table.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import ChooseVisaDialog from "@/components/business/choose-cost-visa-dialog.vue";
 import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.vue";
 import { NAV_CARDS, createPriceColumns, createProcessColumns } from "./supplement-contract-config.ts";
 import { bankCardRule, moneyRule, optionalInputRule, phoneRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { normalizeCode } from "@/utils/common.ts";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
@@ -393,9 +391,7 @@ const companyOptions = ref([]); // 签约公司选项
 const conTypeOptions = ref([]); // 合同分类选项
 const supplierOptions = ref([]); // 供应商选项
 const buildingOptions = ref([]); // 楼栋选项
-const proProfOptions = ref([]); // 生产专业列表
 const empTreeOptions = ref([]); // 组织及人员
-const visaList = ref([]); // 签证单据列表
 
 // 数据字典
 const { getDictList, loadDicts } = useDict([dictMapping.proProf], {
@@ -1203,20 +1199,6 @@ const getBuildingListByProjId = async (projId: number) => {
   }
 };
 
-
-// // 获取签证单据列表
-// const getVisaData = async () => {
-//   try {
-//     const res = await visaManagementApi.getVisaList({
-//       conId: props.conId,
-//     });
-//     if (res.code === 200) {
-//       visaList.value = res.data || [];
-//     }
-//   } catch (error) {
-//     console.error("获取签证单据列表失败:", error);
-//   }
-// };
 // 生成合同编号
 const createConNo = async () => {
   try {
@@ -1360,7 +1342,6 @@ const initData = async () => {
     addPrice();
   }
 
-  // await getVisaData();
   if (props.mode === "edit" || props.mode === "detail") {
     await getSupplementContractDetail();
   }

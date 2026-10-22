@@ -78,6 +78,7 @@ export const PERMISSIONS = {
   PERIOD_PAY_EXPORT: "period-pay:export", // 财务支付分析(期间)-导出
   PROJECT_PAY_EXPORT: "project-pay:export", // 财务支付分析(项目)-导出
   SUP_PERFORM_EXPORT: "sup-perform:export", // 供应商履约支付-导出
+  MATERIAL_DETAIL_EXPORT: "material-detail:export", // 材料接收产值申报明细-导出
 
   // 系统角色权限
   DEPT_PERM_EDIT: "department-permissions:edit", // 部门权限-编辑

@@ -53,7 +53,7 @@
         </div>
 
         <!-- 成本分摊  费用类型所属大类为建安类，并且是编辑/查看时显示  :visible="isShowCostAllocation && formData.processAmt > 0" -->
-        <NconCostAllocationCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)"
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)"
           :visible="isShowCostAllocation" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
           :bizType="'NCON_PROC'" :bizBillId="processData.nconBillId" @selectData="getSelectCostAllocation" />
 
@@ -83,7 +83,6 @@ import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
@@ -91,7 +90,7 @@ import { dateUtil } from "@/utils/date-util";
 import { buildTree } from "@/utils/tree";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
-import NconCostAllocationCard from "@/views/cost/cost-allocation/ncon-cost-alloc/ncon-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
@@ -237,16 +236,16 @@ const isShowCostAllocation = computed(() => {
 
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
+  const id = Number(formData.value.finaTypeId);
   // 找到选择的费用类型
   const targetData = feeTypeFlatOptions.value.find(
-    (item) => item.id === formData.value.finaTypeId,
+    (item) => Number(item.id) === id,
   );
   if (!targetData) return false;
   // 找到费用类型所属大类
   const largeData = feeTypeFlatOptions.value.find(
-    (item) => item.id === targetData.pid,
+    (item) => Number(item.id) === Number(targetData.pid),
   );
-
   // 如果大类存在且 finaTypeCode === '03'（建安类），则显示成本分摊
   return !!(largeData && largeData.finaTypeCode === "03");
 });
@@ -307,7 +306,7 @@ const loadDetail = async () => {
       flowListData.value = { ...flowListData.value, ...flowList };
       // 通过业务板块查询费用类型
       if (process.segId) {
-        getpayTypeOptions(process.segId);
+        await getpayTypeOptions(process.segId);
       }
       formData.value.bizTitle = bill.bizTitle || "";
       formData.value.segId = process.segId || undefined;

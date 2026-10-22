@@ -2,9 +2,9 @@
 <!-- 统一封装基于枚举数组的 el-select，支持单选/多选 -->
 <template>
   <el-select :model-value="modelValue" :placeholder="placeholder" :disabled="disabled" :multiple="multiple"
-    :clearable="clearable" :collapse-tags="multiple" :collapse-tags-tooltip="multiple"
+    :clearable="clearable" :collapse-tags="multiple" :collapse-tags-tooltip="multiple" :filterable="filterable"
     @update:model-value="handleChange" :style="wrapperStyle">
-    <el-option v-for="item in options" :key="item.value" :label="item.label" :value="item.value" />
+    <el-option v-for="item in options" :key="item[valueKey]" :label="item[labelKey]" :value="item[valueKey]" />
   </el-select>
 </template>
 
@@ -12,8 +12,9 @@
 import { computed } from 'vue';
 
 interface Option {
-  value: any;
-  label: string;
+  value?: any;
+  label?: string;
+  [key: string]: any;
 }
 interface Props {
   modelValue?: any;
@@ -22,8 +23,13 @@ interface Props {
   disabled?: boolean;
   multiple?: boolean;
   clearable?: boolean;
+  filterable?: boolean;
   /** 组件宽度 */
   width?: string | number;
+  /** 数据 value 字段名 */
+  valueKey?: string;
+  /** 数据 label 字段名 */
+  labelKey?: string;
 }
 const props = withDefaults(defineProps<Props>(), {
   modelValue: undefined,
@@ -32,7 +38,10 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: undefined,
   multiple: false,
   clearable: false,
+  filterable: true,
   width: "100%",
+  valueKey: "value",
+  labelKey: "label",
 });
 const emit = defineEmits<{
   (e: "update:modelValue", val: any): void;

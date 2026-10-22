@@ -1,7 +1,7 @@
 <template>
-  <base-modal v-model="visible" :title="'新增合同附件'" width="550px" :confirm-loading="submitLoading" @confirm="handleSubmit"
+  <base-modal v-model="visible" :title="'新增合同附件'" width="600px" :confirm-loading="submitLoading" @confirm="handleSubmit"
     @cancel="handleClose">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="add-attachment-dialog-form">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="130px" class="add-attachment-dialog-form">
       <el-form-item prop="linkConType" label="关联合同类型" required>
         <el-select v-model="formData.linkConType" placeholder="请选择合同类型" style="width: 100%" @change="changeConType">
           <el-option v-for="item in AnnexConTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
@@ -23,6 +23,12 @@
         </el-select>
       </el-form-item>
       <el-form-item prop="annexList" label="上传附件" required>
+        <template #label>
+          <div class="upload-label">
+            <span>上传附件</span>
+            <div v-if="isSignFile" class="upload-tip">请上传合同扫描件</div>
+          </div>
+        </template>
         <base-upload v-model:file-list="formData.annexList" :limit="9" :multiple="false" :showIcon="true"
           :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" :tipText="'文件不超过20M，每次上传一个附件'"
           button-text="选择文件" size="default" @success="handleFileListUpdate" />
@@ -32,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { FileSourceEnum, AnnexTypeEnum, AnnexConTypeEnum } from "@/constants/contract-manage/enums";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
@@ -55,12 +61,17 @@ const submitLoading = ref(false);
 const conAddList = ref([]);
 
 const formData = ref({
-  linkConType: null, // 合同类型
+  linkConType: 'CON', // 合同类型,CON:主合同,ADD:补充合同
   linkConId: null, // 关联合同
   annexType: null, // 附件类型
   annexSrc: null, // 附件来源
   annexList: [], // 附件
 });
+// 附件类型是否为"签署文件"
+const isSignFile = computed(() => {
+  return formData.value.annexType == 1;
+});
+
 const formRules: FormRules = {
   linkConType: [{ required: true, message: "请选择合同类型", trigger: "change" }],
   linkConId: [{ required: true, message: "请选择关联合同", trigger: "change" }],
@@ -68,6 +79,7 @@ const formRules: FormRules = {
   annexSrc: [{ required: true, message: "请选择附件来源", trigger: "change" }],
   annexList: [{ required: true, message: "请选择附件", trigger: "change" }],
 };
+
 const changeConType = (val) => {
   console.log("changeConType", val);
   if (val === "CON") {
@@ -143,6 +155,7 @@ watch(
   (val) => {
     visible.value = val;
     if (val) {
+      formData.value.linkConType = 'CON';
       formData.value.annexSrc = 1;
       formData.value.annexType = 1;
     } else {
@@ -159,5 +172,11 @@ watch(visible, (val) => emit("update:modelValue", val));
 .add-attachment-dialog-form {
   padding: 0 20px;
   box-sizing: border-box;
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #e04242;
+  line-height: 1.5;
 }
 </style>

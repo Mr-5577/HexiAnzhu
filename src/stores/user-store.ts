@@ -37,7 +37,7 @@ export const useUserStore = defineStore(
 
     /** 是否是超管 */
     const isSuperAdmin = computed(() =>
-      roleList.value.some((role) => role.isSuper)
+      (roleList.value ?? []).some((role) => role.isSuper),
     );
 
     const setUserInfo = (info: UserInfo) => {
@@ -79,7 +79,6 @@ export const useUserStore = defineStore(
       empNo.value = "";
       roleList.value = [];
     };
-    
 
     return {
       // 数据

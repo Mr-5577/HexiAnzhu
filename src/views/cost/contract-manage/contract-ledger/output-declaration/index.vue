@@ -358,16 +358,14 @@ onMounted(() => {
 /* 筛选区域 */
 .pa-filter {
   padding: 12px 14px 0;
-
-  :deep(.el-form-item) {
-    margin-bottom: 12px;
-  }
 }
+
 .table-container {
   flex: 1;
   padding: 12px 12px;
   box-sizing: border-box;
 }
+
 /* —— 刷新按钮：重点优化 —— */
 .refresh-btn {
   display: inline-flex;

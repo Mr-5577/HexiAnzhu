@@ -29,15 +29,14 @@
     </el-row>
 
     <!-- 分摊详情弹窗 -->
-    <ConCostAllocDialog v-model="dialogVisible" :bizType="props.bizType" :bizBillId="props.bizBillId"
+    <CostAllocDialog v-model="dialogVisible" :bizType="props.bizType" :bizBillId="props.bizBillId"
       :dialogMode="props.dialogMode" @select="getData" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, toRefs } from "vue";
-import ConCostAllocDialog from "./con-cost-alloc-dialog.vue";
-import { ElMessage } from "element-plus";
+import { ref, computed } from "vue";
+import CostAllocDialog from "./cost-alloc-dialog.vue";
 import {
   allocStatusEnum,
   allocWarnEnum,

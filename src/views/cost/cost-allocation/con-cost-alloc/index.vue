@@ -281,7 +281,7 @@ let billId: any = route.query?.billId ? Number(route.query.billId) : undefined;
 let bizId = route.query?.bizId ? Number(route.query.bizId) : undefined;
 // bizKeyId
 let bizKeyId = route.query?.bizKeyId ? Number(route.query.bizKeyId) : undefined;
-// 业务类型，例 NCON_CST  NCON_PROC
+// 业务类型
 let bizType: any = route.query?.bizType ? route.query.bizType : "";
 
 

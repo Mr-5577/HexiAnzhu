@@ -1,33 +1,58 @@
 <template>
   <div class="invoice-manage-page">
-    <!-- 功能建设中占位 -->
     <BuildingPlaceholder v-if="true" />
-    <div class="content" v-else>
-      <el-tabs v-model="activeTab" @tab-change="changeTab">
-        <el-tab-pane label="合同发票台账" name="invoice-ledger" style="height: 100%">
-          <invoice-ledger v-show="activeTab === 'invoice-ledger'" />
-        </el-tab-pane>
-        <el-tab-pane label="发票核验明细" name="invoice-verification" style="height: 100%">
-          <invoice-verification v-show="activeTab === 'invoice-verification'" />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+    <template v-else>
+      <!-- 顶部切换 -->
+      <div class="tabs-header">
+        <BaseSegmented v-model="activeTab" :options="tabOptions" />
+      </div>
+      <!-- 内容区 -->
+      <div class="tab-body">
+        <InvoiceLedger v-show="activeTab === 'invoice-ledger'" @view-invoice="handleViewInvoice" />
+        <InvoiceVerification ref="verificationRef" v-show="activeTab === 'invoice-verification'" />
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { nextTick, ref } from "vue";
 import InvoiceLedger from "./invoice-ledger/index.vue";
 import InvoiceVerification from "./invoice-verification/index.vue";
+import BaseSegmented from "@/components/base/base-segmented.vue";
 
 defineOptions({ name: "invoice-manage" });
 
-const activeTab = ref("invoice-ledger");
+const activeTab = ref<"invoice-ledger" | "invoice-verification">("invoice-ledger");
 
-const changeTab = (name: string) => {
-  activeTab.value = name;
+const tabOptions = [
+  { label: "合同发票台账", value: "invoice-ledger" },
+  { label: "发票明细列表", value: "invoice-verification" },
+];
+
+const verificationRef = ref<InstanceType<typeof InvoiceVerification>>();
+
+const handleViewInvoice = (row: any) => {
+  activeTab.value = "invoice-verification";
+  nextTick(() => {
+    let params = {
+      itemNo: row.itemNo,
+      itemName: row.itemName,
+      conId: undefined,
+      billId: undefined,
+      rowType: undefined,
+      processId: undefined,
+    };
+    if (row.rowType === "CON") {
+      params.conId = row.conId;
+    } else {
+      params.billId = row.billId || undefined;
+      params.rowType = row.rowType || undefined;
+      params.processId = row.processId || undefined;
+    }
+    verificationRef.value?.searchInvoiceByLocate(params);
+  });
 };
-onMounted(() => { });
 </script>
 
 <style lang="scss" scoped>
@@ -35,61 +60,21 @@ onMounted(() => { });
   width: 100%;
   height: 100%;
   display: flex;
-  // background: #fff;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 0;
+}
 
-  .content {
-    width: 100%;
-    height: 100%;
-    flex: 1;
-    background: #fff;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0 15px 15px;
-    box-sizing: border-box;
+.tabs-header {
+  padding: 10px 15px;
+  background: #fff;
+  border-radius: 8px 8px 0 0;
+}
 
-    :deep(.el-tabs) {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-
-      .el-tabs__header {
-        margin: 0 0 16px 0;
-
-        .el-tabs__active-bar {
-          background-color: #409eff;
-        }
-
-        .el-tabs__item {
-          font-size: 14px;
-
-          &:hover {
-            color: #409eff;
-          }
-
-          &.is-active {
-            color: #409eff;
-          }
-        }
-      }
-
-      .el-tabs__content {
-        flex: 1;
-        overflow: hidden;
-      }
-    }
-
-    .tab-placeholder {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 200px;
-      color: #909399;
-      background: #fafafa;
-      border-radius: 8px;
-      border: 1px dashed #dcdfe6;
-    }
-  }
+.tab-body {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
 }
 </style>

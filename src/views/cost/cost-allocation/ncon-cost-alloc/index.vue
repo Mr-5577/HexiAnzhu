@@ -176,7 +176,7 @@ interface Props {
   bizBillId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
-  bizType: "",
+  bizType: "", // NCON_CST:非合同付款  NCON_PROC:非合同立项
   isDialogMode: false, // 页面模式，默认非弹窗模式
   dialogMode: "", // 弹窗模式， view  edit
   bizBillId: undefined,
@@ -769,7 +769,9 @@ const loadAllocationData = async () => {
       // 当有分摊信息时使用分摊信息
       if (res?.data) {
         apportionInfo.value = { ...apportionInfo.value, ...res.data };
-        segId.value = res.data?.segId || undefined;
+        if (res.data?.segId) {
+          segId.value = res.data?.segId;
+        }
         pageParams.value.projId = res.data?.projId;
         pageParams.value.bizType = bizType;
         pageParams.value.billId = billId;

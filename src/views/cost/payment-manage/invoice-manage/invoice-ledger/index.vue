@@ -1,47 +1,81 @@
 <!-- 发票台账 列表 -->
 <template>
   <div class="invoice-ledger-wrapper">
-    <BaseSearchCard>
+    <BaseSearchCard :showExpandButton="false">
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
           </el-form-item>
-
-          <el-form-item label="项目名称" prop="projId">
-            <ProjectSelector v-model="queryParams.projId" :width="220" />
+          <el-form-item label="项目名称" prop="projIds">
+            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
           </el-form-item>
+          <!-- <el-form-item label="支付公司" prop="payCompId">
+            <EnumSelect v-model="queryParams.payCompId" :options="companyOptions" :valueKey="'id'"
+              :labelKey="'compName'" clearable placeholder="请选择公司" :width="'220px'" />
+          </el-form-item> -->
+          <!-- <el-form-item label="归属月份" prop="belongMonth">
+            <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
+              value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+          </el-form-item> -->
+          <!-- <el-form-item label="申请日期" prop="applyDate">
+            <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item> -->
+          <!-- <el-form-item label="审批状态" prop="wfStatus">
+            <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" multiple clearable
+              placeholder="请选择状态" :width="'220px'" />
+          </el-form-item> -->
+          <!-- <el-form-item label="入账状态" prop="isLocked">
+            <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
+              <el-option label="已入账" :value="true" />
+              <el-option label="未入账" :value="false" />
+            </el-select>
+          </el-form-item> -->
+          <!-- <el-form-item label="支付状态" prop="payStatus">
+            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
+              <el-option label="未支付" value="未支付" />
+              <el-option label="部分支付" value="部分支付" />
+              <el-option label="全部支付" value="全部支付" />
+            </el-select>
+          </el-form-item> -->
+          <!-- <el-form-item label="费用类型" prop="finaTypeIds">
+            <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
+              label-key="finaTypeName" children-key="children" :multiple="true" filterable clearable
+              placeholder="请选择费用类型" width="220px" />
+          </el-form-item> -->
+          <!-- <el-form-item label="归档日期" prop="archDate">
+            <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item> -->
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称" clearable style="width:636px" />
-        <el-button type="primary" @click="handleSearch">
+        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称" clearable style="width:636px" />
+        <el-button type="primary" :loading="submitLoading" @click="handleSearch">
           <el-icon>
             <Search />
           </el-icon> 搜索
         </el-button>
-        <el-button @click="handleReset">
+        <el-button :loading="submitLoading" @click="handleReset">
           <el-icon>
             <Refresh />
           </el-icon> 重置
+        </el-button>
+        <el-button type="primary" plain :loading="exportLoading" @click="handleExport">
+          <el-icon>
+            <Download />
+          </el-icon> 导出
         </el-button>
       </template>
     </BaseSearchCard>
 
     <div class="table-wrapper">
-      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
-        <template #action="{ row }">
-          <el-button type="primary" link @click="handleDetail(row)">
-            详情
-          </el-button>
-        </template>
       </vxe-editable-table>
     </div>
-
-    <!-- 发票台账详情弹窗 -->
-    <InvoiceDetailDialog v-model="detailVisible" :row-data="detailRow" />
   </div>
 </template>
 
@@ -53,82 +87,136 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import InvoiceDetailDialog from "./invoice-detail-dialog.vue";
+import EnumSelect from "@/components/base/base-enum-select.vue";
+import EnumCascader from "@/components/base/base-enum-cascader.vue";
+import mdApi from "@/api/system/md-api.ts";
+import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
+import { buildTree } from "@/utils/tree.ts";
+import { ElMessage } from "element-plus";
 
 defineOptions({ name: "invoice-ledger" });
 
+const emit = defineEmits<{
+  (e: "view-invoice", row: any): void;
+}>();
+
 const queryParams = ref({
   segId: undefined,
-  projId: undefined,
+  projIds: [],
+  payCompId: undefined,
+  belongMonth: [],
+  applyDate: [],
+  wfStatus: [],
+  isLocked: undefined,
+  payStatus: undefined,
+  finaTypeIds: [],
+  archDate: [],
   keyWord: undefined,
 });
-
+const companyOptions = ref([]);
+const feeTypeOptions = ref([]);
+const submitLoading = ref(false);
+const exportLoading = ref(false);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 
-// 详情弹窗
-const detailVisible = ref(false);
-const detailRow = ref<any>(null);
-
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "projName", label: "项目名称", width: 120 },
-  { prop: "segName", label: "业务板块", width: 90 },
-  { prop: "conName", label: "合同名称", minWidth: 150 },
-  { prop: "conSysNo", label: "合同编号", width: 160 },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
+  { prop: "compName", label: "甲方公司", width: 120, fixed: "left" },
+  { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
+  { prop: "itemNo", label: "合同/事项编号", width: 180, fixed: "left" },
+  {
+    prop: "itemAmt", label: "合同/事项金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
+  },
   { prop: "supName", label: "供应商名称", minWidth: 150 },
+  { prop: "settleStatus", label: "结算状态", width: 90 },
+  { prop: "settleAmt", label: "预结算/结算金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "reqAmt", label: "累计请款", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "factReqAmt", label: "实际请款", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "dedAmt", label: "款项调整", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "prodAmt", label: "产值金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "payAmt", label: "应付金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   {
-    prop: "signAmt", label: "合同金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
+    prop: "invcAmt", label: "收票金额", width: 110, formatter: (val) => formatThousandWithPlaces(val)
   },
-  { prop: "settleStatus", label: "结算状态", width: 100 },
-  { prop: "sumPayAmt", label: "累计请款", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   {
-    prop: "sumInvoiceAmt", label: "发票金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
-  },
-  {
-    prop: "sumOwedInvoiceAmt",
-    label: "欠费金额",
-    width: 120,
+    prop: "reqInvOweAmt",
+    label: "请款欠票",
+    width: 110,
     formatter: (val) => formatThousandWithPlaces(val),
-    // 提示：欠票金额=累计请款-发票金额
-    // headerTip: {
-    //   icon: "QuestionFilled",
-    //   content: "欠票金额=累计请款-发票金额",
-    //   placement: "top",
-    // },
+    headerTip: {
+      icon: "QuestionFilled",
+      content: "欠票金额=累计请款-发票金额",
+      placement: "top",
+    },
   },
-  { prop: "sumInvoiceCount", label: "发票数", width: 90 },
-  { label: "操作", width: 100, slots: { default: "action" }, fixed: "right" },
+  {
+    prop: "prodInvOweAmt",
+    label: "产值欠票",
+    width: 110,
+    formatter: (val) => formatThousandWithPlaces(val),
+    headerTip: {
+      icon: "QuestionFilled",
+      content: "产值欠票=合同产值-发票金额",
+      placement: "top",
+    },
+  },
+  { prop: "payInvOweAmt", label: "应付欠票", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  {
+    prop: "invcCount", label: "发票数量", width: 90,
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (row) => {
+      viewInvoice(row);
+    },
+  },
 ];
 
-// 手动分页
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return tableData.value.slice(start, end);
-});
-
+const buildParams = () => {
+  let segIds = []
+  const { belongMonth, applyDate, archDate, segId, ...rest } = queryParams.value;
+  if (segId) {
+    segIds = [segId];
+  } else {
+    segIds = [];
+  }
+  const params = {
+    ...rest,
+    segIds: segIds,
+    belongMonthStart: belongMonth?.[0],
+    belongMonthEnd: belongMonth?.[1],
+    reqDateStart: applyDate?.[0],
+    reqDateEnd: applyDate?.[1],
+    archDateStart: archDate?.[0],
+    archDateEnd: archDate?.[1],
+  };
+  return params;
+}
 // 获取列表数据
 const getDataList = async () => {
   try {
+    submitLoading.value = true;
     tableLoading.value = true;
     tableData.value = [];
     const params = {
-      segId: queryParams.value.segId,
-      projId: queryParams.value.projId,
-      keyWord: queryParams.value.keyWord,
+      ...buildParams(),
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
     };
     const res = await invoiceManageApi.getInvoiceLedger(params);
-    if (res.code === 200) {
-      tableData.value = res.data || [];
-      total.value = res.data?.length || 0;
+    if (res.code === 200 && res.data) {
+      tableData.value = res.data?.records || [];
+      total.value = res.data?.total || 0;
     }
   } catch (error) {
     console.error("获取发票台账列表失败:", error);
   } finally {
+    submitLoading.value = false;
     tableLoading.value = false;
   }
 };
@@ -136,6 +224,7 @@ const getDataList = async () => {
 const handlePaginationChange = (params: any) => {
   currentPage.value = params.currentPage;
   pageSize.value = params.pageSize;
+  getDataList();
 };
 
 const resetPagination = () => {
@@ -149,19 +238,73 @@ const handleSearch = () => {
 };
 
 const handleReset = () => {
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
+  companyOptions.value = [];
+  feeTypeOptions.value = [];
   resetPagination();
-  queryParams.value = {
-    segId: undefined,
-    projId: undefined,
-    keyWord: undefined,
-  };
   getDataList();
 };
-// 详情
-const handleDetail = (row: any) => {
-  console.log("row", row);
-  detailRow.value = row;
-  detailVisible.value = true;
+// 导出
+const handleExport = async () => {
+  try {
+    exportLoading.value = true
+    const params = buildParams()
+    const fileBlob = await invoiceManageApi.exportInvoiceLedger({ ...params, isExport: true })
+    if (!fileBlob || fileBlob.size === 0) {
+      ElMessage.warning('导出文件为空，请检查数据')
+    } else {
+      ElMessage.success('导出成功！')
+    }
+  } catch (error) {
+    console.error('导出失败:', error)
+  } finally {
+    exportLoading.value = false
+  }
+}
+// 发票
+const viewInvoice = (row: any) => {
+  if (row.invcCount == 0) {
+    ElMessage.warning('该合同/事项暂无发票！')
+    return
+  }
+  emit("view-invoice", row);
+};
+// 板块切换
+const changeSeg = (val: number) => {
+  queryParams.value.payCompId = undefined;
+  companyOptions.value = [];
+  queryParams.value.finaTypeIds = [];
+  feeTypeOptions.value = [];
+  if (val) {
+    getpayTypeOptions(val);
+    getCompanyList(val);
+  }
+};
+// 查询费用类型
+const getpayTypeOptions = async (segId: number | undefined) => {
+  try {
+    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+    if (res.code === 200) {
+      feeTypeOptions.value = buildTree(res.data || []);
+    }
+  } catch (error) { }
+};
+// 获取板块下的公司
+const getCompanyList = async (segId?: number | undefined) => {
+  try {
+    const res = await mdApi.getProjCompanyList({ segId: segId });
+    if (res.code === 200) {
+      companyOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取公司列表失败:", error);
+  }
 };
 
 onMounted(() => {
@@ -177,9 +320,9 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   flex: 1;
-  // padding: 15px;
-  // box-sizing: border-box;
-  // background: #fff;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: #f8f6f6;
 
   .table-wrapper {
     display: flex;

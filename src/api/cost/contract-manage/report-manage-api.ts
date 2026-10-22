@@ -200,4 +200,20 @@ export const reportManageApi = {
       "post",
     );
   },
+  /** 材料接收产值申报明细报表 */
+  getMaterialRecvReport: (data: any) => {
+    return http.post("/con/prodVal/materialRecvReport", data);
+  },
+  /** 导出 材料接收产值申报明细报表 */
+  exportMaterialRecvReport: (
+    data: any,
+    filename: string = "材料接收产值申报明细报表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/con/prodVal/materialRecvReport",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
 };

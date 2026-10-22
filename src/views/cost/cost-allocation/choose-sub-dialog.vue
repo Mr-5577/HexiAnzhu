@@ -81,9 +81,9 @@ import { filterReservedCost, filterTreeByIds } from "./helpers";
 // Props
 interface Props {
   modelValue: boolean;
-  projectId?: number;
+  projectId?: number | undefined;
   selectedSubIds?: number[]; // 外部已选中的科目ID列表
-  segId?: any;
+  segId?: number | undefined;
 }
 
 const props = withDefaults(defineProps<Props>(), {
