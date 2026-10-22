@@ -403,6 +403,7 @@
     <!-- ============ 选择主合同弹窗 ============ -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
       :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
+      <!-- 选择材料合同到货记录弹窗 -->
     <choose-material-val-dialog ref="materialDialogRef" v-model="mtDialogVisible" :selectionMode="'multiple'"
       :conNo="formData.conSysNo" :cgType="formData.selfSupplyType" :is-uesd="false" @select="handleMaterialSelect" />
   </div>

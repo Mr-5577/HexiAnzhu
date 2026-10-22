@@ -18,7 +18,7 @@
         <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="loading"
           :treeConfig="treeConfig" :readonly="true" :pagination="false" @row-click="onRowClick">
           <template #busiSpecId="{ row }">
-            {{ getEnumLabel(specEnum, row?.busiSpecId) }}
+            {{ getLabel(row?.busiSpecId) }}
           </template>
           <template #purLeadDept="{ row }">
             {{ getEnumLabel(purLeadDeptEnum, row?.purLeadDept) }}
@@ -41,13 +41,13 @@
     </div>
 
     <!-- 新增/编辑 合同类别弹窗 -->
-    <contract-category-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId"
+    <contract-category-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId" :proProfOptions="proProfOptions"
       @success="handleSaveSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type {
@@ -59,7 +59,9 @@ import ContractTemplateSetting from "./contract-template-setting.vue";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
 import { buildTree } from "@/utils/tree";
 import { getEnumLabel } from "@/utils/enum.ts";
-import { purLeadDeptEnum, specEnum } from "@/constants/master-data/enums.ts";
+import { purLeadDeptEnum } from "@/constants/master-data/enums.ts";
+import { useDict } from "@/composables/use-dict.ts";
+import { dictMapping } from "@/utils/dict-mapping.ts";
 
 defineOptions({ name: "contract-category" });
 
@@ -93,6 +95,10 @@ const tplRef = ref<InstanceType<typeof ContractTemplateSetting> | null>(null);
 const dialogVisible = ref(false);
 const currentEditData = ref<ContractType | null>(null);
 const parentId = ref<number>(0);
+// 数据字典
+const { getDictList, loadDicts } = useDict([dictMapping.proProf]);
+// 生产专业
+const proProfOptions = computed(() => getDictList(dictMapping.proProf));
 
 // 表格列配置
 const columns: TableColumnItem[] = [
@@ -105,11 +111,15 @@ const columns: TableColumnItem[] = [
   { width: 110, label: "招采主导部门", slots: { default: "purLeadDept" } },
   { prop: "remark", label: "类别说明", minWidth: 120 },
   { prop: "templateCount", label: "模版数量", width: 90 },
-  { label: "是否启用",width: 90, slots: { default: "isEnabled" } },
+  { label: "是否启用", width: 90, slots: { default: "isEnabled" } },
   { prop: "sort", label: "排序", width: 80 },
   { label: "操作", width: 170, slots: { default: "action" }, fixed: "right" },
 ];
-
+const getLabel = (id) => {
+  if(!id) return '-'
+  const label = proProfOptions.value.find(item => item.id == id)?.dicLabel
+  return label ?? '-'
+}
 // 统一解析树节点主键（兼容 base-table 把 row 包成 { row, event } 的情况）
 const getNodeId = (row: any): number | null => {
   const actualRow = row?.row ?? row;
@@ -246,7 +256,8 @@ const handleSaveSuccess = () => {
   getDataList();
 };
 
-onMounted(() => {
+onMounted(async() => {
+  await loadDicts();
   getDataList();
 });
 </script>
