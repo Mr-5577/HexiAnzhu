@@ -1,5 +1,4 @@
 import { http } from "@/axios/service";
-import { ContractSettleSaveParams } from "@/types/cost/contract-manage/contract-settle-type";
 
 /**
  * 合同结算 相关接口
@@ -9,20 +8,33 @@ export const contractSettleApi = {
   getSettleList: (data: { conId: number }) => {
     return http.formPost("/con/settle/list", data);
   },
-  /** 查询合同结算（含扣款明细） */
+  /** 导出合同结算单据列表 */
+  exportSettleList: (data: any, filename: string = "合同结算单据.xlsx") => {
+    return http.exportFile(
+      "/con/settle/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
+  /** 查询单个合同结算 */
   getSettleById: (data: { id: number }) => {
     return http.formPost("/con/settle/get", data);
   },
-  /** 新增合同结算（含扣款明细） */
-  addSettle: (data: ContractSettleSaveParams) => {
-    return http.post("/con/settle/add", data);
+  /** 保存合同结算（新增/修改） */
+  saveSettle: (data: any) => {
+    return http.post("/con/settle/save", data);
   },
-  /** 修改合同结算（含扣款明细） */
-  editSettle: (data: ContractSettleSaveParams) => {
-    return http.post("/con/settle/edit", data);
+  /** 保存并提交合同结算审批 */
+  submitSettle: (data: any) => {
+    return http.post("/con/settle/submit", data);
   },
   /** 删除合同结算 */
-  delSettle: (data: { id: number }) => {
-    return http.formPost("/con/settle/del", data);
+  delSettle: (id: number) => {
+    return http.formPost(`/con/settle/del?id=${id}`);
+  },
+  /** 作废合同结算 */
+  voidSettle: (id: number) => {
+    return http.formPost(`/con/settle/void?id=${id}`);
   },
 };

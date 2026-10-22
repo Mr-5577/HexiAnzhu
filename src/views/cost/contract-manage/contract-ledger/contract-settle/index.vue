@@ -153,7 +153,7 @@ const handleDelete = ({ id }) => {
   ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
     .then(async () => {
       try {
-        const res = await contractSettleApi.delSettle({ id: id });
+        const res = await contractSettleApi.delSettle(id);
         if (res.code === 200) {
           ElMessage.success("删除成功");
           getDataList();

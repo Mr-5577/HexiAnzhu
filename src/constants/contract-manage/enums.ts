@@ -196,6 +196,11 @@ export const invoiceTypesEnum = [
   { value: "61", label: "电子发票（航空运输电子客票行程单）" },
   { value: "其他", label: "未知发票" },
 ];
+/** 结算类型 */
+export const settleTypeEnum = [
+  { value: 0, label: "阶段结算" },
+  { value: 1, label: "全部结算" },
+]
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(
