@@ -40,8 +40,10 @@ export interface PaymentOverviewVO {
   itemName: string;
   /** 费用所属组织 */
   finaOrgName: string;
-  /** 报账科目 */
+  /** 费用科目（含分摊金额，形如「科目名(金额)」；仅后端返回，页面不展示） */
   finaSubName: string;
+  /** 费用科目（纯科目名，不含金额；页面与导出均取本字段） */
+  finaSubPlainName: string;
   /** 收款方 */
   accountName: string;
   /** 已付金额（累计） */

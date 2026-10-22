@@ -243,7 +243,7 @@ const columns: TableColumnItem[] = [
     { prop: "applyUser", label: "申请人", width: 90 },
     { prop: "finaOrgName", label: "费用所属组织", width: 130 },
     { prop: "finaTypeName", label: "费用类型", width: 100 },
-    { prop: "finaSubName", label: "科目", width: 120 },
+    { prop: "finaSubPlainName", label: "费用科目", width: 120 },
     { prop: "payWayName", label: "支付方式", width: 100 },
     { prop: "compName", label: "支付公司", width: 150 },
     { prop: "bankName", label: "收款方开户行", width: 150 },
