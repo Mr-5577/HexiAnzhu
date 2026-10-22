@@ -2,7 +2,7 @@
 <template>
   <div class="contract-settle-wrapper">
     <!-- 使用建设占位组件 -->
-    <BuildingPlaceholder v-if="true" />
+    <BuildingPlaceholder v-if="false" />
     <base-table v-else :columns="tableColumns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'"
       :pagination="false">
       <!-- 列表外操作栏 -->
