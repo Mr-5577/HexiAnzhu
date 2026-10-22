@@ -1,10 +1,9 @@
 import {
   toBig,
-  bigSumNum,
   roundBy,
   formatThousandWithPlaces,
+  BigNumber,
 } from "@/utils/big-number";
-import dayjs from "dayjs";
 
 /**
  * 计算树形数据最大深度
@@ -66,94 +65,136 @@ export const reportStatusEnum = [
  * @param decimal 保留小数位数
  * @returns 四个统计卡片数据
  */
-export function getSummaryData(treeData: any[], decimal: number = 2) {
-  const landList: number[] = []; // 土地成本
-  const engineeringList: number[] = []; // 工程成本
-  const expenseList: number[] = []; // 费用成本
 
-  // 需要合并到「210 其他支出」的编码
-  const MERGE_TO_210 = ["209", "210", "211"];
-  const OTHER_CODE = "210";
-  const OTHER_NAME = "其他";
+/** 土地类顶层科目编码（固定） */
+const LAND_CODES = new Set(["201"]);
 
-  // 费用类明细：用 Map 以 sub_code 去重合并
+/** 工程类顶层科目编码（固定） */
+const ENGINEERING_CODES = new Set(["202"]);
+
+/**
+ * 费用类中需要【独立成行】的已知顶层科目编码（固定口径）。
+ * 除土地、工程、以及本清单之外的顶层科目，
+ * 一律合并进费用类的「其他」，保证未来新增科目不会漏统计。
+ * 102:房屋退款 203:销售费用 204:管理费用 205:税费 206:财务费用
+ * 207:总公司咨询费 208:物业管理费
+ */
+const EXPENSE_DETAIL_CODES = new Set([
+  "102",
+  "203",
+  "204",
+  "205",
+  "206",
+  "207",
+  "208",
+]);
+
+/** 「其他」的编码/名称（沿用原 210 口径） */
+const OTHER_CODE = "210";
+const OTHER_NAME = "其他";
+
+/**
+ * 财务支付  汇总统计卡片数据
+ *
+ * 计算口径：
+ * 1. 土地类：固定取顶层科目 201（LAND_CODES）
+ * 2. 工程类：固定取顶层科目 202（ENGINEERING_CODES）
+ * 3. 费用类：除土地、工程外的【所有】顶层科目一律计入费用，
+ *    避免新增科目（如 402/701/702 及未来新编码）漏统计。
+ *    费用类中，编码命中 EXPENSE_DETAIL_CODES 的科目【独立成行】展示明细；
+ *    其余全部合并到虚拟行「其他」（OTHER_CODE / OTHER_NAME）。
+ *
+ * 恒等关系：
+ *   all = land + engineering + expense
+ *   expense = Σ(EXPENSE_DETAIL_CODES 明细) + 「其他」
+ *
+ * @param treeData 树形结构数据（仅遍历顶层节点，各月金额已由子节点递归汇总到 total）
+ * @param decimal  保留小数位数（万元 4 位 / 元 2 位，由调用方按单位传入）
+ * @returns { all, land, engineering, expense, expenseDetails }
+ *          - all/land/engineering/expense：已格式化的千分位字符串
+ *          - expenseDetails：费用类明细，金额已格式化，按 sub_code 升序
+ */
+export function getSummaryData(treeData: any[], decimal = 2) {
+  // 三大类累加器，使用 BigNumber 避免浮点误差
+  let landTotal = new BigNumber(0);
+  let engineeringTotal = new BigNumber(0);
+  let expenseTotal = new BigNumber(0);
+
+  /**
+   * 费用类明细聚合表，key 为「展示编码」：
+   * - 命中 EXPENSE_DETAIL_CODES → key = 原 sub_code，独立成行
+   * - 未命中 → key = OTHER_CODE，合并到「其他」
+   * 注意：该 Map 是由 treeData 动态构建的虚拟聚合结果，
+   * 与接口是否真实返回 OTHER_CODE 这个节点无关；
+   * 只要存在「其他类」科目，就会自动生成「其他」这一行。
+   */
   const expenseDetailMap = new Map<
     string,
-    { sub_name: string; sub_code: string; total: number }
+    { sub_name: string; sub_code: string; total: BigNumber }
   >();
 
   treeData.forEach((node) => {
     const code = String(node.sub_code);
-    const total = toBig(node.total);
+    const amount = toBig(node.total);
 
-    switch (code) {
-      case "201":
-        landList.push(total.toNumber());
-        break;
-      case "202":
-        engineeringList.push(total.toNumber());
-        break;
-      // 102:房屋退款 203:销售费用 204:管理费用 205:税费 206:财务费用
-      // 207:总公司咨询费 208:物业管理费 209:非正常支出 210:其他支出 211:外部往来
-      case "102":
-      case "203":
-      case "204":
-      case "205":
-      case "206":
-      case "207":
-      case "208":
-      case "209":
-      case "210":
-      case "211":
-        // 全部计入费用类
-        expenseList.push(total.toNumber());
+    // 1. 土地类：固定编码 201，直接累加后跳过
+    if (LAND_CODES.has(code)) {
+      landTotal = landTotal.plus(amount);
+      return;
+    }
 
-        // 209/210/211 合并到「210 其他支出」
-        if (MERGE_TO_210.includes(code)) {
-          const existing = expenseDetailMap.get(OTHER_CODE);
-          if (existing) {
-            existing.total = roundBy(
-              toBig(existing.total).plus(total),
-              decimal,
-            );
-          } else {
-            expenseDetailMap.set(OTHER_CODE, {
-              sub_name: OTHER_NAME,
-              sub_code: OTHER_CODE,
-              total: roundBy(total, decimal),
-            });
-          }
-        } else {
-          expenseDetailMap.set(code, {
-            sub_name: node.sub_name,
-            sub_code: node.sub_code,
-            total: roundBy(total, decimal),
-          });
-        }
-        break;
+    // 2. 工程类：固定编码 202，直接累加后跳过
+    if (ENGINEERING_CODES.has(code)) {
+      engineeringTotal = engineeringTotal.plus(amount);
+      return;
+    }
+
+    // 3. 兜底：除土地、工程外，全部计入费用（保证不遗漏任何新科目）
+    expenseTotal = expenseTotal.plus(amount);
+
+    // 已知费用明细独立成行；其余（209/211/402/701/702/未来新编码）统一并入「其他」
+    const detailCode = EXPENSE_DETAIL_CODES.has(code) ? code : OTHER_CODE;
+    const detailName = EXPENSE_DETAIL_CODES.has(code)
+      ? node.sub_name
+      : OTHER_NAME;
+
+    // 累加到对应明细行；「其他」行可能由多个编码共同累加
+    const existing = expenseDetailMap.get(detailCode);
+    if (existing) {
+      existing.total = existing.total.plus(amount);
+    } else {
+      expenseDetailMap.set(detailCode, {
+        sub_name: detailName,
+        sub_code: detailCode,
+        total: amount,
+      });
     }
   });
 
-  // 明细按 sub_code 升序排列
+  // 费用明细：按 sub_code 升序排序，并对金额做四舍五入 + 千分位格式化
   const expenseDetails = Array.from(expenseDetailMap.values())
     .sort((a, b) => String(a.sub_code).localeCompare(String(b.sub_code)))
     .map((item) => ({
       sub_name: item.sub_name,
       sub_code: item.sub_code,
-      // 明细金额也格式化
-      total: formatThousandWithPlaces(item.total, decimal),
+      total: formatThousandWithPlaces(roundBy(item.total, decimal), decimal),
     }));
 
-  const land = roundBy(bigSumNum(landList), decimal);
-  const engineering = roundBy(bigSumNum(engineeringList), decimal);
-  const expense = roundBy(bigSumNum(expenseList), decimal);
-  const all = roundBy(toBig(land).plus(engineering).plus(expense), decimal);
+  // 三大类金额统一按 decimal 位四舍五入
+  const land = roundBy(landTotal, decimal);
+  const engineering = roundBy(engineeringTotal, decimal);
+  const expense = roundBy(expenseTotal, decimal);
+  // 合计使用原始未 round 的 BigNumber 相加，避免 round 误差累积
+  const all = roundBy(
+    landTotal.plus(engineeringTotal).plus(expenseTotal),
+    decimal,
+  );
 
   return {
-    all: formatThousandWithPlaces(all, decimal), // 全部金额（土地 + 工程 + 费用）
+    all: formatThousandWithPlaces(all, decimal), // 合计（土地 + 工程 + 费用）
     land: formatThousandWithPlaces(land, decimal), // 土地类
     engineering: formatThousandWithPlaces(engineering, decimal), // 工程类
-    expense: formatThousandWithPlaces(expense, decimal), // 费用类
-    expenseDetails, // 费用类明细（209/211 已合并到 210，金额已格式化）
+    expense: formatThousandWithPlaces(expense, decimal), // 费用类（含「其他」）
+    expenseDetails, // 费用类明细（金额已格式化，按 sub_code 升序）
   };
 }

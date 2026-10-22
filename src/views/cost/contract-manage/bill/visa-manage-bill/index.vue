@@ -10,6 +10,10 @@
                     <el-form-item label="所属项目" prop="projIdList">
                         <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" />
                     </el-form-item>
+                    <el-form-item label="签证类型" prop="visaType">
+                        <EnumSelect v-model="queryParams.visaType" :options="VisaTypeEnum" clearable
+                            placeholder="请选择签证类型" :width="'220px'" />
+                    </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
                         <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择审批状态" :width="'220px'" />
@@ -27,7 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、创建人" clearable
+                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、供应商名称、创建人" clearable
                     style="width:636px" />
 
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
@@ -63,9 +67,6 @@
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" @pagination-change="handlePaginationChange">
 
-                <template #visaType="{ row }">
-                    {{ getEnumLabel(VisaTypeEnum, row?.visaType || null) }}
-                </template>
                 <template #status="{ row }">
                     <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
                         {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
@@ -124,6 +125,7 @@ const queryParams = ref({
     conId: undefined,
     segIdList: [],
     projIdList: [],
+    visaType: undefined,
     statusList: [],
     createDate: [],
     conTypeIdList: [],
@@ -152,7 +154,7 @@ const tableColumns: TableColumnItem[] = [
     { prop: "conName", label: "合同名称", width: 180 },
     { prop: "supName", label: "供应商名称", width: 180 },
     // { prop: "conTypeName", label: "合同分类", width: 120 },
-    { slots: { default: "visaType" }, label: "签证类型", width: 90 },
+    { prop: "visaTypeName", label: "签证类型", width: 90 },
     { prop: "visaApplyAmt", label: "申报金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "costingReviewAmt", label: "成本审核金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "costingCutAmt", label: "成本审减金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },

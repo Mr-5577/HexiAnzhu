@@ -31,7 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、变更名称、创建人" clearable
+                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、供应商名称、变更名称、创建人" clearable
                     style="width:636px" />
 
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"

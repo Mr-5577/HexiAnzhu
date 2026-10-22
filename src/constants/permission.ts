@@ -56,6 +56,7 @@ export const PERMISSIONS = {
   COST_ALLOC_CON_BG: "cost-alloc:con-bg", // 变更合同-成本分摊
   COST_ALLOC_CON_PROD: "cost-alloc:con-prod", // 产值合同-成本分摊
   COST_ALLOC_CON_QZ: "cost-alloc:con-qz", // 签证合同-成本分摊
+  COST_ALLOC_CON_SETTLE: "cost-alloc:con-settle", // 合同结算-成本分摊
   COST_ALLOC_NCON_PROC: "cost-alloc:ncon-proc", // 非合同立项-成本分摊
   COST_ALLOC_NCON_CST: "cost-alloc:ncon-cst", // 非合同请款-成本分摊
   FINA_ALLOC_CON_PAY: "fina-alloc:con-pay", // 合同支付-财务分摊
