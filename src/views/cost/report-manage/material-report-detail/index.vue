@@ -63,7 +63,7 @@
 
         <!-- 表格卡片 -->
         <div class="table-card">
-            <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
+            <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'uuid'"
                 :loading="tableLoading" :readonly="true" :show-footer="false" :pagination="true" :total="total"
                 :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange">
             </vxe-editable-table>
@@ -84,6 +84,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { v4 as uuidv4 } from "uuid";
 
 defineOptions({ name: "material-report-detail" });
 
@@ -164,7 +165,13 @@ const columns: TableColumnItem[] = [
     {
         label: "产值申报",
         children: [
-            { prop: "prodBillNo", label: "产值单号", width: 150 },
+            {
+                prop: "prodBillNo", label: "产值单号", width: 150,
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    handleCellEventClick(data)
+                },
+            },
             {
                 prop: "applyProdVal", label: "申报产值", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
@@ -188,10 +195,23 @@ const columns: TableColumnItem[] = [
     },
 ];
 
+// 查看单据详情
+const handleCellEventClick = (row) => {
+    if (!row.bizId) return
+    router.push({
+        path: "/con/output-declaration/detail",
+        query: {
+            prodId: row.bizId, // 产值ID
+        },
+    });
+}
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
     const end = start + pageSize.value;
-    return tableData.value.slice(start, end);
+    return tableData.value.slice(start, end).map((item) => ({
+        ...item,
+        uuid: uuidv4(), // 为当前页的每一行生成 UUID
+    }));
 });
 
 const buildParams = () => {

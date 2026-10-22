@@ -172,7 +172,13 @@ const columns: any = computed(() => {
     const decimalPlaces = unit === '万元' ? 4 : 2; // 根据单位设置小数位数
     return [
         { type: "index", label: "序号", width: 60 },
-        { prop: 'prodBillNo', label: '产值单据号', minWidth: 140 },
+        {
+            prop: 'prodBillNo', label: '产值单据号', minWidth: 140,
+            clickable: true, // 点击单元格触发 onClick 事件
+            onClick: (data) => {
+                handleCellEventClick(data)
+            },
+        },
         { prop: 'bizTitle', label: '标题', minWidth: 150 },
         { prop: 'projName', label: '项目', minWidth: 120 },
         { prop: 'segName', label: '板块', width: 90 },
@@ -187,7 +193,16 @@ const columns: any = computed(() => {
         { prop: 'unlockPayAmt', label: `解锁应付(${unit})`, width: 120, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
     ];
 })
-
+// 查看单据详情
+const handleCellEventClick = (row) => {
+    if (!row.bizId) return
+    router.push({
+        path: "/bill/output/detail",
+        query: {
+            prodId: row.bizId, // 产值ID
+        },
+    });
+}
 const changeSeg = (val: number) => {
     queryParams.value.projIdList = [];
 };
@@ -214,7 +229,7 @@ const handleReset = () => {
     });
     queryParams.value.unit = "万元";
     router.replace({ path: route.path, query: {} })
-     // 默认选中合同分类-建安类
+    // 默认选中合同分类-建安类
     setDefaultConType();
     // 默认选中第一个板块
     selectedDefaultSeg();

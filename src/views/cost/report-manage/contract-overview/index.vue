@@ -164,7 +164,13 @@ const columns: any = [
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     { prop: "conName", label: "合同名称", width: 150, fixed: "left" },
-    { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+    {
+        prop: "conSysNo", label: "合同编号", width: 150, fixed: "left",
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            handleViewCon(data)
+        },
+    },
     { prop: "conStatusName", label: "合同状态", width: 90, fixed: "left" },
     {
         label: "合同基本信息",
@@ -396,7 +402,16 @@ const paginatedData = computed(() => {
     const end = start + pageSize.value;
     return tableData.value.slice(start, end);
 });
-
+const handleViewCon = ({ conId }) => {
+    if (!conId) return
+    router.push({
+        path: "/con/contract-ledger/detail",
+        query: {
+            conId: conId,
+            mode: "detail"
+        },
+    });
+}
 // 单元格点击点击查看产值明细
 const handleCellEventClick = (row: any) => {
     if (row) {
