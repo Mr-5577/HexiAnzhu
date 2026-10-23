@@ -999,12 +999,10 @@ const openMainConDialog = () => {
 const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     const newData = data || [];
-    if (formData.value.conId != newData[0].id) {
-      await getConDetail(newData[0].id);
-      await getConTotal(newData[0].id);
-      // 查询并带回款项类型数据
-      await getConPayTypeData(newData[0].id);
-    }
+    await getConDetail(newData[0].id);
+    await getConTotal(newData[0].id);
+    // 查询并带回款项类型数据
+    await getConPayTypeData(newData[0].id);
   }
 };
 // 更新合同累计数据
@@ -1691,7 +1689,7 @@ const validateProdTables = async () => {
           ElMessage.error("计划付款期间不能早于产值期间！");
           return false;
         }
-        if (row.buildPeriod > row.prodValPeriod && hasAmount) {
+        if (dayjs(row.prodValPeriod).startOf("month").isBefore(dayjs(row.buildPeriod).startOf("month")) && hasAmount) {
           ElMessage.error("产值期间不能早于施工期间！");
           return false;
         }
@@ -1722,7 +1720,7 @@ const validateProdTables = async () => {
           return false;
         }
         if (
-          row.buildPeriod > row.prodValPeriod &&
+          dayjs(row.prodValPeriod).startOf("month").isBefore(dayjs(row.buildPeriod).startOf("month")) &&
           (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
         ) {
           ElMessage.error("产值期间不能早于施工期间！");
@@ -1782,7 +1780,7 @@ const validateProdTables = async () => {
         ElMessage.error("产值明细表中，计划付款期间不能早于产值期间！");
         return false;
       }
-      if (row.buildPeriod > row.prodValPeriod) {
+      if (dayjs(row.prodValPeriod).startOf("month").isBefore(dayjs(row.buildPeriod).startOf("month"))) {
         ElMessage.error("产值明细表中，产值期间不能早于施工期间！");
         return false;
       }

@@ -298,7 +298,6 @@ import { roleApi } from "@/api/system/role-api.ts";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
 
 // 组合式函数 / 状态仓库
-import { useDict } from "@/composables/use-dict";
 import { useUserStore } from "@/stores/user-store";
 import { useMDStore } from "@/stores/md-store.ts";
 import { useTagsStore } from "@/stores/tags-store";
@@ -392,11 +391,6 @@ const conTypeOptions = ref([]); // 合同分类选项
 const supplierOptions = ref([]); // 供应商选项
 const buildingOptions = ref([]); // 楼栋选项
 const empTreeOptions = ref([]); // 组织及人员
-
-// 数据字典
-const { getDictList, loadDicts } = useDict([dictMapping.proProf], {
-  treeDictCodes: [],
-});
 
 // ===================== 工具 computed：建安类判断 =====================
 const JIAN_AN_CODE = "2";
@@ -844,9 +838,7 @@ const openMainConDialog = () => {
 const handleMainConSelect = (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
-    if (formData.value.supId != newData[0].id) {
-      getConMainData(newData[0].id);
-    }
+    getConMainData(newData[0].id);
   }
 };
 

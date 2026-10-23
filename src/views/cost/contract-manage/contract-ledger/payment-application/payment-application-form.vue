@@ -1264,12 +1264,10 @@ const openMainConDialog = () => {
 const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
-    if (formData.value.conId != newData[0].id) {
-      conId.value = newData[0].id;
-      await getConMainData(newData[0].id);
-      await getConSumData(newData[0].id);
-      await getConDefaultBank();
-    }
+    conId.value = newData[0].id;
+    await getConMainData(newData[0].id);
+    await getConSumData(newData[0].id);
+    await getConDefaultBank();
   }
 };
 // 更新主合同数据

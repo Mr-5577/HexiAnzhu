@@ -935,12 +935,10 @@ const openMainConDialog = () => {
 const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     const newData = data || [];
-    if (formData.value.conId != newData[0].id) {
-      await getConDetail(newData[0].id);
-      await getConTotal(newData[0].id);
-      // 查询并带回款项类型数据
-      await getConPayTypeData(newData[0].id);
-    }
+    await getConDetail(newData[0].id);
+    await getConTotal(newData[0].id);
+    // 查询并带回款项类型数据
+    await getConPayTypeData(newData[0].id);
   }
 };
 // 更新合同累计数据
