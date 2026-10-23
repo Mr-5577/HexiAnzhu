@@ -34,6 +34,10 @@
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
+                    <el-form-item label="是否申报产值" prop="isProd">
+                        <EnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
+                            :width="'220px'" />
+                    </el-form-item>
                 </el-form>
             </template>
             <template #actions>
@@ -86,6 +90,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
+import EnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "material-report-detail" });
 
@@ -93,19 +98,25 @@ const route = useRoute();
 const router = useRouter();
 const menuStore = useMenuStore();
 
+const isProdEnum = [
+    { label: "是", value: "yes" },
+    { label: "否", value: "no" },
+]
 const queryParams = ref({
     segId: undefined,
     projIdList: [],
     recvDate: [],
     reqDate: [],
     keyWord: undefined,
+    isProd: undefined,
 });
 
 const segOptions = ref([]);
 const projectOptions = ref([]);
 
 const tableLoading = ref(false);
-const tableData = ref([]);
+const tableData = ref([]);      // 过滤后的数据（供分页/统计）
+const rawTableData = ref([]);   // 接口返回的原始全量数据
 const currentPage = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
@@ -243,7 +254,7 @@ const stats = computed(() => {
 });
 
 const buildParams = () => {
-    const { recvDate, reqDate, segId, ...rest } = queryParams.value;
+    const { recvDate, reqDate, segId, isProd, ...rest } = queryParams.value;
     let segIdList: number[] = [];
     if (segId) {
         if (segId == 9999) {
@@ -263,7 +274,18 @@ const buildParams = () => {
     };
     return params;
 }
-
+// 前端过滤：根据 isProd 过滤 prodBillNo 是否有值
+const applyLocalFilter = () => {
+    const isProd = queryParams.value.isProd;
+    let list = rawTableData.value;
+    if (isProd === "yes") {
+        list = list.filter((item) => !!item.prodBillNo);
+    } else if (isProd === "no") {
+        list = list.filter((item) => !item.prodBillNo);
+    }
+    tableData.value = list;
+    total.value = list.length;
+};
 // 获取列表数据
 const getDataList = async () => {
     try {
@@ -272,9 +294,8 @@ const getDataList = async () => {
         const params = buildParams();
         const res = await reportManageApi.getMaterialRecvReport({ ...params });
         if (res.code === 200) {
-            const list = res.data || [];
-            tableData.value = list;
-            total.value = list?.length || 0;
+            rawTableData.value = res.data || [];
+            applyLocalFilter();   // 请求成功后应用前端过滤
         }
     } catch (error) {
         console.error("获取列表失败:", error);
