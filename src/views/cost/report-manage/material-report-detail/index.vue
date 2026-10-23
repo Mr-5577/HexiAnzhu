@@ -60,7 +60,7 @@
                 </el-button>
             </template>
         </BaseSearchCard>
-
+        <MaterialStatsCard v-bind="stats" />
         <!-- 表格卡片 -->
         <div class="table-card">
             <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'uuid'"
@@ -80,10 +80,11 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
 import { useRoute, useRouter } from "vue-router";
-import { formatThousandWithPlaces } from "@/utils/big-number";
+import { BigNumber, formatThousandWithPlaces, roundBy, toBig } from "@/utils/big-number";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
 
 defineOptions({ name: "material-report-detail" });
@@ -158,6 +159,7 @@ const columns: TableColumnItem[] = [
                 prop: "recvProdVal", label: "接收产值", width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
             },
+            { prop: "recvTeam", label: "接收班组", width: 150 },
             { prop: "recvUser", label: "接收人", width: 90 },
         ],
     },
@@ -205,6 +207,7 @@ const handleCellEventClick = (row) => {
         },
     });
 }
+
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
     const end = start + pageSize.value;
@@ -212,6 +215,31 @@ const paginatedData = computed(() => {
         ...item,
         uuid: uuidv4(), // 为当前页的每一行生成 UUID
     }));
+});
+
+const stats = computed(() => {
+    const list = tableData.value || [];
+    let recvProdVal = new BigNumber(0);
+    let applyProdVal = new BigNumber(0);
+    let applyPayAmt = new BigNumber(0);
+    let costProdVal = new BigNumber(0);
+    let costPayAmt = new BigNumber(0);
+
+    for (const item of list) {
+        recvProdVal = recvProdVal.plus(toBig(item.recvProdVal));
+        applyProdVal = applyProdVal.plus(toBig(item.applyProdVal));
+        applyPayAmt = applyPayAmt.plus(toBig(item.applyPayAmt));
+        costProdVal = costProdVal.plus(toBig(item.costProdVal));
+        costPayAmt = costPayAmt.plus(toBig(item.costPayAmt));
+    }
+
+    return {
+        recvProdVal: roundBy(recvProdVal, 2),
+        applyProdVal: roundBy(applyProdVal, 2),
+        applyPayAmt: roundBy(applyPayAmt, 2),
+        costProdVal: roundBy(costProdVal, 2),
+        costPayAmt: roundBy(costPayAmt, 2),
+    };
 });
 
 const buildParams = () => {
