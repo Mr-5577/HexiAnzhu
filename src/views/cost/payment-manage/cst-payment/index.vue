@@ -211,6 +211,7 @@ const handleDelete = (row) => {
       const res = await cstPaymentApi.delCstPayment({ id: row.id });
       if (res.code === 200) {
         ElMessage.success("删除成功");
+        resetPagination();
         getDataList();
       }
     })

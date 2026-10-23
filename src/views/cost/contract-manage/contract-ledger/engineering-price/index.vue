@@ -166,6 +166,7 @@ const handleDelete = (row: EngineeringPrice) => {
         const res = await engineeringPriceApi.delAuditPrice(row.id);
         if (res.code === 200) {
           ElMessage.success("删除成功");
+          resetPagination();
           getDataList();
         }
       } catch (error) {
@@ -182,6 +183,7 @@ const resetPagination = () => {
 
 // 刷新按钮
 const handleRefresh = () => {
+  resetPagination();
   getDataList();
 };
 

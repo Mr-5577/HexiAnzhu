@@ -252,6 +252,7 @@ const handleDelete = ({ id }) => {
         const res = await outputDeclarationApi.delProdVal({ id: id });
         if (res.code === 200) {
           ElMessage.success("删除成功");
+          resetPagination();
           getDataList();
         }
       } catch (error) {

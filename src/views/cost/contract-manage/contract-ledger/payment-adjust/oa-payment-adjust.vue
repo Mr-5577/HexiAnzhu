@@ -26,7 +26,6 @@ defineOptions({ name: "oa-payment-adjust-page" });
 
 const route = useRoute();
 const loading = ref(true);
-const mode = ref<'detail' | 'edit'>("edit");
 
 // 单据ID
 const billId = route.query?.billId ? Number(route.query.billId) : undefined;

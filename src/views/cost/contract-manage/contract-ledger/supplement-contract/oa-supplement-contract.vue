@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <SupplementContractForm v-if="!loading && businessId" mode="detail" :conId="bizId" :add-id="businessId" />
+        <SupplementContractForm v-if="!loading && businessId" mode="edit" :conId="bizId" :add-id="businessId" />
     </div>
 </template>
 
@@ -26,7 +26,6 @@ defineOptions({ name: "oa-supplement-contract-page" });
 
 const route = useRoute();
 const loading = ref(true);
-const mode = ref<'detail' | 'edit'>("edit");
 
 // 单据ID
 const billId = route.query?.billId ? Number(route.query.billId) : undefined;

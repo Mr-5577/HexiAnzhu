@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <ContractLedgerForm v-else :mode="mode" :con-id="bizId" />
+        <ContractLedgerForm v-else :mode="'edit'" :con-id="bizId" />
     </div>
 </template>
 
@@ -26,7 +26,6 @@ defineOptions({ name: "oa-contract-ledger-page" });
 
 const route = useRoute();
 const loading = ref(true);
-const mode = ref<'detail' | 'edit'>("edit");
 
 // 单据ID
 const billId = route.query?.billId ? Number(route.query.billId) : undefined;

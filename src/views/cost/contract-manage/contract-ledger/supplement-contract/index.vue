@@ -211,6 +211,7 @@ const handleDelete = (row: SupplementContract) => {
         const res = await supplementContractApi.delSupplementContract(row.id);
         if (res.code === 200) {
           ElMessage.success("删除成功");
+          resetPagination();
           getDataList();
         }
       } catch (error) { }

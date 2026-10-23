@@ -1,30 +1,14 @@
 <!-- 文件上传组件 -->
 <template>
-  <el-upload
-    ref="uploadRef"
-    :action="uploadUrl"
-    :headers="headers"
-    :file-list="internalFileList"
-    :multiple="multiple"
-    :limit="limit"
-    :accept="accept"
-    :before-upload="handleBeforeUpload"
-    :on-success="handleSuccess"
-    :on-error="handleError"
-    :on-remove="handleRemove"
-    :on-exceed="handleExceed"
-    :on-preview="handlePreview"
-    :disabled="disabled"
-  >
+  <el-upload ref="uploadRef" :action="uploadUrl" :headers="headers" :file-list="internalFileList" :multiple="multiple"
+    :limit="limit" :accept="accept" :before-upload="handleBeforeUpload" :on-success="handleSuccess"
+    :on-error="handleError" :on-remove="handleRemove" :on-exceed="handleExceed" :on-preview="handlePreview"
+    :disabled="disabled">
     <template #trigger>
-      <el-button
-        :link="isLink"
-        :size="size"
-        :type="buttonType"
-        :loading="isUploading"
-        :disabled="disabled"
-      >
-        <el-icon v-if="showIcon"><Upload /></el-icon>
+      <el-button :link="isLink" :size="size" :type="buttonType" :loading="isUploading" :disabled="disabled">
+        <el-icon v-if="showIcon">
+          <Upload />
+        </el-icon>
         {{ buttonText }}
       </el-button>
     </template>
@@ -92,12 +76,12 @@ const props = withDefaults(
     isLink?: boolean;
     /** 按钮类型 */
     buttonType?:
-      | "primary"
-      | "success"
-      | "warning"
-      | "danger"
-      | "info"
-      | "default";
+    | "primary"
+    | "success"
+    | "warning"
+    | "danger"
+    | "info"
+    | "default";
   }>(),
   {
     fileList: () => [],
@@ -341,6 +325,7 @@ defineExpose({
     }
   }
 }
+
 // ✅ 禁用状态下隐藏删除按钮
 :deep(.el-upload-list--disabled) {
   .el-upload-list__item {
@@ -351,6 +336,7 @@ defineExpose({
     }
   }
 }
+
 .el-upload__tip {
   margin-top: 8px;
   font-size: 12px;

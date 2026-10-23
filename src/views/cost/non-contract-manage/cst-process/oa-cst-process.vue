@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <CstProcessForm v-else mode="detail" :cstProcessId="bizId" />
+        <CstProcessForm v-else mode="edit" :cstProcessId="bizId" />
     </div>
 </template>
 

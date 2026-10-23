@@ -268,6 +268,7 @@ const handleDelete = ({ id }) => {
                 const res = await changeOrderApi.delChangeCon({ id: id });
                 if (res.code === 200) {
                     ElMessage.success("删除成功");
+                    resetPagination();
                     getDataList();
                 }
             } catch (error) {
