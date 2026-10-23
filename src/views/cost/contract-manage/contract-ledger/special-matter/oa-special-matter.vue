@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <SpecialMatterForm v-if="!loading && businessId" mode="edit" :conId="bizId" :specialId="businessId" />
+        <SpecialMatterForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :specialId="businessId" />
     </div>
 </template>
 

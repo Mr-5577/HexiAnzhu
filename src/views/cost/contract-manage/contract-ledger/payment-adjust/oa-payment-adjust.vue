@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <PaymentAdjustForm v-if="!loading && businessId" mode="edit" :conId="bizId" :dedId="businessId" />
+        <PaymentAdjustForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :dedId="businessId" />
     </div>
 </template>
 

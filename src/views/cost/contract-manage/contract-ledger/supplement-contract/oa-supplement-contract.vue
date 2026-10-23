@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <SupplementContractForm v-if="!loading && businessId" mode="edit" :conId="bizId" :add-id="businessId" />
+        <SupplementContractForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :add-id="businessId" />
     </div>
 </template>
 

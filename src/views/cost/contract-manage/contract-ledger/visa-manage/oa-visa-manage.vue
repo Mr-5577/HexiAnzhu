@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <VisaManageForm v-if="!loading && businessId" mode="edit" :conId="bizId" :visaId="businessId" />
+        <VisaManageForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :visaId="businessId" />
     </div>
 </template>
 

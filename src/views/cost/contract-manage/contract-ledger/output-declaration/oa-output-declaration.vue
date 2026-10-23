@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <OutputValueForm v-if="!loading && businessId" mode="edit" :conId="bizId" :prod-id="businessId" />
+        <OutputValueForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :prod-id="businessId" />
     </div>
 </template>
 

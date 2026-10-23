@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <EngineeringPriceForm v-if="!loading && businessId" mode="edit" :conId="bizId" :auditPriceId="businessId" />
+        <EngineeringPriceForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :auditPriceId="businessId" />
     </div>
 </template>
 

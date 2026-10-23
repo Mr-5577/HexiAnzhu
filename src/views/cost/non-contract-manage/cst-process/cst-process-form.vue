@@ -295,6 +295,7 @@ const loadDetail = async () => {
       id: props.cstProcessId,
       isWithFlow: true,
     });
+    console.log("合同详情", res);
     if (res.code === 200 && res.data) {
       const { bill, process, flowBase, finaDs, annexList, flowList, cstM } =
         res.data;

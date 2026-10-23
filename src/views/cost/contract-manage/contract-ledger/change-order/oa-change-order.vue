@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <ChangeOrderForm v-if="!loading && businessId" mode="edit" :conId="bizId" :changeId="businessId" />
+        <ChangeOrderForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :changeId="businessId" />
     </div>
 </template>
 

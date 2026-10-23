@@ -9,7 +9,7 @@
             <span>数据加载中...</span>
         </div>
         <!-- 单据内容 -->
-        <PaymentApplicationForm v-if="projId && businessId" mode="edit" :paymentId="businessId" :projId="projId"
+        <PaymentApplicationForm v-if="projId && businessId" :mode="'edit'" :paymentId="businessId" :projId="projId"
             :conId="bizId" />
 
     </div>

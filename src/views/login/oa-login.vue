@@ -285,11 +285,11 @@ const resolveBizRoute = async (
     case "CON_TSSX": // 合同特殊事项
     case "CON_GCHJ": // 合同工程核价
     case "CON_DED": // 合同奖罚/款项调整
-    // 这里走单据详情页
-    return buildRoutePath(DEFAULT_ROUTE[bizItemCode], {
-      billId, // 单据ID
-      bizId, // 业务ID
-    });
+      // 这里走单据详情页
+      return buildRoutePath(DEFAULT_ROUTE[bizItemCode], {
+        billId, // 单据ID
+        bizId, // 业务ID
+      });
     // ---------- 以下业务为单路径占位，待补充真实路由 ----------
     case "CON_VOID": // 合同作废
     case "CON_LV_RECV": // 履约保证金收取
@@ -339,7 +339,7 @@ const handleOALogin = async (
 
       ElMessage.success("登录成功，正在跳转...");
       await new Promise((resolve) => setTimeout(resolve, 1000));
-
+      await getRoleList(); // 获取角色列表
       checkIfUnmounted();
       // 核心：根据 bizItemCode -> subBizCode -> mode 三级路由解析
       const targetPath = await resolveBizRoute(
@@ -443,6 +443,16 @@ const handleRetry = () => {
   if (isUnmounted) return;
   errorMessage.value = "";
   handleRouteParams();
+};
+const getRoleList = async () => {
+  try {
+    const res = await userApi.getMyRoleList();
+    if (res.code === 200) {
+      userStore.setRoleList(res.data || []);
+    }
+  } catch (error) {
+    console.error("获取角色列表失败:", error);
+  }
 };
 
 onMounted(() => {
