@@ -212,11 +212,6 @@ const supplierOptions = ref([]);
 const proProfOptions = ref([]);
 const acctProjOptions = ref([]);
 const paymentTypeOptions = ref([]);
-const payRateOptions = ref([
-  { id: 1, name: "节点" },
-  { id: 2, name: "比例" },
-  { id: 3, name: "材料" },
-]);
 
 // 明细表数据
 const priceTable = ref([]);

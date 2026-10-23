@@ -18,7 +18,7 @@
         <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="loading"
           :treeConfig="treeConfig" :readonly="true" :pagination="false" @row-click="onRowClick">
           <template #busiSpecId="{ row }">
-            {{ getLabel(row?.busiSpecId) }}
+            {{ getEnumLabel(busiSpecIdEnum, row?.busiSpecId) }}
           </template>
           <template #purLeadDept="{ row }">
             {{ getEnumLabel(purLeadDeptEnum, row?.purLeadDept) }}
@@ -41,8 +41,8 @@
     </div>
 
     <!-- 新增/编辑 合同类别弹窗 -->
-    <contract-category-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId" :proProfOptions="proProfOptions"
-      @success="handleSaveSuccess" />
+    <contract-category-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId"
+      :proProfOptions="proProfOptions" @success="handleSaveSuccess" />
   </div>
 </template>
 
@@ -59,7 +59,7 @@ import ContractTemplateSetting from "./contract-template-setting.vue";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
 import { buildTree } from "@/utils/tree";
 import { getEnumLabel } from "@/utils/enum.ts";
-import { purLeadDeptEnum } from "@/constants/master-data/enums.ts";
+import { busiSpecIdEnum, purLeadDeptEnum } from "@/constants/master-data/enums.ts";
 import { useDict } from "@/composables/use-dict.ts";
 import { dictMapping } from "@/utils/dict-mapping.ts";
 
@@ -116,7 +116,7 @@ const columns: TableColumnItem[] = [
   { label: "操作", width: 170, slots: { default: "action" }, fixed: "right" },
 ];
 const getLabel = (id) => {
-  if(!id) return '-'
+  if (!id) return '-'
   const label = proProfOptions.value.find(item => item.id == id)?.dicLabel
   return label ?? '-'
 }
@@ -256,7 +256,7 @@ const handleSaveSuccess = () => {
   getDataList();
 };
 
-onMounted(async() => {
+onMounted(async () => {
   await loadDicts();
   getDataList();
 });
