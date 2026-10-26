@@ -110,19 +110,19 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="结算类型" prop="settleType" required>
                 <EnumSelect v-model="formData.settleType" :options="settleTypeEnum" clearable placeholder="请选择结算类型"
-                  :width="'100%'" />
+                  :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="申报结算金额" prop="applySettleAmt" required>
-                <el-input-number v-model="formData.applySettleAmt" placeholder="申报结算金额" :precision="2" :controls="false"
-                  :disabled="isReadonly" style="width: 100%" />
+                <el-input-number v-model="formData.applySettleAmt" placeholder="申报结算金额" :min="0" :precision="2"
+                  :controls="false" :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item prop="settlePayPlanDate" label="结算款计划付款日期" label-width="150" required>
+              <el-form-item label="结算款计划付款日期" prop="settlePayPlanDate" label-width="150" required>
                 <el-date-picker v-model="formData.settlePayPlanDate" type="date" placeholder="请选择日期"
-                  value-format="YYYY-MM-DD" style="width: 100%" />
+                  value-format="YYYY-MM-DD" style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :span="24">
@@ -134,8 +134,8 @@
             <el-col :span="24">
               <el-form-item label="结算申报文件">
                 <base-upload v-model:file-list="settleApplyFileList" :limit="9" :multiple="false" :showIcon="true"
-                  :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件"
-                  :disabled="isReadonly" @success="handleUploadSuccess" />
+                  :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件"
+                  :disabled="isReadonly" @success="uploadSettleApplySuccess" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -143,11 +143,11 @@
 
         <!-- 款项调整 -->
         <FormCard id="card-ded" icon="⚖️" title="款项调整" v-model:collapsed="collapsedCards.ded">
-          <vxe-editable-table ref="vxeTableRef" v-model="dedTable" :columns="dedColumns" :rowKey="'id'" :readonly="true"
-            :pagination="false" :height="'200px'">
+          <vxe-editable-table ref="vxeTableRef" v-model="dedAggregatedTable" :columns="dedColumns" :rowKey="'id'"
+            :readonly="true" :pagination="false" :height="'200px'">
           </vxe-editable-table>
           <div class="deduction-summary">
-            合计：<span>999</span>
+            合计：<span>{{ dedLeaveAmtTotal }}</span>
           </div>
         </FormCard>
 
@@ -173,14 +173,14 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="成本审核金额" prop="costFirstAmt">
-                <el-input-number v-model="formData.costFirstAmt" :precision="2" :controls="false" placeholder=""
+              <el-form-item label="成本审核金额" prop="costSecondAmt">
+                <el-input-number v-model="formData.costSecondAmt" :precision="2" :controls="false" placeholder=""
                   style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="成本审减金额" prop="costFirstDecAmt">
-                <el-input-number v-model="formData.costFirstDecAmt" :precision="2" :controls="false" disabled
+              <el-form-item label="成本审减金额" prop="costSecondDecAmt">
+                <el-input-number v-model="formData.costSecondDecAmt" :precision="2" :controls="false" disabled
                   style="width: 100%">
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
@@ -223,8 +223,8 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="审计岗签字日期" prop="auditFirstSignDate">
-                <el-date-picker v-model="formData.auditFirstSignDate" type="date" placeholder=""
+              <el-form-item label="审计岗签字日期" prop="auditSecondSignDate">
+                <el-date-picker v-model="formData.auditSecondSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
               </el-form-item>
             </el-col>
@@ -247,15 +247,15 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="结算额未请款" prop="unappliedAmt">
-                <el-input-number v-model="formData.unappliedAmt" :precision="2" :controls="false" disabled
-                  style="width: 100%" />
+              <!-- 结算额未请款 = 最终结算金额-累计已请款 -->
+              <el-form-item label="结算额未请款">
+                <el-input-number v-model="unappliedAmt" :precision="2" :controls="false" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="结算额未付款" prop="unpaidAmt">
-                <el-input-number v-model="formData.unpaidAmt" :precision="2" :controls="false" disabled
-                  style="width: 100%" />
+              <!-- 结算额未付款 = 最终结算金额-累计已付款 -->
+              <el-form-item label="结算额未付款">
+                <el-input-number v-model="unpaidAmt" :precision="2" :controls="false" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :span="24">
@@ -266,8 +266,8 @@
             </el-col>
             <el-col :span="24">
               <el-form-item label="最终结算文件" prop="finalSettleFileList">
-                <!-- <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false" :showIcon="true"
-                  :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" disabled /> -->
+                <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false" :showIcon="true"
+                  :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -289,7 +289,7 @@
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
+              :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
               @success="handleUploadSuccess" />
           </el-form-item>
         </FormCard>
@@ -304,7 +304,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, useTemplateRef, watch } from "vue";
+import { ref, computed, onMounted, useTemplateRef, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
@@ -318,10 +318,9 @@ import FloatNav from "@/components/base/base-float-nav.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
-import { toBig } from "@/utils/big-number";
+import { bigSum, formatThousandWithPlaces, roundBy, toBig } from "@/utils/big-number";
 import { useGoBack } from "@/composables/use-go-back";
 import { formType } from "@/types/form/form-types";
-import { specialMatterApi } from "@/api/cost/contract-manage/special-matter-api";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
@@ -330,6 +329,8 @@ import { useMenuStore } from "@/stores/menu-store";
 import { dictMapping } from "@/utils/dict-mapping";
 import { useDict } from "@/composables/use-dict";
 import { settleTypeEnum } from "@/constants/contract-manage/enums";
+import { paymentAdjustApi } from "@/api/cost/contract-manage/payment-adjust-api";
+import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
 
 defineOptions({ name: "contract-settle-form" });
 
@@ -361,7 +362,7 @@ const NAV_CARDS = [
   { id: "card-finalPay", icon: "💴", label: "应付尾款" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
-const { collapsedCards, toggleCard } = useFormLayout(NAV_CARDS);
+const { collapsedCards } = useFormLayout(NAV_CARDS);
 const visibleNavCards = NAV_CARDS;
 
 const router = useRouter();
@@ -455,22 +456,15 @@ const initFormData = () => ({
   recvDocDate: "", // 收到资料时间
   operSignDate: "", // 成本经办人签字日期
   costSignDate: "", // 成本负责人签字日期
-  costFirstAmt: 0, // 成本审核金额
-  costFirstDecAmt: 0, // 成本审减金额
+  costSecondAmt: 0, // 成本审核金额
+  costSecondDecAmt: 0, // 成本审减金额
   // 审计审核
   auditAmt: 0, // 审计审核金额
   auditDecAmt: 0, // 审计审减金额
-  auditFirstSignDate: "", // 审计岗签字日期
+  auditSecondSignDate: "", // 审计岗签字日期
   // 最终审定
   finalSettleAmt: 0, // 最终结算金额
   finalSettleSignDate: "", // 最终结算签字日期
-  unappliedAmt: 0, // 结算额未请款 = 最终结算金额 - 累计已请款
-  unpaidAmt: 0, // 结算额未付款 = 最终结算金额 - 累计已付款
-  // 款项类型
-  warrantyAmt: 0, // 质保金金额
-  settlePaymentAmt: 0, // 结算款金额（自动计算，可修改）
-  settlePaymentDate: "", // 结算款计划付款日期
-  // 最终结算说明
   settleDesc: "", // 最终结算说明
 
 });
@@ -493,22 +487,58 @@ const { getDictList, loadDicts } = useDict(
 );
 // 款项类型
 const paymentTypeOptions = computed(() => getDictList(dictMapping.paymentType));
+// 调整类型
+const dedTypeOptions = computed(() => getDictList(dictMapping.dedType));
+// 结算额未请款 = 最终结算金额 - 累计请款
+const unappliedAmt = computed(
+  () =>
+    roundBy(
+      toBig(formData.value.finalSettleAmt || 0).minus(toBig(formData.value.sumAppyAmt || 0)),
+      2,
+    ) + 0, // +0 消除 -0
+);
 
-// 款项调整表格
-const dedTable = ref([]);
+// 结算额未付款 = 最终结算金额 - 累计实付
+const unpaidAmt = computed(
+  () =>
+    roundBy(
+      toBig(formData.value.finalSettleAmt || 0).minus(toBig(formData.value.sumPaidAmt || 0)),
+      2,
+    ) + 0,
+);
+
+// 全量款项调整表格
+const dedSourceTable = ref([]);
+const dedAggregatedTable = ref([]);
+// 合计：累计 dedLeaveAmt（支持正负数相加）
+const dedLeaveAmtTotal = computed(() =>
+  formatThousandWithPlaces(bigSum((dedSourceTable.value || []).map((r) => r.dedLeaveAmt || 0))),
+);
 const dedColumns = [
-  { prop: "dedTypeId", label: "调整类型", minWidth: 120 },
-  { prop: "dedAmt", label: "应调整金额", minWidth: 120 },
-  { prop: "dedAlreadyAmt", label: "已兑现金额", minWidth: 120 },
-  { prop: "dedLeaveAmt", label: "未兑现金额", minWidth: 120 },
-  { prop: "dedDesc", label: "涉及调整单数量", minWidth: 120 },
+  {
+    prop: "dedTypeId", label: "调整类型", minWidth: 120,
+    formatter: (val) => {
+      const targetData = dedTypeOptions.value.find((r) => r.id == val);
+      return targetData?.dicLabel || "";
+    }
+  },
+  { prop: "dedAmt", label: "应调整金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "dedAlreadyAmt", label: "已兑现金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "dedLeaveAmt", label: "未兑现金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalNum", label: "涉及调整单数量", minWidth: 120 },
 ]
 
 // 应付尾款表格
 const finalPayTable = ref([]);
 const finalPayColumns = [
-  { prop: "payTypeId", label: "款项类型", minWidth: 120 },
-  { prop: "costPayAmt", label: "应付金额", minWidth: 120 },
+  {
+    prop: "payTypeId", label: "款项类型", minWidth: 120,
+    formatter: (val) => {
+      const tagetData = paymentTypeOptions.value.find((r) => r.id == val);
+      return tagetData?.dicLabel || "";
+    }
+  },
+  { prop: "costPayAmt", label: "应付金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "payDate", label: "计划付款日期", minWidth: 120 },
 ];
 
@@ -519,6 +549,25 @@ const formRules: FormRules = {
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
   compId: [{ required: true, message: "请选择公司", trigger: "change" }],
   conId: [{ required: true, message: "请选择合同", trigger: "change" }],
+  settleType: [{ required: true, message: "请选择结算类型", trigger: "change" }],
+  applySettleAmt: [
+    {
+      required: true,
+      validator: (_rule, value, callback) => {
+        if (value === undefined || value === null || value === "") {
+          callback(new Error("请输入申报结算金额"));
+        } else if (typeof value !== "number" || Number.isNaN(value)) {
+          callback(new Error("申报结算金额必须为数字"));
+        } else if (value < 0) {
+          callback(new Error("申报结算金额不能小于 0"));
+        } else {
+          callback();
+        }
+      },
+      trigger: ["blur", "change"],
+    },
+  ],
+  settlePayPlanDate: [{ required: true, message: "请选择日期", trigger: "change" }],
 };
 
 // 生成单据编号
@@ -550,6 +599,9 @@ const clearMainCon = () => {
   formData.value.sumAppyAmt = 0;
   formData.value.sumPaidAmt = 0;
   formData.value.sumOwedAmt = 0;
+  // 清除款项调整信息
+  dedSourceTable.value = [];
+  dedAggregatedTable.value = [];
 }
 const getSelectCostAlloc = (data: any) => {
   console.log("选中的成本分摊数据:", data);
@@ -569,6 +621,9 @@ const handleCompChange = () => {
   clearMainCon();
 };
 // 附件上传成功
+const uploadSettleApplySuccess = (file: any) => {
+  settleApplyFileList.value.push(file);
+}
 const handleUploadSuccess = (file: any) => {
   tempFileList.value.push(file);
 };
@@ -586,6 +641,7 @@ const handleMainConSelect = async (data) => {
     let newData = data || [];
     await getConMainData(newData[0].id, false); // 获取合同信息，只回填合同信息，不回填项目信息
     await getConTotal(newData[0].id);
+    await getConDedData(newData[0].id);
   }
 };
 
@@ -652,7 +708,7 @@ const getConTotal = async (inputConId) => {
 
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
-      typeList: [0, 1, 2, , 3, 4, 7, 8, 10],
+      typeList: [0, 1, 2, 3, 4, 7, 8, 10],
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -692,16 +748,79 @@ const getConTotal = async (inputConId) => {
     console.error("获取合同结算信息失败:", error);
   }
 };
+
+// 查询合同下的款项调整
+const getConDedData = async (inputConId) => {
+  if (!inputConId) return;
+  try {
+    const params = {
+      statusList: [40],
+      conId: inputConId,
+    }
+    const res = await paymentAdjustApi.getDedList(params);
+    if (res.code === 200) {
+      const list = res.data || [];
+      // 这里保存全量数据，用于后续计算
+      dedSourceTable.value = list.map((item) => {
+        return {
+          id: undefined,
+          conBillId: undefined,
+          dedId: undefined, // 扣款事项ID
+          dedName: "", // 扣款事项
+          dedAmt: item.dedAmt || 0, // 应调整金额
+          dedTypeId: item.dedTypeId, // 调整类型ID
+          dedAlreadyAmt: item.dedUsedAmt || 0, // 已兑现金额
+          dedLeaveAmt: item.dedLeaveAmt || 0, // 未兑现金额
+        }
+      })
+      // 汇总数据
+      dedAggregatedTable.value = aggregateDedTable();
+    }
+  } catch (error) {
+    console.error("查询合同下的款项调整失败:", error);
+  }
+}
+/**
+ * 按 dedTypeId 汇总款项调整数据
+ */
+const aggregateDedTable = () => {
+  const groupMap = new Map<any, any>();
+  (dedSourceTable.value || []).forEach((item) => {
+    const key = item.dedTypeId;
+    if (!groupMap.has(key)) {
+      groupMap.set(key, {
+        dedTypeId: item.dedTypeId,
+        dedAmtList: [],
+        dedAlreadyAmtList: [],
+        dedLeaveAmtList: [],
+        totalNum: 0,
+      });
+    }
+    const g = groupMap.get(key);
+    g.dedAmtList.push(item.dedAmt);
+    g.dedAlreadyAmtList.push(item.dedAlreadyAmt);
+    g.dedLeaveAmtList.push(item.dedLeaveAmt);
+    g.totalNum += 1;
+  });
+  return Array.from(groupMap.values()).map((g) => ({
+    dedTypeId: g.dedTypeId,
+    dedAmt: roundBy(bigSum(g.dedAmtList), 2),
+    dedAlreadyAmt: roundBy(bigSum(g.dedAlreadyAmtList), 2),
+    dedLeaveAmt: roundBy(bigSum(g.dedLeaveAmtList), 2),
+    totalNum: g.totalNum,
+  }));
+}
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!settleId.value) return;
   try {
-    const res = await specialMatterApi.getSpecialDetail({ id: settleId.value, isWithFlow: true, });
+    const res = await contractSettleApi.getSettleById({ id: settleId.value, isWithFlow: true, });
     if (res.code === 200 && res.data) {
-      const { bill, flowBase, special, annexList, flowList } = res.data;
+      const { bill = {}, flowBase = {}, settle = {}, annexList, flowList = {}, settleDeds, prodVals, cstM, annexApplyList, annexFinalList } = res.data;
       billData.value = { ...billData.value, ...bill };
       flowListData.value = { ...flowListData.value, ...flowList };
       flowBaseData.value = { ...flowBaseData.value, ...flowBase };
+      cstMData.value = { ...cstMData.value, ...cstM };
       if (bill.conId) {
         await getConMainData(bill.conId, false);
         await getConTotal(bill.conId);
@@ -709,9 +828,9 @@ const loadDetail = async () => {
       // 填充表单数据
       formData.value = {
         ...formData.value,
-        id: special.id,
-        status: special.status,
-        conBillId: special.conBillId,
+        id: settle.id,
+        status: settle.status,
+        conBillId: settle.conBillId,
         bizTitle: bill.bizTitle,
         segId: flowBase.segId,
         segName: flowBase.segName,
@@ -723,26 +842,95 @@ const loadDetail = async () => {
         compId: flowBase.compId,
         compName: flowBase.compName,
         userName: flowBase.userName,
-        createDate: special.createDate,
+        createDate: settle.createDate,
         conId: bill.conId,
-
-        signAmt: special.signAmt, // 合同金额
-        sumProdVal: special.totalProdVal, // 累计产值
-        sumPayAmt: special.totalPayable, // 累计应付
-        sumAppyAmt: special.totalAppyAmt, // 累计请款
-        sumPaidAmt: special.totalPaid, // 累计实付
-        sumOwedAmt: special.totalOwed, // 累计欠款
+        // 合同
+        signAmt: settle.signAmt ?? 0,
+        addAmt: settle.addAmt ?? 0,
+        sumChangeAmt: settle.sumChangeAmt ?? 0,
+        preSettleAmt: settle.preSettleAmt ?? 0,
+        sumProdVal: settle.sumProdVal ?? 0,
+        sumPayAmt: settle.sumPayAmt ?? 0,
+        sumAppyAmt: settle.sumAppyAmt ?? 0,
+        sumPaidAmt: settle.sumPaidAmt ?? 0,
+        sumOwedAmt: settle.sumOwedAmt ?? 0,
+        // 结算申报
+        settleType: settle.settleType,
+        applySettleAmt: settle.applySettleAmt ?? 0,
+        applyDesc: settle.applyDesc ?? "",
+        // 成本审核
+        recvDocDate: settle.recvDocDate,
+        operSignDate: settle.operSignDate,
+        costSignDate: settle.costSignDate,
+        costSecondAmt: settle.costSecondAmt ?? 0,
+        costSecondDecAmt: settle.costSecondDecAmt ?? 0,
+        // 审计审核
+        auditAmt: settle.auditAmt ?? 0,
+        auditDecAmt: settle.auditDecAmt ?? 0,
+        auditSecondSignDate: settle.auditSecondSignDate,
+        // 最终审定
+        finalSettleAmt: settle.finalSettleAmt ?? 0,
+        finalSettleSignDate: settle.finalSettleSignDate,
+        settleDesc: settle.settleDesc ?? "",
       };
-      if (annexList && annexList.length > 0) {
-        tempFileList.value = annexList;
+      // 款项调整数据
+      dedSourceTable.value = settleDeds || [];
+      dedAggregatedTable.value = settleDeds || [];
+      // 应付尾款列表
+      finalPayTable.value = prodVals || [];
+      // 结算款计划付款日期 取应付尾款列表的第一条数据的日期
+      if (finalPayTable.value.length > 0) {
+        formData.value.settlePayPlanDate = finalPayTable.value[0]?.prodDate || undefined;
       }
+      // 结算申报文件
+      settleApplyFileList.value = annexApplyList || [];
+      // 最终审定文件
+      finalSettleFileList.value = annexFinalList || [];
+      // 结算相关文件
+      tempFileList.value = annexList || [];
     }
   } catch (error) { }
 };
+// 校验失败后：滚动到第一个错误项并聚焦对应控件
+const scrollToField = (el: HTMLElement) => {
+  const scrollContainer = el.closest(".form-scroll-area") as HTMLElement | null;
+  if (scrollContainer) {
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const targetTop =
+      scrollContainer.scrollTop + (elRect.top - containerRect.top) - 16;
+    scrollContainer.scrollTo({ top: targetTop, behavior: "smooth" });
+  } else {
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  nextTick(() => {
+    const focusable = el.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), textarea, .el-select__wrapper, .el-date-editor input, [tabindex]',
+    );
+    focusable?.focus({ preventScroll: true });
+  });
+};
 
+const focusFirstError = (invalidFields?: Record<string, any>) => {
+  const invalidProps = Object.keys(invalidFields ?? {});
+  if (!invalidProps.length) return;
+  const formInst = formRef.value as any;
+  const field = formInst?.fields?.find((f: any) => invalidProps.includes(f.prop));
+  const el = field?.$el as HTMLElement | undefined;
+  if (!el) return;
+
+  const card = el.closest("[id^='card-']") as HTMLElement | null;
+  const cardKey = card?.id?.replace("card-", "");
+  if (cardKey && (collapsedCards as any)[cardKey]) {
+    (collapsedCards as any)[cardKey] = false;
+    setTimeout(() => scrollToField(el), 300);
+  } else {
+    scrollToField(el);
+  }
+};
 // 构建参数
 const buildParams = () => {
-  const params = {
+  let params: any = {
     bill: {
       ...billData.value,
       id: billData.value.id || undefined,
@@ -762,16 +950,46 @@ const buildParams = () => {
       conBillId: formData.value.conBillId,
       status: formData.value.status,
       signAmt: formData.value.signAmt, // 合同金额
+      addAmt: formData.value.addAmt, // 补充合同金额
+      sumChangeAmt: formData.value.sumChangeAmt, // 累计变更签证
+      preSettleAmt: formData.value.preSettleAmt, // 预结算金额
       sumProdVal: formData.value.sumProdVal, // 累计产值
       sumPayAmt: formData.value.sumPayAmt, // 累计应付
+      sumAppyAmt: formData.value.sumAppyAmt, // 累计请款
       sumPaidAmt: formData.value.sumPaidAmt, // 累计实付
       sumOwedAmt: formData.value.sumOwedAmt, // 累计欠款
+      // 结算申报信息
+      settleType: formData.value.settleType, // 结算类型
+      applySettleAmt: formData.value.applySettleAmt, // 申报结算金额
+      applyDesc: formData.value.applyDesc, // 申报结算说明
+      // 成本审核信息
+      recvDocDate: formData.value.recvDocDate, // 收到资料时间
+      operSignDate: formData.value.operSignDate, // 成本经办人签字日期
+      costSignDate: formData.value.costSignDate, // 成本负责人签字日期
+      costSecondAmt: formData.value.costSecondAmt, // 成本审核金额
+      costSecondDecAmt: formData.value.costSecondDecAmt, // 成本审减金额
+      // 审计信息
+      auditAmt: formData.value.auditAmt, // 审计金额
+      auditDecAmt: formData.value.auditDecAmt, // 审计减金额
+      auditSecondSignDate: formData.value.auditSecondSignDate, // 审计岗签字日期
+      // 最终审定
+      finalSettleAmt: formData.value.finalSettleAmt, // 最终审定金额
+      finalSettleSignDate: formData.value.finalSettleSignDate, // 最终审定签字日期
+      settleDesc: formData.value.settleDesc, // 最终审定说明
     },
-    settleDeds: dedTable.value || [], // 款项调整
+    settleDeds: dedSourceTable.value || [], // 款项调整
     prodVals: finalPayTable.value || [], // 应付尾款
     annexApplyList: settleApplyFileList.value || [], // 结算申报文件列表
     annexFinalList: finalSettleFileList.value || [], // 结算最终文件列表
     annexList: tempFileList.value || [], // 附件列表
+  }
+  // 成本分摊
+  if (cstMData.value?.allocDs && cstMData.value.allocDs?.length > 0) {
+    params.cstM = {
+      ...cstMData.value,
+      projId: formData.value.projId,
+      bizType: formType.CON_SETTLE,
+    };
   }
   return params;
 }
@@ -786,7 +1004,7 @@ const handleSave = async () => {
     await formRef.value.validate();
     submitLoading.value = true;
     const params = buildParams();
-    const res = await specialMatterApi.saveSpecial(params);
+    const res = await contractSettleApi.saveSettle(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
       settleId.value = res.data;
@@ -794,7 +1012,7 @@ const handleSave = async () => {
       await loadDetail();
     }
   } catch (error) {
-    console.log("失败", error);
+    focusFirstError(error as Record<string, any>);
   } finally {
     submitLoading.value = false;
   }
@@ -809,7 +1027,7 @@ const handleSubmit = async () => {
     await formRef.value.validate();
     submitLoading.value = true;
     const params = buildParams();
-    const res = await specialMatterApi.submitSpecial(params);
+    const res = await contractSettleApi.submitSettle(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
       const redirectRes = await commonApi.generateRedirectUrl({
@@ -824,7 +1042,7 @@ const handleSubmit = async () => {
       }
     }
   } catch (error) {
-    console.log("失败", error);
+    focusFirstError(error as Record<string, any>);
   } finally {
     submitLoading.value = false;
   }
@@ -836,7 +1054,7 @@ const handleDelete = async () => {
     type: "warning",
   }).then(async () => {
     try {
-      const res = await specialMatterApi.delSpecial(settleId.value);
+      const res = await contractSettleApi.delSettle(settleId.value);
       if (res.code === 200) {
         ElMessage.success("删除成功");
         goBack();
@@ -853,7 +1071,7 @@ const handleCancel = async () => {
     type: "warning",
   }).then(async () => {
     try {
-      const res = await specialMatterApi.voidSpecial(settleId.value);
+      const res = await contractSettleApi.voidSettle(settleId.value);
       if (res.code === 200) {
         ElMessage.success("作废成功");
         goBack();
@@ -881,7 +1099,7 @@ const handleViewProcess = async () => {
 }
 
 const initData = async () => {
-  // await loadDicts(); // 加载字典
+  await loadDicts(); // 加载字典
   if (isAdd.value) {
     formData.value.userName = userStore.userInfo?.empName || "";
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
@@ -890,6 +1108,7 @@ const initData = async () => {
       // 从合同入口进入：回填项目、公司、合同全部信息
       await getConMainData(props.conId, true);
       await getConTotal(props.conId);
+      await getConDedData(props.conId);
     }
   } else {
     if (settleId.value) {
