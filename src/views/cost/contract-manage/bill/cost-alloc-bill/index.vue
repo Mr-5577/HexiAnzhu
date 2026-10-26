@@ -32,6 +32,13 @@ const billDetailRef = ref<InstanceType<typeof BillDetail>>();
 const viewBillDetail = (row: any) => {
     activeTab.value = "bill-detail";
     nextTick(() => {
+        const params = {
+            ownerId: row.ownerId,
+            ownerType: row.ownerType,
+            itemNo: row.itemNo,
+            itemName: row.itemName,
+        }
+        billDetailRef.value?.searchDetailByLocate(params);
     });
 };
 </script>

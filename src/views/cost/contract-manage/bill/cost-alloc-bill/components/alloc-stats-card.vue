@@ -1,41 +1,56 @@
 <template>
-    <div class="alloc-stats-card" v-loading="loading" :element-loading-text="'加载中...'">
+    <div class="alloc-stats-card" v-loading="loading" element-loading-text="加载中...">
+
         <!-- 应分摊 -->
-        <div class="stat-item" style="--stat-color: var(--stat-color-should)">
-            <div class="stat-label">应分摊笔数</div>
-            <div class="stat-value">
-                <span class="num">{{ formatCount(data.shouldAllocCount) }}</span>
-                <span class="unit">笔</span>
+        <div class="stat-item stat-item--should">
+            <div class="stat-icon">
+                <el-icon>
+                    <Document />
+                </el-icon>
+            </div>
+            <div class="stat-content">
+                <span class="stat-label">应分摊笔数</span>
+                <span class="stat-value">
+                    {{ formatCount(data.shouldAllocCount) }}
+                    <span class="stat-unit">笔</span>
+                </span>
             </div>
         </div>
-
-        <div class="stat-divider" />
 
         <!-- 已分摊 -->
-        <div class="stat-item" style="--stat-color: var(--stat-color-done)">
-            <div class="stat-label">已分摊笔数</div>
-            <div class="stat-value">
-                <span class="num">{{ formatCount(data.allocatedCount) }}</span>
-                <span class="unit">笔</span>
+        <div class="stat-item stat-item--done">
+            <div class="stat-icon">
+                <el-icon>
+                    <CircleCheck />
+                </el-icon>
+            </div>
+            <div class="stat-content">
+                <span class="stat-label">已分摊笔数</span>
+                <span class="stat-value">
+                    {{ formatCount(data.allocatedCount) }}
+                    <span class="stat-unit">笔</span>
+                </span>
             </div>
         </div>
 
-        <div class="stat-divider" />
-
-        <!-- 待分摊（含细分） -->
-        <div class="stat-item stat-item--wait" style="--stat-color: var(--stat-color-wait)">
-            <div class="stat-label">待分摊笔数</div>
-            <div class="stat-value">
-                <span class="num">{{ formatCount(data.waitAllocCount) }}</span>
-                <span class="unit">笔</span>
+        <!-- 待分摊（细分并入数字行） -->
+        <div class="stat-item stat-item--wait">
+            <div class="stat-icon">
+                <el-icon>
+                    <Clock />
+                </el-icon>
             </div>
-            <div class="stat-desc" v-if="hasWaitDetail">
-                其中
-                <span class="desc-item">土建 <b>{{ formatCount(detail.civil) }}</b></span>
-                <span class="desc-dot">·</span>
-                <span class="desc-item">安装 <b>{{ formatCount(detail.install) }}</b></span>
-                <span class="desc-dot">·</span>
-                <span class="desc-item">装修 <b>{{ formatCount(detail.decoration) }}</b></span>
+            <div class="stat-content">
+                <span class="stat-label">待分摊笔数</span>
+                <span class="stat-value">
+                    {{ formatCount(data.waitAllocCount) }}
+                    <span class="stat-unit">笔</span>
+                    <span v-if="hasWaitDetail" class="stat-detail">
+                        <span v-if="detail.civil">土建 <b>{{ formatCount(detail.civil) }}</b></span>
+                        <span v-if="detail.install">安装 <b>{{ formatCount(detail.install) }}</b></span>
+                        <span v-if="detail.decoration">装修 <b>{{ formatCount(detail.decoration) }}</b></span>
+                    </span>
+                </span>
             </div>
         </div>
     </div>
@@ -43,28 +58,25 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { Document, CircleCheck, Clock } from "@element-plus/icons-vue";
 
 defineOptions({ name: "AllocStatsCard" });
 
-/** 待分摊细分 */
 export interface AllocWaitDetail {
-    civil?: number;      // 土建
-    install?: number;    // 安装
-    decoration?: number; // 装修
+    civil?: number;
+    install?: number;
+    decoration?: number;
 }
 
-/** 统计卡片数据 */
 export interface AllocStatsData {
-    shouldAllocCount?: number;      // 应分摊笔数
-    allocatedCount?: number;        // 已分摊笔数
-    waitAllocCount?: number;        // 待分摊笔数
+    shouldAllocCount?: number;
+    allocatedCount?: number;
+    waitAllocCount?: number;
     waitAllocDetail?: AllocWaitDetail;
 }
 
 interface Props {
-    /** 统计数据 */
     data?: AllocStatsData;
-    /** 加载态 */
     loading?: boolean;
 }
 
@@ -73,109 +85,151 @@ const props = withDefaults(defineProps<Props>(), {
     loading: false,
 });
 
-const detail = computed<AllocWaitDetail>(() => props.data.waitAllocDetail ?? {});
-
+const detail = computed(() => props.data.waitAllocDetail ?? {});
 const hasWaitDetail = computed(() => {
     const d = detail.value;
-    return (d.civil ?? 0) > 0 || (d.install ?? 0) > 0 || (d.decoration ?? 0) > 0;
+    return !!(d.civil || d.install || d.decoration);
 });
 
 const formatCount = (v?: number) => {
-    if (v == null || Number.isNaN(Number(v))) return "0";
-    return Number(v).toLocaleString("zh-CN");
+    const n = Number(v);
+    return Number.isFinite(n) ? n.toLocaleString("zh-CN") : "0";
 };
 </script>
 
 <style scoped lang="scss">
 .alloc-stats-card {
-    /* ===== 可主题化变量（外部可覆盖） ===== */
-    --stat-color-should: #0a649c;
-    /* 应分摊：主色 */
-    --stat-color-done: #16a34a;
-    /* 已分摊：完成绿 */
-    --stat-color-wait: #ea580c;
-    /* 待分摊：待办橙 */
+    --c-should: #2563eb;
+    --c-should-deep: #1d4ed8;
+    --c-should-soft: #eef4ff;
+    --c-done: #10b981;
+    --c-done-deep: #047857;
+    --c-done-soft: #e9fbf3;
+    --c-wait: #f59e0b;
+    --c-wait-deep: #b45309;
+    --c-wait-soft: #fff6e5;
 
     display: flex;
     align-items: stretch;
     width: 100%;
     box-sizing: border-box;
-    background: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -12px rgba(15, 23, 42, 0.12);
     overflow: hidden;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .stat-item {
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 10px 20px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    position: relative;
+
+    &--should {
+        --c: var(--c-should);
+        --c-deep: var(--c-should-deep);
+        --c-soft: var(--c-should-soft);
+    }
+
+    &--done {
+        --c: var(--c-done);
+        --c-deep: var(--c-done-deep);
+        --c-soft: var(--c-done-soft);
+    }
+
+    &--wait {
+        --c: var(--c-wait);
+        --c-deep: var(--c-wait-deep);
+        --c-soft: var(--c-wait-soft);
+    }
 }
 
-.stat-divider {
-    width: 1px;
-    margin: 14px 0;
-    background: #eef2f6;
-    flex-shrink: 0;
+/* 左侧图标块 */
+.stat-icon {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--c-soft);
+    color: var(--c);
+    font-size: 18px;
+
+    /* 让内部 el-icon 跟随 */
+    .el-icon {
+        font-size: 18px;
+    }
+}
+
+/* 右侧文字上下结构 */
+.stat-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: 1px;
 }
 
 .stat-label {
-    display: flex;
-    align-items: center;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.4;
     color: #64748b;
-    margin-bottom: 6px;
-
-    &::before {
-        content: "";
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--stat-color);
-        margin-right: 6px;
-    }
 }
 
 .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-deep);
     display: flex;
     align-items: baseline;
-    gap: 4px;
-    color: var(--stat-color);
-
-    .num {
-        font-size: 26px;
-        font-weight: 600;
-        line-height: 1.1;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .unit {
-        font-size: 12px;
-        font-weight: 500;
-        color: #94a3b8;
-    }
+    flex-wrap: wrap;
+    column-gap: 4px;
+    row-gap: 2px;
 }
 
-.stat-desc {
-    margin-top: 6px;
-    font-size: 12px;
+.stat-unit {
+    font-size: 11px;
+    font-weight: 500;
     color: #94a3b8;
-    line-height: 1.5;
+}
 
-    b {
-        color: #475569;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
+/* 待分摊细分：并入 value 行 */
+.stat-detail {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    margin-left: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: #94a3b8;
+
+    span {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2px;
     }
 
-    .desc-dot {
-        margin: 0 4px;
+    span+span::before {
+        content: "·";
+        margin: 0 5px;
         color: #cbd5e1;
+    }
+
+    b {
+        font-weight: 600;
+        color: var(--c-deep);
+        font-variant-numeric: tabular-nums;
     }
 }
 </style>

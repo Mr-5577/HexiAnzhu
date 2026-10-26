@@ -145,6 +145,18 @@ export const bizTypeKey = {
   NCON_FEE: "NCON_FEE", // 费用报销
 } as const;
 
+/** 合同-成本分摊类型 */
+export const CON_BIZ_TYPES = [
+  "CON_MAIN",
+  "CON_ADD",
+  "CON_BG",
+  "CON_QZ",
+  "CON_PROD",
+  "CON_SETTLE",
+];
+/** 非合同-成本分摊类业务类型 */
+export const NCON_BIZ_TYPES = ["NCON_PROC", "NCON_CST"];
+
 /** 分摊状态选项 */
 export const allocStatusEnum = [
   { label: "未分摊", value: 0, type: "info" },
@@ -200,7 +212,12 @@ export const invoiceTypesEnum = [
 export const settleTypeEnum = [
   { value: 0, label: "阶段结算" },
   { value: 1, label: "全部结算" },
-]
+];
+/** 事项类别 */
+export const businessTypeEnum = [
+  { value: "CON", label: "合同类" },
+  { value: "NCON", label: "立项类" },
+];
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(

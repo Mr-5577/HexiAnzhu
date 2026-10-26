@@ -5,8 +5,8 @@ import { http } from "@/axios/service";
  */
 export const contractSettleApi = {
   /** 查询合同结算列表 */
-  getSettleList: (data: { conId: number }) => {
-    return http.formPost("/con/settle/list", data);
+  getSettleList: (data: any) => {
+    return http.post("/con/settle/list", data);
   },
   /** 导出合同结算单据列表 */
   exportSettleList: (data: any, filename: string = "合同结算单据.xlsx") => {
@@ -18,7 +18,7 @@ export const contractSettleApi = {
     );
   },
   /** 查询单个合同结算 */
-  getSettleById: (data: { id: number }) => {
+  getSettleById: (data: { id: number; isWithFlow?: boolean }) => {
     return http.formPost("/con/settle/get", data);
   },
   /** 保存合同结算（新增/修改） */

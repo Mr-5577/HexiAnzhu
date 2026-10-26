@@ -89,8 +89,8 @@
         </template>
         <!-- 审批状态 0=草稿，10=审批中，40=已审批，80=作废，99=其他 -->
         <template #flowStatus="{ row }">
-          <el-tag size="small" :type="getEnumType(costBillStatusEnum, row?.flowStatus || 0)">
-            {{ getEnumLabel(costBillStatusEnum, row?.flowStatus || 0) }}
+          <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.flowStatus || 0)">
+            {{ getEnumLabel(conBillStatusEnum, row?.flowStatus || 0) }}
           </el-tag>
         </template>
         <!-- 是否入账 -->
@@ -138,11 +138,10 @@ import SingleRegisterDialog from "./single-register-dialog.vue";
 import ViewDialog from "./view-dialog.vue";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api.ts";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
-import { costBillStatusEnum } from "@/constants/cost/enums.ts";
 import { useMenuStore } from "@/stores/menu-store";
 import { formatThousandWithPlaces } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
-import { ReqTypeEnum } from "@/constants/contract-manage/enums.ts";
+import { conBillStatusEnum, ReqTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { exportExcelWithStyle } from "@/utils/export-excel.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
@@ -290,7 +289,7 @@ const handleAction = ({ key, row }: { key: string; row: any }) => {
 };
 // 只查询审批中、已审批
 const processStatus = computed(() => {
-  const filterData = costBillStatusEnum.filter((item) => item.value == 10 || item.value == 40);
+  const filterData = conBillStatusEnum.filter((item) => item.value == 10 || item.value == 40);
   return filterData;
 })
 // 手动分页
@@ -415,7 +414,7 @@ const handleExport = async () => {
         {
           label: '审批状态',
           prop: 'flowStatus',
-          formatter: (row: any) => getEnumLabel(costBillStatusEnum, row.flowStatus),
+          formatter: (row: any) => getEnumLabel(conBillStatusEnum, row.flowStatus),
           width: 100,
         },
         { prop: "archDate", label: "归档日期", width: 150 },
