@@ -85,7 +85,6 @@
               :showIcon="true"
               accept=".docx"
               :showTip="true"
-              :maxSize="20"
               :unrestricted="true"
               :tipText="'仅支持.docx 附件，保存前必须上传，文件不超过20M，且只能上传一个'"
               button-text="上传模板（.docx）"

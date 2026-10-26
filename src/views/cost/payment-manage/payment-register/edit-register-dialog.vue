@@ -73,7 +73,7 @@
         <el-form-item label="照片">
           <div class="photo-upload-area">
             <base-upload v-model:file-list="annexFileList" :limit="1" :multiple="true" :showIcon="true" :showTip="true"
-              :maxSize="20" :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过20M'"
+              :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过100M'"
               button-text="选择图片" size="default" @success="handleUploadSuccess" />
           </div>
         </el-form-item>

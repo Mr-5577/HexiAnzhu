@@ -284,7 +284,7 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleFileSuccess"></base-upload>
           </el-form-item>
         </div>

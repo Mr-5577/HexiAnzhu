@@ -30,7 +30,7 @@
           </div>
         </template>
         <base-upload v-model:file-list="formData.annexList" :limit="9" :multiple="false" :showIcon="true"
-          :showTip="true" :maxSize="20" :unrestricted="true" :accept="''" :tipText="'文件不超过20M，每次上传一个附件'"
+          :showTip="true" :unrestricted="true" :accept="''" :tipText="'文件不超过100M，每次上传一个附件'"
           button-text="选择文件" size="default" @success="handleFileListUpdate" />
       </el-form-item>
     </el-form>

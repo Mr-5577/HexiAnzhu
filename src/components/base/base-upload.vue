@@ -91,7 +91,7 @@ const props = withDefaults(
     accept:
       ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt,.zip,.rar,.7z",
     unrestricted: false, // 默认不开启
-    maxSize: 20,
+    maxSize: 100,
     action: "/system/uploadFile",
     disabled: false,
     showTip: true,

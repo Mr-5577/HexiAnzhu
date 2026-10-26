@@ -300,12 +300,12 @@
           v-model:collapsed="collapsedCards.annex">
           <el-form-item label="合同正文" required>
             <base-upload v-model:file-list="annexContractFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="20" :accept="'.docx'" button-text="选择文件" size="default" :disabled="isReadonly"
+              :showTip="true" :accept="'.docx'" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadConSuccess" />
           </el-form-item>
           <el-form-item label="其他附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadOtherSuccess" />
           </el-form-item>
         </FormCard>

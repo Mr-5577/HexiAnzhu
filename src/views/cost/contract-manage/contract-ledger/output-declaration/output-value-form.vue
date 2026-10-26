@@ -171,9 +171,9 @@
                   :multiple="false"
                   :showIcon="true"
                   :showTip="true"
-                  :maxSize="20"
                   :unrestricted="true"
                   :accept="''"
+                  :maxSize="200"
                   button-text="选择文件"
                   size="default"
                   :disabled="isReadonly"
@@ -393,8 +393,8 @@
     <!-- 隐藏的上传组件 -->
     <Teleport to="body">
       <div style="display: none" @click.stop @mousedown.stop>
-        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1" :maxSize="20"
-          :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
+        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1"
+          :maxSize="200" :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
           @success="handleUploadSuccess" />
       </div>
     </Teleport>

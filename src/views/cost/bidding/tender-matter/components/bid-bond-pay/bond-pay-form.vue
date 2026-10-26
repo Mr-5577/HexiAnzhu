@@ -222,7 +222,6 @@
               :multiple="false"
               :showIcon="true"
               :showTip="true"
-              :maxSize="20"
               :unrestricted="true"
               :accept="''"
               button-text="选择文件"
