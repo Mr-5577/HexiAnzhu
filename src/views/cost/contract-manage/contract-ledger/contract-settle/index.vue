@@ -2,7 +2,7 @@
 <template>
   <div class="contract-settle-wrapper">
     <!-- 使用建设占位组件 -->
-    <BuildingPlaceholder v-if="true" />
+    <BuildingPlaceholder v-if="false" />
     <template v-else>
       <div class="table-header">
         <BaseSearchCard>

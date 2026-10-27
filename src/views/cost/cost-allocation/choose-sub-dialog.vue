@@ -1,6 +1,6 @@
 <!-- 选择科目弹窗组件 -->
 <template>
-  <base-modal v-model="dialogVisible" title="选择分摊科目" width="1000px" :confirm-loading="confirmLoading"
+  <base-modal v-model="dialogVisible" title="选择分摊科目" width="1100px" :confirm-loading="confirmLoading"
     :confirm-text="'确定'" @confirm="handleConfirm" @close="handleClose">
     <div class="subject-select-wrapper">
       <div class="content-area">
@@ -44,23 +44,16 @@
             <span class="table-title">已选科目</span>
           </div>
           <div class="table-wrapper">
-            <base-table ref="tableRef" :row-key="'id'" :columns="tableColumns" :table-data="selectedTreeTableData"
-              :loading="tableLoading" :height="'450px'" :pagination="false"
-              :tree-props="{ children: 'children', hasChildren: 'hasChildren' }" :default-expand-all="false"
-              :default-expanded-keys="defaultExpandedTableKeys">
-              <!-- <template #default="{ row }">
-                <el-button
-                  v-if="row.isSelected"
-                  size="small"
-                  type="danger"
-                  text
-                  @click="handleRemoveRow(row)"
-                >
+            <vxe-editable-table ref="vxeTableRef" v-model="selectedTreeTableData" :columns="tableColumns" :rowKey="'id'"
+              :loading="tableLoading" :height="'450px'" :readonly="isReadonly" :pagination="false"
+              :treeConfig="treeConfig" @data-change="handleRatioDataChange">
+              <template #action="{ row }">
+                <el-button v-if="row.isSelected" size="small" type="danger" text @click="handleRemoveRow(row)">
                   移除
                 </el-button>
                 <span v-else style="color: #c0c4cc; font-size: 12px">-</span>
-              </template> -->
-            </base-table>
+              </template>
+            </vxe-editable-table>
           </div>
         </div>
       </div>
@@ -73,10 +66,10 @@ import { ref, watch, computed, nextTick, shallowRef } from "vue";
 import { ElMessage } from "element-plus";
 import type { ElTree } from "element-plus";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api";
-import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { buildTree } from "@/utils/tree";
 import { filterReservedCost, filterTreeByIds } from "./helpers";
+import { bigSum, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 
 // Props
 interface Props {
@@ -84,6 +77,8 @@ interface Props {
   projectId?: number | undefined;
   selectedSubIds?: number[]; // 外部已选中的科目ID列表
   segId?: number | undefined;
+  isShowAllocRatio?: boolean;
+  selectedSubjects?: any[], //  含分摊比例的已选数据，用于回显比例
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -91,6 +86,8 @@ const props = withDefaults(defineProps<Props>(), {
   projectId: undefined,
   selectedSubIds: () => [],
   segId: undefined,
+  isShowAllocRatio: false,
+  selectedSubjects: () => [], //  含分摊比例的已选数据，用于回显比例
 });
 
 // Emits
@@ -118,6 +115,7 @@ interface TreeNode {
   children?: TreeNode[];
   // 扩展字段
   parentId?: number; // 父节点ID，用于快速查找
+  allocRatio?: number; // 分摊比例
 }
 
 // 表格树节点
@@ -129,6 +127,7 @@ interface TableTreeNode extends TreeNode {
 }
 
 // ---------- 响应式数据 ----------
+const vxeTableRef = ref();
 const goalCostDetailList = ref([]);
 const treeData = ref<TreeNode[]>([]);
 const treeLoading = ref(false);
@@ -136,8 +135,6 @@ const dialogVisible = ref(props.modelValue);
 const confirmLoading = ref(false);
 const tableLoading = ref(false);
 const searchKeyword = ref("");
-const filteredTreeData = ref<TreeNode[]>([]);
-
 
 // Tree ref
 const treeRef = ref<InstanceType<typeof ElTree>>();
@@ -151,6 +148,13 @@ const treeProps = {
   children: "children",
   label: "subName",
 };
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
 
 // 存储选中的节点ID集合
 const selectedNodeIds = ref<Set<number>>(new Set());
@@ -161,21 +165,171 @@ const selectedLeafIds = ref<Set<number>>(new Set());
 const nodeMap = ref<Map<number, TreeNode>>(new Map());
 // 后代缓存（id -> 所有后代id列表）
 const descendantsCache = ref<Map<number, number[]>>(new Map());
-
+// table 是否只读，（isShowAllocRatio为true）显示分摊比例时为 false，可以编辑
+const isReadonly = computed(() => !props.isShowAllocRatio);
 // ---------- 表格列配置 ----------
-const tableColumns = [
-  { type: "index", label: "序号", width: 60, fixed: "left", align: "center" },
-  { prop: "subName", label: "科目名称", minWidth: 200, align: "left" },
-  { prop: "subCode", label: "科目编码", width: 150, align: "left" },
-  { prop: "subLevel", label: "层级", width: 80, align: "center" },
-  // {
-  //   label: "操作",
-  //   width: 100,
-  //   fixed: "right",
-  //   align: "center",
-  //   slot: "default",
-  // },
-];
+const tableColumns = computed(() => {
+  let baseColumns = [
+    { type: "index", label: "序号", width: 60 },
+    { prop: "subName", label: "科目名称", minWidth: 200, treeNode: true, align: "left", editable: false },
+    { prop: "subCode", label: "科目编码", width: 100, editable: false },
+    { prop: "subLevel", label: "层级", width: 80, editable: false },
+    {
+      prop: "allocRatio", label: "分摊比例", width: 100,
+      editable: true,
+      editType: "number",
+      min: 0,
+      max: 100,
+      numberType: 'float',
+      digits: 2,
+      // 只有叶子节点（无子节点）可编辑
+      disabled: (row: any) => !!(row?.hasChildren || (row?.children && row.children.length > 0)),
+      disabledTip: "仅末级节点可编辑分摊比例",
+    },
+    // { label: "操作", width: 90, slots: { default: "action" } },
+  ]
+  if (props.isShowAllocRatio) {
+    return baseColumns;
+  } else {
+    // 隐藏分摊比例列
+    baseColumns = baseColumns.filter((item) => item.prop !== 'allocRatio')
+    return baseColumns;
+  }
+})
+
+// ---------- 分摊比例存储 ----------
+// 用普通对象 + 整体替换，保证 computed 能追踪变化
+const ratioMap = ref<Record<number, number>>({});
+
+// 读取
+const getRatio = (id: number): number => {
+  const v = ratioMap.value[id];
+  return v === undefined ? 0 : roundToTwo(v);
+};
+
+// 写入（整体替换触发响应式）
+const setRatio = (id: number, val: any) => {
+  ratioMap.value = { ...ratioMap.value, [id]: roundToTwo(val) };
+};
+
+// 已选叶子节点比例合计（BigNumber 求和，返回 number）
+const ratioSum = computed<number>(() => {
+  const list: number[] = [];
+  for (const id of selectedLeafIds.value) {
+    list.push(getRatio(id));
+  }
+  return bigSum(list).toNumber();
+});
+/**
+ * 回填外部保存的分摊比例到 ratioMap。
+ * 必须在 setCheckedKeys 之前调用：
+ * handleTreeCheck -> buildTableTree 会通过 getRatio(id) 读取 ratioMap 来填充表格的 allocRatio。
+ */
+const fillRatiosFromProps = () => {
+  const ratioObj: Record<number, number> = {};
+
+  const walk = (nodes: any[]) => {
+    for (const node of nodes) {
+      if (node?.id != null && node.allocRatio != null) {
+        ratioObj[node.id] = roundToTwo(node.allocRatio);
+      }
+      if (node.children?.length) {
+        walk(node.children);
+      }
+    }
+  };
+
+  if (props.selectedSubjects?.length) {
+    walk(props.selectedSubjects);
+  }
+
+  if (Object.keys(ratioObj).length > 0) {
+    // 整体替换，触发 ratioMap 响应式
+    ratioMap.value = ratioObj;
+  }
+};
+
+/**
+ * 从外部 props 中提取选中科目ID。
+ * selectedSubjects 优先，兼容旧的 selectedSubIds。
+ */
+const getSelectedIdsFromProps = (): number[] => {
+  if (props.selectedSubjects?.length) {
+    const ids: number[] = [];
+    const walk = (nodes: any[]) => {
+      for (const node of nodes) {
+        if (node?.id != null) ids.push(node.id);
+        if (node.children?.length) walk(node.children);
+      }
+    };
+    walk(props.selectedSubjects);
+    return ids;
+  }
+  // 返回选中的 props.selectedSubIds 或 []
+  return props.selectedSubIds || [];
+};
+/**
+ * 自底向上重算：父节点 = 直接子节点之和
+ * 叶子节点保留自身值（并 round 到 2 位）
+ * 最终整体回写 ratioMap，触发 ratioSum / 表格刷新
+ */
+const recalcRatios = (nodes: TableTreeNode[]) => {
+  const newMap: Record<number, number> = { ...ratioMap.value };
+
+  const walk = (list: TableTreeNode[]) => {
+    for (const node of list) {
+      if (node.children && node.children.length > 0) {
+        walk(node.children);
+        // bigSum 内部用 BigNumber 累加，避免 0.1 + 0.2 问题
+        const sumBN = bigSum(node.children.map((c) => c.allocRatio ?? 0));
+        const sumVal = roundToTwo(sumBN);
+        node.allocRatio = sumVal;
+        newMap[node.id] = sumVal;
+      } else {
+        const v = roundToTwo(node.allocRatio ?? 0);
+        node.allocRatio = v;
+        newMap[node.id] = v;
+      }
+    }
+  };
+
+  walk(nodes);
+  ratioMap.value = newMap;
+};
+// 分摊比例改变后，自动重算父节点
+const handleRatioDataChange = (params: {
+  row: TableTreeNode;
+  field: string;
+  newValue: any;
+}) => {
+  const { row, field, newValue } = params;
+  if (field !== "allocRatio") return;
+
+  // 1. BigNumber 归一化：非法 → 0；超范围 clamp；roundToTwo
+  let bn = toBig(newValue);
+  if (!bn.isFinite() || bn.isNaN()) bn = toBig(0);
+  if (bn.lt(0)) bn = toBig(0);
+  if (bn.gt(100)) bn = toBig(100);
+  const val = roundToTwo(bn);
+
+  // 2. 写回 row 和 ratioMap
+  row.allocRatio = val;
+  setRatio(row.id, val);
+
+  // 3. 自底向上重算父节点（父节点 = 子节点之和）
+  recalcRatios(selectedTreeTableData.value);
+
+  // 4. 清缓存，防止下次勾选变化时读到旧树
+  buildCache.clear();
+
+  // 5. 通知 vxe 刷新（否则父节点单元格不重渲染）
+  nextTick(() => {
+    vxeTableRef.value?.getGridRef()?.updateData?.();
+  });
+};
+
+
+// 过滤条件：是否被选中
 const filterNode = (value: string, data: TreeNode) => {
   if (!value) return true;
   return data.subName.includes(value) || (data.subCode && data.subCode.includes(value));
@@ -309,6 +463,8 @@ const buildTableTree = (nodes: TreeNode[]): TableTreeNode[] => {
         isSelected,
         isPartialSelected,
         hasChildren,
+        // 从 ratioMap 回填，保证勾选变化重建时不丢失已输入值
+        allocRatio: getRatio(node.id),
         children: hasChildren ? children : undefined,
       };
 
@@ -357,7 +513,13 @@ const handleTreeCheck = () => {
 
   // 重新构建右侧表格数据
   selectedTreeTableData.value = buildTableTree(treeData.value);
-
+  console.log("selectedTreeTableData", selectedTreeTableData.value);
+  // 重新计算比例
+  recalcRatios(selectedTreeTableData.value);
+  // ===== 确保回显/重算后的比例能刷新到表格 =====
+  nextTick(() => {
+    vxeTableRef.value?.getGridRef()?.updateData?.();
+  });
   // 设置表格默认展开的节点（选中的父节点）
   nextTick(() => {
     const parentIds = new Set<number>();
@@ -367,7 +529,7 @@ const handleTreeCheck = () => {
         parentIds.add(node.parentId);
       }
     }
-    defaultExpandedTableKeys.value = Array.from(parentIds);
+    // defaultExpandedTableKeys.value = Array.from(parentIds);
   });
 };
 
@@ -425,110 +587,43 @@ const getEffectiveCostVersion = async (projId: number) => {
   }
 };
 
-// 获取目标成本明细列表
-const getGoalCostDetailList = async (projId: number) => {
-  if (!projId) {
-    // ElMessage.warning("项目ID不能为空");
-    return [];
-  }
-  treeLoading.value = true;
-  try {
-    // 先获取当前可用的目标成本版本
-    const data: any = await getEffectiveCostVersion(projId);
-    if (!data) {
-      ElMessage.warning("未找到生效的目标成本版本");
-      return [];
-    }
-
-    // 获取目标成本明细列表
-    const params = {
-      projId: data.projId,
-      costMid: data.id,
-      isHasAlloc: true, // true表示查询动态成本总额
-      segId: props.segId,
-    };
-    const res = await goalCostApi.getProjectCostDList(params);
-    if (res.code === 200) {
-      // console.log("目标成本明细列表：", res.data);
-      /**
-       * 目标成本明细列表示例：
-       *  costAmt; // 目标成本总额(含税)
-       *  costExclAmt; // 目标成本总额(不含税)
-       *  costDynAmt; // 动态成本总额(含税)
-       * costDynExclAmt; // 动态成本总额(不含税)
-       */
-      const listData = (res.data || []).map((item: any) => {
-        return {
-          ...item,
-          costDynAmt: item.costDynAmt || 0,
-          costDynExclAmt: item.costDynExclAmt || 0,
-        };
-      });
-      // 保存目标成本明细列表
-      goalCostDetailList.value = listData;
-      // 提取所有 subId
-      const subIds: any = new Set(listData.map((item: any) => item.subId));
-
-      // 获取基础成本科目列表
-      const costSubjectsRes = await costCategoryApi.getCostSubjectBase({
-        isWithParent: true,
-      });
-      if (costSubjectsRes.code === 200) {
-        // 构建树形数据
-        const rawTreeData = costSubjectsRes.data || [];
-        const subTreeData: any = buildTree(rawTreeData);
-        // console.log("完整树形结构：", subTreeData);
-
-        // 使用 filterTreeByIds 过滤出包含目标 ID 的树
-        const filteredTreeData = filterTreeByIds(
-          subTreeData,
-          Array.from(subIds),
-        );
-        console.log("过滤后的树形结构：", filteredTreeData);
-
-        // 过滤掉 土地成本和费用类 以及建安类下的预留费用 得到树形数据
-        treeData.value = filterReservedCost(filteredTreeData);
-
-        // 构建节点映射
-        clearNodeMap();
-        buildNodeMapFromData(treeData.value);
-
-        // 默认展开第一级节点
-        defaultExpandedKeys.value = treeData.value.map((node) => node.id);
-
-        return listData;
-      }
-    }
-    return [];
-  } catch (error) {
-    console.error("获取目标成本明细失败：", error);
-    return [];
-  } finally {
-    treeLoading.value = false;
-  }
-};
 // ---------- 弹窗确认/关闭 ----------
 const handleConfirm = () => {
   if (selectedLeafIds.value.size === 0) {
     ElMessage.warning("请先选择成本科目");
     return;
   }
-  confirmLoading.value = true;
   console.log("选择的列表数据", selectedTreeTableData.value);
-  // 获取选中的叶子节点数据
-  // const selectedSubjects = Array.from(selectedLeafIds.value)
-  //   .map((id) => nodeMap.value.get(id))
-  //   .filter(Boolean)
-  //   .map((node) => ({
-  //     id: node!.id,
-  //     subName: node!.subName,
-  //     subCode: node!.subCode,
-  //     subLevel: node!.subLevel,
-  //     idPath: node!.idPath,
-  //     busiSegId: node!.busiSegId,
-  //     allocRule: node!.allocRule,
-  //   }));
-  // emit("select", selectedSubjects);
+  // 当编辑分摊比例时，进行分摊比例校验
+  if (props.isShowAllocRatio) {
+    // ===== 分摊比例校验（全部走 BigNumber） =====
+    const leafRatios: number[] = [];
+    for (const id of selectedLeafIds.value) {
+      const ratio = getRatio(id);
+      const bn = toBig(ratio);
+      const name = nodeMap.value.get(id)?.subName || id;
+
+      if (!bn.gt(0)) {
+        ElMessage.warning(`科目「${name}」的分摊比例必须大于 0`);
+        return;
+      }
+      if (bn.gt(100)) {
+        ElMessage.warning(`科目「${name}」的分摊比例不能超过 100`);
+        return;
+      }
+      leafRatios.push(ratio);
+    }
+
+    const totalBN = bigSum(leafRatios);
+    // eq 直接接受 number，内部转 BigNumber 比较，无浮点误差
+    if (!totalBN.eq(100)) {
+      ElMessage.warning(
+        `分摊比例总和必须等于 100%，当前为 ${formatThousandWithPlaces(totalBN.toNumber(), 2)}%`,
+      );
+      return;
+    }
+  }
+  confirmLoading.value = true;
 
   emit("select", selectedTreeTableData.value, goalCostDetailList.value);
   handleClose();
@@ -544,6 +639,7 @@ const resetState = () => {
   selectedNodeIds.value = new Set();
   selectedLeafIds.value = new Set();
   selectedTreeTableData.value = [];
+  ratioMap.value = {};
   buildCache.clear();
   treeRef.value?.setCheckedKeys([]);
   defaultExpandedTableKeys.value = [];
@@ -604,7 +700,7 @@ const getCostSubjectProjList = async (projectId: number) => {
       segId: props.segId
     });
     console.log("目标成本科目列表：", res);
-    if( res.code === 200) {
+    if (res.code === 200) {
       const list = res.data || [];
       // 提取所有 subId，并按项目副本构建 业务归属/分摊规则 映射
       // （项目级口径以副本 seg_id/alloc_rule 为权威，base 仅作新建副本时的初始快照）
@@ -654,14 +750,18 @@ const initPage = async () => {
     // ElMessage.warning("项目ID不能为空");
     return;
   }
-  // await getGoalCostDetailList(props.projectId);
   // 获取目标成本科目列表
   await getCostSubjectProjList(props.projectId);
 
+  // ===== 关键：先回填比例，再回显勾选 =====
+  // 否则 handleTreeCheck -> buildTableTree 读取 ratioMap 时是空的，表格比例全为 0
+  fillRatiosFromProps();
+
   // 回显外部已选中的数据
-  if (props.selectedSubIds && props.selectedSubIds.length > 0) {
+  const selectedIds = getSelectedIdsFromProps();
+  if (selectedIds.length > 0) {
     await nextTick();
-    const leafIds = findLeafIds(props.selectedSubIds);
+    const leafIds = findLeafIds(selectedIds);
     if (leafIds.length > 0) {
       // 先展开包含选中节点的父节点
       const parentIds = new Set<number>();
@@ -673,7 +773,7 @@ const initPage = async () => {
       }
       defaultExpandedKeys.value = Array.from(parentIds);
 
-      // 设置选中
+      // 设置选中（内部会在 nextTick 调 handleTreeCheck）
       batchUpdateSelection(() => {
         treeRef.value?.setCheckedKeys(leafIds);
       });

@@ -1,41 +1,46 @@
-import { formatThousandWithPlaces } from "@/utils/big-number";
+import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 
 export interface AllocOverviewColumnHandlers {
   /** 单元格点击回调，data 由你们封装表格决定，通常是 row 或 { row, column } */
   onCellClick?: (data: any) => void;
 }
-
+// 成本分摊总览列表列配置
 export const createAllocOverviewColumns = (
   handlers: AllocOverviewColumnHandlers = {},
 ): any[] => [
-    { type: "index", label: "序号", width: 50, fixed: "left" },
-    { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
-    { prop: "projName", label: "项目名称", minWidth: 120, fixed: "left" },
-    { prop: "itemTypeName", label: "事项类别", width: 110, fixed: "left" },
-    { prop: "contractNo", label: "合同/事项编号", minWidth: 150, fixed: "left" },
+  { type: "index", label: "序号", width: 50, fixed: "left" },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", minWidth: 120, fixed: "left" },
+  { prop: "rowTypeName", label: "事项类别", width: 110, fixed: "left" },
+  { prop: "itemNo", label: "合同/事项编号", minWidth: 150, fixed: "left" },
   {
     label: "合同/事项基本信息",
     children: [
-    //   { prop: "segName", label: "业务板块", width: 90 },
-    //   { prop: "projName", label: "项目名称", minWidth: 120 },
-    //   { prop: "itemTypeName", label: "事项类别", width: 110 },
-    //   { prop: "contractNo", label: "合同/事项编号", minWidth: 150 },
-      { prop: "contractName", label: "合同/事项名称", minWidth: 180 },
-      { prop: "supplierName", label: "供应商名称", minWidth: 180 },
-      { prop: "prodName", label: "生产专业", width: 100 },
-      { prop: "feeTypeName", label: "合同/事项费用分类", minWidth: 150 },
+      //   { prop: "segName", label: "业务板块", width: 90 },
+      //   { prop: "projName", label: "项目名称", minWidth: 120 },
+      //   { prop: "rowTypeName", label: "事项类别", width: 110 },
+      //   { prop: "itemNo", label: "合同/事项编号", minWidth: 150 },
+      { prop: "itemName", label: "合同/事项名称", minWidth: 180 },
+      { prop: "supName", label: "供应商名称", minWidth: 180 },
+      { prop: "proProfName", label: "生产专业", width: 100 },
+      { prop: "finaTypeName", label: "合同/事项费用分类", minWidth: 150 },
       {
-        prop: "feeTypeBelongName",
+        prop: "finaTypeOwner",
         label: "合同/事项费用分类归属",
         minWidth: 170,
       },
-      { prop: "outputConfirmTypeName", label: "产值确认方式", width: 120 },
-      { prop: "signCompanyName", label: "甲方签约公司", minWidth: 180 },
+      { prop: "payMethod", label: "产值确认方式", width: 120 },
+      { prop: "companyName", label: "甲方签约公司", minWidth: 180 },
       { prop: "agentName", label: "甲方经办人", width: 110 },
       { prop: "signDate", label: "签订日期", width: 120 },
-      { prop: "taxRate", label: "税率", width: 90 },
-      { prop: "needSettlement", label: "是否需办结算", width: 120 },
-      { prop: "status", label: "合同状态", width: 100 },
+      {
+        prop: "taxRate",
+        label: "税率",
+        width: 90,
+        formatter: (val) => formatPercent(val, false),
+      },
+      { prop: "needSettle", label: "是否需办结算", width: 120 },
+      { prop: "statusName", label: "合同/事项状态", width: 120 },
     ],
   },
   {
@@ -48,7 +53,7 @@ export const createAllocOverviewColumns = (
         formatter: (v) => formatThousandWithPlaces(v),
       },
       {
-        prop: "supplementAmt",
+        prop: "addAmt",
         label: "补充合同金额",
         minWidth: 120,
         formatter: (v) => formatThousandWithPlaces(v),
@@ -71,13 +76,13 @@ export const createAllocOverviewColumns = (
     label: "履约过程",
     children: [
       {
-        prop: "outputAmt",
+        prop: "prodAmt",
         label: "产值金额",
         minWidth: 110,
         formatter: (v) => formatThousandWithPlaces(v),
       },
       {
-        prop: "sysEstimateAmt",
+        prop: "estAmt",
         label: "系统预估合同金额",
         minWidth: 160,
         formatter: (v) => formatThousandWithPlaces(v),
@@ -93,44 +98,41 @@ export const createAllocOverviewColumns = (
   {
     label: "成本分摊",
     children: [
-      { prop: "allocStatus", label: "分摊状态", width: 100 },
+      { prop: "allocStatusName", label: "分摊状态", width: 100 },
       {
-        prop: "shouldAllocCount",
+        prop: "needCnt",
         label: "应分摊单数",
         width: 110,
-        clickable: true, // 点击单元格触发 onClick 事件
-        onClick: (data: any) => handlers.onCellClick?.(data),
+        // clickable: true, // 点击单元格触发 onClick 事件
+        // onClick: (data: any) => handlers.onCellClick?.(data),
       },
       {
-        prop: "allocatedCount",
+        prop: "doneCnt",
         label: "已分摊单数",
         width: 110,
-        clickable: true, // 点击单元格触发 onClick 事件
-        onClick: (data: any) => handlers.onCellClick?.(data),
       },
       {
-        prop: "waitAllocCount",
+        prop: "leaveCnt",
         label: "待分摊单数",
         width: 110,
-        clickable: true, // 点击单元格触发 onClick 事件
-        onClick: (data: any) => handlers.onCellClick?.(data),
       },
     ],
   },
-  { label: "操作", width: 100, slots: { default: "action" }, fixed: "right" },
+  { label: "操作", width: 150, slots: { default: "action" }, fixed: "right" },
 ];
 
+// 成本分摊明细报表列配置（字段参照总览列配置统一）
 export const billDetailColumns: any = [
-  { type: "index", label: "序号", width: 50 },
+  { type: "index", label: "序号", width: 50, fixed: "left" },
 
   /* ===================== 分摊单据 ===================== */
   {
     label: "分摊单据",
     children: [
-      { prop: "segName", label: "业务板块", width: 90 },
-      { prop: "projName", label: "项目名称", minWidth: 120 },
-      { prop: "billTypeName", label: "单据类型", width: 110 },
-      { prop: "billNo", label: "单据编号", minWidth: 160 },
+      { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+      { prop: "projName", label: "项目名称", minWidth: 120, fixed: "left" },
+      { prop: "bizTypeName", label: "单据类型", width: 110, fixed: "left" },
+      { prop: "billNo", label: "单据编号", minWidth: 160, fixed: "left" },
       { prop: "billTitle", label: "单据标题", minWidth: 200 },
     ],
   },
@@ -139,7 +141,7 @@ export const billDetailColumns: any = [
   {
     label: "分摊状态",
     children: [
-      { prop: "allocStatus", label: "分摊状态", width: 100 },
+      { prop: "allocStatusName", label: "分摊状态", width: 100 },
       {
         prop: "costAmt",
         label: "成本金额",
@@ -165,19 +167,28 @@ export const billDetailColumns: any = [
   {
     label: "单据所属业务合同/事项",
     children: [
-      { prop: "contractName", label: "合同/事项名称", minWidth: 180 },
-      { prop: "contractNo", label: "合同/事项编号", minWidth: 160 },
-      { prop: "supplierName", label: "供应商名称", minWidth: 180 },
-      { prop: "prodName", label: "生产专业", width: 100 },
-      { prop: "feeTypeName", label: "合同/事项费用分类", minWidth: 150 },
-      { prop: "feeTypeBelongName", label: "合同分类归属", minWidth: 150 },
-      { prop: "outputConfirmTypeName", label: "产值确认方式", width: 120 },
-      { prop: "signCompanyName", label: "甲方签约公司", minWidth: 180 },
+      { prop: "itemName", label: "合同/事项名称", minWidth: 180 },
+      { prop: "itemNo", label: "合同/事项编号", minWidth: 160 },
+      { prop: "supName", label: "供应商名称", minWidth: 180 },
+      { prop: "proProfName", label: "生产专业", width: 100 },
+      { prop: "finaTypeName", label: "合同/事项费用分类", minWidth: 150 },
+      {
+        prop: "finaTypeOwner",
+        label: "合同/事项费用分类归属",
+        minWidth: 170,
+      },
+      { prop: "payMethod", label: "产值确认方式", width: 120 },
+      { prop: "companyName", label: "甲方签约公司", minWidth: 180 },
       { prop: "agentName", label: "甲方经办人", width: 110 },
       { prop: "signDate", label: "签订日期", width: 120 },
-      { prop: "taxRate", label: "税率", width: 90 },
-      { prop: "needSettlement", label: "是否需办结算", width: 120 },
-      { prop: "status", label: "合同状态", width: 100 },
+      {
+        prop: "taxRate",
+        label: "税率",
+        width: 90,
+        formatter: (val) => formatPercent(val, false),
+      },
+      { prop: "needSettle", label: "是否需办结算", width: 120 },
+      { prop: "statusName", label: "合同/事项状态", width: 120 },
     ],
   },
 
@@ -187,10 +198,10 @@ export const billDetailColumns: any = [
 export const conAllocColumns: any = [
   { type: "checkbox", width: 50 },
   { type: "index", label: "序号", width: 50 },
-  { prop: "billTypeName", label: "单据类型", width: 110 },
+  { prop: "bizTypeName", label: "单据类型", width: 110 },
   { prop: "billNo", label: "单据编号", minWidth: 160 },
   { prop: "billTitle", label: "单据标题", minWidth: 180 },
-  { prop: "allocStatus", label: "分摊状态", width: 100 },
+  { prop: "allocStatusName", label: "分摊状态", width: 100 },
   {
     prop: "costAmt",
     label: "应分摊金额",

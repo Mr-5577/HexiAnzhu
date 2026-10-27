@@ -17,6 +17,7 @@
 import { ref, computed, watch } from "vue";
 import ConCostAlloc from "./con-cost-alloc/index.vue";
 import NconCostAlloc from "./ncon-cost-alloc/index.vue";
+import { CON_BIZ_TYPES, NCON_BIZ_TYPES } from "@/constants/contract-manage/enums.ts";
 
 /** 两个组件共同暴露的方法（约定） */
 interface CostAllocExpose {
@@ -49,12 +50,12 @@ const emit = defineEmits<{
   select: [data: any[]];
 }>();
 
-/** 合同类业务类型 */
-const CONTRACT_BIZ_TYPES = ["CON_MAIN", "CON_ADD", "CON_BG", "CON_QZ", "CON_PROD"];
-/** 非合同类业务类型 */
-const NCON_BIZ_TYPES = ["NCON_PROC", "NCON_CST"];
+/** 合同类成本分摊业务类型 */
+// const CON_BIZ_TYPES = ["CON_MAIN", "CON_ADD", "CON_BG", "CON_QZ", "CON_PROD", "CON_SETTLE"];
+/** 非合同成本分摊类业务类型 */
+// const NCON_BIZ_TYPES = ["NCON_PROC", "NCON_CST"];
 
-const isContractBiz = computed(() => CONTRACT_BIZ_TYPES.includes(props.bizType ?? ""));
+const isContractBiz = computed(() => CON_BIZ_TYPES.includes(props.bizType ?? ""));
 const isNconBiz = computed(() => NCON_BIZ_TYPES.includes(props.bizType ?? ""));
 
 const costAllocationRef = ref<CostAllocExpose | null>(null);

@@ -1,7 +1,7 @@
 <!-- 发票台账 列表 -->
 <template>
   <div class="invoice-ledger-wrapper">
-    <BaseSearchCard :showExpandButton="false">
+    <BaseSearchCard :showExpandButton="true">
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
@@ -18,27 +18,27 @@
             <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
               value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
           </el-form-item> -->
-          <!-- <el-form-item label="申请日期" prop="applyDate">
+          <el-form-item label="申请日期" prop="applyDate">
             <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
-          </el-form-item> -->
-          <!-- <el-form-item label="审批状态" prop="wfStatus">
+          </el-form-item>
+          <el-form-item label="审批状态" prop="wfStatus">
             <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" multiple clearable
               placeholder="请选择状态" :width="'220px'" />
-          </el-form-item> -->
+          </el-form-item>
           <!-- <el-form-item label="入账状态" prop="isLocked">
             <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
               <el-option label="已入账" :value="true" />
               <el-option label="未入账" :value="false" />
             </el-select>
           </el-form-item> -->
-          <!-- <el-form-item label="支付状态" prop="payStatus">
+          <el-form-item label="支付状态" prop="payStatus">
             <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
               <el-option label="未支付" value="未支付" />
               <el-option label="部分支付" value="部分支付" />
               <el-option label="全部支付" value="全部支付" />
             </el-select>
-          </el-form-item> -->
+          </el-form-item>
           <!-- <el-form-item label="费用类型" prop="finaTypeIds">
             <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
               label-key="finaTypeName" children-key="children" :multiple="true" filterable clearable

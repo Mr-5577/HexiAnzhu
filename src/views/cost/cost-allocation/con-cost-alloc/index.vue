@@ -44,16 +44,6 @@
           </el-icon>成本分摊明细
         </span>
         <div style="display: flex;" v-if="!isView">
-          <!-- <div class="level-select">
-            <span class="level-label">展开科目层级：</span>
-            <el-select v-model="defaultLevel" style="width:120px" @change="handleLevelChange">
-              <el-option :label="'不展开'" :value="0" />
-              <el-option :label="'第一层'" :value="1" />
-              <el-option :label="'第二层'" :value="2" />
-              <el-option :label="'第三层'" :value="3" />
-              <el-option :label="'第四层'" :value="4" />
-            </el-select>
-          </div> -->
           <el-button plain type="primary" @click="handleChoose">
             选择分摊科目
           </el-button>
@@ -184,6 +174,7 @@ import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api.ts";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api.ts";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api.ts";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api.ts";
 
 interface Props {
   bizType?: string; // 业务类型
@@ -333,9 +324,6 @@ const businessTypeNames = computed(() => {
   // 去重后拼接
   return [...new Set(allProdNames)].join("、");
 });
-const handleLevelChange = () => {
-  tableKey.value++;
-}
 // 处理得到的选中楼栋关联的业态数据
 const getBusinessType = () => {
   // 获取所有楼栋数据的映射，方便通过id查找
@@ -531,6 +519,7 @@ const handleConfirm = async () => {
         'CON_BG': () => costAllocationApi.saveChangeFlow({ billId: billId, allowEdit: true }), // 变更
         'CON_QZ': () => costAllocationApi.saveVisaFlow({ billId: billId, allowEdit: true }), // 签证
         'CON_PROD': () => costAllocationApi.saveProdValFlow({ billId: billId, allowEdit: true }), // 产值申报
+        'CON_SETTLE': () => costAllocationApi.saveSettleFlow({ billId: billId, allowEdit: true }), // 合同结算
       };
       if (flowMap[bizType]) {
         const flowRes = await flowMap[bizType]();
@@ -776,181 +765,7 @@ const processPopupData = async (cstList: any) => {
     }
   }
 };
-// 获取合同信息
-const getConDetail = async () => {
-  // 主合同查询轻量级详情信息
-  const liteRes = await contractLedgerApi.getConInfoLite({ conBillId: billId });
-  console.log("OA主合同轻量级详情:", liteRes);
-  if (liteRes?.code === 200 && liteRes?.data) {
-    segId.value = liteRes?.data?.segId;
-    pageParams.value.projId = liteRes?.data?.projId || undefined
-    pageParams.value.projName = liteRes?.data?.projName || undefined
-    pageParams.value.displayName = liteRes?.data?.conName || undefined
-    pageParams.value.conNo = liteRes?.data?.conSysNo || undefined
-    pageParams.value.allocAmt = toBig(liteRes.data?.signAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
-    pageParams.value.allocExclAmt = 0;
-    pageParams.value.bizType = bizType;
-    pageParams.value.billId = billId;
-    bizId = liteRes?.data?.id; // 合同ID
-    // 保存合同楼栋信息
-    conBuildingOptions.value = liteRes?.data?.bldIds?.split(",").map((ite) => Number(ite)) || [];
-    console.log("主合同楼栋信息:", conBuildingOptions.value);
-    await getTaxRate(bizId); // 获取合同税率
-    if (pageParams.value.projId) {
-      await getBuildingListByProjId();
-      await Promise.all([getBusiSegList(), getProductList()]);
-    }
-  }
-  // 合同分摊信息
-  await getProjectAllocData();
-}
-// 补充合同
-const getConAddDetail = async () => {
-  // 主合同下子项合同轻量级获取对应ID
-  const conSubRes = await contractLedgerApi.getSubConLiteInfo({ billId: billId });
-  if (conSubRes?.code === 200 && conSubRes?.data) {
-    currSubConBizId.value = conSubRes?.data; // 补充合同ID
-    // 通过业务ID查询详细信息
-    const res = await supplementContractApi.getSupplementContractById(conSubRes.data);
-    if (res.code == 200 && res.data) {
-      const { conMain, bill, conAdd, conAddExt, addProcesses, flowBase, cstM } = res.data;
-      segId.value = flowBase?.segId;
-      pageParams.value.projId = flowBase?.projId || undefined
-      pageParams.value.projName = flowBase?.projName || undefined
-      // pageParams.value.displayName = conAdd?.addName || undefined
-      pageParams.value.displayName = conMain?.conName || undefined
-      pageParams.value.conNo = conMain?.conSysNo || undefined
-      pageParams.value.bizType = bizType;
-      pageParams.value.billId = billId;
-      pageParams.value.allocAmt = conAdd?.addAmt || 0;
-      pageParams.value.allocExclAmt = 0;
-      bizId = conMain?.id; // 合同ID
-      // 保存补充合同楼栋信息，补充合同取补充合同楼栋
-      conBuildingOptions.value = conAdd?.bldIds?.split(",").map((ite) => Number(ite)) || [];
-      await getTaxRate(bizId); // 获取合同税率
-      if (pageParams.value.projId) {
-        await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
-      }
 
-      // 合同分摊信息
-      await getProjectAllocData();
-    }
-  }
-}
-// 变更
-const getConBgDetail = async () => {
-  // 主合同下子项合同轻量级获取对应ID
-  const conSubRes = await contractLedgerApi.getSubConLiteInfo({ billId: billId });
-  if (conSubRes?.code === 200 && conSubRes?.data) {
-    currSubConBizId.value = conSubRes?.data; // 变更合同ID
-    // 通过业务ID查询详细信息
-    const res = await changeOrderApi.getChangeConDetail({
-      id: conSubRes?.data,
-      isWithFlow: true,
-    });
-    if (res.code == 200 && res.data) {
-      const { change, conlist, conMain, flowBase, bill, cstM } = res.data;
-      segId.value = flowBase?.segId;
-      pageParams.value.projId = flowBase?.projId || undefined
-      pageParams.value.projName = flowBase?.projName || undefined
-      // pageParams.value.displayName = change.changeName || undefined
-      pageParams.value.displayName = conMain?.conName || undefined
-      pageParams.value.conNo = conMain?.conSysNo || undefined
-      pageParams.value.bizType = bizType;
-      pageParams.value.billId = billId;
-      pageParams.value.allocAmt = change.changeAmt || 0;
-      pageParams.value.allocExclAmt = 0;
-      bizId = conMain?.id; // 合同ID
-      // 保存变更合同楼栋信息，变更合同取主合同楼栋
-      conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
-      await getTaxRate(bizId); // 获取合同税率
-      if (pageParams.value.projId) {
-        await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
-      }
-
-      // 合同分摊信息
-      await getProjectAllocData();
-    }
-  }
-}
-// 签证
-const getConQzDetail = async () => {
-  // 主合同下子项合同轻量级获取对应ID
-  const conSubRes = await contractLedgerApi.getSubConLiteInfo({ billId: billId });
-  if (conSubRes?.code === 200 && conSubRes?.data) {
-    currSubConBizId.value = conSubRes?.data; // 签证合同ID
-    // 通过业务ID查询详细信息
-    const res = await visaManagementApi.getVisaDetail({
-      id: conSubRes?.data,
-      isWithFlow: true,
-    });
-    if (res.code == 200 && res.data) {
-      const { change, changeCon, visa, conMain, flowBase, bill, cstM } = res.data;
-      segId.value = flowBase?.segId;
-      pageParams.value.projId = flowBase?.projId || undefined
-      pageParams.value.projName = flowBase?.projName || undefined
-      // pageParams.value.displayName = bill.bizTitle || undefined
-      pageParams.value.displayName = conMain?.conName || undefined
-      pageParams.value.conNo = conMain?.conSysNo || undefined
-      pageParams.value.bizType = bizType;
-      pageParams.value.billId = billId;
-      pageParams.value.allocAmt = visa.visaApplyAmt || 0;
-      pageParams.value.allocExclAmt = 0;
-      bizId = conMain?.id; // 合同ID
-      // 保存签证合同楼栋信息，签证合同取主合同楼栋
-      conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
-      await getTaxRate(bizId); // 获取合同税率
-      if (pageParams.value.projId) {
-        await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
-      }
-
-      // 合同分摊信息
-      await getProjectAllocData();
-    }
-  }
-}
-// 合同产值
-const getConProdDetail = async () => {
-  // 主合同下子项合同轻量级获取对应ID
-  const conSubRes = await contractLedgerApi.getSubConLiteInfo({ billId: billId });
-  if (conSubRes?.code === 200 && conSubRes?.data) {
-    currSubConBizId.value = conSubRes?.data; // 产值合同ID
-    // 通过业务ID查询详细信息
-    const res = await outputDeclarationApi.getProdValById({
-      id: conSubRes?.data,
-      isWithFlow: true,
-    });
-    if (res.code == 200 && res.data) {
-      const { flowBase, bill, prodVal, conMain, cstM } = res.data;
-      segId.value = flowBase?.segId;
-      pageParams.value.projId = flowBase?.projId || undefined
-      pageParams.value.projName = flowBase?.projName || undefined
-      // pageParams.value.displayName = bill.bizTitle || undefined
-      pageParams.value.displayName = conMain?.conName || undefined
-      pageParams.value.conNo = conMain?.conSysNo || undefined
-      pageParams.value.bizType = bizType;
-      pageParams.value.billId = billId;
-      pageParams.value.allocAmt = toBig(prodVal.applyProdVal || 0)
-        .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
-        .toNumber();
-      pageParams.value.allocExclAmt = 0;
-      bizId = conMain?.id; // 合同ID
-      // 保存签证合同楼栋信息，签证合同取主合同楼栋
-      conBuildingOptions.value = conMain?.bldIds?.split(",").map((ite) => Number(ite)) || [];
-      await getTaxRate(bizId); // 获取合同税率
-      if (pageParams.value.projId) {
-        await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
-      }
-
-      // 合同分摊信息
-      await getProjectAllocData();
-    }
-  }
-}
 // 获取合同税率
 const getTaxRate = async (conId: number) => {
   if (!conId) return;
@@ -963,27 +778,118 @@ const getTaxRate = async (conId: number) => {
     console.log(error);
   }
 }
+
+// 加载合同相关的税率、楼栋、业态（主合同 & 子合同共用）
+const loadConRelatedData = async (conId: number) => {
+  await getTaxRate(conId); // 获取合同税率
+  if (pageParams.value.projId) {
+    await getBuildingListByProjId();
+    await getBusiSegList();
+    // await getProductList();
+  }
+};
+// 子合同通用加载流程（补充合同 / 变更 / 签证 / 产值 / 结算）
+const loadSubConDetail = async (
+  fetchDetail: (id: number) => Promise<any>,
+  resolveContent: (data: any) => { allocAmt?: number; bldIds?: string },
+) => {
+  const conSubRes = await contractLedgerApi.getSubConLiteInfo({ billId });
+  if (conSubRes?.code !== 200 || !conSubRes?.data) return;
+
+  currSubConBizId.value = conSubRes.data; // 子合同业务ID
+  const res = await fetchDetail(conSubRes.data); // 请求对应的子合同详情
+  if (res?.code !== 200 || !res?.data) return;
+
+  const { conMain, flowBase } = res.data;
+  const { allocAmt, bldIds } = resolveContent(res.data); // 解析合同金额和楼栋信息
+
+  segId.value = flowBase?.segId;
+  pageParams.value.projId = flowBase?.projId || undefined;
+  pageParams.value.projName = flowBase?.projName || undefined;
+  pageParams.value.displayName = conMain?.conName || undefined;
+  pageParams.value.conNo = conMain?.conSysNo || undefined;
+  pageParams.value.bizType = bizType;
+  pageParams.value.billId = billId;
+  pageParams.value.allocAmt = toBig(allocAmt || 0)
+    .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+    .toNumber();
+  pageParams.value.allocExclAmt = 0;
+  bizId = conMain?.id; // 合同ID
+  conBuildingOptions.value = bldIds?.split(",").map(Number) || [];
+
+  await loadConRelatedData(bizId); // 加载合同相关的税率、楼栋、业态
+  await getProjectAllocData(); // 合同分摊信息
+};
+// 主合同
+const getConDetail = async () => {
+  const liteRes = await contractLedgerApi.getConInfoLite({ conBillId: billId });
+  console.log("OA主合同轻量级详情:", liteRes);
+  if (liteRes?.code === 200 && liteRes?.data) {
+    const data = liteRes.data;
+    segId.value = data.segId;
+    pageParams.value.projId = data.projId || undefined;
+    pageParams.value.projName = data.projName || undefined;
+    pageParams.value.displayName = data.conName || undefined;
+    pageParams.value.conNo = data.conSysNo || undefined;
+    pageParams.value.allocAmt = toBig(data.signAmt || 0)
+      .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+      .toNumber();
+    pageParams.value.allocExclAmt = 0;
+    pageParams.value.bizType = bizType;
+    pageParams.value.billId = billId;
+    bizId = data.id; // 合同ID
+    conBuildingOptions.value = data.bldIds?.split(",").map(Number) || [];
+    console.log("主合同楼栋信息:", conBuildingOptions.value);
+
+    await loadConRelatedData(bizId);
+  }
+  await getProjectAllocData(); // 合同分摊信息
+};
+// 补充合同
+const getConAddDetail = () =>
+  loadSubConDetail(
+    (id) => supplementContractApi.getSupplementContractById(id),
+    ({ conAdd }) => ({ allocAmt: conAdd?.addAmt, bldIds: conAdd?.bldIds }),
+  );
+
+// 变更
+const getConBgDetail = () =>
+  loadSubConDetail(
+    (id) => changeOrderApi.getChangeConDetail({ id, isWithFlow: true }),
+    ({ change, conMain }) => ({ allocAmt: change?.changeAmt, bldIds: conMain?.bldIds }),
+  );
+
+// 签证
+const getConQzDetail = () =>
+  loadSubConDetail(
+    (id) => visaManagementApi.getVisaDetail({ id, isWithFlow: true }),
+    ({ visa, conMain }) => ({ allocAmt: visa?.visaApplyAmt, bldIds: conMain?.bldIds }),
+  );
+
+// 合同产值
+const getConProdDetail = () =>
+  loadSubConDetail(
+    (id) => outputDeclarationApi.getProdValById({ id, isWithFlow: true }),
+    ({ prodVal, conMain }) => ({ allocAmt: prodVal?.applyProdVal, bldIds: conMain?.bldIds }),
+  );
+
+// 合同结算
+const getConSettleDetail = () =>
+  loadSubConDetail(
+    (id) => contractSettleApi.getSettleById({ id, isWithFlow: true }),
+    ({ settle, conMain }) => ({ allocAmt: settle?.applySettleAmt, bldIds: conMain?.bldIds }),
+  );
 // 加载分摊数据
 const loadAllocationData = async () => {
-  switch (bizType) {
-    case "CON_MAIN":
-      await getConDetail(); // 主合同
-      break;
-    case "CON_ADD":
-      await getConAddDetail(); // 补充合同
-      break;
-    case "CON_BG":
-      await getConBgDetail(); // 变更
-      break;
-    case "CON_QZ":
-      await getConQzDetail(); // 签证
-      break;
-    case "CON_PROD":
-      await getConProdDetail(); // 合同产值
-      break;
-    default:
-      break;
-  }
+  const loaders: Record<string, () => Promise<void>> = {
+    CON_MAIN: getConDetail, // 主合同
+    CON_ADD: getConAddDetail, // 补充合同
+    CON_BG: getConBgDetail, // 变更
+    CON_QZ: getConQzDetail, // 签证
+    CON_PROD: getConProdDetail, // 合同产值
+    CON_SETTLE: getConSettleDetail, // 合同结算
+  };
+  await loaders[bizType]?.(); // 根据业务类型加载数据
 };
 // 合同分摊信息
 const getProjectAllocData = async () => {
@@ -2139,19 +2045,5 @@ defineExpose({
   width: 300px;
   min-width: 80px;
   flex: 1;
-}
-
-.level-select {
-  display: flex;
-  align-items: center;
-  margin-right: 20px;
-
-  .level-label {
-    flex-shrink: 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: #5a6e82;
-    white-space: nowrap;
-  }
 }
 </style>

@@ -109,17 +109,16 @@ const formatCount = (v?: number) => {
     --c-wait-deep: #b45309;
     --c-wait-soft: #fff6e5;
 
+    /* 只做容器：横向排列 + 间距，不再承载卡片背景/圆角/阴影 */
     display: flex;
     align-items: stretch;
+    gap: 12px;
     width: 100%;
     box-sizing: border-box;
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -12px rgba(15, 23, 42, 0.12);
-    overflow: hidden;
     margin-bottom: 8px;
 }
 
+/* 每个统计项都是独立卡片 */
 .stat-item {
     flex: 1;
     min-width: 0;
@@ -128,6 +127,24 @@ const formatCount = (v?: number) => {
     gap: 10px;
     padding: 10px 16px;
     position: relative;
+
+    /* ===== 独立卡片样式 ===== */
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+
+    /* 左侧彩色竖条：区分三种类型，短条悬浮更精致 */
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--c);
+    }
 
     &--should {
         --c: var(--c-should);

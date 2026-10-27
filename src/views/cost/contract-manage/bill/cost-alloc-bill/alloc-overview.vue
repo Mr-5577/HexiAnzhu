@@ -5,29 +5,42 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segId">
-                        <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
+                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
+                            @change="changeSeg">
+                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
+                                :value="item.id" />
+                        </el-select>
                     </el-form-item>
-                    <el-form-item label="项目名称" prop="projIds">
-                        <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
+                    <el-form-item label="项目名称" prop="projIdList">
+                        <el-cascader v-model="queryParams.projIdList" :options="projectData" :collapse-tags="true"
+                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
+                                expandTrigger: 'hover',
+                                emitPath: false,
+                                checkStrictly: false,
+                                value: 'orgId',
+                                label: 'orgName',
+                                children: 'children',
+                                multiple: true,
+                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
                     </el-form-item>
-                    <el-form-item label="分摊状态" prop="wfStatus">
-                        <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" multiple clearable
+                    <el-form-item label="分摊状态" prop="allocStatus">
+                        <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" clearable
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="事项类别" prop="wfStatus">
-                        <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" clearable
+                    <el-form-item label="事项类别" prop="rowType">
+                        <EnumSelect v-model="queryParams.rowType" :options="businessTypeEnum" clearable
                             placeholder="请选择事项类别" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="生产专业" prop="wfStatus">
-                        <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" clearable
+                    <el-form-item label="生产专业" prop="proProf">
+                        <EnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
                             placeholder="请选择生产专业" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
                     </el-form-item>
-                    <el-form-item label="产值确认方式" prop="wfStatus">
-                        <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" clearable
+                    <el-form-item label="产值确认方式" prop="payMethod">
+                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
                             placeholder="请选择产值确认方式" :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -54,12 +67,16 @@
         </BaseSearchCard>
         <!-- 统计卡片 -->
         <AllocStatsCard class="ledger-stats" :data="statsData" :loading="statsLoading" />
+
         <div class="table-wrapper">
-            <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="allocOverviewColumns" :rowKey="'id'"
+            <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="allocOverviewColumns" :rowKey="'id'"
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" @pagination-change="handlePaginationChange">
                 <template #action="{ row }">
-                    <el-button type="primary" link @click="handleAlloc(row)">
+                    <el-button type="primary" link @click="handleViewBillDetail(row)">
+                        单据明细
+                    </el-button>
+                    <el-button type="primary" link :disabled="row.leaveCnt == 0" @click="handleConAlloc(row)">
                         合同分摊
                     </el-button>
                 </template>
@@ -67,23 +84,25 @@
         </div>
 
         <!-- 合同分摊弹窗 -->
-        <ConAllocDialog v-model="conAllocVisible" :conId="conId" />
+        <ConAllocDialog v-model="conAllocVisible" :currentRowData="currentRowData" @success="handleSearch" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import SegSelector from "@/components/business/seg-selector.vue";
-import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { ElMessage } from "element-plus";
 import { createAllocOverviewColumns } from "./columns";
 import AllocStatsCard from "./components/alloc-stats-card.vue";
 import ConAllocDialog from "./components/con-alloc-dialog.vue";
+import { allocStatusEnum, businessTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums.ts";
+import { busiSpecIdEnum } from "@/constants/master-data/enums.ts";
+import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api.ts";
+import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
+import { bigSubNum, bigSumNum } from "@/utils/big-number.ts";
 
 defineOptions({ name: "alloc-overview" });
 
@@ -93,19 +112,14 @@ const emit = defineEmits<{
 
 const queryParams = ref({
     segId: undefined,
-    projIds: [],
-    payCompId: undefined,
+    projIdList: [],
+    allocStatus: undefined,
+    rowType: undefined,
+    proProf: undefined,
     conTypeIdList: [],
-    applyDate: [],
-    wfStatus: [],
-    isLocked: undefined,
-    payStatus: undefined,
-    finaTypeIds: [],
-    archDate: [],
+    payMethod: undefined,
     keyWord: undefined,
 });
-const companyOptions = ref([]);
-const feeTypeOptions = ref([]);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
 const tableLoading = ref(false);
@@ -114,22 +128,51 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 const conAllocVisible = ref(false);
-const conId = ref(undefined);
 const statsLoading = ref(false);
-const statsData = ref({
-    shouldAllocCount: 0,      // 应分摊笔数
-    allocatedCount: 0,        // 已分摊笔数
-    waitAllocCount: 10,        // 待分摊笔数
-    waitAllocDetail: {
-        civil: 2,      // 土建
-        install: 3,    // 安装
-        decoration: 5, // 装修
-    },     // 待分摊明细
+
+const statsData = computed(() => {
+    const list = tableData.value;
+    const shouldAllocCount = bigSumNum(list.map(item => item.needCnt)); // 应分摊笔数
+    const allocatedCount = bigSumNum(list.map(item => item.doneCnt)); // 已分摊笔数
+    const waitAllocCount = bigSubNum(shouldAllocCount, allocatedCount); // 待分摊笔数
+    return {
+        shouldAllocCount,
+        allocatedCount,
+        waitAllocCount,
+        waitAllocDetail: {
+            civil: 0, // 土建
+            install: 0, // 安装
+            decoration: 0, // 装修
+        },
+    };
+});
+
+// 当前合同数据
+const currentRowData = ref(null);
+// 业务板块选项
+const segOptions = ref([]);
+// 项目数据源
+const projectOptions = ref([]);
+
+// 板块切换后项目数据
+const projectData = computed(() => {
+    const segId = queryParams.value.segId;
+    if (!segId) return [];
+    if (segId === 9999) {
+        // 选择“全部” → 返回地产板块（orgId=2）的项目
+        return projectOptions.value.filter((item) => item.orgId === 2) || [];
+    } else {
+        return projectOptions.value.filter((item) => item.orgId === segId) || [];
+    }
 });
 
 // 单元格点击事件
 const handleCellEventClick = (data: any) => {
     console.log("点击了单元格", data);
+    if (data.needCnt == 0) {
+        ElMessage.warning("该合同暂无应分摊单据！");
+        return;
+    };
     emit("view-Detail", data);
 };
 
@@ -138,38 +181,41 @@ const allocOverviewColumns = createAllocOverviewColumns({
 });
 
 const buildParams = () => {
-    let segIds = []
-    const { applyDate, archDate, segId, ...rest } = queryParams.value;
+    const { segId, ...rest } = queryParams.value;
+    let segIdList: number[] = [];
     if (segId) {
-        segIds = [segId];
-    } else {
-        segIds = [];
+        if (segId == 9999) {
+            // 全部传空数组
+            segIdList = [];
+        } else {
+            segIdList = [segId];
+        }
     }
     const params = {
         ...rest,
-        segIds: segIds,
-        reqDateStart: applyDate?.[0],
-        reqDateEnd: applyDate?.[1],
-        archDateStart: archDate?.[0],
-        archDateEnd: archDate?.[1],
+        segIdList,
     };
     return params;
 }
+
 // 获取列表数据
 const getDataList = async () => {
     try {
         submitLoading.value = true;
         tableLoading.value = true;
-        tableData.value = [];
         const params = {
             ...buildParams(),
-            pageNum: currentPage.value,
-            pageSize: pageSize.value,
+            // pageNum: currentPage.value,
+            // pageSize: pageSize.value,
         };
-        const res = await invoiceManageApi.getInvoiceLedger(params);
-        if (res.code === 200 && res.data) {
-            tableData.value = res.data?.records || [];
-            total.value = res.data?.total || 0;
+        const res = await costAllocationApi.getAllocOverview(params);
+        if (res.code === 200) {
+            const list = res.data || [];
+            tableData.value = list.map((item: any) => ({
+                ...item,
+                leaveCnt: bigSubNum(item.needCnt, item.doneCnt),
+            }));
+            total.value = list.length;
         }
     } catch (error) {
         console.error("获取列表失败:", error);
@@ -178,11 +224,16 @@ const getDataList = async () => {
         tableLoading.value = false;
     }
 };
+const paginatedData = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value;
+    const end = start + pageSize.value;
+    return tableData.value.slice(start, end)
+});
 
 const handlePaginationChange = (params: any) => {
     currentPage.value = params.currentPage;
     pageSize.value = params.pageSize;
-    getDataList();
+    // getDataList();
 };
 
 const resetPagination = () => {
@@ -196,15 +247,18 @@ const handleSearch = () => {
 };
 
 const handleReset = () => {
-    Object.keys(queryParams.value).forEach((key) => {
-        if (Array.isArray(queryParams.value[key])) {
-            queryParams.value[key] = [];
-        } else {
-            queryParams.value[key] = undefined;
-        }
-    });
-    companyOptions.value = [];
-    feeTypeOptions.value = [];
+    queryParams.value = {
+        segId: undefined,
+        projIdList: [],
+        allocStatus: undefined,
+        rowType: undefined,
+        proProf: undefined,
+        conTypeIdList: [],
+        payMethod: undefined,
+        keyWord: undefined,
+    };
+    // 恢复默认板块
+    selectedDefaultSeg();
     resetPagination();
     getDataList();
 };
@@ -213,7 +267,7 @@ const handleExport = async () => {
     try {
         exportLoading.value = true
         const params = buildParams()
-        const fileBlob = await invoiceManageApi.exportInvoiceLedger({ ...params, isExport: true })
+        const fileBlob = await costAllocationApi.exportAllocOverview({ ...params, isExport: true })
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning('导出文件为空，请检查数据')
         } else {
@@ -225,15 +279,70 @@ const handleExport = async () => {
         exportLoading.value = false
     }
 }
-const handleAlloc = (row: any) => {
+const handleViewBillDetail = (row: any) => {
+    emit("view-Detail", row);
+}
+const handleConAlloc = (row: any) => {
+    currentRowData.value = row;
     conAllocVisible.value = true;
-
 };
-// 板块切换
-const changeSeg = (val: number) => { };
 
-onMounted(() => {
-    getDataList();
+// 项目数据
+const getProjectOptions = async () => {
+    try {
+        const res = await projectAreaApi.getSegMguProjList();
+        if (res.code === 200) {
+            projectOptions.value = res.data || [];
+        }
+    } catch (error) {
+        console.error("获取项目列表失败:", error);
+    }
+};
+
+// 业务板块数据
+const getSegOptions = async () => {
+    try {
+        const res = await dictionaryApi.getsegmentList({ isAuth: true });
+        if (res.code === 200 && res.data) {
+            const list = res.data || [];
+            // 判断是否同时存在“地产”和“建筑”
+            const hasDiChan = list.some(item => item.id === 2);
+            const hasJianZhu = list.some(item => item.id === 7);
+            if (hasDiChan && hasJianZhu) {
+                // 构造“全部”选项
+                const allOption = { id: 9999, segName: '全部' };
+                segOptions.value = [allOption, ...list];
+            } else {
+                segOptions.value = list;
+            }
+        }
+    } catch (error) {
+        console.error("获取业务板块列表失败:", error);
+    }
+};
+
+// 设置默认选中第一个业务归属
+const selectedDefaultSeg = () => {
+    if (segOptions.value && segOptions.value.length > 0) {
+        const firstSeg = segOptions.value[0];
+        if (firstSeg) {
+            queryParams.value.segId = firstSeg.id;
+            changeSeg();
+        }
+    }
+};
+
+// 板块切换 → 清空项目
+const changeSeg = () => {
+    queryParams.value.projIdList = [];
+};
+
+onMounted(async () => {
+    await Promise.all([getProjectOptions(), getSegOptions()]);
+    // 设置默认板块
+    selectedDefaultSeg();
+    // 获取数据
+    await getDataList();
 });
 </script>
 

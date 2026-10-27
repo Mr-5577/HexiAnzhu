@@ -310,7 +310,13 @@ const columns: any = [
   { prop: "payTypeName", label: "款项类型", width: 100 },
   { prop: "applyUser", label: "申请人", width: 90 },
   { prop: "applyDate", label: "申请日期", width: 100 },
-  { prop: "itemNo", label: "合同/事项编号", width: 150 },
+  {
+    prop: "itemNo", label: "合同/事项编号", width: 150,
+    clickable: true,
+    onClick: (data) => {
+      handleViewPayDetail(data)
+    },
+  },
   { prop: "itemName", label: "合同/事项名称", width: 150 },
   { prop: "finaOrgName", label: "费用所属组织", width: 130 },
   { prop: "finaSubPlainName", label: "费用科目", width: 120 },
@@ -392,8 +398,9 @@ const formatAmount = (value: number): string => {
   if (unitMode.value === '万元') {
     num = value / 10000;
   }
+  const decimal = unitMode.value === '万元' ? 4 : 2;
   // 保留两位小数
-  return formatThousandWithPlaces(num, 2);
+  return formatThousandWithPlaces(num, decimal);
 };
 // ============ 计算统计数据 ============
 const calcStatistics = (data: any[]) => {

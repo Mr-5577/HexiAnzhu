@@ -778,7 +778,8 @@ const loadAllocationData = async () => {
         pageParams.value.allocAmt = toBig(res.data?.allocAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
         pageParams.value.allocExclAmt = res.data?.costExclAmt || 0;
         await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
+        await getBusiSegList();
+        // await getProductList();
         // 处理查询到的分摊数据，回显到页面
         const allocDs = res.data?.allocDs || [];
         const newData = allocDs.filter((item: any) => item.prodId);
@@ -786,7 +787,8 @@ const loadAllocationData = async () => {
       } else {
         if (pageParams.value.projId) {
           await getBuildingListByProjId();
-          await Promise.all([getBusiSegList(), getProductList()]);
+          await getBusiSegList();
+          // await getProductList();
         }
       }
     }
