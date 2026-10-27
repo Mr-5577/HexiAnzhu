@@ -24,6 +24,8 @@ export interface CostCategoryBase {
   allocRule: number;
   /** 业务归属 */
   busiSegId: number;
+  /** 财务科目 */
+  finaSubId?: number;
   /** 创建人 */
   createId: number;
   /** 创建时间 */
@@ -70,6 +72,8 @@ export interface CostCategoryBaseSaveParams {
   allocRule: number;
   /** 业务归属 */
   busiSegId: number;
+  /** 财务科目 */
+  finaSubId?: number;
 }
 
 /**

@@ -85,13 +85,14 @@ const dialogVisible = ref(false);
 // 表格列配置
 const tableColumns = [
   { prop: "subName", label: "名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
-  { prop: "subCode", label: "编码", width: 120 },
-  { prop: "busiSegName", label: "所属业务", width: 150 },
-  { prop: "allocRuleName", label: "分摊规则", width: 180 },
+  { prop: "subCode", label: "编码", width: 100 },
+  { prop: "allocRuleName", label: "分摊规则", width: 150 },
+  { prop: "busiSegName", label: "所属业务", width: 100 },
+  { prop: "finaSubName", label: "财务科目", width: 150 },
   { prop: "remark", label: "科目说明", minWidth: 160 },
-  { label: "管控方式", width: 120, slots: { default: "ctrlMode" } },
-  { label: "是否启用", width: 120, slots: { default: "status" } },
-  { label: "操作", width: 150, slots: { default: "action" }, fixed: "right" },
+  { label: "管控方式", width: 100, slots: { default: "ctrlMode" } },
+  { label: "是否启用", width: 100, slots: { default: "status" } },
+  { label: "操作", width: 120, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 项目树配置

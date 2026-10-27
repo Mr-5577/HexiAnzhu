@@ -98,9 +98,10 @@ const parentId = ref<number>(0);
 // 表格列配置
 const tableColumns = [
   { prop: "subName", label: "科目名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
-  { prop: "subCode", label: "科目编号", width: 120 },
-  { prop: "allocRuleName", label: "分摊规则", width: 180 },
-  { prop: "busiSegName", label: "业务归属", width: 120 },
+  { prop: "subCode", label: "科目编号", width: 100 },
+  { prop: "allocRuleName", label: "分摊规则", width: 150 },
+  { prop: "busiSegName", label: "业务归属", width: 100 },
+  { prop: "finaSubName", label: "财务科目", width: 150 },
   { prop: "remark", label: "说明", minWidth: 160 },
   { label: "管控方式", width: 100, slots: { default: "ctrlMode" } },
   { label: "是否启用", width: 100, slots: { default: "status" } },
