@@ -259,6 +259,7 @@ service.interceptors.response.use(
       reader.readAsText(error.response.data);
       return Promise.reject(error);
     }
+    console.log("响应err", error.response); // for debug
 
     if (error.response) {
       const { status, data } = error.response;
@@ -266,7 +267,11 @@ service.interceptors.response.use(
 
       switch (status) {
         case 400:
-          ElMessage.error(errorMessage || "业务数据异常");
+          // 传 showErrorMessage: false：不提示，走自定义提示逻辑
+          if (error.config?.showErrorMessage !== false) {
+            ElMessage.error(errorMessage || "业务数据异常");
+          }
+          // ElMessage.error(errorMessage || "业务数据异常");
           break;
         case 401:
           ElMessage.warning("登录已过期，请重新登录");
