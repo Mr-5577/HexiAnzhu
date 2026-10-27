@@ -1,5 +1,6 @@
 import { http } from "@/axios/service";
 import { NconPaymentSaveParam } from "@/types/cost/non-contract-manage/cst-payment-type";
+import { ElMessage } from "element-plus";
 
 /**
  * 非合同 建安支付 相关接口
@@ -74,6 +75,20 @@ export const cstPaymentApi = {
    * @param data.id 非合同建安支付id
    */
   saveNconCstPaymentFlow: (data: { id: number; allowEdit?: boolean }) => {
-    return http.formPost("/ncon/flow/saveNconCstPaymentFlow", data);
+    // showErrorMessage: false表示自己 catch 处理错误信息
+    return http
+      .formPost("/ncon/flow/saveNconCstPaymentFlow", data, {
+        showErrorMessage: false,
+      })
+      .catch((err) => {
+        console.log("catchErr", err.response);
+        const { status, data } = err.response;
+        if (status === 400) {
+          // 您没有该 OA 流程的操作权限，请联系管理员
+          ElMessage.info("数据保存成功！您当前无操作权限，OA未同步");
+        } else {
+          ElMessage.error(data?.message || "业务数据异常");
+        }
+      });
   },
 };

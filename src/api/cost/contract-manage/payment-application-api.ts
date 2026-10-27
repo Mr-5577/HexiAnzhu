@@ -1,5 +1,6 @@
 import { http } from "@/axios/service";
 import { ConPayListQueryParam } from "@/types/cost/contract-manage/payment-application-type";
+import { ElMessage } from "element-plus";
 
 /**
  * 付款申请 相关接口
@@ -47,6 +48,18 @@ export const paymentRequestApi = {
   },
   /** 保存合同支付流程（新增/更新） */
   saveConPayFlow: (data: { billId: number; allowEdit?: boolean }) => {
-    return http.formPost("/con/flow/saveConPayFlow", data);
+    // showErrorMessage: false表示自己 catch 处理错误信息
+    return http
+      .formPost("/con/flow/saveConPayFlow", data, { showErrorMessage: false })
+      .catch((err) => {
+        console.log("catchErr", err.response);
+        const { status, data } = err.response;
+        if (status === 400) {
+          // 您没有该 OA 流程的操作权限，请联系管理员
+          ElMessage.info("数据保存成功！您当前无操作权限，OA未同步");
+        } else {
+          ElMessage.error(data?.message || "业务数据异常");
+        }
+      });
   },
 };
