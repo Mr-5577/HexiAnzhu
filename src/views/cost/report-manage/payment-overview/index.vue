@@ -54,7 +54,7 @@
           </el-form-item>
 
           <el-form-item label="支付状态" prop="payStatus">
-            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
+            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" multiple clearable>
               <el-option label="未支付" value="未支付" />
               <el-option label="部分支付" value="部分支付" />
               <el-option label="全部支付" value="全部支付" />
@@ -80,6 +80,10 @@
           <el-form-item label="归档日期" prop="archDate">
             <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item>
+          <el-form-item label="请款类型" prop="reqType">
+            <EnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+              :width="'220px'" />
           </el-form-item>
         </el-form>
       </template>
@@ -213,7 +217,8 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
-
+import EnumSelect from "@/components/base/base-enum-select.vue";
+import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "payment-overview" });
 
@@ -228,11 +233,11 @@ const queryParams = ref({
   applyDate: [],
   wfStatus: [40], // 默认查询已审批通过的请款单
   isLocked: undefined,
-  payStatus: undefined,
-  // statMonth: dayjs().format("YYYY-MM"),
+  payStatus: [],
   statMonth: undefined,
   finaTypeIds: [],
   archDate: [],
+  reqType: undefined,
   keyWord: undefined,
 });
 

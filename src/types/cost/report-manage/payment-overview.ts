@@ -103,11 +103,13 @@ export interface PaymentOverviewQueryParam {
   /** 入账状态（true-已入账，false-未入账） */
   isLocked?: boolean;
   /** 支付状态（未支付/部分支付/全部支付） */
-  payStatus?: string;
+  payStatus?: string[];
   /** 支付统计月（yyyy-MM） */
   statMonth?: string;
   /** 费用类型ID */
   finaTypeId?: number;
+  /** 请款类型 */
+  reqType?: number,
   /** 是否导出（true 时触发导出接口） */
   isExport?: boolean;
 }
