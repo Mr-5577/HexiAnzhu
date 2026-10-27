@@ -1,31 +1,14 @@
 <!-- 专业权限 -->
 <template>
   <div class="permissions-container">
-    <base-table
-      :columns="columns"
-      :tableData="tableData"
-      :loading="loading"
-      :total="total"
-      :rowKey="'id'"
-      :current-page="currentPage"
-      :page-size="pageSize"
-      :pagination="false"
-      @pagination-change="handlePaginationChange"
-    >
+    <base-table :columns="columns" :tableData="tableData" :loading="loading" :total="total" :rowKey="'id'"
+      :current-page="currentPage" :page-size="pageSize" :pagination="false" @pagination-change="handlePaginationChange">
       <!-- 列表外操作栏 -->
       <template #actionBar>
         <div class="actionBar-buttons">
-          <el-button
-            class="save-btn"
-            type="primary"
-            size="small"
-            plain
-            :loading="saveLoading"
-            @click="handleSave"
-            :disabled="
-              !menuStore.hasExactPermission(PERMISSIONS.PROJ_PERM_EDIT)
-            "
-          >
+          <el-button class="save-btn" type="primary" size="small" plain :loading="saveLoading" @click="handleSave"
+            :disabled="!menuStore.hasExactPermission(PERMISSIONS.PROJ_PERM_EDIT)
+              ">
             保存设置
           </el-button>
         </div>
@@ -33,10 +16,7 @@
       <!-- 自定义插槽 ==> scope 包含：row, column, $index 等 -->
       <template #isPower="scope">
         <!-- 是否授权 -->
-        <el-checkbox
-          v-model="scope.row.isPower"
-          @change="handlePowerChange(scope.row)"
-        ></el-checkbox>
+        <el-checkbox v-model="scope.row.isPower" @change="handlePowerChange(scope.row)"></el-checkbox>
       </template>
     </base-table>
   </div>
@@ -161,9 +141,9 @@ watch(
   { immediate: true }
 );
 // 生命周期
-onMounted(() => {});
+onMounted(() => { });
 // 清理
-onUnmounted(() => {});
+onUnmounted(() => { });
 </script>
 
 <style lang="scss" scoped>
@@ -172,6 +152,7 @@ onUnmounted(() => {});
   flex: 1;
   overflow: auto;
   background: #fff;
+
   .actionBar-buttons {
     height: 24px;
     display: flex;

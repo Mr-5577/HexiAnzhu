@@ -1,30 +1,11 @@
 <template>
-  <base-modal
-    v-model="modalVisible"
-    :title="modalTitle"
-    width="600px"
-    :confirm-loading="confirmLoading"
-    @confirm="handleSubmit"
-    @cancel="handleCancel"
-    @close="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="100px"
-      label-position="right"
-      class="role-form"
-    >
+  <base-modal v-model="modalVisible" :title="modalTitle" width="600px" :confirm-loading="confirmLoading"
+    @confirm="handleSubmit" @cancel="handleCancel" @close="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
+      class="role-form">
       <!-- 角色名称 -->
       <el-form-item label="角色名称" prop="roleName">
-        <el-input
-          v-model="formData.roleName"
-          placeholder="请输入角色名称"
-          clearable
-          :maxlength="20"
-          show-word-limit
-        />
+        <el-input v-model="formData.roleName" placeholder="请输入角色名称" clearable :maxlength="20" show-word-limit />
       </el-form-item>
 
       <!-- <el-row :gutter="20">
@@ -32,14 +13,8 @@
         <el-col :span="12"> </el-col>
       </el-row> -->
       <el-form-item label="角色排序" prop="sort">
-        <el-input-number
-          v-model="formData.sort"
-          :min="0"
-          :max="999"
-          placeholder="请输入"
-          controls-position="right"
-          style="width: 150px"
-        />
+        <el-input-number v-model="formData.sort" :min="0" :max="999" placeholder="请输入" controls-position="right"
+          style="width: 150px" />
       </el-form-item>
 
       <el-form-item label="角色状态" prop="isEnable">
@@ -57,15 +32,8 @@
       </el-form-item>
 
       <el-form-item label="角色说明" prop="roleDesc">
-        <el-input
-          v-model="formData.roleDesc"
-          type="textarea"
-          :rows="5"
-          placeholder="请输入角色说明"
-          :maxlength="200"
-          show-word-limit
-          resize="none"
-        />
+        <el-input v-model="formData.roleDesc" type="textarea" :rows="5" placeholder="请输入角色说明" :maxlength="200"
+          show-word-limit resize="none" />
       </el-form-item>
     </el-form>
   </base-modal>
@@ -237,6 +205,7 @@ defineExpose({
 .role-form {
   padding: 0 20px;
   box-sizing: border-box;
+
   .el-form-item {
     margin-bottom: 18px;
 

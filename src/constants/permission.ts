@@ -84,6 +84,7 @@ export const PERMISSIONS = {
   // 系统角色权限
   DEPT_PERM_EDIT: "department-permissions:edit", // 部门权限-编辑
   PROJ_PERM_EDIT: "project-permissions:edit", // 项目权限-编辑
+  CON_CATEGORY_PERM_EDIT: "con-category-permissions:edit", // 合同分类权限-编辑
   PERSON_PERM_ADD: "personnel-permissions:add", // 人员权限-新增
   PERSON_PERM_DEL: "personnel-permissions:del", // 人员权限-删除
   ROLE_ADD: "role:add", // 角色-新增

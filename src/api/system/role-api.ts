@@ -115,4 +115,20 @@ export const roleApi = {
   editRoleDataPowerProjViewList: (data: any) => {
     return http.post("/auth/editRoleDataPowerProjViewList", data);
   },
+  // 获取角色合同分类权限列表
+  getRoleDataPowerConTypeList: (data: {
+    roleId: number;
+    isSuper?: boolean;
+  }) => {
+    return http.post("/auth/getRoleDataPowerConTypeList", data);
+  },
+  /**
+   * @name 修改角色合同分类权限列表
+   * @param data.roleId 角色id
+   * @param data.isSuper 是否是超级管理员
+   * @param data.listConType 合同分类数据列表
+   */
+  editRoleDataPowerConTypeList: (data: any) => {
+    return http.post("/auth/editRoleDataPowerConTypeList", data);
+  },
 };

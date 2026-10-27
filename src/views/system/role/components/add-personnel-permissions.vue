@@ -1,30 +1,11 @@
 <template>
-  <base-modal
-    v-model="modalVisible"
-    :title="'新增人员'"
-    width="500px"
-    :confirm-loading="confirmLoading"
-    @confirm="handleSubmit"
-    @cancel="handleCancel"
-    @close="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="100px"
-      label-position="right"
-      class="role-form"
-    >
+  <base-modal v-model="modalVisible" :title="'新增人员'" width="500px" :confirm-loading="confirmLoading"
+    @confirm="handleSubmit" @cancel="handleCancel" @close="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
+      class="role-form">
       <el-form-item label="人员名称" prop="dataId">
-        <el-tree-select
-          v-model="formData.dataId"
-          node-key="treeId"
-          :props="defaultProps"
-          :data="props.treeData"
-          filterable
-          style="width: 240px"
-        />
+        <el-tree-select v-model="formData.dataId" node-key="treeId" :props="defaultProps" :data="props.treeData"
+          filterable style="width: 240px" />
       </el-form-item>
     </el-form>
   </base-modal>
