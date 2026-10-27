@@ -6,11 +6,8 @@
             <!-- 列表外操作栏 -->
             <template #actionBar>
                 <div class="actionBar-buttons">
-                    <el-button type="primary" size="small" plain @click="expandAll">
-                        展开全部
-                    </el-button>
-                    <el-button type="primary" size="small" plain @click="collapseAll">
-                        收起全部
+                    <el-button type="primary" size="small" plain :icon="Sort" @click="toggleExpandAll">
+                        展开/折叠
                     </el-button>
                     <el-button :disabled="!menuStore.hasExactPermission(PERMISSIONS.CON_CATEGORY_PERM_EDIT)"
                         type="primary" size="small" class="actionBar-buttons__save" plain :loading="saveLoading"
@@ -28,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { Sort } from "@element-plus/icons-vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api";
 import { ElMessage } from "element-plus";
@@ -53,10 +51,11 @@ const treeConfig = {
     accordion: false,
 }
 const vxeTableRef = ref();
+const isExpandAll = ref(false);
 const saveLoading = ref(false);
 const loading = ref(false);
 const columns: TableColumnItem[] = [
-    { type: "index", label: "序号", width: "60" },
+    // { type: "index", label: "序号", width: "60" },
     { prop: "orgName", label: "类别名称", treeNode: true, align: "left" },
     { prop: "isPower", label: "授权", slots: { default: "isPower" } },
 ];
@@ -121,13 +120,16 @@ const handleSave = async () => {
         saveLoading.value = false;
     }
 };
-
-const expandAll = () => {
-    vxeTableRef.value?.expandAll();
-};
-
-const collapseAll = () => {
-    vxeTableRef.value?.collapseAll();
+// 展开/折叠
+const toggleExpandAll = () => {
+    isExpandAll.value = !isExpandAll.value;
+    nextTick(() => {
+        if (isExpandAll.value) {
+            vxeTableRef.value?.expandAll();
+        } else {
+            vxeTableRef.value?.collapseAll();
+        }
+    });
 };
 watch(
     () => props.roleId,

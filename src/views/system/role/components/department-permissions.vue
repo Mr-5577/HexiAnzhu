@@ -1,9 +1,8 @@
 <!-- 组织权限 -->
 <template>
   <div class="permissions-container">
-    <base-table v-if="refreshTable" :columns="columns" :tableData="tableData" :loading="loading" :total="total"
-      :rowKey="'treeId'" :current-page="currentPage" :page-size="pageSize" :pagination="false"
-      @pagination-change="handlePaginationChange" :isExpandAll="isExpandAll">
+    <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'treeId'" :loading="loading"
+      :height="'100%'" :readonly="true" :pagination="false" :treeConfig="treeConfig">
       <!-- 列表外操作栏 -->
       <template #actionBar>
         <div class="actionBar-buttons">
@@ -25,7 +24,7 @@
         <!-- 是否自动权限扩张 -->
         <el-checkbox v-model="scope.row.isAutoRefresh" @change="handleAutoRefreshChange(scope.row)"></el-checkbox>
       </template>
-    </base-table>
+    </vxe-editable-table>
   </div>
 </template>
 
@@ -46,36 +45,26 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   roleId: null,
 });
-const refreshTable = ref(true);
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+const vxeTableRef = ref();
 const isExpandAll = ref(false);
 const saveLoading = ref(false);
 const loading = ref(false);
+// 分页相关状态（vxe-editable-table 未启用分页，保留以备后续启用）
 const currentPage = ref(1);
 const pageSize = ref(10);
 const total = ref(0);
 const columns: TableColumnItem[] = [
-  {
-    type: "index",
-    label: "序号",
-    width: "60",
-  },
-  {
-    prop: "orgName",
-    label: "组织名称",
-    align: "left",
-  },
-  {
-    prop: "isPower",
-    label: "授权",
-    slot: "isPower",
-    showOverflowTooltip: false,
-  },
-  {
-    prop: "isAutoRefresh",
-    label: "自动权限扩张",
-    slot: "isAutoRefresh",
-    showOverflowTooltip: false,
-  },
+  // { type: "index", label: "序号", width: "60" },
+  { prop: "orgName", label: "组织名称", treeNode: true, align: "left" },
+  { prop: "isPower", label: "授权", slots: { default: "isPower" } },
+  { prop: "isAutoRefresh", label: "自动权限扩张", slots: { default: "isAutoRefresh" } },
 ];
 const tableData = ref([]);
 // 获取数据列表
@@ -145,11 +134,15 @@ const handleSave = async () => {
     saveLoading.value = false;
   }
 };
+// 展开/折叠
 const toggleExpandAll = () => {
-  refreshTable.value = false;
   isExpandAll.value = !isExpandAll.value;
   nextTick(() => {
-    refreshTable.value = true;
+    if (isExpandAll.value) {
+      vxeTableRef.value?.expandAll();
+    } else {
+      vxeTableRef.value?.collapseAll();
+    }
   });
 };
 watch(
@@ -175,8 +168,11 @@ onUnmounted(() => { });
 .permissions-container {
   margin-top: 8px;
   flex: 1;
-  overflow: auto;
   background: #fff;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 
   .actionBar-buttons {
     height: 24px;
