@@ -258,19 +258,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, useTemplateRef, watch, nextTick } from "vue";
-import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import EditableTable from "@/components/base/editable-table.vue";
 import { EditableColumn } from "@/components/base/editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import {
-  conBillStatusEnum,
-  invoiceStatusEnum,
-  ReqTypeEnum,
-} from "@/constants/contract-manage/enums";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
+import { invoiceStatusEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseUpload from "@/components/base/base-upload.vue";
 import UploadInvoiceDialog from "@/components/business/upload-invoice-dialog.vue";
 import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
@@ -280,7 +275,7 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { useDict } from "@/composables/use-dict.ts";
 import { dictMapping } from "@/utils/dict-mapping.ts";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
-import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { getEnumLabel } from "@/utils/enum";
 import { dateUtil } from "@/utils/date-util";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { buildTree } from "@/utils/tree";
@@ -1487,8 +1482,6 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 
 // ==================== 保存 ====================
 const handleSave = async () => {
-  const params = buildSaveParams();
-  console.log("save", params);
   if (submitLoading.value) return;
   try {
     await feePaymentFormRef.value?.validate();

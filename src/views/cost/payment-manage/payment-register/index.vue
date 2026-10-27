@@ -46,7 +46,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入标题、合同/立项单号、合同/立项名称、供应商名称、付款单号、收款方账户名" clearable
+        <el-input v-model="queryParams.keyWord" placeholder="请输入标题、合同/立项单号、合同/立项名称、供应商名称、付款单号、收款方账户名、申请人" clearable
           style="width:636px" />
         <el-button type="primary" @click="handleSearch"> 
           <el-icon>

@@ -157,6 +157,7 @@ const actionList: any[] = [
     key: "verify-detail",
     label: "查验详情",
     type: "primary",
+    disabled: (row) => !row?.annexId,
   },
   {
     key: "invoice-detail",
