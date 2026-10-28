@@ -5,8 +5,9 @@
         <div class="table-content">
             <!-- 操作按钮 -->
             <div class="table-header">
-                <el-button type="primary" plain :disabled="tableList.length == 0"
-                    @click="handleChooseSub">选择分摊科目</el-button>
+                <el-button type="primary" plain :disabled="tableList.length == 0" @click="handleChooseSub">
+                    {{ isHasSelectSub ? '重新选择分摊科目' : '选择分摊科目' }}
+                </el-button>
                 <el-button type="primary" :disabled="selectedRows.length == 0" :loading="allocLoading"
                     @click="handleAutoAlloc">自动分摊</el-button>
             </div>
@@ -47,6 +48,10 @@ const emit = defineEmits<{
 const dialogVisible = computed({
     get: () => props.modelValue,
     set: (val) => emit("update:modelValue", val),
+});
+// 是否有选中分摊科目
+const isHasSelectSub = computed(() => {
+    return selectedSubjects.value?.length > 0;
 });
 
 // 合同/非合同-成本分摊类型

@@ -28,13 +28,18 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="供应商名称" prop="supName">
-                <el-input v-model="formData.supName" placeholder=" " style="width: 100%" disabled />
+              <el-form-item label="合同编号" prop="conSysNo">
+                <el-input v-model="formData.conSysNo" placeholder=" " style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同分类" prop="conTypeName">
                 <el-input v-model="formData.conTypeName" placeholder=" " style="width: 100%" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+              <el-form-item label="供应商名称" prop="supName">
+                <el-input v-model="formData.supName" placeholder=" " style="width: 100%" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">

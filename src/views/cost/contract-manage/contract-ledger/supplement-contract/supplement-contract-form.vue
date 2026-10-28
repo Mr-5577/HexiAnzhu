@@ -24,8 +24,18 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="合同编号" prop="conSysNo">
+                <el-input v-model="formData.conSysNo" placeholder=" " style="width: 100%" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
                 <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+              <el-form-item label="供应商名称" prop="supName" required>
+                <el-input v-model="formData.supName" clearable placeholder="" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -34,17 +44,9 @@
                   style="width: 100%" :width="'100%'" clearable filterable disabled />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="签约公司" prop="mainCompanyName" required>
                 <el-input v-model="formData.mainCompanyName" clearable placeholder="" disabled />
-              </el-form-item>
-            </el-col>
-
-            <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="供应商名称" prop="supName" required>
-                <el-input v-model="formData.supName" clearable placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -229,8 +231,8 @@
 
           <el-form-item label="补充合同正文及附件" required>
             <base-upload v-model:file-list="annexContractFileList" :limit="9" :multiple="false" :showIcon="true"
-              :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-              :disabled="isReadonly" @success="handleUploadConSuccess" />
+              :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadConSuccess" />
           </el-form-item>
           <el-form-item label="其他附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
@@ -463,6 +465,7 @@ const initFormData = () => ({
   addPhyNo: "", // 合同物理编号
   addType: null, // 补充合同类型
   conTypeId: null, // 主合同分类
+  conSysNo: "", // 主合同系统编号
   conProperty: null, // 主合同类型
   supId: null, // 主合同供应商
   priceType: null, // 计价方式
@@ -807,6 +810,7 @@ const changeProject = async (value: number) => {
   formData.value.bldNames = "";
   formData.value.mainConId = null;
   formData.value.mainConName = "";
+  formData.value.conSysNo = "";
   formData.value.mainBldIds = [];
   formData.value.mainBldNames = "";
   formData.value.mainCompanyName = "";
@@ -1069,6 +1073,7 @@ const getConMainData = async (inConId) => {
       formData.value.mainCompanyName = conMain.companyName;
 
       formData.value.conTypeId = conMain.conTypeId;
+      formData.value.conSysNo = conMain.conSysNo;
       formData.value.conProperty = conMain.conProperty;
       formData.value.supId = conMain.supId;
       formData.value.supName = conMain.supName;
@@ -1244,6 +1249,7 @@ const getSupplementContractDetail = async () => {
         addPhyNo: conAdd.addPhyNo,
         addType: conAdd.addType,
         conTypeId: conAdd.conTypeId,
+        conSysNo: conMain.conSysNo,
         conProperty: conAdd.conProperty,
         supId: conAdd.supId,
         priceType: conAdd.priceType,

@@ -105,8 +105,7 @@ const handleToggle = () => {
   }
 
   .card-body {
-    // padding: 20px 20px 4px;
-    padding: 16px 0 4px;
+    padding: 16px 15px 4px;
   }
 
   &.collapsed {
