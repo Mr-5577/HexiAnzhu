@@ -1,3 +1,4 @@
+<!-- 我的角色 -->
 <template>
     <div class="role-display">
         <div class="role-tags">
@@ -20,10 +21,10 @@ const userStore = useUserStore();
 const userRoles = computed(() => userStore.roleList);
 
 const colors = [
-  '#6B7B8D', // 灰蓝
-  '#7F8C8D', // 灰绿
-  '#6C8B8B', // 灰青
-  '#9A8B7A', // 灰棕
+    '#6B7B8D', // 灰蓝
+    '#7F8C8D', // 灰绿
+    '#6C8B8B', // 灰青
+    '#9A8B7A', // 灰棕
 ];
 
 const getColor = (role: any) => {
@@ -47,19 +48,39 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 角色展示区域：给出最小高度，避免无内容时区域塌陷 */
+.role-display {
+    min-height: 60px;
+}
+
 .role-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 16px 0;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 4px;
 }
 
+/* 单个角色标签：胶囊圆角 + 悬浮微动效，视觉更精致 */
 .role-tag {
     cursor: default;
+    height: 30px;
+    line-height: 28px;
+    padding: 0 14px;
+    border-radius: 15px;
+    font-weight: 500;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.role-tag:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* 无角色时的空状态提示 */
 .no-role {
     color: #999;
     font-size: 14px;
+    padding: 4px 0;
 }
 </style>

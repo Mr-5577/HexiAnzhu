@@ -78,6 +78,10 @@ export const userApi = {
   }) => {
     return http.post(`/auth/resetPassword`, data);
   },
+  /** 获取AI自动登陆令牌 */
+  getUserKey: (data: FormData) => {
+    return http.post(`/auth/getUserKey`, data);
+  },
   // 获取当前用户的菜单数据
   getUserMenuPowerList: async () => {
     return http.post("/auth/getUserMenuPowerList");
