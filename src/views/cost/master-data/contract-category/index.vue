@@ -82,9 +82,6 @@ const queryParams = ref({
 const refreshTable = ref(true);
 const loading = ref(false);
 const enabledLoading = ref(false);
-const currentPage = ref(1);
-const pageSize = ref(10);
-const total = ref(0);
 const tableData = ref<ContractTypeTreeNode[]>([]);
 
 // 右侧模板设置：当前选中的合同分类
@@ -106,20 +103,16 @@ const columns: TableColumnItem[] = [
   { prop: "conTypeName", label: "分类名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
   { prop: "conTypeCode", width: 86, label: "分类编码" },
   { prop: "conTypePrefix", width: 86, label: "分类简码", formatter: (val) => val ?? '-' },
-  { prop: "busiTypeName", width: 100, label: "业务分类", formatter: (val) => val ?? '-' },
+  { prop: "busiTypeName", width: 90, label: "业务分类", formatter: (val) => val ?? '-' },
+  { prop: "segNames", width: 90, label: "业务归属", formatter: (val) => val ?? '-' },
   { width: 86, label: "生产专业", slots: { default: "busiSpecId" } },
-  { width: 110, label: "招采主导部门", slots: { default: "purLeadDept" } },
+  { width: 100, label: "招采主导部门", slots: { default: "purLeadDept" } },
   { prop: "remark", label: "类别说明", minWidth: 120 },
   { prop: "templateCount", label: "模版数量", width: 90 },
   { label: "是否启用", width: 90, slots: { default: "isEnabled" } },
   { prop: "sort", label: "排序", width: 80 },
   { label: "操作", width: 170, slots: { default: "action" }, fixed: "right" },
 ];
-const getLabel = (id) => {
-  if (!id) return '-'
-  const label = proProfOptions.value.find(item => item.id == id)?.dicLabel
-  return label ?? '-'
-}
 // 统一解析树节点主键（兼容 base-table 把 row 包成 { row, event } 的情况）
 const getNodeId = (row: any): number | null => {
   const actualRow = row?.row ?? row;
@@ -158,7 +151,6 @@ const getDataList = async () => {
 
 // 搜索
 const handleSearch = () => {
-  currentPage.value = 1;
   getDataList();
 };
 
@@ -239,16 +231,6 @@ const handleEnabledChange = async (row: ContractTypeTreeNode) => {
   } finally {
     enabledLoading.value = false;
   }
-};
-
-// 分页变化
-const handlePaginationChange = (params: {
-  currentPage: number;
-  pageSize: number;
-}) => {
-  currentPage.value = params.currentPage;
-  pageSize.value = params.pageSize;
-  getDataList();
 };
 
 // 保存成功

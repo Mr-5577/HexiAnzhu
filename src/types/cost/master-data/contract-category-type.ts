@@ -46,6 +46,8 @@ export interface ContractType {
   operDate: string | null;
   /** 删除标识：false-未删除，true-已删除 */
   isDel: boolean;
+  /** 业务归属 */
+  segIds?: any;
 }
 
 /**
@@ -92,6 +94,8 @@ export interface ContractTypeSaveParams {
   isEnabled?: boolean;
   /** 备注 */
   remark?: string;
+  /** 业务归属 */
+  segIds?: any;
   [key: string]: any;
 }
 

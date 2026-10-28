@@ -29,6 +29,11 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
+          <el-form-item prop="segIds" label="业务归属" required>
+            <SegSelector v-model="formData.segIds" :width="'100%'" :isAuth="false" :multiple="true" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
           <el-form-item prop="busiSpecId" label="生产专业" required>
             <el-select v-model="formData.busiSpecId" placeholder="请选择" clearable style="width: 100%">
               <el-option v-for="item in busiSpecIdEnum" :key="item.value" :label="item.label" :value="item.value" />
@@ -56,14 +61,6 @@
               placeholder="数字越小越靠前" style="width: 100%" />
           </el-form-item>
         </el-col>
-        <!-- <el-col :span="12">
-          <el-form-item prop="majorId" label="所属职能专业">
-            <el-select v-model="formData.majorId" placeholder="请选择" clearable style="width: 100%">
-              <el-option label="专业1" :value="1" />
-              <el-option label="专业2" :value="2" />
-            </el-select>
-          </el-form-item>
-        </el-col> -->
         <!-- <el-col :span="12">
           <el-form-item prop="isNeedOutValue" label="是否报产值">
             <el-radio-group v-model="formData.isNeedOutValue">
@@ -94,6 +91,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { busiSpecIdEnum, purLeadDeptEnum } from "@/constants/master-data/enums";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -128,6 +126,7 @@ const formData = ref<ContractTypeSaveParams>({
   busiTypeId: undefined,
   majorId: undefined,
   isNeedOutValue: false,
+  segIds: [],
   isEnabled: true,
   sort: 999,
   remark: "",
@@ -150,10 +149,12 @@ const formRules: FormRules = {
   ],
   conTypePrefix: [{ required: true, message: "请输入简码", trigger: "blur" }],
   busiTypeId: [{ required: true, message: "请选择业务类型", trigger: "change" }],
+  segIds: [{ required: true, message: "请选择业务归属", trigger: "change" }],
   busiSpecId: [{ required: true, message: "请选择生产专业", trigger: "change" }],
   purLeadDept: [{ required: true, message: "请选择招采主导部门", trigger: "change" }],
   sort: [{ required: true, message: "请输入排序", trigger: "blur" }],
 };
+const toNumArray = (str?: string) => str ? str.split(",").filter(Boolean).map(Number) : [];
 
 // 数据字典
 const { getDictList, loadDicts } = useDict([
@@ -182,6 +183,7 @@ watch(
           isEnabled: props.editData.isEnabled,
           sort: props.editData.sort,
           remark: props.editData.remark || "",
+          segIds: toNumArray(props.editData.segIds),
         };
       } else {
         // 新增
@@ -195,11 +197,11 @@ watch(
           busiTypeId: undefined,
           majorId: null,
           isNeedOutValue: false,
+          segIds: [],
           isEnabled: true,
           sort: 999,
           remark: "",
         };
-        formRef.value?.resetFields();
       }
     }
   },
@@ -213,14 +215,24 @@ const handleClose = () => {
 
 const handleSubmit = async () => {
   console.log(formData.value);
-  await formRef.value?.validate();
+  try {
+    await formRef.value?.validate();
+  } catch {
+    return;   // 校验失败，Element 已高亮，直接返回
+  }
   try {
     submitLoading.value = true;
+    const submitData = {
+      ...formData.value,
+      segIds: formData.value.segIds?.length
+        ? formData.value.segIds.join(",")
+        : "",
+    };
     let res;
     if (isEditMode.value) {
-      res = await conTypeApi.editConType(formData.value);
+      res = await conTypeApi.editConType(submitData);
     } else {
-      res = await conTypeApi.addConType(formData.value);
+      res = await conTypeApi.addConType(submitData);
     }
     ElMessage.success(dialogTitle.value + "成功");
     visible.value = false;
