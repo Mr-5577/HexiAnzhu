@@ -77,6 +77,7 @@ const roleOptions = computed(() => {
 const loadAllRoles = async () => {
     roleLoading.value = true;
     try {
+        // isIncludeDisable 是否包含停用角色
         const res: any = await roleApi.getRoleList({ isIncludeDisable: false, roleName: "" });
         if (res.code === 200) {
             allRoles.value = res.data || [];

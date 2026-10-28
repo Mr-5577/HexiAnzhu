@@ -33,10 +33,10 @@
                 </template>
 
                 <template #action="{ row }">
-                    <el-button type="primary" link @click="handleEdit(row)">
+                    <el-button type="primary" link :disabled="!row?.editable" @click="handleEdit(row)">
                         编辑
                     </el-button>
-                    <el-button type="danger" link @click="handleDelete(row)">
+                    <el-button type="danger" link :disabled="!row?.editable" @click="handleDelete(row)">
                         删除
                     </el-button>
                 </template>
