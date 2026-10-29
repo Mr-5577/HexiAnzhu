@@ -49,10 +49,14 @@ export const payRegisterApi = {
    * @param params.bizType 业务类型（当 id 为空时必填）：CON_PAY / NCON_CST / NCON_FEE
    * @param params.bizBillId 业务单据ID（当 id 为空时必填）
    */
-  getConfirmDetail: (params: { id?: number; bizType?: string; bizBillId?: number }) => {
+  getConfirmDetail: (params: {
+    id?: number;
+    bizType?: string;
+    bizBillId?: number;
+  }) => {
     return http.get("/pay/confirm/get", params);
   },
-  /** 
+  /**
    * @name 保存实付确认
    */
   savePayConfirm: (data: any) => {

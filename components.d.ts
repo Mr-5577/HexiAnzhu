@@ -26,6 +26,7 @@ declare module 'vue' {
     BillHeader: typeof import('./src/components/business/bill-components/bill-header.vue')['default']
     BillInfo: typeof import('./src/components/business/bill-components/bill-info.vue')['default']
     BuildingPlaceholder: typeof import('./src/components/business/building-placeholder.vue')['default']
+    ChooseBankDialog: typeof import('./src/components/business/choose-bank-dialog.vue')['default']
     ChooseBidAwardItemDialog: typeof import('./src/components/business/choose-bid-award-item-dialog.vue')['default']
     ChooseContractDialog: typeof import('./src/components/business/choose-contract-dialog.vue')['default']
     ChooseCostChangeDialog: typeof import('./src/components/business/choose-cost-change-dialog.vue')['default']

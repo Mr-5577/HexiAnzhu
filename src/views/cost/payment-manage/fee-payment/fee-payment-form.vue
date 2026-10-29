@@ -150,6 +150,9 @@
               :columns="payWayColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
               :compactEmpty="true" :editable="true" :on-save="handlePayWaySave">
               <template #actions="{ row }">
+                <el-button link type="primary" @click="accountReference(row)" v-if="!isOffsetByInvoice">
+                  账号引用
+                </el-button>
                 <el-button link type="danger" @click="deletePayWay(row)" v-if="!isOffsetByInvoice">
                   删除
                 </el-button>
@@ -253,6 +256,9 @@
     <!-- 选择报销单弹窗组件 -->
     <ChooseFeePayDialog v-model="feePayVisibleDialog" :projId="formData?.projId" :segId="formData?.segId"
       @select="getSelectData"></ChooseFeePayDialog>
+
+    <!-- 选择用户历史收款账号 -->
+    <ChooseBankDialog v-model="chooseBankVisible" @select="getBankData"></ChooseBankDialog>
   </div>
 </template>
 
@@ -283,6 +289,7 @@ import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import ChooseFeePayDialog from "@/components/business/choose-feePay-dialog.vue";
+import ChooseBankDialog from "@/components/business/choose-bank-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
@@ -337,6 +344,8 @@ const feeTypeOptions = ref([]);
 const feeTypeFlatOptions = ref([]);
 const uploadVisibleDialog = ref(false);
 const feePayVisibleDialog = ref(false);
+const chooseBankVisible = ref(false);
+const currentPayWayData = ref(null);
 
 const payTypeOptions = computed(() => {
   const list = getDictList(dictMapping.payType);
@@ -1029,7 +1038,7 @@ const basePayWayColumns = computed<EditableColumn[]>(() => [
     label: "操作",
     slot: "actions",
     fixed: "right",
-    width: 100,
+    width: 150,
   },
 ]);
 // 动态列：来票冲账时只有摘要可编辑
@@ -1132,7 +1141,24 @@ const handlePayWaySave = async (data) => {
   }
   updatePayWayRow(rowIndex, { [column]: newValue });
 };
-
+const accountReference = (row) => {
+  currentPayWayData.value = row;
+  chooseBankVisible.value = true;
+}
+const getBankData = async (row) => {
+  if (row && row.length > 0) {
+    const data = row[0];
+    const uuid = currentPayWayData.value?.uuid;
+    if (!data || !uuid) return;
+    const targetIndex = payWayTable.value.findIndex((item) => item.uuid === uuid);
+    if (targetIndex === -1) return;
+    updatePayWayRow(targetIndex, {
+      bankName: data.bankName,
+      accountName: data.accountName,
+      bankAccount: data.bankAccount,
+    });
+  }
+}
 // ==================== 加载费用支付详情 ====================
 const loadDetail = async () => {
   if (!props.feePaymentId) return;

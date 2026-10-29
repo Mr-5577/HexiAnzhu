@@ -143,4 +143,10 @@ export const commonApi = {
     // return http.get(`/system/downloadAnnex?annexId=${annexId}`);
     return http.download("/system/downloadAnnex", params, fileName);
   },
+  /**
+   * @name 查询当前用户历史收款账号
+   */
+  getBankHistory: () => {
+    return http.get("/pay/bankHistory");
+  },
 };

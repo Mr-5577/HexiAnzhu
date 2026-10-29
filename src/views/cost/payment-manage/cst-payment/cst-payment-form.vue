@@ -198,6 +198,9 @@
               :columns="payWayColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
               :compactEmpty="true" :editable="true" :on-save="handlePayWaySave">
               <template #actions="{ row }">
+                <el-button link type="primary" @click="accountReference(row)" v-if="!isOffsetByInvoice">
+                  账号引用
+                </el-button>
                 <el-button link type="danger" @click="deletePayWay(row)" v-if="!isOffsetByInvoice">
                   删除
                 </el-button>
@@ -306,17 +309,15 @@
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'NCON_CST'"
       :bizBillId="billData?.id" :bizId="paymentData?.id" @select="getFinaList" @updateData="updateData">
     </FinanceAllocationDialog>
+
+    <!-- 选择用户历史收款账号 -->
+    <ChooseBankDialog v-model="chooseBankVisible" @select="getBankData"></ChooseBankDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted, computed, nextTick, useTemplateRef } from "vue";
-import {
-  ElLoading,
-  ElMessage,
-  ElMessageBox,
-  ElNotification,
-} from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import EditableTable from "@/components/base/editable-table.vue";
 import { EditableColumn } from "@/components/base/editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
@@ -343,6 +344,7 @@ import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
+import ChooseBankDialog from "@/components/business/choose-bank-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
@@ -391,6 +393,9 @@ const feeTypeFlatOptions = ref([]);
 const annexFileList = ref([]);
 const uploadVisibleDialog = ref(false);
 const financeAllocVisible = ref(false); // 财务分摊弹窗
+const chooseBankVisible = ref(false);
+const currentPayWayData = ref(null);
+
 const payTypeOptions = computed(() => {
   const list = getDictList(dictMapping.payType);
   if (isOffsetByInvoice.value) {
@@ -1092,7 +1097,7 @@ const basePayWayColumns = computed<EditableColumn[]>(() => [
     label: "操作",
     slot: "actions",
     fixed: "right",
-    width: 100,
+    width: 150,
   },
 ]);
 // 动态列：来票冲账时只有摘要可编辑
@@ -1195,6 +1200,24 @@ const handlePayWaySave = async (data) => {
   }
   updatePayWayRow(rowIndex, { [column]: newValue });
 };
+const accountReference = (row) => {
+  currentPayWayData.value = row;
+  chooseBankVisible.value = true;
+}
+const getBankData = async (row) => {
+  if (row && row.length > 0) {
+    const data = row[0];
+    const uuid = currentPayWayData.value?.uuid;
+    if (!data || !uuid) return;
+    const targetIndex = payWayTable.value.findIndex((item) => item.uuid === uuid);
+    if (targetIndex === -1) return;
+    updatePayWayRow(targetIndex, {
+      bankName: data.bankName,
+      accountName: data.accountName,
+      bankAccount: data.bankAccount,
+    });
+  }
+}
 
 const loadDetail = async () => {
   if (!props.cstPaymentId) return;
