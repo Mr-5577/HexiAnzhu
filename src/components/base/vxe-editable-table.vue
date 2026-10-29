@@ -49,7 +49,7 @@
 
                 <!-- 空数据状态 -->
                 <template #empty>
-                    <el-empty :image-size="80" description="暂无数据" />
+                    <el-empty :image-size="60" description="暂无数据" />
                 </template>
             </vxe-grid>
         </div>
@@ -867,6 +867,7 @@ const getEditRender = (col: EditableColumn): any => {
                     filterable: true,
                     showAllLevels: false, // 是否显示完整路径
                     collapseTags: true, // 多选时是否折叠tag
+                    collapseTagsTooltip: true, // 多选时折叠tag是否显示tooltip
                     props: {
                         value: valueField,
                         label: labelField,

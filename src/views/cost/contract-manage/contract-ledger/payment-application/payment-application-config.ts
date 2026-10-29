@@ -21,150 +21,52 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 
-// ==================== 发票登记 ====================
-export const invoiceMColumns = [
-  //const invoiceMDetailColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "invNo", label: "发票号", minWidth: 120 },
-  {
-    // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
-    prop: "status",
-    label: "发票状态",
-    width: 120,
-    editable: false,
-    formatter: (row) => {
-      const target = getEnumLabel(invoiceStatusEnum, row?.status || 0);
-      return target || "--";
-    },
-  },
-  {
-    prop: "isValid",
-    label: "查验真假",
-    width: 120,
-    editable: false,
-    formatter: (row) => (row.isValid ? "真发票" : "假发票"),
-  },
-  {
-    prop: "isRepeat",
-    label: "是否重复",
-    width: 90,
-    formatter: (row) => (row.isRepeat ? "是" : "否"),
-  },
-  { prop: "validateMsg", label: "查验结果", minWidth: 120 },
-
-  { prop: "invDate", label: "开票日期", minWidth: 120 },
-  { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
-  { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
-  { prop: "taxAmt", label: "税额", minWidth: 120 },
-  {
-    prop: "taxRate",
-    label: "税率",
-    width: 90,
-    formatter: (row) => formatPercent(row?.taxRate),
-  },
-  { prop: "invType", label: "发票类型", minWidth: 120 },
-  { slot: "annexName", label: "发票附件", minWidth: 200 },
-  { label: "操作", slot: "actions", width: 180, fixed: "right" },
-];
-
 export const createInvcColumns = () => {
-  return computed<EditableColumn[]>(() => [
-    { type: "index", label: "序号", width: 60, editable: false },
-    {
-      prop: "invNo",
-      label: "发票号",
-      editable: false,
-      minWidth: 120,
-      showOverflowTooltip: false,
-    },
+  return [
+    { type: "index", label: "序号", width: 60 },
+    { prop: "invNo", label: "发票号", minWidth: 150 },
     {
       // 发票状态（0=待查验 1=合格发票 2=待人工审核 3=人工通过 4=人工拒绝）
       prop: "status",
       label: "发票状态",
-      width: 90,
-      editable: false,
-      formatter: (row) => {
-        const target = getEnumLabel(invoiceStatusEnum, row?.status || 0);
+      width: 100,
+      formatter: (val) => {
+        const target = getEnumLabel(invoiceStatusEnum, val || 0);
         return target || "--";
       },
     },
     {
       prop: "isValid",
       label: "查验真假",
-      width: 90,
-      editable: false,
-      formatter: (row) => (row.isValid ? "真发票" : "假发票"),
+      width: 100,
+      formatter: (val) => (val ? "真发票" : "假发票"),
     },
     {
       prop: "isRepeat",
       label: "是否重复",
       width: 90,
-      editable: false,
-      formatter: (row) => (row.isRepeat ? "是" : "否"),
+      formatter: (val) => (val ? "是" : "否"),
     },
-    {
-      prop: "validateMsg",
-      label: "查验结果",
-      width: 120,
-      editable: false,
-    },
-
-    {
-      prop: "invDate",
-      label: "开票日期",
-      editable: false,
-      minWidth: 100,
-      showOverflowTooltip: false,
-    },
-    {
-      prop: "totalAmt",
-      label: "发票总金额",
-      editable: false,
-      minWidth: 120,
-      showOverflowTooltip: false,
-    },
-    {
-      prop: "notTaxAmt",
-      label: "不含税金额",
-      editable: false,
-      minWidth: 120,
-      showOverflowTooltip: false,
-    },
-    {
-      prop: "taxAmt",
-      label: "税额",
-      editable: false,
-      minWidth: 120,
-      showOverflowTooltip: false,
-    },
+    { prop: "validateMsg", label: "查验结果", width: 120 },
+    { prop: "invDate", label: "开票日期", minWidth: 120 },
+    { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
+    { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
+    { prop: "taxAmt", label: "税额", minWidth: 120 },
     {
       prop: "taxRate",
       label: "税率",
-      editable: false,
       width: 90,
-      formatter: (row) => formatPercent(row?.taxRate),
+      formatter: (val) => formatPercent(val),
     },
-    {
-      prop: "invType",
-      label: "发票类型",
-      editable: false,
-      minWidth: 120,
-      showOverflowTooltip: false,
-    },
-    {
-      slot: "annexName",
-      label: "发票附件",
-      editable: false,
-      minWidth: 200,
-      showOverflowTooltip: false,
-    },
+    { prop: "invType", label: "发票类型", minWidth: 120 },
+    { label: "发票附件", minWidth: 160, slots: { default: "annexName" } },
     {
       label: "操作",
-      slot: "actions",
       width: 200,
+      slots: { default: "actions" },
       fixed: "right",
     },
-  ]);
+  ];
 };
 
 // ==================== 扣款事项 ====================

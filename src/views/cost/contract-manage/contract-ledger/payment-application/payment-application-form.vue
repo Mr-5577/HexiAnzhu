@@ -537,63 +537,39 @@
         <!-- ====== 卡片：发票信息 ====== -->
         <FormCard id="card-invoice" icon="🧾" title="发票信息" v-model:collapsed="collapsedCards.invoice">
           <SummaryBar :items="summaryItems" />
+          <vxe-editable-table ref="vxeTableRef" v-model="invoiceMTable" :columns="invcColumns" :rowKey="'uuid'"
+            :readonly="true" :pagination="false" :maxHeight="'200px'">
+            <template #actionBar>
+              <div class="actionBar-buttons">
+                <el-button type="primary" size="small" @click="handleUploadInvoice">
+                  上传发票
+                </el-button>
+              </div>
+            </template>
 
-          <template v-if="isReadonly">
-            <base-table ref="invoiceMTableRef" :columns="invoiceMColumns" :table-data="invoiceMTable" :row-key="'id'"
-              :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
-              <template #annexName="{ row }">
-                <div class="annex-cell">
-                  <el-link v-if="row.annexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
-                    {{ row.annexName || "查看附件" }}
-                  </el-link>
-                </div>
-              </template>
-              <template #actions="{ row }">
-                <div class="actions-btn">
-                  <el-button link type="primary" :disabled="!(row.annexId && row.invoiceDs?.length)"
-                    @click="detailInvoiceM(row)">
-                    发票明细
-                  </el-button>
-                </div>
-              </template>
-            </base-table>
-          </template>
-          <template v-else>
-            <editable-table ref="invoiceMTableRef" :row-key="'id'" :height="'200px'" v-model="invoiceMTable"
-              :columns="invcColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-              :compactEmpty="true" :editable="true">
-              <template #actionBar>
-                <div class="actionBar-buttons">
-                  <el-button type="primary" size="small" @click="handleUploadInvoice">
-                    上传发票
-                  </el-button>
-                </div>
-              </template>
+            <template #annexName="{ row }">
+              <div class="annex-cell">
+                <el-link v-if="row.annexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
+                  {{ row.annexName || "查看附件" }}
+                </el-link>
+              </div>
+            </template>
 
-              <template #annexName="{ row }">
-                <div class="annex-cell">
-                  <el-link v-if="row.annexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
-                    {{ row.annexName || "查看附件" }}
-                  </el-link>
-                </div>
-              </template>
-
-              <template #actions="{ row }">
-                <div class="actions-btn">
-                  <el-button link type="primary" :disabled="!row.annexId" @click="handleInspect(row)">
-                    查验
-                  </el-button>
-                  <el-button link type="primary" :disabled="!(row.annexId && row.invoiceDs?.length)"
-                    @click="detailInvoiceM(row)">
-                    发票明细
-                  </el-button>
-                  <el-button link type="danger" @click="deleteInvoiceM(row)">
-                    删除
-                  </el-button>
-                </div>
-              </template>
-            </editable-table>
-          </template>
+            <template #actions="{ row }">
+              <div class="actions-btn">
+                <el-button link type="primary" v-if="!isReadonly" :disabled="!row.annexId" @click="handleInspect(row)">
+                  查验
+                </el-button>
+                <el-button link type="primary" :disabled="!(row.annexId && row.invoiceDs?.length)"
+                  @click="detailInvoiceM(row)">
+                  发票明细
+                </el-button>
+                <el-button link type="danger" v-if="!isReadonly" @click="deleteInvoiceM(row)">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </vxe-editable-table>
         </FormCard>
 
         <!-- ====== 卡片：财务明细（仅详情查看，只读） ====== -->
@@ -641,7 +617,7 @@
     <UploadInvoiceDialog v-model="uploadVisibleDialog" @success="getInvcData" />
     <!-- 发票明细 弹窗 -->
     <invoice-detail-dialog ref="invoiceDetailDialogRef" v-model="dialogVisible" :detailList="detailList"
-      :disabled="isReadonly" @success="handleInvoiceDetailSuccess" />
+      :disabled="isReadonly" />
 
     <!-- 财务分摊  -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'CON_PAY'"
@@ -720,7 +696,6 @@ import {
 import {
   NAV_CARDS,
   createInvcColumns,
-  invoiceMColumns,
   dedDetailColumns,
   createPayWayColumns,
   createFinanceColumns,
@@ -930,18 +905,23 @@ const financeColumns = createFinanceColumns({
 const basePayWayColumns = createPayWayColumns({
   payWayOptions,
 });
+// 来票冲账模式下允许编辑的列
+const OFFSET_EDITABLE_PROPS = new Set(["payDesc"]);
+// 动态列：来票冲账时只有"摘要"可编辑
 const payWayColumns = computed(() => {
   const base = basePayWayColumns.value;
-  // 当选择的是来票冲账时
-  if (isOffsetByInvoice.value) {
-    return base.map(col => ({
-      ...col,
-      // 只有 'payDesc' 列可编辑，其他列不可编辑
-      disabled: col.prop === 'payDesc' ? false : true
-    }));
+  // 请款类型为 正常请款 时，允许编辑所有字段
+  if (!isOffsetByInvoice.value) {
+    return base;
   }
-  return base;
+  // 来票冲账：仅摘要、来票冲账金额可编辑，其余列禁用
+  return base.map((col) =>
+    col.prop
+      ? { ...col, disabled: !OFFSET_EDITABLE_PROPS.has(col.prop) }
+      : col, // 序号/操作列原样返回，避免误伤按钮
+  );
 });
+
 // 切换 请款类型时置空请款明细列表并自动新增一行数据
 const changeReqType = (val) => {
   payWayTable.value = [];
@@ -1194,12 +1174,6 @@ const disabledBelongMonth = (date: Date) => {
   return false;
 };
 
-// 通用：按 uuid 更新子表某一行
-const updateInvcMRow = (rowIndex: number, data: any) => {
-  Object.assign(invoiceMTable.value[rowIndex], data);
-  invoiceMTable.value = [...invoiceMTable.value];
-};
-
 const updateDedRow = (rowIndex: number, data: any) => {
   const newData = [...dedTable.value];
   newData[rowIndex] = { ...dedTable.value[rowIndex], ...data };
@@ -1411,7 +1385,9 @@ const getInvcData = async (fileList: any) => {
   if (uniqueRows.length < rows.length) {
     ElMessage.warning(`已按发票号跳过 ${rows.length - uniqueRows.length} 张重复发票`);
   }
-  if (uniqueRows.length > 0) invoiceMTable.value.push(...uniqueRows);
+  if (uniqueRows.length > 0) {
+    invoiceMTable.value = [...invoiceMTable.value, ...uniqueRows]; // 追加到表格
+  }
 }
 
 // 查验
@@ -1426,24 +1402,15 @@ const handleInspect = async (row: any) => {
   const recogniRowIndex = invoiceMTable.value.findIndex(
     (item) => item.uuid == row.uuid,
   );
-  updateInvcMRow(recogniRowIndex, invcData);
+  if (recogniRowIndex !== -1) {
+    Object.assign(invoiceMTable.value[recogniRowIndex], invcData);
+    invoiceMTable.value = [...invoiceMTable.value];
+  }
 };
 
 const detailInvoiceM = (row) => {
   detailList.value = row.invoiceDs || [];
   dialogVisible.value = true;
-};
-
-const handleInvoiceDetailSuccess = (data) => {
-  if (data && data.length > 0) {
-    const currInvoiceD = data[0];
-    const recogniRowIndex = invoiceMTable.value.findIndex(
-      (item) => item.id == currInvoiceD.invMid,
-    );
-    if (recogniRowIndex !== -1) {
-      updateInvcMRow(recogniRowIndex, { invoiceDs: data });
-    }
-  }
 };
 
 const deleteInvoiceM = ({ uuid }) => {
