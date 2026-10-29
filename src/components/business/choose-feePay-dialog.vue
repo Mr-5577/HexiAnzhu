@@ -6,7 +6,7 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
         <el-form-item label="业务板块" prop="segId">
-          <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+          <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" disabled />
         </el-form-item>
 
         <el-form-item label="项目名称" prop="projId">

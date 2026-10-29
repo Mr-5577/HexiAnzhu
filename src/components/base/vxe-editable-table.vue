@@ -36,11 +36,12 @@
             <vxe-grid ref="gridRef" v-bind="gridOptions" :data="internalData" :columns="computedColumns"
                 :loading="loading" :row-config="rowConfig" :tree-config="treeConfig" :edit-config="editConfig"
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
-                :max-height="maxHeight" :column-config="columnConfig" :header-cell-config="headerCellConfig"
-                :cell-config="cellConfig" :footer-cell-config="footerCellConfig" :edit-rules="computedEditRules"
-                :show-header-overflow="true" :show-overflow="true" @checkbox-change="handleCheckboxChange"
-                @checkbox-all="handleCheckboxAll" @radio-change="handleRadioChange" @edit-actived="handleEditActived"
-                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
+                :min-height="minHeight" :max-height="maxHeight" :column-config="columnConfig"
+                :header-cell-config="headerCellConfig" :cell-config="cellConfig" :footer-cell-config="footerCellConfig"
+                :edit-rules="computedEditRules" :show-header-overflow="true" :show-overflow="true"
+                @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
+                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
+                @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -301,6 +302,8 @@ interface Props {
     paginationLayouts?: string;
     /** 表格高度，支持数字（px）或字符串 */
     height?: string | number;
+    /** 表格最小高度 */
+    minHeight?: string | number;
     /** 表格最大高度 */
     maxHeight?: string | number;
     /** 是否显示边框 */
@@ -415,6 +418,7 @@ const props = withDefaults(defineProps<Props>(), {
     paginationLayouts: "total, sizes, prev, pager, next, jumper",
     showToolbar: false,
     height: undefined,
+    minHeight: '150px',
     maxHeight: undefined,
     /**
    * 树形数据配置
