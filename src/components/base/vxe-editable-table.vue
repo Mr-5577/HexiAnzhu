@@ -476,13 +476,13 @@ watch(
         if (newData === internalData.value) return;
 
         // 内容相同（浅比较）→ 也跳过，避免无意义重载
-        if (
-            Array.isArray(newData) &&
-            newData.length === internalData.value.length &&
-            newData.every((r, i) => r === internalData.value[i])
-        ) {
-            return;
-        }
+        // if (
+        //     Array.isArray(newData) &&
+        //     newData.length === internalData.value.length &&
+        //     newData.every((r, i) => r === internalData.value[i])
+        // ) {
+        //     return;
+        // }
 
         // 把新数据直接赋给 internalData，而不是展开复制
         // 这样 internalData.value 和 props.modelValue 始终是同一引用

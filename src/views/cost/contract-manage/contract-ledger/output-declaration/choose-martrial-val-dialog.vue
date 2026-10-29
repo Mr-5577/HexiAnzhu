@@ -38,7 +38,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
-import { bigSum, formatThousandWithPlaces } from "@/utils/big-number";
+import { bigSum, formatThousandWithPlaces, roundBy } from "@/utils/big-number";
 import * as XLSX from 'xlsx';
 
 // Props
@@ -100,11 +100,15 @@ const onlyNo = computed(
 const isMainMaterial = computed(() => props.cgType !== 2); // 是否为主材
 const summary = computed(() => {
   const rows = selectedRows.value || [];
+  // 先按展示精度四舍五入，再求和，保证合计 = 逐行展示值之和
+  const recvVal = bigSum(rows.map((r) => roundBy(r.recvVal, 2)));
+  const recvNum = isMainMaterial.value
+    ? bigSum(rows.map((r) => roundBy(r.recvNum, 3)))
+    : null;
+
   return {
-    recvNum: isMainMaterial.value
-      ? formatThousandWithPlaces(bigSum(rows.map(r => r.recvNum)), 3)
-      : "",
-    recvVal: formatThousandWithPlaces(bigSum(rows.map(r => r.recvVal)), 2),
+    recvVal: formatThousandWithPlaces(recvVal, 2),
+    recvNum: recvNum == null ? "" : formatThousandWithPlaces(recvNum, 3),
   };
 });
 
@@ -370,7 +374,13 @@ const getDataList = async () => {
     };
     const res = await outputDeclarationApi.getMaterialProdVal({ ...params });
     if (res.code === 200) {
-      tableData.value = res.data || [];
+      const list = res.data || [];
+      tableData.value = list.map((item: any) => {
+        return {
+          ...item,
+          recvVal: roundBy(item.recvVal ?? 0, 2), // 金额保留2位小数
+        }
+      })
       total.value = tableData.value.length;
     } else {
       ElMessage.error(res.message || "加载明细列表失败");
