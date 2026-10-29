@@ -1243,6 +1243,10 @@ export function useContractForm(
       // 需求4：新增合同时默认新增一行价税明细
       addPrice();
       priceTable.value[0].itemName = "合同价款";
+      if (props.projId) {
+        formData.value.projId = props.projId;
+        changeProject(props.projId);
+      }
     } else if (isEditMode.value || isDetailMode.value) {
       if (conId.value) {
         await loadContractDetail();

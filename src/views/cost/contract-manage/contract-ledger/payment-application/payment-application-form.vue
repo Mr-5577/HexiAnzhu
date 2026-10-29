@@ -2251,7 +2251,7 @@ const handleFormDataSubmit = async () => {
     }
 
     if (needForceRise.value && !formData.value.isRise) {
-      ElMessage.error("建安类合同：请款总金额与累计已请款之和已超过可解锁请款金额，必须将【是否提高支付比例】设为'是'！");
+      ElMessage.error("建安类合同：请款总金额与累计已请款之和已超过已解锁应付总额，必须将【是否提高支付比例】设为'是'！");
       return;
     }
     if (!validateDetailTables()) {

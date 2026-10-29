@@ -257,9 +257,12 @@ const handleReset = () => {
 };
 // 新增合同台账
 const handleAdd = () => {
+  const { orgId, dataType } = props.selectedData;
+  const projId = dataType === 1 ? orgId : undefined;
   router.push({
     path: "/con/contract-ledger/add",
     query: {
+      projId,
       t: Date.now(),
     },
   });

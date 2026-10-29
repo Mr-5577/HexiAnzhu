@@ -73,6 +73,7 @@ export interface ContractFormData {
 export interface ContractFormProps<T = any> {
   mode?: FormMode;
   conId?: number;
+  projId?: number;
   empTreeData?: T[];
   conTypeOptions?: T[];
 }

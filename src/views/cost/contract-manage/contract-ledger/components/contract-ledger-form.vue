@@ -368,6 +368,7 @@ defineOptions({ name: "contract-ledger-form" });
 const props = withDefaults(defineProps<ContractFormProps>(), {
   mode: "add",
   conId: undefined,
+  projId: undefined,
 });
 
 const menuStore = useMenuStore();
