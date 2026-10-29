@@ -42,6 +42,10 @@
         <div class="table-area">
           <div class="table-header">
             <span class="table-title">已选科目</span>
+            <span v-if="isShowAllocRatio && selectedLeafIds.size > 0" class="ratio-sum"
+              :class="ratioSumValid ? 'is-ok' : 'is-warn'">
+              分摊比例合计：{{ formatThousandWithPlaces(ratioSum, 2) }}%
+            </span>
           </div>
           <div class="table-wrapper">
             <vxe-editable-table ref="vxeTableRef" v-model="selectedTreeTableData" :columns="tableColumns" :rowKey="'id'"
@@ -220,6 +224,8 @@ const ratioSum = computed<number>(() => {
   }
   return bigSum(list).toNumber();
 });
+// 合计是否为 100%（用 BigNumber 比较，规避 99.9999 这类浮点边界）
+const ratioSumValid = computed(() => toBig(ratioSum.value).eq(100));
 /**
  * 回填外部保存的分摊比例到 ratioMap。
  * 必须在 setCheckedKeys 之前调用：
@@ -929,6 +935,19 @@ defineExpose({
           font-weight: 600;
           font-size: 14px;
           color: #303133;
+        }
+
+        .ratio-sum {
+          font-size: 14px;
+          font-weight: 500;
+
+          &.is-ok {
+            color: #67c23a;
+          }
+
+          &.is-warn {
+            color: #e6a23c;
+          }
         }
       }
 
