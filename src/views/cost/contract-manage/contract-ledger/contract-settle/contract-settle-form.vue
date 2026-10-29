@@ -134,8 +134,8 @@
             <el-col :span="24">
               <el-form-item label="结算申报文件">
                 <base-upload v-model:file-list="settleApplyFileList" :limit="9" :multiple="false" :showIcon="true"
-                  :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件"
-                  :disabled="isReadonly" @success="uploadSettleApplySuccess" />
+                  :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
+                  @success="uploadSettleApplySuccess" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -144,7 +144,7 @@
         <!-- 款项调整 -->
         <FormCard id="card-ded" icon="⚖️" title="款项调整" v-model:collapsed="collapsedCards.ded">
           <vxe-editable-table ref="vxeTableRef" v-model="dedAggregatedTable" :columns="dedColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :height="'200px'">
+            :readonly="true" :pagination="false" :maxHeight="'200px'">
           </vxe-editable-table>
           <div class="deduction-summary">
             合计：<span>{{ dedLeaveAmtTotal }}</span>
@@ -276,7 +276,7 @@
         <!-- ============ 应付尾款 ============ -->
         <FormCard id="card-finalPay" icon="💴" title="应付尾款" v-model:collapsed="collapsedCards.finalPay">
           <vxe-editable-table ref="finalPayTableRef" v-model="finalPayTable" :columns="finalPayColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :height="'200px'">
+            :readonly="true" :pagination="false" :maxHeight="'200px'">
           </vxe-editable-table>
         </FormCard>
 
@@ -875,7 +875,9 @@ const loadDetail = async () => {
       };
       // 款项调整数据
       dedSourceTable.value = settleDeds || [];
-      dedAggregatedTable.value = settleDeds || [];
+      // dedAggregatedTable.value = settleDeds || [];
+      // 汇总数据
+      dedAggregatedTable.value = aggregateDedTable();
       // 应付尾款列表
       finalPayTable.value = prodVals || [];
       // 结算款计划付款日期 取应付尾款列表的第一条数据的日期

@@ -16,7 +16,7 @@
           @project-change="changeProject" />
 
         <!-- 报销事项 -->
-        <div class="item-card" ref="feeInfoCardRef">
+        <div class="item-card" ref="feeInfoCardRef" id="card-feeInfo">
           <div class="section-title">报销事项</div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -98,7 +98,7 @@
         </div>
 
         <!-- 扣款事项明细 -->
-        <div class="item-card" ref="dedCardRef" v-if="!isOffsetByInvoice">
+        <div class="item-card" ref="dedCardRef" v-if="!isOffsetByInvoice" id="card-ded">
           <div class="section-title">款项调整</div>
           <template v-if="isReadonly">
             <base-table ref="dedTableRef" :columns="dedDetailColumns" :table-data="dedTable" :row-key="'uuid'"
@@ -129,7 +129,7 @@
         </div>
 
         <!-- 请款明细 -->
-        <div class="item-card" ref="payWayCardRef">
+        <div class="item-card" ref="payWayCardRef" id="card-payWay">
           <div class="section-title">请款明细</div>
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
@@ -169,7 +169,7 @@
         </div>
 
         <!-- 发票登记 -->
-        <div class="item-card" ref="invoiceCardRef">
+        <div class="item-card" ref="invoiceCardRef" id="card-invoice">
           <div class="section-title">发票登记</div>
           <vxe-editable-table ref="vxeTableRef" v-model="invoiceMTable" :columns="invoiceMColumns" :rowKey="'uuid'"
             :readonly="true" :pagination="false" :maxHeight="'200px'">
@@ -207,7 +207,7 @@
         </div>
 
         <!-- 相关附件 -->
-        <div class="item-card">
+        <div class="item-card" id="card-annex">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
@@ -220,6 +220,9 @@
       <!-- 上传发票弹窗 -->
       <UploadInvoiceDialog v-model="uploadVisibleDialog" @success="getAnnexFileList" />
     </div>
+
+    <!-- ============ 悬浮定位栏 ============ -->
+    <FloatNav :items="visibleNavCards" />
 
     <!-- 发票明细 弹窗 -->
     <invoice-detail-dialog ref="invoiceDetailDialogRef" v-model="dialogVisible" :detailList="detailList"
@@ -272,6 +275,7 @@ import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-numb
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
+import FloatNav from "@/components/base/base-float-nav.vue";
 
 defineOptions({ name: "fee-payment-form" });
 
@@ -288,6 +292,15 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "success", data: any): void;
 }>();
+
+// ============ 悬浮导航卡片配置 ============
+const NAV_CARDS = [
+  { id: "card-feeInfo", icon: "📝", label: "报销事项" },
+  { id: "card-ded", icon: "⚖️", label: "款项调整" },
+  { id: "card-payWay", icon: "💴", label: "请款明细" },
+  { id: "card-invoice", icon: "🧾", label: "发票登记" },
+  { id: "card-annex", icon: "📎", label: "相关附件" },
+];
 
 const menuStore = useMenuStore();
 const router = useRouter();
@@ -1504,6 +1517,13 @@ const initDictData = async () => {
 };
 /** 是否「来票冲账」 1：来票冲账  0：请款 */
 const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
+
+// 悬浮导航卡片（来票冲账时隐藏「款项调整」）
+const visibleNavCards = computed(() =>
+  isOffsetByInvoice.value
+    ? NAV_CARDS.filter((item) => item.id !== "card-ded")
+    : NAV_CARDS,
+);
 
 // 生成编号
 const generateFeePayNo = async () => {

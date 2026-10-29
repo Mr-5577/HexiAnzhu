@@ -14,7 +14,7 @@
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           @project-change="changeProject" @compChange="handleCompChange" />
 
-        <div class="item-card">
+        <div class="item-card" id="card-process">
           <div class="section-title">立项信息
             <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshProcess">
               刷新
@@ -58,7 +58,7 @@
             </el-col>
           </el-row>
         </div>
-        <div class="item-card">
+        <div class="item-card" id="card-payment">
           <div class="section-title">请款信息</div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -146,7 +146,7 @@
         </div>
 
         <!-- 扣款事项明细 -->
-        <div class="item-card" v-if="!isOffsetByInvoice">
+        <div class="item-card" v-if="!isOffsetByInvoice" id="card-ded">
           <div class="section-title">款项调整</div>
           <template v-if="isReadonly">
             <base-table ref="dedTableRef" :columns="dedDetailColumns" :table-data="dedTable" :row-key="'uuid'"
@@ -177,7 +177,7 @@
         </div>
 
         <!-- 请款明细 -->
-        <div class="item-card">
+        <div class="item-card" id="card-payWay">
           <div class="section-title">请款明细</div>
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
@@ -217,7 +217,7 @@
         </div>
 
         <!-- 发票登记 -->
-        <div class="item-card">
+        <div class="item-card" id="card-invoice">
           <div class="section-title">发票登记</div>
           <vxe-editable-table ref="vxeTableRef" v-model="invoiceMTable" :columns="invoiceMColumns" :rowKey="'uuid'"
             :readonly="true" :pagination="false" :maxHeight="'200px'">
@@ -260,7 +260,7 @@
           :bizType="'NCON_CST'" :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 相关附件 -->
-        <div class="item-card">
+        <div class="item-card" id="card-annex">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
@@ -270,6 +270,9 @@
         </div>
       </el-form>
     </div>
+
+    <!-- ============ 悬浮定位栏 ============ -->
+    <FloatNav :items="visibleNavCards" />
 
     <!-- 关联立项 弹窗 -->
     <CstProcessDialog v-model="processDialogVisible" :projId="formData.projId" :segId="formData.segId"
@@ -326,6 +329,7 @@ import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-numb
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
+import FloatNav from "@/components/base/base-float-nav.vue";
 
 defineOptions({ name: "cst-payment-form" });
 
@@ -342,6 +346,16 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "success", data: any): void;
 }>();
+
+// ============ 悬浮导航卡片配置 ============
+const NAV_CARDS = [
+  { id: "card-process", icon: "📝", label: "立项信息" },
+  { id: "card-payment", icon: "💰", label: "请款信息" },
+  { id: "card-ded", icon: "⚖️", label: "款项调整" },
+  { id: "card-payWay", icon: "💴", label: "请款明细" },
+  { id: "card-invoice", icon: "🧾", label: "发票登记" },
+  { id: "card-annex", icon: "📎", label: "相关附件" },
+];
 
 const menuStore = useMenuStore();
 const router = useRouter();
@@ -1623,6 +1637,13 @@ const totalPayAmt = computed(() => {
 
 /** 是否「来票冲账」 1：来票冲账  0：请款 */
 const isOffsetByInvoice = computed(() => formData.value.reqType === 1);
+
+// 悬浮导航卡片（来票冲账时隐藏「款项调整」）
+const visibleNavCards = computed(() =>
+  isOffsetByInvoice.value
+    ? NAV_CARDS.filter((item) => item.id !== "card-ded")
+    : NAV_CARDS,
+);
 
 // 监听实际请款金额变化，更新表单字段
 watch(
