@@ -178,7 +178,7 @@
                   :showTip="true"
                   :unrestricted="true"
                   :accept="''"
-                  :maxSize="200"
+                  :maxSize="300"
                   button-text="选择文件"
                   size="default"
                   :disabled="isReadonly"
@@ -382,7 +382,7 @@
         <FormCard id="card-annex" icon="📋" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="上传附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="200" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              :maxSize="300" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleFileSuccess" />
           </el-form-item>
         </FormCard>
@@ -399,7 +399,7 @@
     <Teleport to="body">
       <div style="display: none" @click.stop @mousedown.stop>
         <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1"
-          :maxSize="200" :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
+          :maxSize="300" :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
           @success="handleUploadSuccess" />
       </div>
     </Teleport>
