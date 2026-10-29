@@ -113,4 +113,10 @@ export const payRegisterApi = {
   }) => {
     return http.post("/pay/ledger/sub", data);
   },
+  /**
+   * @name 查询当前用户历史收款账号
+   */
+  getBankHistory: () => {
+    return http.get("/pay/bankHistory");
+  },
 };

@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
-import { commonApi } from "@/api/cost/common-api";
+import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 
 // Props
 interface Props {
@@ -87,7 +87,7 @@ const getDataList = async () => {
     tableLoading.value = true;
     tableData.value = [];
 
-    const res = await commonApi.getBankHistory();
+    const res = await payRegisterApi.getBankHistory();
     if (res.code === 200) {
       tableData.value = res.data || [];
     }
