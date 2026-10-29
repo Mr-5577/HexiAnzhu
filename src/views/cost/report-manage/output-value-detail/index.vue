@@ -25,15 +25,6 @@
                                 multiple: true,
                             }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
                     </el-form-item>
-                    <!-- <el-form-item label="合同编号" prop="conSysNo">
-                        <el-input v-model="queryParams.conSysNo" placeholder="请输入合同编号" clearable style="width: 220px" />
-                    </el-form-item> -->
-                    <!-- <el-form-item label="合同名称" prop="conName">
-                        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 220px" />
-                    </el-form-item> -->
-                    <!-- <el-form-item label="供应商名称" prop="supName">
-                        <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
-                    </el-form-item> -->
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
@@ -114,9 +105,6 @@ const queryParams = ref({
     segId: undefined,
     projIdList: [], // 项目ID列表
     conTypeIdList: [], // 合同分类
-    // conSysNo: undefined, // 合同编号
-    // conName: undefined, // 合同名称
-    // supName: undefined, // 供应商名称
     reqDate: [], // 申报期间
     buildPeriod: [], // 施工期间
     prodValPeriod: [], // 产值期间
@@ -191,6 +179,7 @@ const columns: any = computed(() => {
         { prop: 'costProdVal', label: `成本确认产值(${unit})`, width: 130, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
         { prop: 'costPayAmt', label: `成本确认应付(${unit})`, width: 130, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
         { prop: 'unlockPayAmt', label: `解锁应付(${unit})`, width: 120, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
+        { prop: 'payDate', label: '解锁时间', minWidth: 120 },
     ];
 })
 // 查看单据详情
