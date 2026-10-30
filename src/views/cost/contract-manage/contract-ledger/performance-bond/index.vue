@@ -1,17 +1,17 @@
 <template>
   <div class="performance-bond-page">
-    <!-- 使用建设占位组件 -->
     <BuildingPlaceholder v-if="true" />
-    <div class="detail-tab" v-else>
-      <el-tabs v-model="activeTab">
-        <el-tab-pane label="保证金缴纳" name="pay" style="height: 100%">
-          <bond-pay :con-id="props.conId" />
-        </el-tab-pane>
-        <el-tab-pane label="保证金退还" name="refund" style="height: 100%">
-          <bond-refund :con-id="props.conId" />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+    <template v-else>
+      <!-- 顶部切换 -->
+      <div class="tabs-header">
+        <BaseSegmented v-model="activeTab" :options="tabOptions" />
+      </div>
+      <!-- 内容区 -->
+      <div class="tab-body">
+        <BondPay v-show="activeTab === 'pay'" :con-id="props.conId" />
+        <BondRefund v-show="activeTab === 'refund'" :con-id="props.conId" />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -19,6 +19,7 @@
 import { ref, onMounted } from "vue";
 import BondPay from "./bond-pay/index.vue";
 import BondRefund from "./bond-refund/index.vue";
+import BaseSegmented from "@/components/base/base-segmented.vue";
 
 const props = defineProps<{
   conId: number | null;
@@ -26,9 +27,14 @@ const props = defineProps<{
 
 defineOptions({ name: "performance-bond" });
 
-const activeTab = ref("pay");
+const activeTab = ref<"pay" | "refund">("pay");
 
-onMounted(() => {});
+const tabOptions = [
+  { label: "保证金缴纳", value: "pay" },
+  { label: "保证金退还", value: "refund" },
+];
+
+onMounted(() => { });
 </script>
 
 <style lang="scss" scoped>
@@ -36,41 +42,23 @@ onMounted(() => {});
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   background: #fff;
+  overflow: hidden;
+  box-sizing: border-box;
+  min-height: 0;
+}
 
-  .detail-tab {
-    flex: 1;
-    padding: 0 15px 10px;
-    box-sizing: border-box;
-    overflow: hidden;
-    :deep(.el-tabs) {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      .el-tabs__header {
-        margin: 0 0 16px 0;
-        .el-tabs__active-bar {
-          background-color: #409eff;
-        }
+.tabs-header {
+  padding: 10px 15px;
+  background: #fff;
+  border-radius: 8px 8px 0 0;
+  flex-shrink: 0;
+}
 
-        .el-tabs__item {
-          font-size: 14px;
-
-          &:hover {
-            color: #409eff;
-          }
-
-          &.is-active {
-            color: #409eff;
-          }
-        }
-      }
-
-      .el-tabs__content {
-        flex: 1;
-        overflow: hidden;
-      }
-    }
-  }
+.tab-body {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
 }
 </style>
