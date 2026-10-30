@@ -6,7 +6,7 @@ import {
   invoiceStatusEnum,
 } from "@/constants/contract-manage/enums";
 import { getEnumLabel } from "@/utils/enum";
-import { formatPercent } from "@/utils/big-number";
+import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 
 /** 悬浮定位栏配置 */
 // —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
@@ -49,9 +49,24 @@ export const createInvcColumns = () => {
     },
     { prop: "validateMsg", label: "查验结果", width: 120 },
     { prop: "invDate", label: "开票日期", minWidth: 120 },
-    { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
-    { prop: "notTaxAmt", label: "不含税金额", minWidth: 120 },
-    { prop: "taxAmt", label: "税额", minWidth: 120 },
+    {
+      prop: "totalAmt",
+      label: "发票总金额",
+      minWidth: 120,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    {
+      prop: "notTaxAmt",
+      label: "不含税金额",
+      minWidth: 120,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    {
+      prop: "taxAmt",
+      label: "税额",
+      minWidth: 120,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
     {
       prop: "taxRate",
       label: "税率",

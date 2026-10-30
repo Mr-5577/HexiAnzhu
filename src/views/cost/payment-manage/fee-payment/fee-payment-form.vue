@@ -271,7 +271,7 @@ import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-all
 import ChooseFeePayDialog from "@/components/business/choose-feePay-dialog.vue";
 import ChooseBankDialog from "@/components/business/choose-bank-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
-import { toBig, formatDecimal, BigNumber, formatPercent } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, formatPercent, formatThousandWithPlaces } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
@@ -710,9 +710,9 @@ const invoiceMColumns = [
   },
   { prop: "validateMsg", label: "查验结果", width: 120, },
   { prop: "invDate", label: "开票日期", minWidth: 120, },
-  { prop: "totalAmt", label: "发票总金额", minWidth: 120 },
-  { prop: "notTaxAmt", label: "不含税金额", minWidth: 120, },
-  { prop: "taxAmt", label: "税额", minWidth: 120 },
+  { prop: "totalAmt", label: "发票总金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "notTaxAmt", label: "不含税金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxAmt", label: "税额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
   {
     prop: "taxRate", label: "税率", width: 90,
     formatter: (val) => formatPercent(val),
