@@ -2,7 +2,7 @@
 <template>
   <div class="contract-category-page">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
-      <el-form-item label="类别名称" prop="conTypeName">
+      <el-form-item label="分类名称" prop="conTypeName">
         <el-input v-model="queryParams.conTypeName" placeholder="请输入类别名称" clearable style="width: 200px" />
       </el-form-item>
       <el-form-item>
@@ -63,7 +63,7 @@ import { busiSpecIdEnum, purLeadDeptEnum } from "@/constants/master-data/enums.t
 import { useDict } from "@/composables/use-dict.ts";
 import { dictMapping } from "@/utils/dict-mapping.ts";
 
-defineOptions({ name: "contract-category" });
+defineOptions({ name: "contract-type" });
 
 // ---------- 树形配置 ----------
 const treeConfig = {

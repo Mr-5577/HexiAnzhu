@@ -1436,7 +1436,47 @@ onMounted(() => {
     }
 });
 
+/**
+ * 展开到指定层级（提取为独立方法，便于 defineExpose 引用 / 组件内部复用）
+ * @param level 目标层级，根节点深度为 0
+ */
+const expandToLevel = async (level: number) => {
+    // 等待 DOM 更新
+    await nextTick();
+    const grid = gridRef.value;
+    if (!grid) {
+        console.warn("表格实例未就绪");
+        return;
+    }
 
+    // 先全部收起，避免之前展开状态干扰
+    grid.setAllTreeExpand(false);
+
+    // 获取树形数据（internalData 是响应式数据）
+    const data = internalData.value;
+    if (!data || data.length === 0) return;
+
+    // 递归展开节点
+    const expandNode = (node: any, currentDepth: number) => {
+        // currentDepth 从 0 开始（根节点深度为 0）
+        if (currentDepth < level) {
+            // 展开当前节点（v4 支持 setTreeExpand(row, expand)）
+            grid.setTreeExpand(node, true);
+            // 获取子节点
+            const childrenField = props.treeConfig?.childrenField || "children";
+            const children = node[childrenField];
+            if (Array.isArray(children) && children.length) {
+                children.forEach((child: any) => expandNode(child, currentDepth + 1));
+            }
+        }
+    };
+
+    // 从所有根节点开始展开
+    data.forEach((root: any) => expandNode(root, 0));
+
+    // 可选：强制刷新表格（部分版本需要）
+    // grid.reloadData?.();
+};
 /**
  * 暴露给父组件的方法
  */
@@ -1468,43 +1508,7 @@ defineExpose({
     /** 收起所有树节点 */
     collapseAll: () => gridRef.value?.setAllTreeExpand(false),
     /** 展开到指定层级  在 defineExpose 中替换 expandToLevel */
-    expandToLevel: async (level: number) => {
-        // 等待 DOM 更新
-        await nextTick();
-        const grid = gridRef.value;
-        if (!grid) {
-            console.warn("表格实例未就绪");
-            return;
-        }
-
-        // 先全部收起，避免之前展开状态干扰
-        grid.setAllTreeExpand(false);
-
-        // 获取树形数据（直接使用 internalData，它是响应式数据）
-        const data = internalData.value;
-        if (!data || data.length === 0) return;
-
-        // 递归展开节点
-        const expandNode = (node: any, currentDepth: number) => {
-            // currentDepth 从 0 开始（根节点深度为 0）
-            if (currentDepth < level) {
-                // 展开当前节点（v4 支持 setTreeExpand(row, expand)）
-                grid.setTreeExpand(node, true);
-                // 获取子节点
-                const childrenField = props.treeConfig?.childrenField || "children";
-                const children = node[childrenField];
-                if (Array.isArray(children) && children.length) {
-                    children.forEach((child: any) => expandNode(child, currentDepth + 1));
-                }
-            }
-        };
-
-        // 从所有根节点开始展开
-        data.forEach((root: any) => expandNode(root, 0));
-
-        // 可选：强制刷新表格（部分版本需要）
-        // grid.reloadData?.();
-    },
+    expandToLevel: expandToLevel,
     /**
      * 手动触发编辑
      * @param row 要编辑的行数据
@@ -1651,6 +1655,7 @@ defineExpose({
         .vxe-table--empty-place-wrapper {
             .el-empty {
                 padding: 0;
+
                 .el-empty__description {
                     margin-top: 6px;
                 }
