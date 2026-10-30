@@ -1,13 +1,7 @@
 <!-- 编辑 合同解除 -->
 <template>
   <div class="contract-void-edit-page">
-    <ContractVoidForm
-      mode="edit"
-      :conId="conId"
-      :conVoidId="conVoidId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <ContractVoidForm mode="edit" :conId="conId" :voidId="voidId" />
   </div>
 </template>
 
@@ -21,15 +15,8 @@ const route = useRoute();
 const router = useRouter();
 
 const conId = Number(route.query.conId); // 合同ID
-const conVoidId = Number(route.query.conVoidId); // 合同解除ID
+const voidId = Number(route.query.voidId); // 合同解除ID
 
-const handleSuccess = () => {
-  router.back();
-};
-
-const handleCancel = () => {
-  router.back();
-};
 </script>
 
 <style scoped lang="scss">

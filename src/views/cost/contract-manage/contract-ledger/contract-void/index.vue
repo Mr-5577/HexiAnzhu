@@ -3,75 +3,134 @@
   <div class="contract-void-wrapper">
     <!-- 使用建设占位组件 -->
     <BuildingPlaceholder v-if="true" />
-    <base-table v-else :columns="tableColumns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'"
-      :pagination="false">
-      <!-- 列表外操作栏 -->
-      <template #actionBar>
-        <div class="actionBar-buttons">
-          <el-button type="primary" icon="Refresh" @click="handleRefresh">
-            刷新列表
+    <template v-else>
+      <div class="table-header">
+        <BaseSearchCard>
+          <template #form>
+            <el-form :model="queryParams" ref="queryRef" :inline="true">
+              <el-form-item label="审批状态" prop="statusList">
+                <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                  placeholder="请选择审批状态" :width="'220px'" />
+              </el-form-item>
+              <el-form-item label="合同分类" prop="conTypeIdList">
+                <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                  :multiple="true" clearable filterable />
+              </el-form-item>
+              <el-form-item label="创建日期" prop="createDate">
+                <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                  value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+              </el-form-item>
+            </el-form>
+          </template>
+          <template #actions>
+            <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、结算单号、结算标题、供应商名称、创建人" clearable
+              style="width:636px" />
+            <el-button type="primary" class="refresh-btn" @click="handleRefresh">
+              <el-icon class="refresh-icon">
+                <Refresh />
+              </el-icon>
+              <span>搜索</span>
+            </el-button>
+            <el-button @click="handleReset">重置</el-button>
+            <el-button type="primary" class="add-btn" @click="handleAdd">
+              <el-icon>
+                <Plus />
+              </el-icon>
+              <span>新增</span>
+            </el-button>
+          </template>
+        </BaseSearchCard>
+      </div>
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #status="{ row }">
+          <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
+            {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
+          </el-tag>
+        </template>
+        <template #action="{ row }">
+          <el-button type="primary" link @click="handleEdit(row)"
+            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId">
+            编辑
           </el-button>
-          <el-button type="primary" @click="handleAdd"> 新增 </el-button>
-        </div>
-      </template>
-
-      <template #status="{ row }">
-        {{ getStatusName(row.status) }}
-      </template>
-
-      <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)">
-          编辑
-        </el-button>
-        <el-button type="danger" link @click="handleDelete(row)">
-          删除
-        </el-button>
-      </template>
-    </base-table>
-
-    <!-- 新增/编辑 合同解除弹窗 -->
-    <add-edit-void-dialog v-model="dialogVisible" :conId="props.conId" :editData="editData" @success="handleRefresh" />
+          <el-button type="danger" link @click="handleDelete(row)">
+            删除
+          </el-button>
+          <el-button type="primary" link @click="handleDetail(row)"
+            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId"> 详情 </el-button>
+        </template>
+      </vxe-editable-table>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { ref, watch, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import type { TableColumnItem } from "@/components/base/base-table.vue";
-import AddEditVoidDialog from "./add-edit-void-dialog.vue";
-import { contractVoidApi } from "@/api/cost/contract-manage/contract-void-api.ts";
-import { ContractVoid } from "@/types/cost/contract-manage/contract-void-type.ts";
+import { useRouter } from "vue-router";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import EnumSelect from "@/components/base/base-enum-select.vue";
+import { useUserStore } from "@/stores/user-store";
+import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { approvalStatusEnum } from "@/constants/bidding/enums";
+import { contractVoidApi } from "@/api/cost/contract-manage/contract-void-api";
 
 defineOptions({ name: "contract-void" });
 
 const props = defineProps<{
   conId: number | null;
 }>();
-
-const route = useRoute();
 const router = useRouter();
 
-const dialogVisible = ref(false);
-const editData = ref(null);
+const queryParams = ref({
+  statusList: [],
+  createDate: [],
+  conTypeIdList: [],
+  keyWord: undefined,
+});
 const tableLoading = ref(false);
-const tableData = ref<ContractVoid[]>([]);
+const currentPage = ref<number>(1);
+const pageSize = ref<number>(20);
+const total = ref<number>(0);
+const tableData = ref([]);
+const userStore = useUserStore();
 
-const tableColumns: TableColumnItem[] = [
+const tableColumns = [
   { type: "index", label: "序号", width: 60 },
-  { prop: "status", label: "状态", width: 100, slot: "status" },
-  { prop: "signAmt", label: "合同签约金额" },
-  { prop: "sumProdVal", label: "累计产值" },
-  { prop: "sumAppyAmt", label: "累计请款" },
-  { prop: "voidDate", label: "作废日期" },
-  { prop: "voidDesc", label: "作废说明", minWidth: 200 },
-  {
-    label: "操作",
-    width: 150,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "segName", label: "业务板块", width: 90 },
+  { prop: "projName", label: "项目", minWidth: 120 },
+  { prop: "bizTitle", label: "标题", minWidth: 180 },
+  { prop: "bizNo", label: "结算单号", minWidth: 160 },
+  { prop: "conName", label: "合同名称", minWidth: 180 },
+  { prop: "conSysNo", label: "合同编号", minWidth: 160 },
+  { prop: "supName", label: "供应商名称", minWidth: 180 },
+  { prop: "conTypeName", label: "合同分类", minWidth: 120 },
+  { prop: "finalSettleSignDate", label: "解约日期", width: 140 },
+  { label: "审批状态", width: 90, slots: { default: "status" } },
+  { prop: "createName", label: "创建人", width: 100 },
+  { prop: "createDate", label: "创建时间", width: 150 },
+  { label: "操作", width: 140, slots: { default: "action" }, fixed: "right" },
 ];
+
+// 手动分页
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return tableData.value.slice(start, end)
+});
+
+// 构建查询参数
+const buildQueryParams = () => {
+  const { createDate, ...rest } = queryParams.value;
+  return {
+    ...rest,
+    createDateStart: createDate?.[0],
+    createDateEnd: createDate?.[1],
+  }
+}
+
 // 获取列表数据
 const getDataList = async () => {
   if (!props.conId) {
@@ -80,9 +139,14 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await contractVoidApi.getVoidist({ conId: props.conId });
+    const params = {
+      ...buildQueryParams(),
+      conId: props.conId
+    };
+    const res = await contractVoidApi.getVoidist(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
+      total.value = tableData.value.length;
     }
   } catch (error) {
     console.error("获取列表失败:", error);
@@ -90,27 +154,30 @@ const getDataList = async () => {
     tableLoading.value = false;
   }
 };
-
-const getStatusName = (status: number) => {
-  switch (status) {
-    case 0:
-      return "草稿";
-    case 5:
-      return "审批中";
-    case 10:
-      return "已审批";
-    case 30:
-      return "已作废";
-    default:
-      return "-";
-  }
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
 };
-
+const resetPagination = () => {
+  currentPage.value = 1;
+  pageSize.value = 20;
+}
 // 刷新
 const handleRefresh = () => {
+  resetPagination();
   getDataList();
 };
-
+const handleReset = () => {
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
+  resetPagination();
+  getDataList();
+};
 // 新增
 const handleAdd = () => {
   router.push({
@@ -127,7 +194,17 @@ const handleEdit = ({ id }) => {
     path: "/con/contract-void/edit",
     query: {
       conId: props.conId, // 合同ID
-      conVoidId: id, // 合同解除ID
+      voidId: id, // 合同解除ID
+    },
+  });
+};
+// 详情
+const handleDetail = async ({ id }) => {
+  router.push({
+    path: "/con/contract-void/detail",
+    query: {
+      conId: props.conId, // 合同ID
+      voidId: id, // 合同解除ID
     },
   });
 };
@@ -136,9 +213,10 @@ const handleDelete = ({ id }) => {
   ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
     .then(async () => {
       try {
-        const res = await contractVoidApi.delVoid({ id: id });
+        const res = await contractVoidApi.delVoid(id);
         if (res.code === 200) {
           ElMessage.success("删除成功");
+          resetPagination();
           getDataList();
         }
       } catch (error) {
@@ -169,17 +247,23 @@ onMounted(() => {
 .contract-void-wrapper {
   width: 100%;
   height: 100%;
-  padding: 15px;
-  box-sizing: border-box;
   background-color: #fff;
   display: flex;
+  flex: 1;
   flex-direction: column;
   overflow: hidden;
+  box-sizing: border-box;
+  min-height: 0;
+  border-radius: 8px;
+  padding: 15px 15px;
+  box-sizing: border-box;
 
-  .actionBar-buttons {
+  .table-wrapper {
+    flex: 1;
+    min-height: 0;
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
+    flex-direction: column;
+    overflow: hidden;
   }
 }
 </style>
