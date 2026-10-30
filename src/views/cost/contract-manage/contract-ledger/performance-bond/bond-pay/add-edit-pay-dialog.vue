@@ -192,22 +192,6 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     submitLoading.value = true;
-
-    let res;
-    if (isEditMode.value) {
-      res = await perfBondApi.editLvRecv(formData.value);
-    } else {
-      const params = {
-        conId: props.conId,
-        recv: formData.value,
-      };
-      res = await perfBondApi.addLvRecv(params);
-    }
-    if (res.code === 200) {
-      ElMessage.success(isEditMode.value ? "修改成功" : "新增成功");
-      emit("success");
-      handleClose();
-    }
   } catch (error) {
     console.error("表单验证失败:", error);
   } finally {

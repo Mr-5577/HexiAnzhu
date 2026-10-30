@@ -1,45 +1,20 @@
 <!-- 新增/编辑 合同预结算弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    :title="dialogTitle"
-    width="700px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @cancel="handleClose"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" :title="dialogTitle" width="700px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @cancel="handleClose" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="130px"
-        label-position="right"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="130px" label-position="right">
         <el-row>
           <el-col :span="12">
             <el-form-item prop="signAmt" label="合同签约金额" required>
-              <el-input-number
-                v-model="formData.signAmt"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                placeholder="请输入合同签约金额"
-                style="width: 100%"
-              />
+              <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false"
+                placeholder="请输入合同签约金额" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item prop="addAmt" label="补充合同金额" required>
-              <el-input-number
-                v-model="formData.addAmt"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                placeholder="请输入补充合同金额"
-                style="width: 100%"
-              />
+              <el-input-number v-model="formData.addAmt" :min="0" :precision="2" :controls="false"
+                placeholder="请输入补充合同金额" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -47,26 +22,14 @@
         <el-row>
           <el-col :span="12">
             <el-form-item prop="sumChangeAmt" label="累计变更签证" required>
-              <el-input-number
-                v-model="formData.sumChangeAmt"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                placeholder="请输入累计变更签证"
-                style="width: 100%"
-              />
+              <el-input-number v-model="formData.sumChangeAmt" :min="0" :precision="2" :controls="false"
+                placeholder="请输入累计变更签证" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item prop="preSettleAmt" label="预估合同金额" required>
-              <el-input-number
-                v-model="formData.preSettleAmt"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                placeholder="请输入预估合同金额"
-                style="width: 100%"
-              />
+              <el-input-number v-model="formData.preSettleAmt" :min="0" :precision="2" :controls="false"
+                placeholder="请输入预估合同金额" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -74,15 +37,8 @@
         <el-row>
           <el-col :span="24">
             <el-form-item prop="preSettleDesc" label="结算说明" required>
-              <el-input
-                v-model="formData.preSettleDesc"
-                type="textarea"
-                placeholder="请输入结算说明"
-                :rows="4"
-                maxlength="500"
-                show-word-limit
-                style="width: 100%"
-              />
+              <el-input v-model="formData.preSettleDesc" type="textarea" placeholder="请输入结算说明" :rows="4" maxlength="500"
+                show-word-limit style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -95,10 +51,8 @@
 import { ref, computed, watch } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import {
-  ContractPreSettle,
-  ContractPreSettleEditParams,
+  ContractPreSettle
 } from "@/types/cost/contract-manage/contract-preSettle-type";
-import { contractPreSettleApi } from "@/api/cost/contract-manage/contract-preSettlement-api";
 
 interface Props {
   modelValue: boolean;
@@ -122,7 +76,7 @@ const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
 
 // 表单数据
-const formData = ref<ContractPreSettleEditParams>({
+const formData = ref({
   id: undefined,
   conBillId: 0,
   status: 0, // 状态：0-草稿，5-审批中，10-已审批，30-已作废
@@ -230,25 +184,6 @@ const handleSubmit = async () => {
     await formRef.value.validate();
     submitLoading.value = true;
 
-    if (isEditMode.value) {
-      const res = await contractPreSettleApi.editPreSettle(formData.value);
-      if (res.code === 200) {
-        ElMessage.success("修改成功");
-        emit("success");
-        handleClose();
-      }
-    } else {
-      const params = {
-        conId: props.conId,
-        rec: formData.value,
-      };
-      const res = await contractPreSettleApi.addPreSettle(params);
-      if (res.code === 200) {
-        ElMessage.success("保存成功");
-        emit("success");
-        handleClose();
-      }
-    }
   } catch (error) {
     console.error("表单验证失败:", error);
   } finally {
