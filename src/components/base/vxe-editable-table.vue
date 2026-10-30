@@ -1647,6 +1647,15 @@ defineExpose({
                 }
             }
         }
+
+        .vxe-table--empty-place-wrapper {
+            .el-empty {
+                padding: 0;
+                .el-empty__description {
+                    margin-top: 6px;
+                }
+            }
+        }
     }
 }
 
