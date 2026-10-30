@@ -136,7 +136,7 @@
               v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE) && !isOffsetByInvoice">
               财务分摊
             </el-button>
-            <el-button type="primary" size="small" @click="addPayWay" v-if="!isDetail && !isOffsetByInvoice">
+            <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
               新增请款明细
             </el-button>
           </div>
@@ -174,7 +174,7 @@
           <vxe-editable-table ref="vxeTableRef" v-model="invoiceMTable" :columns="invoiceMColumns" :rowKey="'uuid'"
             :readonly="true" :pagination="false" :maxHeight="'200px'">
             <template #actionBar>
-              <div class="actionBar-buttons">
+              <div class="actionBar-buttons" v-if="!isReadonly">
                 <el-button type="primary" size="small" @click="handleUploadInvoice">
                   上传发票
                 </el-button>

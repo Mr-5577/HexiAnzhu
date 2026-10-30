@@ -1,25 +1,14 @@
 <template>
-  <base-modal
-    v-model="visible"
-    :title="dialogTitle"
-    width="500px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @cancel="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="100px"
-    >
-      <el-form-item prop="bankName" label="银行名称" required>
-        <el-input v-model="formData.bankName" placeholder="请输入银行名称" />
+  <base-modal v-model="visible" :title="dialogTitle" width="500px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @cancel="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
+      <el-form-item prop="bankName" label="开户银行" required>
+        <el-input v-model="formData.bankName" placeholder="请输入开户银行" />
       </el-form-item>
 
-      <el-form-item prop="accountName" label="账户名称" required>
-        <el-input v-model="formData.accountName" placeholder="请输入账户名称" />
-        <div class="form-tip">银行账户的持有人名称</div>
+      <el-form-item prop="accountName" label="银行户名" required>
+        <el-input v-model="formData.accountName" placeholder="请输入银行户名" />
+        <!-- <div class="form-tip">银行账户的持有人名称</div> -->
       </el-form-item>
 
       <el-form-item prop="bankAccount" label="银行账号" required>
@@ -85,8 +74,8 @@ const validateDicCode = (_rule: any, value: string, callback: any) => {
   }
 };
 const formRules: FormRules = {
-  bankName: [{ required: true, message: "请输入银行名称", trigger: "blur" }],
-  accountName: [{ required: true, message: "请输入账户名称", trigger: "blur" }],
+  bankName: [{ required: true, message: "请输入开户银行", trigger: "blur" }],
+  accountName: [{ required: true, message: "请输入银行户名", trigger: "blur" }],
   bankAccount: [
     { required: true, message: "请输入银行账号", trigger: "blur" },
     { validator: validateDicCode, trigger: ["blur", "change"] },

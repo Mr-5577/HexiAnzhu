@@ -297,9 +297,9 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="计划请款金额" prop="reqAmt" :required="!isOffsetByInvoice">
+              <el-form-item label="计划请款金额" prop="reqAmt">
                 <el-input-number v-model="formData.reqAmt" :min="0" :precision="2" :controls="false" style="width: 100%"
-                  :disabled="isOffsetByInvoice" />
+                  :disabled="isReadonly || isOffsetByInvoice" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
