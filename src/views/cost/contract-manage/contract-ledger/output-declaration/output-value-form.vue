@@ -17,7 +17,7 @@
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
           <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
-            style="position: absolute; left: 150px; top: 30px;">
+            style="position: absolute; left: 150px; top: 24px;">
             刷新
           </el-button>
           <el-row :gutter="24">
