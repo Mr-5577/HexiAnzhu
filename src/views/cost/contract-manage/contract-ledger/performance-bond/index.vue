@@ -8,7 +8,7 @@
       </div>
       <!-- 内容区 -->
       <div class="tab-body">
-        <BondPay v-show="activeTab === 'pay'" :con-id="props.conId" />
+        <BondRecv v-show="activeTab === 'recv'" :con-id="props.conId" />
         <BondRefund v-show="activeTab === 'refund'" :con-id="props.conId" />
       </div>
     </template>
@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import BondPay from "./bond-pay/index.vue";
+import BondRecv from "./bond-recv/index.vue";
 import BondRefund from "./bond-refund/index.vue";
 import BaseSegmented from "@/components/base/base-segmented.vue";
 
@@ -27,10 +27,10 @@ const props = defineProps<{
 
 defineOptions({ name: "performance-bond" });
 
-const activeTab = ref<"pay" | "refund">("pay");
+const activeTab = ref<"recv" | "refund">("recv");
 
 const tabOptions = [
-  { label: "保证金缴纳", value: "pay" },
+  { label: "保证金缴纳", value: "recv" },
   { label: "保证金退还", value: "refund" },
 ];
 

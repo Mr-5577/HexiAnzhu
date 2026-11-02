@@ -136,11 +136,18 @@ export const commonApi = {
     return http.formPost("/workflow/generateRedirectUrl", data);
   },
   /**
-   * @name 下载附件
+   * @name 下载附件-完整附件
    * @param annexId - 附件ID
    */
   downloadAnnex: (params: { annexId: number }, fileName?: string) => {
     // return http.get(`/system/downloadAnnex?annexId=${annexId}`);
     return http.download("/system/downloadAnnex", params, fileName);
+  },
+  /**
+   * @name 获取附件文件流
+   * @param annexId - 附件ID
+   */
+  getFileStream: (params: { annexId: number }) => {
+    return http.getFileBlob("/system/downloadAnnex", params);
   },
 };

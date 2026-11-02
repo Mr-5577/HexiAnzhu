@@ -63,10 +63,6 @@
         </template>
       </vxe-editable-table>
     </div>
-
-    <!-- 新增/编辑 退还弹窗 -->
-    <AddEditRefundDialog v-model="dialogVisible" :refundTypeEnum="refundTypeEnum" :conId="props.conId"
-      :editData="editData" @success="handleRefresh" />
   </div>
 </template>
 
@@ -76,7 +72,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { perfBondApi } from "@/api/cost/contract-manage/performance-bond-api";
-import AddEditRefundDialog from "./add-edit-refund-dialog.vue";
 import { PerformanceBondReturnList } from "@/types/cost/contract-manage/performance-bond-type.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
@@ -95,9 +90,6 @@ const refundTypeEnum = [
   { value: 2, label: "现金" },
 ];
 
-const vxeTableRef = ref();
-const queryRef = ref();
-
 const queryParams = ref({
   statusList: [] as number[],
   refundTypeId: undefined as number | undefined,
@@ -105,8 +97,6 @@ const queryParams = ref({
   keyWord: undefined as string | undefined,
 });
 
-const dialogVisible = ref(false);
-const editData = ref(null);
 const tableLoading = ref(false);
 const tableData = ref<PerformanceBondReturnList[]>([]);
 const currentPage = ref(1);
@@ -192,14 +182,10 @@ const handleReset = () => {
 
 // 新增
 const handleAdd = () => {
-  editData.value = null;
-  dialogVisible.value = true;
 };
 
 // 编辑
 const handleEdit = (row: any) => {
-  editData.value = row;
-  dialogVisible.value = true;
 };
 
 // 删除
@@ -214,7 +200,7 @@ const handleDelete = (row: any) => {
         console.error("删除失败:", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 
 onMounted(() => {

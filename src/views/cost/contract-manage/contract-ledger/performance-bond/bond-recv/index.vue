@@ -63,10 +63,6 @@
         </template>
       </vxe-editable-table>
     </div>
-
-    <!-- 新增/编辑 缴纳弹窗 -->
-    <add-edit-pay-dialog v-model="dialogVisible" :recvTypeEnum="recvTypeEnum" :conId="props.conId" :editData="editData"
-      @success="handleRefresh" />
   </div>
 </template>
 
@@ -76,14 +72,13 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { perfBondApi } from "@/api/cost/contract-manage/performance-bond-api";
-import AddEditPayDialog from "./add-edit-pay-dialog.vue";
 import { PerformanceBondList } from "@/types/cost/contract-manage/performance-bond-type.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 
-defineOptions({ name: "bond-pay" });
+defineOptions({ name: "bond-recv" });
 
 const props = defineProps<{
   conId: number | null;
@@ -97,9 +92,6 @@ const recvTypeEnum = [
   { value: 4, label: "线上支付" },
 ];
 
-const vxeTableRef = ref();
-const queryRef = ref();
-
 const queryParams = ref({
   statusList: [] as number[],
   recvTypeId: undefined as number | undefined,
@@ -107,8 +99,6 @@ const queryParams = ref({
   keyWord: undefined as string | undefined,
 });
 
-const dialogVisible = ref(false);
-const editData = ref(null);
 const tableLoading = ref(false);
 const tableData = ref<PerformanceBondList[]>([]);
 const currentPage = ref(1);
@@ -194,14 +184,10 @@ const handleReset = () => {
 
 // 新增
 const handleAdd = () => {
-  editData.value = null;
-  dialogVisible.value = true;
 };
 
 // 编辑
 const handleEdit = (row: any) => {
-  editData.value = row;
-  dialogVisible.value = true;
 };
 
 // 删除

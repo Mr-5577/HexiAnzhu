@@ -144,7 +144,7 @@
         <!-- 款项调整 -->
         <FormCard id="card-ded" icon="⚖️" title="款项调整" v-model:collapsed="collapsedCards.ded">
           <vxe-editable-table ref="vxeTableRef" v-model="dedAggregatedTable" :columns="dedColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :maxHeight="'200px'">
+            :readonly="true" :pagination="false" :minHeight="'150px'" :maxHeight="'260px'">
           </vxe-editable-table>
           <div class="deduction-summary">
             合计：<span>{{ dedLeaveAmtTotal }}</span>
@@ -276,7 +276,7 @@
         <!-- ============ 应付尾款 ============ -->
         <FormCard id="card-finalPay" icon="💴" title="应付尾款" v-model:collapsed="collapsedCards.finalPay">
           <vxe-editable-table ref="finalPayTableRef" v-model="finalPayTable" :columns="finalPayColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :maxHeight="'200px'">
+            :readonly="true" :pagination="false" :minHeight="'150px'" :maxHeight="'260px'">
           </vxe-editable-table>
         </FormCard>
 

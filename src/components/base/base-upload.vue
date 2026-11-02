@@ -261,14 +261,13 @@ const handleRemove: UploadProps["onRemove"] = (file, fileData) => {
 // 预览文件
 const handlePreview: UploadProps["onPreview"] = (file: any) => {
   console.log("handlePreview", file);
-  // if (file.url) {
-  //   window.open(file.url, "_blank");
-  // }
-  if (file && file.annexPath) {
-    const url = buildFileUrl(file.annexPath);
-    // 直接在新窗口打开
-    window.open(url, "_blank");
+  if(!file?.annexPath) {
+    ElMessage.warning("文件路径不存在，无法预览");
+    return;
   }
+  const url = buildFileUrl(file.annexPath);
+  // 直接在新窗口打开
+  window.open(url, "_blank");
 };
 
 // 超出数量限制

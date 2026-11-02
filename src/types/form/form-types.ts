@@ -13,6 +13,9 @@ export namespace formType {
   export const CON_GCHJ = "CON_GCHJ" //合同工程核价
   export const CON_DED = "CON_DED" //合同款项调整/合同奖罚
   export const CON_VOID = "CON_VOID" //合同作废
+  export const CON_PRE_SETTLE = "CON_PRE_SETTLE" //合同预结算
+  export const CON_LV_RECV = "CON_LV_RECV" //履约保证金收取
+  export const CON_LV_REFU = "CON_LV_REFU" //履约保证金退还
 
     // /**
     //  * 合同作废
