@@ -444,7 +444,7 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="收款账号" prop="bankAccount" required>
+              <el-form-item label="收款账号" prop="bankAccount" :required="!isOffsetByInvoice">
                 <el-input v-model="formData.bankAccount" placeholder=""
                   :disabled="isReadonly || formData.isModifyAcc !== true" />
               </el-form-item>
@@ -1972,10 +1972,11 @@ const formRules = computed(() => {
     conTypeName: requiredRule("合同分类"),
     isRise: requiredRule("是否提高支付比例"),
     isLastPay: requiredRule("是否最后一笔支付"),
-    bankAccount: requiredInputRule("银行账号"),
+    // bankAccount: requiredInputRule("银行账号"),
   };
   if (!isOffsetByInvoice.value) {
     rules.reqAmt = moneyRule("请款总金额");
+    rules.bankAccount = requiredInputRule("银行账号");
     rules.isModifyAcc = requiredRule("是否修改支付账号");
   }
   return rules;
