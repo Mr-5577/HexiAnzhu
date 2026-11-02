@@ -1,6 +1,6 @@
 <!-- 可编辑表格组件 -->
 <template>
-    <div class="editable-table-vxe-wrapper">
+    <div class="editable-table-vxe-wrapper" :class="{ 'is-auto-height': isAutoHeight }">
         <!-- ===== 操作栏（插槽） ===== -->
         <div class="action-bar" v-if="$slots.actionBar">
             <slot name="actionBar" />
@@ -418,7 +418,7 @@ const props = withDefaults(defineProps<Props>(), {
     paginationLayouts: "total, sizes, prev, pager, next, jumper",
     showToolbar: false,
     height: undefined,
-    minHeight: '150px',
+    minHeight: undefined,
     maxHeight: undefined,
     /**
    * 树形数据配置
@@ -649,13 +649,27 @@ const scrollYConfig = computed(() => {
         gt: props.virtualThreshold || 100, // 触发虚拟滚动的阈值
     };
 });
-
+/**
+ * 是否为自适应高度模式：
+ * 未显式传入 height、但传了 minHeight / maxHeight 时，
+ * 表格高度随数据量变化，封顶 maxHeight、保底 minHeight
+ */
+const isAutoHeight = computed(() => {
+    return !props.height && !!(props.maxHeight || props.minHeight);
+});
 /**
  * 表格高度
+ * - 显式传入 height：固定高度（优先）
+ * - 只传 minHeight / maxHeight：返回 undefined（不传 height），
+ *   由 vxe-table 按内容自适应高度，封顶 maxHeight、保底 minHeight。
+ *   注意：vxe-table 的 height="auto" 是"跟随父容器高度"，
+ *   不能用于此场景，否则表格会被压成父容器高度
+ * - 都不传：100%，撑满父容器
  */
 const computedHeight = computed(() => {
     if (props.height) return props.height;
-    return '100%'; // 默认高度为 100%
+    if (isAutoHeight.value) return undefined;
+    return "100%"; // 默认高度为 100%
 });
 
 /**
@@ -1651,8 +1665,8 @@ defineExpose({
                 }
             }
         }
-
-        .vxe-table--empty-place-wrapper {
+        // 空数据提示样式
+        .vxe-table--empty-content {
             .el-empty {
                 padding: 0;
 
@@ -1757,6 +1771,23 @@ defineExpose({
                     }
                 }
             }
+        }
+    }
+}
+
+// ============================================================================
+// 自适应高度模式（传了 minHeight / maxHeight 但未传 height 时生效）：
+// 解除容器与 grid 的 100% 高度限制，让表格随数据量伸缩
+// ============================================================================
+.editable-table-vxe-wrapper.is-auto-height {
+    height: auto;
+
+    .table-wrapper {
+        flex: none;
+        min-height: 0; // 覆盖默认的 150px，交给 vxe 的 min-height 控制
+
+        :deep(.vxe-grid) {
+            height: auto;
         }
     }
 }
