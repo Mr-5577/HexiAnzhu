@@ -492,10 +492,9 @@ const getPayTypeOptions = async (segId: number) => {
     if (res.code === 200) {
       feeTypeFlatOptions.value = res.data || [];
       const dataTreeList = buildTree(res.data || []);
-      // 过滤数据，费用支付过滤掉“建安类03”和“土地款类01”选项
-
+      // 过滤数据，费用支付过滤掉“建安类03”选项
       feeTypeOptions.value = dataTreeList.filter(
-        (item: any) => item.finaTypeCode != "03" && item.finaTypeCode != "01",
+        (item: any) => item.finaTypeCode != "03",
       );
     }
   } catch (error) { }

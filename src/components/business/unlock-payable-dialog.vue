@@ -45,7 +45,7 @@ const tableData = ref([]);
 const columns = [
     { type: "index", label: "序号", width: 60 },
     { prop: "payTypeName", label: "款项类型", width: 90 },
-    { prop: "reqAmt", label: "请款金额", showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "reqAmt", label: "累计请款金额", showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "payAmt", label: "累计应付金额", showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "unlockPayAmt", label: "解锁应付金额", showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "unlockDate", label: "解锁时间" },

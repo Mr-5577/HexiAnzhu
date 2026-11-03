@@ -19,8 +19,8 @@
         <!-- ====== 卡片：基本信息 ====== -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
           <template #header-action>
-            <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click.stop="refreshConSumData">
-              刷新
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="refreshConSumData">
+              刷新合同信息
             </el-button>
           </template>
           <el-row :gutter="24">
@@ -1252,9 +1252,11 @@ const handleMainConSelect = async (data) => {
 };
 // 更新主合同数据
 const refreshConSumData = async () => {
-  if (formData.value.conId) {
-    await getConSumData(formData.value.conId);
+  if (!formData.value.conId) {
+    ElMessage.warning("请先选择主合同");
+    return;
   }
+  await getConSumData(formData.value.conId);
 }
 
 // ============================================================
@@ -1909,7 +1911,6 @@ const backfillData = async (data) => {
     formData.value.payTypeId = payment.payTypeId;
 
     conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, formData.value.conTypeId);
-    await getConSumData(formData.value.conId);
     await nextTick();
     formRef.value?.clearValidate("finaTypeId");
   }
