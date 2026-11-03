@@ -82,6 +82,10 @@ export const userApi = {
   getUserKey: (data: FormData) => {
     return http.post(`/auth/getUserKey`, data);
   },
+  /** 查看登录令牌 */
+  viewUserKey: () => {
+    return http.post(`/auth/viewUserKey`);
+  },
   // 获取当前用户的菜单数据
   getUserMenuPowerList: async () => {
     return http.post("/auth/getUserMenuPowerList");
