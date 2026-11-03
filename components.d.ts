@@ -102,6 +102,7 @@ declare module 'vue' {
     SegSelector: typeof import('./src/components/business/seg-selector.vue')['default']
     SummaryBar: typeof import('./src/components/business/summary-bar.vue')['default']
     TableActions: typeof import('./src/components/base/table-actions.vue')['default']
+    UnlockPayableDialog: typeof import('./src/components/business/unlock-payable-dialog.vue')['default']
     UploadInvoiceDialog: typeof import('./src/components/business/upload-invoice-dialog.vue')['default']
     UrbanProjectTree: typeof import('./src/components/business/urban-project-tree.vue')['default']
     VxeEditableTable: typeof import('./src/components/base/vxe-editable-table.vue')['default']

@@ -18,10 +18,11 @@
 
         <!-- ====== 卡片：基本信息 ====== -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
-          <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
-            style="position: absolute; left: 150px; top: 15px;">
-            刷新
-          </el-button>
+          <template #header-action>
+            <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click.stop="refreshConSumData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -259,6 +260,12 @@
 
         <!-- ====== 卡片：付款申请信息 ====== -->
         <FormCard id="card-pay" icon="💰" title="付款申请" v-model:collapsed="collapsedCards.pay">
+          <template #header-action>
+            <el-button type="primary" plain size="small" :disabled="!formData.conId" v-show="conTypeIsJianAn"
+              @click.stop="unlockPayableVisible = true">
+              已解锁应付明细
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="归属月份" prop="belongMonth" required>
@@ -309,7 +316,6 @@
                     <el-option v-for="item in YesOrNoStatusEnum" :key="item.value" :label="item.label"
                       :value="item.value" />
                   </el-select>
-
                   <span style="pointer-events: auto; cursor: help;">
                     <el-tooltip effect="dark" content="当计划请款金额+累计已请款>已解锁应付总额时，系统将自动标记为'是'" placement="top"
                       :append-to-body="true">
@@ -319,7 +325,6 @@
                     </el-tooltip>
                   </span>
                 </div>
-
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6" v-if="showLastPay">
@@ -337,7 +342,7 @@
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
                       <el-tooltip effect="dark" content="已到达设定支付周期的应付金额之和" placement="top">
-                        <el-icon style="color: #909399;">
+                        <el-icon :color="'#909399'">
                           <QuestionFilled />
                         </el-icon>
                       </el-tooltip>
@@ -623,6 +628,9 @@
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'CON_PAY'"
       :bizBillId="billData?.id" :bizId="paymentData?.id" @select="getFinaList" @updateData="updateData">
     </FinanceAllocationDialog>
+
+    <!-- 应付明细弹窗 -->
+    <UnlockPayableDialog v-model="unlockPayableVisible" :conId="formData.conId" />
   </div>
 </template>
 
@@ -668,6 +676,7 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import UnlockPayableDialog from "@/components/business/unlock-payable-dialog.vue";
 
 // ============================================================
 // API
@@ -756,6 +765,7 @@ const conId = ref<number | undefined>(props.conId);
 const paymentId = ref<number | undefined>(props.paymentId);
 const uploadVisibleDialog = ref(false);
 const financeAllocVisible = ref(false);
+const unlockPayableVisible = ref(false);
 
 // ============================================================
 // 单据 / 流程状态
@@ -892,7 +902,7 @@ const formData = ref({
   bankAccount: "", // 收款账号
   modifyAccAnnex: undefined, // 修改凭证附件
 
-  unlockAmt: null, // 解锁金额
+  unlockAmt: null, // 已解锁应付总额
 });
 
 // ============================================================
@@ -954,10 +964,6 @@ const visibleNavCards = computed(() => {
     cards = cards.filter((card) => card.id !== "card-finance");
   }
   return cards;
-});
-
-const showMaterial = computed(() => {
-  return true;
 });
 
 const showBankAnnex = computed(() => {
@@ -1903,6 +1909,7 @@ const backfillData = async (data) => {
     formData.value.payTypeId = payment.payTypeId;
 
     conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, formData.value.conTypeId);
+    await getConSumData(formData.value.conId);
     await nextTick();
     formRef.value?.clearValidate("finaTypeId");
   }

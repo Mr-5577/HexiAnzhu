@@ -29,4 +29,11 @@ export const cumulativeDataApi = {
   }) => {
     return http.formPost("/con/accum", data);
   },
+  /**
+   * @name 读取合同分款项类型的应付、已付统计
+   * @param data.conId 合同id
+   */
+  getPaidAmtData: (data: { conId: number }) => {
+    return http.formPost("/con/paidAmt", data);
+  },
 };

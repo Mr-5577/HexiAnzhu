@@ -172,7 +172,7 @@
         <div class="item-card" ref="invoiceCardRef" id="card-invoice">
           <div class="section-title">发票登记</div>
           <vxe-editable-table ref="vxeTableRef" v-model="invoiceMTable" :columns="invoiceMColumns" :rowKey="'uuid'"
-            :readonly="true" :pagination="false" :maxHeight="'200px'">
+            :readonly="true" :pagination="false" :minHeight="'150px'" :maxHeight="'200px'">
             <template #actionBar>
               <div class="actionBar-buttons" v-if="!isReadonly">
                 <el-button type="primary" size="small" @click="handleUploadInvoice">

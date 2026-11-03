@@ -6,11 +6,12 @@
       <div class="card-title">
         <span v-if="icon" class="icon">{{ icon }}</span>
         <span>{{ title }}</span>
+        <slot name="header-action"></slot>
       </div>
       <span class="card-toggle">▼</span>
     </div>
     <div class="card-body">
-      <slot />
+      <slot></slot>
     </div>
   </section>
 </template>
