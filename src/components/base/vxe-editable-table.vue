@@ -487,8 +487,7 @@ watch(
         //     return;
         // }
 
-        // 把新数据直接赋给 internalData，而不是展开复制
-        // 这样 internalData.value 和 props.modelValue 始终是同一引用
+        // 把新数据直接赋给 internalData；内部始终与 props.modelValue 保持同一引用。
         internalData.value = Array.isArray(newData) ? newData : [];
     },
     { immediate: true, deep: false },
@@ -1311,7 +1310,6 @@ const handleEditClosed = (params: any) => {
 
     const newValue = row[field];
     // 如果新旧值相等，则不触发更新（避免不必要的更新）
-    // 这里需要深度比较（对象类型需要）
     // 深度比较（对象类型需要）
     const isEqual =
         normalizeEmpty(newValue) === normalizeEmpty(oldValue) ||
@@ -1449,7 +1447,7 @@ const clearSelection = () => {
     selectedRows.value = [];
 };
 
-// watch 内部数据变化时刷新合计（数据编辑后自动更新）
+// 外部替换数据（数组引用变化）时刷新合计；单元格内编辑的合计刷新由 handleEditClosed 负责
 watch(
     () => internalData.value,
     () => {
