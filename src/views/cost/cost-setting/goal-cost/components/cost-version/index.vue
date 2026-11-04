@@ -57,7 +57,7 @@
     </base-table>
 
     <!-- 新增/编辑弹窗 -->
-    <add-edit-version-dialog v-model="dialogVisible" :edit-data="currentEditData" :verTypeOptions="verTypeOptions"
+    <add-edit-version-dialog v-model="dialogVisible" :project-id="currentProjectId" :edit-data="currentEditData" :verTypeOptions="verTypeOptions"
       @success="handleSuccess" />
   </div>
 </template>
@@ -110,6 +110,10 @@ const { getDictList, loadDicts } = useDict(
 const isBuildingtype = computed(() => {
   return props.buildOrgIds.includes(props.selectedData.orgId)
 })
+// 当前选中的项目ID
+const currentProjectId = computed(() => {
+  return props.selectedData.dataType === 1 ? props.selectedData.orgId : null;
+});
 
 // 查询参数
 const queryParams = ref({

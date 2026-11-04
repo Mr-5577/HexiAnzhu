@@ -87,7 +87,7 @@
             <el-button link type="danger" @click="handleDelete(row)" :disabled="row.supStatus !== 0">
               删除
             </el-button>
-            <el-button link type="primary" @click="handleViewProcess(row)" v-if="row.supBillId">
+            <el-button link type="primary" @click="handleViewProcess(row)" :disabled="!row.supBillId">
               查看入库单据
             </el-button>
           </template>

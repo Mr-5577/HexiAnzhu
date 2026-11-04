@@ -174,13 +174,16 @@ onMounted(() => {
   top: 0;
   z-index: 100;
   width: 100%;
+  height: 80px;
   background: #ffffff;
-  padding: 14px 24px;
+  padding: 0 24px;
+  box-sizing: border-box;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   border-bottom: 1px solid #e4e7ed;
   flex-shrink: 0;
 
   .header-row {
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -86,6 +86,7 @@ import SegSelector from "@/components/business/seg-selector.vue";
 
 const props = defineProps<{
   modelValue: boolean;
+  projectId?: number | null;
   editData?: HCstProjectCostM | null;
   verTypeOptions: any[] | []; // 版本类型选项
 }>();
@@ -224,6 +225,10 @@ const initForm = () => {
       isEnabled: false,
       remark: "",
     };
+    if (props.projectId) {
+      formData.value.projId = props.projectId;
+      getAreaVersion(props.projectId);
+    }
     formRef.value?.resetFields();
   }
 };
