@@ -21,7 +21,7 @@ const settleId = Number(route.query.settleId); // 合同结算ID
 <style scoped lang="scss">
 .con-settle-bill-detail-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
 }
 </style>

@@ -45,6 +45,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     base: "/",
+    css: {
+      preprocessorOptions: {
+        scss: {
+          // 让组件内的 `@use "mixins" as *;` 能解析到 src/styles/mixins.scss
+          loadPaths: [resolve(__dirname, "src/styles")],
+        },
+      },
+    },
     server: {
       host: true,
       port: 3000,

@@ -415,7 +415,7 @@ onMounted(async () => {
   }
 
   .content-area {
-    flex: 1;
+    height: 98%;
     min-height: 0;
     background: #f0f2f6;
     padding: 10px;

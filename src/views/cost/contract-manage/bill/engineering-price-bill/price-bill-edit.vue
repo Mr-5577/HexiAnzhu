@@ -21,7 +21,7 @@ const auditPriceId = Number(route.query.auditPriceId); // 工程核价ID
 <style scoped lang="scss">
 .engineering-price-bill-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
 }
 </style>

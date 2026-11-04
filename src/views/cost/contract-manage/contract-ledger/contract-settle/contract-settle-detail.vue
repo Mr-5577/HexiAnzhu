@@ -22,7 +22,7 @@ const settleId = Number(route.query.settleId); // 结算id
 <style scoped lang="scss">
 .contract-settle-detail-page {
   width: 100%;
-  height: 100%;
+  height: 100%; display: flex; flex-direction: column; min-height: 0;
   background-color: #fff;
 }
 </style>

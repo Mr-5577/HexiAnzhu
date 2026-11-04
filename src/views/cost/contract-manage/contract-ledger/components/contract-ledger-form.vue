@@ -310,14 +310,16 @@
           </el-form-item>
         </FormCard>
       </el-form>
-      <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
-      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-        :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-        :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
-
+    
     <!-- ============ 悬浮定位栏 ============ -->
     <FloatNav :items="navCards" />
+
+    <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
+    <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
+      :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+      :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
+
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" @select="handleMainConSelect" />
 
@@ -458,8 +460,9 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
 .contract-basic-form {
-  height: 100%;
+  height: 100%; flex: 1; min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -470,15 +473,12 @@ defineExpose({
 
 /* ============ 表单滚动区 ============ */
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 24px 30px;
-  box-sizing: border-box;
+  @include form-scroll-area;
+  padding: 16px 15px;
 }
 
 .adapt-form {
-  width: 100%;
-  margin: 0 auto;
+  flex: 1;
 
   :deep(.el-form-item) {
     margin-bottom: 16px;

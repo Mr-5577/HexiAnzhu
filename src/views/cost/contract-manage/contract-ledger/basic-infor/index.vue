@@ -933,6 +933,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
 .contract-basic {
   --cb-primary: #409eff;
   --cb-border: #ebeef5;
@@ -957,8 +958,7 @@ onBeforeUnmount(() => {
 }
 
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
+  @include form-scroll-area;
   padding: 0 16px 24px;
   scroll-behavior: smooth;
 }

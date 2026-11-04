@@ -1,7 +1,7 @@
 <!-- 编辑 费用支付 -->
 <template>
   <div class="fee-payment-edit-page">
-    <FeePaymentForm mode="edit" :feePaymentId="feePaymentId" @success="handleSuccess" @cancel="handleCancel" />
+    <FeePaymentForm mode="edit" :feePaymentId="feePaymentId" />
   </div>
 </template>
 
@@ -22,19 +22,15 @@ const parseId = (val) => {
 
 const feePaymentId = parseId(route.query.feePaymentId) ?? parseId(route.query.bizId) ?? 0; // 费用支付ID
 
-const handleSuccess = () => {
-  // router.back();
-};
-
-const handleCancel = () => {
-  // router.back();
-};
 </script>
 
 <style scoped lang="scss">
 .fee-payment-edit-page {
   width: 100%;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background-color: #fff;
 }
 </style>

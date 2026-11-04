@@ -2324,8 +2324,9 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
 .basic-form-content {
-  height: 100%;
+  height: 100%; flex: 1; min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -2336,10 +2337,8 @@ onMounted(() => {
 }
 
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
+  @include form-scroll-area;
   padding: 15px 15px 30px;
-  box-sizing: border-box;
 }
 
 .adapt-form {

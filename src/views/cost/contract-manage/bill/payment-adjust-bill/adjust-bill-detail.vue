@@ -21,7 +21,7 @@ const dedId = Number(route.query.dedId); // 款项调整ID
 <style scoped lang="scss">
 .payment-adjust-bill-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
 }
 </style>

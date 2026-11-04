@@ -21,7 +21,7 @@ const specialId = Number(route.query.specialId); // 特殊事项ID
 <style scoped lang="scss">
 .special-matter-bill-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
 }
 </style>

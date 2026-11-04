@@ -328,7 +328,7 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 10px 14px;
+    padding: 15px 15px;
     box-sizing: border-box;
     background: #f8f6f6;
 

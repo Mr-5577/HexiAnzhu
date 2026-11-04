@@ -848,8 +848,9 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
 .basic-form-content {
-  height: 100%;
+  height: 100%; flex: 1; min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -860,10 +861,8 @@ defineExpose({
 
 /* ============ 表单滚动区 ============ */
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 24px 30px;
-  box-sizing: border-box;
+  @include form-scroll-area;
+  padding: 16px 15px;
 }
 
 .adapt-form {

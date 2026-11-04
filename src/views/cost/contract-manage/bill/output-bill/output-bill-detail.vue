@@ -21,7 +21,7 @@ const prodId = Number(route.query.prodId); // 产值ID
 <style scoped lang="scss">
 .output-bill-detail-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
 }
 </style>

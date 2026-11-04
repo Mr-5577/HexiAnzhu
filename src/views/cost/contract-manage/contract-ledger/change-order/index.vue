@@ -292,17 +292,21 @@ onMounted(async () => {
 
 <style lang="scss" scoped>
 .change-order-wrapper {
-  flex: 1;
-  /* column 方向下自动撑满剩余空间 */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  // flex: 1;
+  /* column 方向下自动撑满剩余空间 */
+  // min-height: 0;
   /* 防止内部内容溢出 */
   background: #fff;
   border-radius: 12px;
-  padding: 12px;
+  padding: 12px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  // overflow: hidden;
 }
 
 /* 卡片容器 */
