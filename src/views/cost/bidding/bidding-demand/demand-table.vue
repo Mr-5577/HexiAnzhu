@@ -100,7 +100,10 @@ const queryParams = ref({
   createId: undefined,
   time: [],
 });
-
+// 当前选中的项目ID
+const currentProjectId = computed(() => {
+  return props.selectedData?.dataType === 1 ? props.selectedData?.orgId : null;
+});
 // 手动分页
 const paginatedData = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
@@ -186,7 +189,10 @@ const handleReset = () => {
 const handleAdd = () => {
   router.push({
     path: "/bidding/bidding-demand/add",
-    query: { t: Date.now() },
+    query: {
+      projId: currentProjectId.value,
+      t: Date.now()
+    },
   });
 };
 

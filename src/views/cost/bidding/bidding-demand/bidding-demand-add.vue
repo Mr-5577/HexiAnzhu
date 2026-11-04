@@ -1,11 +1,7 @@
 <!-- 新增 招标需求 -->
 <template>
   <div class="bidding-demand-add-page">
-    <BiddingDemandForm
-      mode="add"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <BiddingDemandForm mode="add" :projId="projId" />
   </div>
 </template>
 
@@ -18,13 +14,8 @@ defineOptions({ name: "bidding-demand-add" });
 const route = useRoute();
 const router = useRouter();
 
-const handleSuccess = () => {
-  router.back();
-};
+const projId = Number(route.query.projId); // 项目ID
 
-const handleCancel = () => {
-  router.back();
-};
 </script>
 
 <style scoped lang="scss">

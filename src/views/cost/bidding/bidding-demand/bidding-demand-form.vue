@@ -9,15 +9,9 @@
       @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        class="adapt-form"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <!-- 单据信息 -->
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
+        <BillInfo ref="billInfoRef" v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           @project-change="changeProject" />
 
         <!-- 需求信息 -->
@@ -26,26 +20,15 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="需求事项" prop="tenderName" required>
-                <el-input
-                  v-model="formData.tenderName"
-                  placeholder="请输入需求事项"
-                  clearable
-                  style="width: 100%"
-                  :disabled="isDetail || !!billData.status"
-                />
+                <el-input v-model="formData.tenderName" placeholder="请输入需求事项" clearable style="width: 100%"
+                  :disabled="isDetail || !!billData.status" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="需求日期" prop="demandDate" required>
-                <el-date-picker
-                  v-model="formData.demandDate"
-                  type="date"
-                  placeholder="请选择需求日期"
-                  value-format="YYYY-MM-DD HH:mm:ss"
-                  clearable
-                  style="width: 100%"
-                  :disabled="isDetail || !!billData.status"
-                />
+                <el-date-picker v-model="formData.demandDate" type="date" placeholder="请选择需求日期"
+                  value-format="YYYY-MM-DD HH:mm:ss" clearable style="width: 100%"
+                  :disabled="isDetail || !!billData.status" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -53,16 +36,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
               <el-form-item label="需求说明" prop="demandRemark">
-                <el-input
-                  v-model="formData.demandRemark"
-                  type="textarea"
-                  placeholder="请输入需求说明"
-                  :rows="4"
-                  maxlength="500"
-                  show-word-limit
-                  style="width: 100%"
-                  :disabled="isDetail || !!billData.status"
-                />
+                <el-input v-model="formData.demandRemark" type="textarea" placeholder="请输入需求说明" :rows="4"
+                  maxlength="500" show-word-limit style="width: 100%" :disabled="isDetail || !!billData.status" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -72,18 +47,9 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px">
-            <base-upload
-              v-model:file-list="tempFileList"
-              :limit="9"
-              :multiple="false"
-              :showIcon="true"
-              :showTip="true"
-              button-text="选择文件"
-              size="default"
-              :unrestricted="true"
-              :disabled="isDetail || !!billData.status"
-              @success="handleUploadSuccess"
-            ></base-upload>
+            <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              button-text="选择文件" size="default" :unrestricted="true" :disabled="isDetail || !!billData.status"
+              @success="handleUploadSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
@@ -115,11 +81,13 @@ defineOptions({ name: "bidding-demand-form" });
 
 interface Props {
   mode: "add" | "edit" | "detail";
+  projId?: number; // 项目ID
   billId?: number; // 招标需求单据ID
 }
 
 const props = withDefaults(defineProps<Props>(), {
   mode: "add",
+  projId: undefined,
   billId: undefined,
 });
 
@@ -165,6 +133,7 @@ const initFormData = () => ({
 });
 
 // 表单数据
+const billInfoRef = useTemplateRef("billInfoRef");
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
@@ -246,7 +215,7 @@ const handleUploadSuccess = (file: any) => {
 
 // 保存
 const handleSave = async () => {
-  if(submitLoading.value) return;
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
@@ -279,7 +248,7 @@ const handleSave = async () => {
     const res = await biddingManageApi.demandSave(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
-      if(res.data) {
+      if (res.data) {
         loadDetail(res.data);
       }
       ElMessage.success("保存成功");
@@ -293,7 +262,7 @@ const handleSave = async () => {
 
 // 提交
 const handleSubmit = async () => {
-  if(submitLoading.value) return;
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
@@ -367,7 +336,7 @@ const handleDelete = () => {
         console.error("删除失败:", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 
 // 作废
@@ -390,7 +359,7 @@ const handleCancel = () => {
         console.error("作废失败:", error);
       }
     })
-    .catch(() => {});
+    .catch(() => { });
 };
 // 返回操作
 const goBack = () => {
@@ -481,7 +450,10 @@ const initData = async () => {
   tempFileList.value = [];
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD HH:mm:ss");
-
+  if(props.projId) {
+    formData.value.projId = props.projId;
+    billInfoRef.value?.handleProjectChange(props.projId);
+  }
   if (isEdit.value || isDetail.value) {
     await loadDetail(billId.value);
   }

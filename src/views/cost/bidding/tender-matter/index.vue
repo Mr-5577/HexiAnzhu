@@ -50,6 +50,8 @@ onMounted(async () => {});
   padding: 10px;
   box-sizing: border-box;
   background: #f0f2f6;
+  min-height: 0; // 关键：允许被 flex 父级压缩
+  overflow: hidden; // 关键：内容溢出不再撑高容器
 
   .right-content {
     flex: 1;
