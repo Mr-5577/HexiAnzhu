@@ -579,7 +579,30 @@ const computedEditRules: any = computed<Record<string, VxeValidatorRule[]>>(
         return merged;
     },
 );
+/** 统一解析 disabled：布尔直接用，函数用 row 求值 */
+const resolveDisabled = (col: EditableColumn | undefined, row: any): boolean => {
+    if (!col) return false;
+    if (typeof col.disabled === "function") return !!col.disabled(row);
+    return col.disabled === true;
+};
 
+/** 统一解析禁用提示文案 */
+const resolveDisabledTip = (col: EditableColumn | undefined, row: any): string | null | undefined => {
+    if (!col || !col.disabledTip) return null;
+    return typeof col.disabledTip === "function" ? col.disabledTip(row) : col.disabledTip;
+};
+
+/**
+ * 单元格禁用态样式类：
+ * 对于「可编辑列但因为 disabled 被锁定」的单元格，返回 vxetable-cell-locked，
+ */
+const cellClassName = ({ row, column }: any): string => {
+    const col = findColumnByField(props.columns, column.field);
+    if (col && col.editable !== false && !props.readonly && resolveDisabled(col, row)) {
+        return "vxetable-cell-locked";
+    }
+    return "";
+};
 /**
  * 编辑配置
  */
@@ -605,26 +628,15 @@ const editConfig: any = computed(() => {
             if (col.editable === false) return false;
 
             // 动态 disabled：函数调用，布尔直接用
-            const disabled =
-                typeof col.disabled === "function"
-                    ? col.disabled(row)
-                    : col.disabled === true;
-            if (disabled) {
-                // 解析提示文案
-                let tip: string | null | undefined;
-                if (typeof col.disabledTip === "function") {
-                    tip = col.disabledTip(row);
-                } else {
-                    tip = col.disabledTip;
-                }
-                // 有提示才弹
-                if (tip) {
-                    ElMessage.warning(tip);
-                }
+            if (resolveDisabled(col, row)) {
+                // 点击 disabledTip 弹窗
+                const tip = resolveDisabledTip(col, row);
+                if (tip) ElMessage.warning(tip);
+                if (!tip) ElMessage.warning("当前单元格不可编辑");
                 return false;
             }
 
-            // 4. 默认允许
+            // 默认允许
             return true;
         },
     };
@@ -635,8 +647,16 @@ const editConfig: any = computed(() => {
  */
 const tooltipConfig: any = computed(() => ({
     theme: "dark", // 主题颜色，dark/light
-    enterable: false, // 鼠标是否可进入 tooltip 容器
-    showAll: true, // 所有单元格开启工具提示
+    enterable: false,
+    showAll: true,
+    contentMethod: ({ row, column }: any) => {
+        // 悬停禁用单元格时，提前说明"为什么不能编辑"。
+        // const col = findColumnByField(props.columns, column.field);
+        // if (col && resolveDisabled(col, row)) {
+        //     return resolveDisabledTip(col, row) || "当前单元格不可编辑";
+        // }
+        return undefined;
+    },
 }));
 
 /**
@@ -677,6 +697,8 @@ const computedHeight = computed(() => {
  */
 const gridOptions = computed<VxeGridProps>(() => ({
     border: props.border,
+    // 禁用（被 locked）的单元格加样式类，做"点击前可见"的视觉提示
+    cellClassName: cellClassName as any,
     stripe: props.stripe,
     showOverflow: true, // 全局开启内容溢出显示 tooltip
     showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
@@ -1665,6 +1687,7 @@ defineExpose({
                 }
             }
         }
+
         // 空数据提示样式
         .vxe-table--empty-content {
             .el-empty {
@@ -1691,6 +1714,33 @@ defineExpose({
                     // color: #303841;
                 }
             }
+        }
+    }
+}
+
+// 禁用（被锁定）单元格：点击前即可见，避免"点了才发现不能编辑"
+.table-wrapper {
+    :deep(.vxetable-cell-locked) {
+        .vxe-cell {
+            position: relative; // 作为锁图标的定位上下文
+            color: #adadad; // 禁用单元格文字颜色
+            cursor: not-allowed; // 禁用单元格鼠标样式
+        }
+
+        // 锁图标：绝对定位脱离 flex 流，避免影响单元格内文字的居中
+        .vxe-cell::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024' fill='%23909399'%3E%3Cpath d='M832 464h-68V240c0-123.712-100.288-224-224-224H384c-123.712 0-224 100.288-224 224v224h-68C59.216 464 32 491.216 32 524v352c0 32.784 27.216 60 60 60h800c32.784 0 60-27.216 60-60V524c0-32.784-27.216-60-60-60zM332 240c0-57.44 46.56-104 104-104h152c57.44 0 104 46.56 104 104v224H332V240z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-position: center;
+            opacity: 0.7;
         }
     }
 }

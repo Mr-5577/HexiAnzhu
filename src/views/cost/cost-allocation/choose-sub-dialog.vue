@@ -174,7 +174,7 @@ const isReadonly = computed(() => !props.isShowAllocRatio);
 // ---------- 表格列配置 ----------
 const tableColumns = computed(() => {
   let baseColumns = [
-    { type: "index", label: "序号", width: 60 },
+    { type: "index", label: "序号", width: 70 },
     { prop: "subName", label: "科目名称", minWidth: 200, treeNode: true, align: "left", editable: false },
     { prop: "subCode", label: "科目编码", width: 100, editable: false },
     { prop: "subLevel", label: "层级", width: 80, editable: false },
