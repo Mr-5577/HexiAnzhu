@@ -38,10 +38,9 @@
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
                 :min-height="minHeight" :max-height="maxHeight" :column-config="columnConfig"
                 :header-cell-config="headerCellConfig" :cell-config="cellConfig" :footer-cell-config="footerCellConfig"
-                :edit-rules="computedEditRules" :show-header-overflow="true" :show-overflow="true"
-                @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
-                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
-                @cell-click="handleCellClick">
+                :edit-rules="computedEditRules" @checkbox-change="handleCheckboxChange"
+                @checkbox-all="handleCheckboxAll" @radio-change="handleRadioChange" @edit-actived="handleEditActived"
+                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
