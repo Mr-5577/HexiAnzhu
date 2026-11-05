@@ -171,7 +171,7 @@
               </template>
             </editable-table>
           </template>
-          <div class="deduction-summary">
+          <div class="total-summary">
             实际请款：<span>{{ formatDecimal(actualReqAmt) }}</span>
           </div>
         </div>
@@ -207,12 +207,12 @@
               </template>
             </editable-table>
           </template>
-          <div class="pay-summary">
+          <div class="total-summary">
             付款合计：<span>{{ formatDecimal(totalPayAmt) }}</span>
-            <span v-if="!toBig(totalPayAmt).isEqualTo(toBig(actualReqAmt))" class="pay-error">
+            <span v-if="!toBig(totalPayAmt).isEqualTo(toBig(actualReqAmt))" class="total-error">
               （必须等于实际请款金额 {{ formatDecimal(actualReqAmt) }}）
             </span>
-            <span v-else class="pay-success">（等于实际请款金额）</span>
+            <span v-else class="total-success">（等于实际请款金额）</span>
           </div>
         </div>
 
@@ -252,6 +252,9 @@
               </div>
             </template>
           </vxe-editable-table>
+          <div class="total-summary">
+            发票总金额合计：<span>{{ formatDecimal(receivedInvoiceAmt) }}</span>
+          </div>
         </div>
 
         <!-- 成本分摊 费用类型所属大类为建安类并且请款类型为正常请款0时显示 :visible="isShowCostAllocation && formData.reqType == 0"  -->
@@ -1764,21 +1767,7 @@ onMounted(async () => {
   gap: 12px;
 }
 
-.deduction-summary {
-  padding: 10px 15px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
-  background: #f5f7fa;
-  border-radius: 4px;
-
-  span {
-    color: #f56c6c;
-    font-size: 18px;
-  }
-}
-
-.pay-summary {
+.total-summary {
   padding: 10px 15px;
   font-size: 16px;
   font-weight: 600;
@@ -1792,13 +1781,13 @@ onMounted(async () => {
     font-size: 18px;
   }
 
-  .pay-error {
+  .total-error {
     color: #f56c6c;
     font-size: 14px;
     font-weight: normal;
   }
 
-  .pay-success {
+  .total-success {
     color: #67c23a;
     font-size: 14px;
     font-weight: normal;

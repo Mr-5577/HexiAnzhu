@@ -479,13 +479,13 @@ watch(
         if (newData === internalData.value) return;
 
         // 内容相同（浅比较）→ 也跳过，避免无意义重载
-        // if (
-        //     Array.isArray(newData) &&
-        //     newData.length === internalData.value.length &&
-        //     newData.every((r, i) => r === internalData.value[i])
-        // ) {
-        //     return;
-        // }
+        if (
+            Array.isArray(newData) &&
+            newData.length === internalData.value.length &&
+            newData.every((r, i) => r === internalData.value[i])
+        ) {
+            return;
+        }
 
         // 把新数据直接赋给 internalData；内部始终与 props.modelValue 保持同一引用。
         internalData.value = Array.isArray(newData) ? newData : [];
@@ -1446,6 +1446,49 @@ const clearSelection = () => {
     gridRef.value?.clearRadioRow?.();
     selectedRows.value = [];
 };
+/**
+ * 校验表格（全量校验）
+ * @param full true = 校验全部行；false = 只校验有修改的行（需 keepSource: true）
+ * @returns errMap：校验失败返回错误映射；通过返回 null/undefined
+ */
+const validateTable = async (full = true) => {
+    const grid = gridRef.value;
+    if (!grid) return null;
+    // 关键：先退出当前正在编辑的单元格，把最新值落到数据上
+    await (grid as any).clearEdit?.();
+    return await grid.validate(full);
+};
+
+/**
+ * 校验并弹消息（对齐官方示例的行为）
+ * @returns { valid: boolean; errMap: any }
+ */
+const validateWithMessage = async (options?: {
+    successMsg?: string;
+    errorMsg?: string;
+    /** 校验失败后是否定位到第一个错误行 */
+    focusFirstError?: boolean;
+}) => {
+    const errMap = await validateTable(true);
+
+    if (errMap) {
+        ElMessage.error(options?.errorMsg ?? "校验不通过，请检查标红单元格");
+
+        // 可选：自动定位到第一个错误行
+        // if (options?.focusFirstError) {
+        //   const firstKey = Object.keys(errMap)[0];
+        //   const errRow: any = errMap[firstKey];
+        //   if (errRow?.row) {
+        //     (gridRef.value as any)?.scrollToRow?.(errRow.row);
+        //     gridRef.value?.setActiveRow?.(errRow.row);
+        //   }
+        // }
+        return { valid: false, errMap };
+    }
+
+    ElMessage.success(options?.successMsg ?? "校验成功");
+    return { valid: true, errMap: null };
+};
 
 // 外部替换数据（数组引用变化）时刷新合计；单元格内编辑的合计刷新由 handleEditClosed 负责
 watch(
@@ -1564,6 +1607,10 @@ defineExpose({
     /** 设置指定行的展开状态 */
     setRowExpand: (row: any, expand: boolean) =>
         gridRef.value?.setRowExpand(row, expand),
+    /** 只校验，返回 errMap */
+    validate: validateTable,
+    /** 校验 + 消息提示 + 返回是否通过 */
+    validateEvent: validateWithMessage,
 });
 </script>
 
@@ -1720,7 +1767,7 @@ defineExpose({
     :deep(.vxetable-cell-locked) {
         .vxe-cell {
             position: relative; // 作为锁图标的定位上下文
-            color: #adadad; // 禁用单元格文字颜色
+            color: #8a8989; // 禁用单元格文字颜色
             cursor: not-allowed; // 禁用单元格鼠标样式
         }
 
