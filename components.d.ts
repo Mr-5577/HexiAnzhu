@@ -100,6 +100,7 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     SectorCompanyProjectTreet: typeof import('./src/components/business/sector-company-project-treet.vue')['default']
     SegSelector: typeof import('./src/components/business/seg-selector.vue')['default']
+    SplitInvoiceAmtDialog: typeof import('./src/components/business/split-invoiceAmt-dialog.vue')['default']
     SummaryBar: typeof import('./src/components/business/summary-bar.vue')['default']
     TableActions: typeof import('./src/components/base/table-actions.vue')['default']
     UnlockPayableDialog: typeof import('./src/components/business/unlock-payable-dialog.vue')['default']

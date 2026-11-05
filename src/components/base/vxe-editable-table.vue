@@ -196,6 +196,8 @@ export interface EditableColumn {
     disabledTip?: string | ((row: any) => string | null | undefined);
     /** 占位符文本 */
     placeholder?: string;
+    /** 一个用来判断该日期是否被禁用的函数，接受一个 Date 对象作为参数。应该返回一个 Boolean 值。 */
+    disabledDate?: (time: Date) => boolean; // 仅对日期选择器有效
     /** 选项数据，支持静态数组或动态函数 */
     options?: Array<any> | ((row: any) => Array<any>);
     /** 选项的标签字段名，默认 'label' */
@@ -846,6 +848,7 @@ const getEditRender = (col: EditableColumn): any => {
                     type: "date",
                     format: "YYYY-MM-DD",
                     valueFormat: "YYYY-MM-DD",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
@@ -858,31 +861,33 @@ const getEditRender = (col: EditableColumn): any => {
                     type: "datetime",
                     format: "YYYY-MM-DD HH:mm:ss",
                     valueFormat: "YYYY-MM-DD HH:mm:ss",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
 
-
         case "year": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "year",
-                    format: "yyyy",
-                    valueFormat: "yyyy",
+                    format: "YYYY",
+                    valueFormat: "YYYY",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
 
         case "month": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "month",
-                    format: "yyyy-MM",
-                    valueFormat: "yyyy-MM",
+                    format: "YYYY-MM",
+                    valueFormat: "YYYY-MM",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
