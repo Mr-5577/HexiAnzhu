@@ -1498,10 +1498,22 @@ const validateWithMessage = async (options?: {
 // 外部替换数据（数组引用变化）时刷新合计；单元格内编辑的合计刷新由 handleEditClosed 负责
 watch(
     () => internalData.value,
-    () => {
+    (newData, oldData) => {
         if (props.showFooter) {
             nextTick(() => {
                 gridRef.value?.updateFooter?.();
+            });
+        }
+        // 树形数据 + expandAll：当数据从“空”重新加载为“有数据”时，
+        // vxe-grid 不会再次应用 expandAll，需要手动重新展开全部。
+        // 注意：仅“空 → 非空”时触发，避免用户手动收起/展开后被勾选变化重置。
+        const isReloadFromEmpty =
+            Array.isArray(newData) &&
+            newData.length > 0 &&
+            (!Array.isArray(oldData) || oldData.length === 0);
+        if (props.treeConfig?.expandAll && isReloadFromEmpty) {
+            nextTick(() => {
+                gridRef.value?.setAllTreeExpand?.(true);
             });
         }
     },
