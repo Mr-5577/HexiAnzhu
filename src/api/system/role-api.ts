@@ -43,7 +43,11 @@ export const roleApi = {
   addRoleMember: (data: RoleMemberAdd) => {
     return http.post("/auth/addRoleMember", data);
   },
-  // 获取人员列表（树形结构）
+  /**
+   * @name 获取人员列表（树形结构）
+   * @param data.empName 人员名称
+   * @param data.isIncludeLeave 是否包含离职人员
+   */
   getEmpTree: (data: MemberSearch) => {
     return http.post("/emp/getEmpTree", data);
   },

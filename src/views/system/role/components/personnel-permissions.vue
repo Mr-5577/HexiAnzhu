@@ -176,9 +176,9 @@ const handleSuccess = () => {
 };
 // 人员树形结构数据
 const empTreeData = ref([]);
-// 获取人员树形数据
+// 获取人员树形数据，isIncludeLeave 是否包含离职人员
 const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: false });
+  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
   // console.log("获取人员列表", res);
   if (res.code === 200) {
     empTreeData.value = res.data || [];
