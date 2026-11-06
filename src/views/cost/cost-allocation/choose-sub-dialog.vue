@@ -67,13 +67,13 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, nextTick, shallowRef } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, formatter } from "element-plus";
 import type { ElTree } from "element-plus";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { buildTree } from "@/utils/tree";
 import { filterReservedCost, filterTreeByIds } from "./helpers";
-import { bigSum, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
+import { bigSum, formatPercent, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 
 // Props
 interface Props {
@@ -156,7 +156,7 @@ const treeProps = {
 const treeConfig = {
   childrenField: 'children',
   hasChildrenField: 'hasChildren',
-  expandAll: false,
+  expandAll: true,
   accordion: false,
 }
 
@@ -186,6 +186,7 @@ const tableColumns = computed(() => {
       max: 100,
       numberType: 'float',
       digits: 2,
+      formatter: (val) => formatPercent(val, false),
       // 只有叶子节点（无子节点）可编辑
       disabled: (row: any) => !!(row?.hasChildren || (row?.children && row.children.length > 0)),
       disabledTip: "仅末级节点可编辑分摊比例",
