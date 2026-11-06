@@ -1,47 +1,20 @@
 <!-- 新增/编辑 招标事项弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    :title="dialogTitle"
-    width="1300px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" :title="dialogTitle" width="1300px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        label-position="right"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" label-position="right">
         <el-row>
           <el-col :span="8">
             <el-form-item prop="segId" label="业务板块" required>
-              <el-select
-                v-model="formData.segId"
-                placeholder="请选择业务板块"
-                style="width: 100%"
-                @change="handleSeg"
-              >
-                <el-option
-                  v-for="item in segOptions"
-                  :key="item.id"
-                  :label="item.segName"
-                  :value="item.id"
-                />
+              <el-select v-model="formData.segId" placeholder="请选择业务板块" style="width: 100%" @change="handleSeg">
+                <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="16">
             <el-form-item prop="tenderName" label="采购事项" required>
-              <el-input
-                v-model="formData.tenderName"
-                placeholder="请输入采购事项"
-                clearable
-                style="width: 100%"
-              />
+              <el-input v-model="formData.tenderName" placeholder="请输入采购事项" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -50,57 +23,29 @@
           <el-col :span="8">
             <!-- 合同分类树形结构数据 -->
             <el-form-item prop="conTypeId" label="合同分类" required>
-              <el-cascader
-                v-model="formData.conTypeId"
-                :options="conTypeOptions"
-                :show-all-levels="false"
-                :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'conTypeName',
-                  children: 'children',
-                }"
-                placeholder="请选择合同分类"
-                style="width: 100%"
-                clearable
-                filterable
-              />
+              <el-cascader v-model="formData.conTypeId" :options="conTypeOptions" :show-all-levels="false" :props="{
+                expandTrigger: 'hover',
+                emitPath: false,
+                checkStrictly: false,
+                value: 'id',
+                label: 'conTypeName',
+                children: 'children',
+              }" placeholder="请选择合同分类" style="width: 100%" clearable filterable />
             </el-form-item>
           </el-col>
 
           <el-col :span="8">
             <el-form-item prop="purchaseMethodId" label="采购方式" required>
-              <el-select
-                v-model="formData.purchaseMethodId"
-                placeholder="请选择采购方式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in purchaseMethodOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
+              <el-select v-model="formData.purchaseMethodId" placeholder="请选择采购方式" clearable style="width: 100%">
+                <el-option v-for="item in purchaseMethodOptions" :key="item.id" :label="item.dicLabel"
+                  :value="item.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="tenderMethodId" label="招标方式" required>
-              <el-select
-                v-model="formData.tenderMethodId"
-                placeholder="请选择招标方式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in tenderMethodOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
+              <el-select v-model="formData.tenderMethodId" placeholder="请选择招标方式" clearable style="width: 100%">
+                <el-option v-for="item in tenderMethodOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -109,18 +54,8 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="billModeId" label="清单模式" required>
-              <el-select
-                v-model="formData.billModeId"
-                placeholder="请选择清单模式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in billModeOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
+              <el-select v-model="formData.billModeId" placeholder="请选择清单模式" clearable style="width: 100%">
+                <el-option v-for="item in billModeOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -136,14 +71,8 @@
                 :formatter="(value) => `￥ ${value}`"
                 :parser="(value) => value.replace(/￥\s?|(,*)/g, '')"
               /> -->
-              <el-input-number
-                v-model="formData.planAmount"
-                placeholder="请输入计划金额"
-                :precision="2"
-                :min="0"
-                :controls="false"
-                style="width: 100%"
-              >
+              <el-input-number v-model="formData.planAmount" placeholder="请输入计划金额" :precision="2" :min="0"
+                :controls="false" style="width: 100%">
                 <template #prefix>
                   <span style="color: #909399; font-weight: 500">￥</span>
                 </template>
@@ -152,14 +81,8 @@
           </el-col>
           <el-col :span="8">
             <el-form-item prop="demandDate" label="需求日期" required>
-              <el-date-picker
-                v-model="formData.demandDate"
-                type="date"
-                placeholder="请选择需求日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.demandDate" type="date" placeholder="请选择需求日期" value-format="YYYY-MM-DD"
+                clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -167,12 +90,8 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="dutyMan" label="招采责任人" required>
-              <el-cascader
-                ref="projCascaderRef"
-                v-model="formData.dutyMan"
-                :options="empTreeData"
-                :show-all-levels="false"
-                :props="{
+              <el-cascader ref="projCascaderRef" v-model="formData.dutyMan" :options="empTreeData"
+                :show-all-levels="false" :props="{
                   expandTrigger: 'click',
                   emitPath: false,
                   checkStrictly: false,
@@ -184,36 +103,19 @@
                     // dataType: 0 表示人员，即叶子节点
                     return data.dataType === 0;
                   },
-                }"
-                placeholder="请选择"
-                style="width: 100%"
-                clearable
-                filterable
-              />
+                }" placeholder="请选择" style="width: 100%" clearable filterable />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="bidStartDate" label="招采开始日期" required>
-              <el-date-picker
-                v-model="formData.bidStartDate"
-                type="date"
-                placeholder="请选择招采开始日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.bidStartDate" type="date" placeholder="请选择招采开始日期"
+                value-format="YYYY-MM-DD" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="bidEndDate" label="招采结束日期" required>
-              <el-date-picker
-                v-model="formData.bidEndDate"
-                type="date"
-                placeholder="请选择招采结束日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.bidEndDate" type="date" placeholder="请选择招采结束日期"
+                value-format="YYYY-MM-DD" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -221,15 +123,8 @@
         <el-row>
           <el-col :span="24">
             <el-form-item prop="tenderRemark" label="事项说明">
-              <el-input
-                v-model="formData.tenderRemark"
-                type="textarea"
-                placeholder="请输入事项说明"
-                :rows="3"
-                maxlength="500"
-                show-word-limit
-                style="width: 100%"
-              />
+              <el-input v-model="formData.tenderRemark" type="textarea" placeholder="请输入事项说明" :rows="3" maxlength="500"
+                show-word-limit style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -243,19 +138,9 @@
             新增明细
           </el-button>
         </div>
-        <editable-table
-          ref="detailtableRef"
-          :row-key="'uuid'"
-          :height="'250px'"
-          v-model="tableList"
-          :columns="dynamicColumns"
-          :loading="tableLoading"
-          :pagination="false"
-          :highlight-current-row="false"
-          :show-summary="false"
-          :compactEmpty="true"
-          :on-save="handleSave"
-        >
+        <editable-table ref="detailtableRef" :row-key="'uuid'" :height="'250px'" v-model="tableList"
+          :columns="dynamicColumns" :loading="tableLoading" :pagination="false" :highlight-current-row="false"
+          :show-summary="false" :compactEmpty="true" :on-save="handleSave">
           <template #actions="{ row }">
             <el-button link type="danger" @click="handleDelete(row)">
               删除
@@ -286,17 +171,17 @@ import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { roleApi } from "@/api/system/role-api";
 import mdApi from "@/api/system/md-api";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
+import { buildTree } from "@/utils/tree.ts";
 
 interface Props<T = any> {
   modelValue: boolean;
   editData?: BidTender | null;
-  conTypeOptions?: T[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   editData: null,
-  conTypeOptions: () => [],
 });
 
 const emit = defineEmits<{
@@ -321,6 +206,8 @@ const tenderMethodOptions = ref([]);
 const billModeOptions = ref([]);
 // 责任人
 const empTreeData = ref([]);
+// 合同分类
+const conTypeOptions = ref([])
 // 数据字典
 const { getDictList, loadDicts } = useDict([
   dictMapping.purchaseMethod, // 采购方式
@@ -513,8 +400,16 @@ const handleSeg = async (val: number) => {
     projListBySegIdList.value = projectOptions.value.filter((item) => {
       return formData.value.segId === item.segId;
     });
+    // 清除合同分类相关信息并重新获取对应板块下的合同分类数据
+    formData.value.conTypeId = null;
+    conTypeOptions.value = [];
+    await getConTypeList(val);
   } else {
     projListBySegIdList.value = [];
+
+    projListBySegIdList.value = [];
+    formData.value.conTypeId = null;
+    conTypeOptions.value = [];
   }
 };
 // 获取业务板块列表
@@ -546,6 +441,18 @@ const getEmpTreeData = async () => {
   // console.log("获取人员列表", res);
   if (res.code === 200) {
     empTreeData.value = res.data || [];
+  }
+};
+// 获取合同分类
+const getConTypeList = async (segId) => {
+  if (!formData.value.segId) return
+  try {
+    const res = await conTypeApi.getConTypeList({ segId: segId });
+    if (res.code === 200) {
+      conTypeOptions.value = buildTree(res.data || []);
+    }
+  } catch (error) {
+    console.error("获取合同分类失败:", error);
   }
 };
 // 初始化数据字典数据
@@ -581,6 +488,9 @@ const getInfo = async () => {
       tenderRemark: tender.tenderRemark,
       tenderStatus: tender.tenderStatus,
     };
+    if (tender.segId) {
+      await getConTypeList(tender.segId);
+    }
     projListBySegIdList.value = projectOptions.value.filter((item) => {
       return tender.segId === item.segId;
     });
@@ -730,6 +640,7 @@ const handleDelete = (row: any) => {
 const handleClose = () => {
   formRef.value?.resetFields();
   formRef.value?.clearValidate();
+  conTypeOptions.value = [];
   dialogVisible.value = false;
 };
 
@@ -799,9 +710,9 @@ const handleSubmit = async () => {
           bldIds: bldIds.join(","),
           bldNames: item.buildingOptions?.length
             ? item.buildingOptions
-                .filter((bld: any) => bldIds.includes(bld.id))
-                .map((bld: any) => bld.bldName)
-                .join(",")
+              .filter((bld: any) => bldIds.includes(bld.id))
+              .map((bld: any) => bld.bldName)
+              .join(",")
             : "",
           bidBondAmount: item.bidBondAmount ?? 0,
           perfBondAmount: item.perfBondAmount ?? 0,
@@ -862,6 +773,7 @@ watch(dialogVisible, (val) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     .header-title {
       font-size: 15px;
       color: #333;

@@ -3,14 +3,8 @@
   <div class="tender-table-wrapper">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
       <el-form-item label="合同分类" prop="conTypeId">
-        <el-cascader v-model="queryParams.conTypeId" :options="conTypeOptions" :show-all-levels="false" :props="{
-          expandTrigger: 'hover',
-          emitPath: false,
-          checkStrictly: false,
-          value: 'id',
-          label: 'conTypeName',
-          children: 'children',
-        }" placeholder="请选择合同分类" style="width: 180px" clearable filterable />
+        <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'180px'" :multiple="false"
+          clearable filterable />
       </el-form-item>
       <el-form-item label="采购事项" prop="tenderName">
         <el-input v-model="queryParams.tenderName" placeholder="请输入采购事项" clearable style="width: 180px" />
@@ -66,7 +60,7 @@
 
     <!-- 新增/编辑 招标事项弹窗 -->
     <add-edit-tender-dialog v-model="tenderDialogVisible" :edit-data="editData"
-      :conType-options="conTypeOptions" @success="handleDialogSuccess" />
+      @success="handleDialogSuccess" />
   </div>
 </template>
 
@@ -78,11 +72,10 @@ import { useRouter } from "vue-router";
 import AddEditTenderDialog from "./add-edit-tender-dialog.vue";
 import type { BidTender } from "@/types/cost/bidding/bidding-management-type.ts";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api.ts";
-import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
-import { buildTree } from "@/utils/tree.ts";
 import { purchaseStatusEnum } from "@/constants/bidding/enums.ts";
 import { roleApi } from "@/api/system/role-api.ts";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 
 defineOptions({ name: "tender-table" });
 
@@ -106,8 +99,7 @@ const total = ref<number>(0);
 const tableData = ref<BidTender[]>([]);
 const tenderDialogVisible = ref(false);
 const editData = ref<BidTender | null>(null);
-// 合同分类
-const conTypeOptions = ref([]);
+
 // 人员树形结构数据
 const empTreeData = ref([]);
 
@@ -236,17 +228,6 @@ const handleDelete = (row: BidTender) => {
 const handleDialogSuccess = () => {
   getDataList();
 };
-// 获取合同分类
-const getConTypeList = async () => {
-  try {
-    const res = await conTypeApi.getConTypeList();
-    if (res.code === 200) {
-      conTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) {
-    console.error("获取合同分类失败:", error);
-  }
-};
 
 // 获取人员树形数据（全部）
 const getEmpTreeData = async () => {
@@ -264,7 +245,6 @@ watch(
       currentPage.value = 1;
       pageSize.value = 20;
       total.value = 0;
-      getConTypeList();
       getEmpTreeData();
       getDataList();
     }
