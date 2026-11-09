@@ -27,8 +27,8 @@
         </div>
       </template>
     </base-table>
-    <add-personnel-permissions v-model="modalVisible" :tree-data="empTreeData" :roleId="props?.roleId"
-      :isSuper="props?.isSuper" :tableData="tableData" @success="handleSuccess"></add-personnel-permissions>
+    <add-personnel-permissions v-model="modalVisible" :roleId="props?.roleId" :isSuper="props?.isSuper"
+      :tableData="tableData" @success="handleSuccess"></add-personnel-permissions>
   </div>
 </template>
 
@@ -174,23 +174,12 @@ const handleDelete = async (row: any) => {
 const handleSuccess = () => {
   getDataList();
 };
-// 人员树形结构数据
-const empTreeData = ref([]);
-// 获取人员树形数据，isIncludeLeave 是否包含离职人员
-const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  // console.log("获取人员列表", res);
-  if (res.code === 200) {
-    empTreeData.value = res.data || [];
-  }
-};
 watch(
   () => props.roleId,
   (val) => {
     if (val) {
       // console.log("新的ID：", val);
       nextTick(() => {
-        getEmpTreeData();
         getDataList();
       });
     }
