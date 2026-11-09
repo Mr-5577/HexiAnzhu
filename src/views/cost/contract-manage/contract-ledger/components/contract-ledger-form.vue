@@ -293,7 +293,11 @@
           </DetailTableCard>
         </FormCard>
 
-
+        <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
+          :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus"
+          :warning-status="cstMData.allocWarn" :bizType="'CON_MAIN'" :bizBillId="billData.id"
+          @selectData="getSelectCostAlloc" />
 
         <!-- ====== 卡片7：合同附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="合同附件" :disabled="isReadonly"
@@ -311,14 +315,10 @@
         </FormCard>
       </el-form>
     </div>
-    
+
     <!-- ============ 悬浮定位栏 ============ -->
     <FloatNav :items="navCards" />
 
-    <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
-    <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-      :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-      :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
 
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" @select="handleMainConSelect" />
@@ -461,8 +461,11 @@ defineExpose({
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .contract-basic-form {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
