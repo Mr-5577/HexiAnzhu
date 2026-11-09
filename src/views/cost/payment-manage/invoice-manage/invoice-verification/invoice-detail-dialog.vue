@@ -4,7 +4,7 @@
     @close="handleClose">
     <div class="invoice-detail-content">
       <vxe-editable-table v-model="invoiceList" :columns="invoiceColumns" :loading="tableLoading" :readonly="true"
-        :pagination="false" :height="'400px'">
+        :show-footer="true" :pagination="false" :height="'400px'">
       </vxe-editable-table>
     </div>
   </base-modal>
@@ -14,7 +14,7 @@
 import { ref, computed, watch } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
-import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
+import { formatPercent, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 
 interface Props {
   modelValue: boolean;
@@ -46,10 +46,17 @@ const invoiceColumns: TableColumnItem[] = [
   { prop: "unit", label: "单位" },
   { prop: "num", label: "数量" },
   { prop: "price", label: "单价", formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "totalAmt", label: "金额", formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalAmt", label: "不含税金额", formatter: (val) => formatThousandWithPlaces(val), showSummary: true },
   { prop: "taxRate", label: "税率", formatter: (val) => formatPercent(val) },
-  { prop: "taxAmt", label: "税额", formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxAmt", label: "税额", formatter: (val) => formatThousandWithPlaces(val), showSummary: true },
+  { prop: "totalTaxAmt", label: "含税金额", formatter: (val) => formatThousandWithPlaces(val), showSummary: true },
 ];
+/** 含税金额 = 不含税金额 × (1 + 税率)，四舍五入两位 */
+const calcTotalTaxAmt = (item: any): number => {
+  const totalAmt = toBig(item.totalAmt);
+  const taxRate = toBig(item.taxRate);
+  return roundToTwo(totalAmt.times(taxRate.plus(1)));
+};
 
 // 获取发票明细
 const getInvoiceDetail = async () => {
@@ -59,7 +66,11 @@ const getInvoiceDetail = async () => {
     invoiceList.value = [];
     const res = await invoiceManageApi.getInvoiceDetail({ invId: props.invId })
     if (res.code === 200) {
-      invoiceList.value = res.data || [];
+      const list = res.data || [];
+      invoiceList.value = list.map((item: any) => ({
+        ...item,
+        totalTaxAmt: calcTotalTaxAmt(item),
+      }));
     }
   } catch (error) {
     console.error("获取发票明细失败:", error);

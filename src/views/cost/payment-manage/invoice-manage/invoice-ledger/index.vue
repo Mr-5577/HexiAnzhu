@@ -33,17 +33,27 @@
             </el-select>
           </el-form-item> -->
           <el-form-item label="支付状态" prop="payStatus">
-            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
+            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" multiple clearable>
               <el-option label="未支付" value="未支付" />
               <el-option label="部分支付" value="部分支付" />
               <el-option label="全部支付" value="全部支付" />
             </el-select>
           </el-form-item>
-          <!-- <el-form-item label="费用类型" prop="finaTypeIds">
+          <el-form-item label="合同分类" prop="conTypeIdList">
+            <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
+              clearable filterable />
+          </el-form-item>
+          <el-form-item label="费用类型" prop="finaTypeIds">
             <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
               label-key="finaTypeName" children-key="children" :multiple="true" filterable clearable
               placeholder="请选择费用类型" width="220px" />
-          </el-form-item> -->
+          </el-form-item>
+          <el-form-item label="是否产值欠票" prop="isProdInvOwe">
+            <el-select v-model="queryParams.isProdInvOwe" placeholder="请选择" style="width: 220px" clearable>
+              <el-option label="是" :value="true" />
+              <el-option label="否" :value="false" />
+            </el-select>
+          </el-form-item>
           <!-- <el-form-item label="归档日期" prop="archDate">
             <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
@@ -51,7 +61,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称" clearable style="width:636px" />
+        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称、甲方公司" clearable style="width:636px" />
         <el-button type="primary" :loading="submitLoading" @click="handleSearch">
           <el-icon>
             <Search />
@@ -87,6 +97,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import EnumCascader from "@/components/base/base-enum-cascader.vue";
 import mdApi from "@/api/system/md-api.ts";
@@ -109,7 +120,9 @@ const queryParams = ref({
   applyDate: [],
   wfStatus: [],
   isLocked: undefined,
-  payStatus: undefined,
+  isProdInvOwe: undefined, // 是否产值欠票，true是，false否，undefined不限制
+  payStatus: [],
+  conTypeIdList: [],
   finaTypeIds: [],
   archDate: [],
   keyWord: undefined,
@@ -128,7 +141,7 @@ const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
   { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
   { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
-  { prop: "compName", label: "甲方公司", width: 120, fixed: "left" },
+  { prop: "compName", label: "甲方公司", width: 180, fixed: "left" },
   { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
   { prop: "itemNo", label: "合同/事项编号", width: 180, fixed: "left" },
   {

@@ -18,6 +18,10 @@
             <EnumSelect v-model="queryParams.invTypes" :options="invoiceTypesEnum" :valueKey="'label'"
               :labelKey="'label'" multiple clearable placeholder="请选择发票类型" :width="'220px'" />
           </el-form-item>
+          <el-form-item label="开票日期" prop="invDate">
+            <el-date-picker v-model="queryParams.invDate" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
+              start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item>
         </el-form>
       </template>
       <template #actions>
@@ -88,6 +92,8 @@ import { invoiceStatusEnum, invoiceTypesEnum } from "@/constants/contract-manage
 import TableActions from "@/components/base/table-actions.vue";
 import InvoiceDetailDialog from "./invoice-detail-dialog.vue";
 import InspectionDetailDialog from "./inspection-detail-dialog.vue";
+import { useMenuStore } from "@/stores/menu-store";
+import { PERMISSIONS } from "@/constants/permission.ts";
 
 defineOptions({ name: "invoice-verification" });
 
@@ -99,9 +105,10 @@ const queryParams = ref({
   projIds: [],
   invStatus: [],
   invTypes: [],
+  invDate: [],
   keyWord: undefined,
 });
-
+const menuStore = useMenuStore();
 const submitLoading = ref(false);
 const exportLoading = ref(false);
 const tableLoading = ref(false);
@@ -151,6 +158,18 @@ const columns: TableColumnItem[] = [
   },
   { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
 ];
+// 允许“人工通过”的发票状态：待查验(0)、待人工审核(2)、人工拒绝(4)
+const PASS_ALLOWED_STATUS = [0, 2, 4];
+// 允许“人工驳回”的发票状态：待查验(0)、合格发票(1)、待人工审核(2)、人工通过(3)
+const REJECT_ALLOWED_STATUS = [0, 1, 2, 3];
+// 人工通过权限
+const hasPassPermission = computed(() =>
+  menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_PASS),
+);
+// 人工驳回权限
+const hasRejectPermission = computed(() =>
+  menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_REJECT),
+);
 /** 操作项配置 */
 const actionList: any[] = [
   {
@@ -168,13 +187,15 @@ const actionList: any[] = [
     key: "pass",
     label: "人工通过",
     type: "primary",
-    disabled: (row) => row?.invStatus != 2, // 仅待人工审核可人工通过
+    // 有权限 且 状态为 待查验(0)、待人工审核(2)、人工拒绝(4) 才可点
+    disabled: (row) => !hasPassPermission.value || !PASS_ALLOWED_STATUS.includes(row?.invStatus),
   },
   {
     key: "reject",
     label: "人工驳回",
     type: "primary",
-    disabled: (row) => row?.invStatus != 2, // 仅待人工审核可人工驳回
+    // 有权限时所有状态都可人工驳回
+    disabled: (row) => !hasRejectPermission.value
   },
 ];
 /** 统一事件分发 */
@@ -188,16 +209,12 @@ const handleAction = ({ key, row }: { key: string; row: any }) => {
   map[key]?.(row);
 };
 const buildParams = () => {
-  let segIds = []
-  const { segId, ...rest } = queryParams.value;
-  if (segId) {
-    segIds = [segId];
-  } else {
-    segIds = [];
-  }
+  const { segId, invDate, ...rest } = queryParams.value;
   const params = {
     ...rest,
-    segIds: segIds,
+    segIds: segId ? [segId] : [],
+    invDateStart: invDate?.[0],
+    invDateEnd: invDate?.[1],
     conId: locateParams.value.conId, // 定位参数
     processId: locateParams.value.processId, // 定位参数
     billId: locateParams.value.billId, // 定位参数
