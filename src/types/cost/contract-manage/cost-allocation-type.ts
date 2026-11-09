@@ -77,9 +77,9 @@ export interface AllocOverviewParams {
   /** 项目ID列表（ProjectSelector 多选，可能含级联父级 orgId） */
   projIdList?: Array<number | string>;
   /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 */
-  allocStatus?: number;
+  allocStatus?: number[];
   /** 事项类别：CON-合同类 / NCON-立项类 */
-  rowType?: string;
+  ownerType?: string;
   /** 生产专业（busiSpecIdEnum 的 value） */
   proProf?: string | number;
   /** 合同分类ID列表（ConTypeSelector 多选） */
@@ -107,7 +107,7 @@ export interface AllocDetailQueryParams {
   /** 项目ID列表（el-cascader 多选） */
   projIdList?: Array<number | string>;
   /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 */
-  allocStatus?: number | string;
+  allocStatus?: number[];
   /** 单据类型（多选） */
   bizTypes?: Array<string | number>;
   /** 事项类别：CON-合同类 / NCON-立项类 */

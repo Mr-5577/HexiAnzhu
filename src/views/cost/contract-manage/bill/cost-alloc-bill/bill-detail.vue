@@ -24,16 +24,12 @@
                             }" placeholder="请选择项目" style="width: 220px" clearable filterable />
                     </el-form-item>
                     <el-form-item label="分摊状态" prop="allocStatus">
-                        <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" clearable
-                            placeholder="请选择状态" :width="'220px'" />
+                        <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
+                            clearable placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="单据类型" prop="bizTypes">
                         <EnumSelect v-model="queryParams.bizTypes" :options="bizTypeEnum" multiple clearable
                             placeholder="请选择单据类型" :width="'220px'" />
-                    </el-form-item>
-                    <el-form-item label="事项类别" prop="rowType">
-                        <EnumSelect v-model="queryParams.rowType" :options="businessTypeEnum" clearable
-                            placeholder="请选择事项类别" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="生产专业" prop="proProf">
                         <EnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
@@ -42,6 +38,18 @@
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
+                    </el-form-item>
+                    <el-form-item label="费用类型" prop="finaTypeIds">
+                        <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
+                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
+                                expandTrigger: 'hover',
+                                emitPath: false,
+                                checkStrictly: false,
+                                value: 'id',
+                                label: 'finaTypeName',
+                                children: 'children',
+                                multiple: true,
+                            }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
@@ -99,7 +107,7 @@
 
         <!-- 成本分摊弹窗 -->
         <CostAllocDialog v-model="costAllocVisible" :bizBillId="currentData?.bizBillId" :bizType="currentData.bizType"
-            :dialogMode="'edit'" />
+            :dialogMode="'edit'" @select="getDataList" />
     </div>
 </template>
 
@@ -116,6 +124,7 @@ import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-ap
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
+import { buildTree } from "@/utils/tree";
 
 defineOptions({ name: "bill-detail" });
 
@@ -126,11 +135,11 @@ const ALL_ALLOC_BIZ_TYPES = new Set([...CON_BIZ_TYPES, ...NCON_BIZ_TYPES]);
 const queryParams = ref({
     segId: undefined,
     projIdList: [],
-    allocStatus: undefined,
+    allocStatus: [],
     bizTypes: [],
-    rowType: undefined,
     proProf: undefined,
     conTypeIdList: [],
+    finaTypeIds: [],
     payMethod: undefined,
     keyWord: undefined,
 });
@@ -148,6 +157,7 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 const costAllocVisible = ref(false);
+const feeTypeOptions = ref([]);
 // 当前点击的数据
 const currentData = ref({
     bizType: '',
@@ -279,8 +289,20 @@ const handleAlloc = (row: any) => {
 };
 
 // 板块切换 → 清空项目
-const changeSeg = () => {
+const changeSeg = (val) => {
+    // 清空与板块强关联的下级数据
     queryParams.value.projIdList = [];
+    queryParams.value.finaTypeIds = [];
+    feeTypeOptions.value = [];
+    // 按板块加载费用类型
+    if (val) {
+        if (val === 9999) {
+            // 选择“全部” → 加载地产板块的费用类型
+            getpayTypeOptions(2);
+        } else {
+            getpayTypeOptions(val);
+        }
+    }
 };
 
 // 项目数据
@@ -316,14 +338,24 @@ const getSegOptions = async () => {
         console.error("获取业务板块列表失败:", error);
     }
 };
-
+// 查询费用类型
+const getpayTypeOptions = async (segId: number) => {
+    try {
+        const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+        if (res.code === 200) {
+            feeTypeOptions.value = buildTree(res.data || []);
+        }
+    } catch (error) {
+        console.error("获取费用类型列表失败:", error);
+    }
+};
 // 设置默认选中第一个业务归属
 const selectedDefaultSeg = () => {
     if (segOptions.value && segOptions.value.length > 0) {
         const firstSeg = segOptions.value[0];
         if (firstSeg) {
             queryParams.value.segId = firstSeg.id;
-            changeSeg();
+            changeSeg(firstSeg.id);
         }
     }
 };
