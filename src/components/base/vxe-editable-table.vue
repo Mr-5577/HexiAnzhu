@@ -1013,7 +1013,7 @@ const convertColumn = (col: EditableColumn): any => {
     if (col.type === "expand") {
         return {
             type: "expand",
-            width: col.width || 34,
+            width: col.width || 50,
             align: col.align || "center",
             fixed: col.fixed,
             slots: col.slots || { content: "expandContent" },
@@ -1733,6 +1733,13 @@ defineExpose({
 
             // 调整body单元格样式
             .vxe-table--body {
+                // 调整展开行图标的位置
+                .col--expand {
+                    .vxe-body-cell--wrapper {
+                        display: flex;
+                        justify-content: center;
+                    }
+                }
                 tr td {
                     .vxe-cell {
                         padding: 0 8px !important; // 去掉单元格默认的内边距
