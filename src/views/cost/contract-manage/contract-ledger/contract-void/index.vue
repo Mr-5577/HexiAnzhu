@@ -23,8 +23,7 @@
             </el-form>
           </template>
           <template #actions>
-            <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、结算单号、结算标题、供应商名称、创建人" clearable
-              style="width:636px" />
+            <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、结算单号、结算标题、供应商名称、创建人" width="636px" />
             <el-button type="primary" class="refresh-btn" @click="handleRefresh">
               <el-icon class="refresh-icon">
                 <Refresh />
@@ -76,6 +75,7 @@ import { useUserStore } from "@/stores/user-store";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { contractVoidApi } from "@/api/cost/contract-manage/contract-void-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-void" });
 

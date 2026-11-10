@@ -19,7 +19,7 @@
             </el-form>
           </template>
           <template #actions>
-            <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
+            <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" width="636px" />
             <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
               :disabled="refreshing" @click="handleRefresh">
               <el-icon class="refresh-icon">
@@ -84,6 +84,7 @@ import { useUserStore } from "@/stores/user-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-adjust" });
 

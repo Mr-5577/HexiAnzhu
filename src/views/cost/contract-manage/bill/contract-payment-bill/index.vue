@@ -37,8 +37,7 @@
             </el-form>
          </template>
          <template #actions>
-            <el-input v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" clearable
-               style="width:636px" />
+            <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" width="636px" />
             <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                @click="handleRefresh">
                <el-icon>
@@ -120,6 +119,7 @@ import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { formatDateRange } from "@/utils/date-util";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-payment-bill" });
 

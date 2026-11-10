@@ -25,7 +25,7 @@
         </el-form-item> -->
 
         <el-form-item label="关键字" prop="keyWord">
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" clearable style="width: 300px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" width="300px" />
         </el-form-item>
 
         <el-form-item>
@@ -60,6 +60,7 @@ import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

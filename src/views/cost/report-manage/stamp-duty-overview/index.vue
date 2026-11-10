@@ -26,8 +26,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、创建人、甲方公司" clearable
-                    style="width: 636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、创建人、甲方公司" width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -65,6 +64,7 @@ import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { ElMessage } from "element-plus";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "stamp-duty-overview" });
 

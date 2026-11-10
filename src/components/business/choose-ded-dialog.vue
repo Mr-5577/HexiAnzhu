@@ -16,7 +16,7 @@
         </el-form-item>
 
         <el-form-item label="关键字" prop="keyWord">
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width: 300px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" width="300px" />
         </el-form-item>
 
         <el-form-item>
@@ -59,6 +59,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
 import { useUserStore } from "@/stores/user-store";
 import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-adjust-select" });
 

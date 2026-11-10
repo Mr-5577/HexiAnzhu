@@ -63,8 +63,7 @@
             </template>
             <!-- 操作栏插槽：关键字输入框 + 按钮 -->
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -110,6 +109,7 @@ import { exportExcelWithStyle } from "@/utils/export-excel";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-overview" });
 

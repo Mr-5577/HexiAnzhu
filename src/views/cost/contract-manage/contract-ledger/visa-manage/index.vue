@@ -32,8 +32,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、创建人" clearable
-            style="width:576px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、创建人" width="576px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -96,6 +95,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "visa-management" });
 

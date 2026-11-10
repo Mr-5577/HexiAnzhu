@@ -44,8 +44,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" clearable
-            style="width:636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -114,6 +113,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { formatDateRange } from "@/utils/date-util";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-application" });
 
@@ -419,6 +419,7 @@ onMounted(() => {
     margin-bottom: 12px;
   }
 }
+
 .table-container {
   flex: 1;
   padding: 0 12px 12px;

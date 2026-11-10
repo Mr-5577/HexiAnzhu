@@ -31,9 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、供应商名称、创建人" clearable
-                    style="width:636px" />
-
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、供应商名称、创建人" width="636px" />
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                     @click="handleRefresh">
                     <el-icon>
@@ -107,6 +105,7 @@ import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { VisaTypeEnum } from "@/constants/contract-manage/enums";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "visa-manage-bill" });
 

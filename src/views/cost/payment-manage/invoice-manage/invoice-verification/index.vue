@@ -25,7 +25,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、发票号" clearable style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、发票号" width="636px" />
         <el-button type="primary" :loading="submitLoading" @click="handleSearch">
           <el-icon>
             <Search />
@@ -94,6 +94,7 @@ import InvoiceDetailDialog from "./invoice-detail-dialog.vue";
 import InspectionDetailDialog from "./inspection-detail-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "invoice-verification" });
 

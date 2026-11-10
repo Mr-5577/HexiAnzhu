@@ -16,6 +16,7 @@ declare module 'vue' {
     BaseEnumSelect: typeof import('./src/components/base/base-enum-select.vue')['default']
     BaseFloatNav: typeof import('./src/components/base/base-float-nav.vue')['default']
     BaseFormCard: typeof import('./src/components/base/base-form-card.vue')['default']
+    BaseInput: typeof import('./src/components/base/base-input.vue')['default']
     BaseModal: typeof import('./src/components/base/base-modal.vue')['default']
     BasePickInput: typeof import('./src/components/base/base-pick-input.vue')['default']
     BaseSearchCard: typeof import('./src/components/base/base-search-card.vue')['default']

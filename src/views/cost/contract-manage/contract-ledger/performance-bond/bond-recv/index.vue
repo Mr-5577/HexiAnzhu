@@ -22,7 +22,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入金额或附件关键字" clearable style="width: 300px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入金额或附件关键字" width="300px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -77,6 +77,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "bond-recv" });
 

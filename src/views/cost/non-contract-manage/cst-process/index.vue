@@ -24,7 +24,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入事项名称、单据编号、创建人" clearable style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入事项名称、单据编号、创建人" width="636px" />
         <el-button type="primary" @click="handleSearch">
           <el-icon>
             <Search />
@@ -86,6 +86,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "cst-process" });
 

@@ -45,8 +45,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-            style="width: 636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" width="636px" />
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </template>
@@ -89,6 +88,7 @@ import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import mdApi from "@/api/system/md-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

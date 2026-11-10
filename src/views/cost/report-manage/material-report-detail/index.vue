@@ -41,8 +41,8 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入接收单号、合同编号、合同名称、供应商名称、预算类别、材料类别、物料名称、产值单号"
-                    clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入接收单号、合同编号、合同名称、供应商名称、预算类别、材料类别、物料名称、产值单号"
+                    width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -91,6 +91,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
 import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "material-report-detail" });
 

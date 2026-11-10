@@ -46,7 +46,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -164,6 +164,7 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "project-output" });
 

@@ -55,8 +55,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、产值单据号、单据标题" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、产值单据号、单据标题" width="636px" />
                 <el-button type="primary" @click="handleSearch" :loading="submitLoading">搜索</el-button>
                 <el-button @click="handleReset" :loading="submitLoading">重置</el-button>
                 <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
@@ -94,6 +93,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatDateRange } from "@/utils/date-util";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { buildTree } from "@/utils/tree";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "output-value-detail" });
 

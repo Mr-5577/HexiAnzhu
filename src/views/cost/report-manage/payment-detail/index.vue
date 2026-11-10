@@ -87,7 +87,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -145,6 +145,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-detail" });
 

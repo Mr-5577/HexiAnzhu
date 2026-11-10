@@ -58,8 +58,8 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称、甲方签约公司、甲方经办人" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称、甲方签约公司、甲方经办人"
+                    width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -125,6 +125,7 @@ import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
 import { buildTree } from "@/utils/tree";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "bill-detail" });
 

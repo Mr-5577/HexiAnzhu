@@ -6,8 +6,7 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
         <el-form-item label="关键字" prop="keyWord">
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、签证名称、创建人" clearable
-            style="width:500px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、签证名称、创建人" width="500px" />
         </el-form-item>
 
         <el-form-item>
@@ -29,6 +28,7 @@
 import { ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

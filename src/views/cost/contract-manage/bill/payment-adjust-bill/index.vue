@@ -26,7 +26,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" width="636px" />
                 <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
                     :disabled="refreshing" @click="handleRefresh">
                     <el-icon>
@@ -103,6 +103,7 @@ import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-adjust" });
 

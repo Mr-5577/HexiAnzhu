@@ -38,8 +38,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入产值单号、标题、合同编号、合同名称、供应商名称、创建人" clearable
-            style="width:636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入产值单号、标题、合同编号、合同名称、供应商名称、创建人" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -98,6 +97,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "output-declaration" });
 

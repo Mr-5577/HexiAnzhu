@@ -88,8 +88,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" clearable
-          style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" width="636px" />
         <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
           <el-icon>
             <Search />
@@ -219,6 +218,7 @@ import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-overview" });
 

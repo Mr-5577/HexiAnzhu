@@ -43,8 +43,7 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-          style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" width="636px" />
         <el-button type="primary" @click="handleSearch">
           <el-icon>
             <Search />
@@ -128,6 +127,7 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-ledger-table" });
 
