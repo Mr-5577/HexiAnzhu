@@ -7,22 +7,13 @@
         <span class="summary-item">目标成本总计（含税）：<span class="amount-text">{{ totalCostTax }}</span></span>
         <span class="summary-item">目标成本总计（不含税）：<span class="amount-text">{{ totalCostNoTax }}</span></span>
 
-        <el-select
-          v-model="busiSegFilter"
-          placeholder="业务归属"
-          clearable
-          class="busi-seg-filter"
-        >
-          <el-option
-            v-for="opt in busiSegFilterOptions"
-            :key="opt.value"
-            :label="opt.label"
-            :value="opt.value"
-          />
+        <el-select v-model="busiSegFilter" placeholder="业务归属" clearable class="busi-seg-filter">
+          <el-option v-for="opt in busiSegFilterOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
 
       <div class="toolbar-buttons">
+        <el-button type="primary" link>单位：元</el-button>
         <el-button type="primary" plain :loading="exportTemplateLoading" @click="handleExportTemplate">导出模板</el-button>
         <el-button type="primary" plain :loading="exportLoading" @click="handleExport">导出</el-button>
 
@@ -30,13 +21,8 @@
           <el-button type="primary" plain :loading="importLoading" @click="handleImport">导入</el-button>
           <el-button type="primary" :loading="saveLoading" @click="handleBatchSave">批量保存</el-button>
           <!-- 隐藏的文件选择器，用于导入 -->
-          <input
-            ref="importFileInputRef"
-            type="file"
-            accept=".xlsx,.xls"
-            style="display: none"
-            @change="onImportFileChange"
-          />
+          <input ref="importFileInputRef" type="file" accept=".xlsx,.xls" style="display: none"
+            @change="onImportFileChange" />
         </template>
       </div>
     </div>
@@ -81,8 +67,9 @@
                     <el-input-number v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw[col.prop] : item[col.prop])" :controls="false" :step="0.01"
                       :precision="2" @change="(val) => onCellEdit(item, col.prop, val, index)" size="small" />
-                    <span v-else class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal ? item.visibleTotal[col.prop] : (item._raw ? item._raw[col.prop] : item[col.prop]))
-                    }}</span>
+                    <span v-else class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal
+                      ? item.visibleTotal[col.prop] : (item._raw ? item._raw[col.prop] : item[col.prop]))
+                      }}</span>
                   </template>
 
                   <template v-else-if="col.prop === 'busiSegId'">
@@ -105,7 +92,9 @@
                   </template>
 
                   <template v-else>
-                    <span class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal ? (item.visibleTotal[col.prop] ?? (item._raw ? item._raw[col.prop] : item[col.prop])) : (item._raw ? item._raw[col.prop] : item[col.prop])) }}</span>
+                    <span class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal ?
+                      (item.visibleTotal[col.prop] ?? (item._raw ? item._raw[col.prop] : item[col.prop])) : (item._raw ?
+                      item._raw[col.prop] : item[col.prop])) }}</span>
                   </template>
                 </div>
               </template>
@@ -124,8 +113,8 @@
           <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
             <el-form-item label="上传附件" label-width="90px">
               <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true"
-                :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default"
-                :disabled="isDetail" @success="handleAnnexSuccess"></base-upload>
+                :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isDetail"
+                @success="handleAnnexSuccess"></base-upload>
             </el-form-item>
           </el-col>
         </el-row>
@@ -154,7 +143,7 @@ import { useRoute } from "vue-router";
 import { v4 as uuidv4 } from "uuid";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import {  buildSubjectTree, buildTree, convertToTree } from "@/utils/tree";
+import { buildSubjectTree, buildTree, convertToTree } from "@/utils/tree";
 import { allocRuleEnum } from "@/constants/master-data/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { bigSumNum, roundToFour, formatThousandWithPlaces } from "@/utils/big-number.ts";
@@ -1303,9 +1292,9 @@ const fillDetailDataToTable = (detailData: any[]) => {
           // 确保 prod.id 转为字符串匹配
           const key = `${newNode.subId}_${prod.id}`;
           const detail = detailMap.get(key);
-          
+
           // console.log(`查找: ${key}, 找到: ${!!detail}`); // 调试用
-          
+
           if (detail) {
             hasData = true;
             // 金额处理：确保是数字
@@ -1315,7 +1304,7 @@ const fillDetailDataToTable = (detailData: any[]) => {
             newNode.costMid = detail.costMid || props.costMid;
           }
         });
-        
+
         // 如果有数据，设置公共字段
         if (hasData) {
           // 找到该科目的第一条详情数据
@@ -1331,7 +1320,7 @@ const fillDetailDataToTable = (detailData: any[]) => {
           }
         }
       }
-      
+
       if (newNode.children?.length) {
         newNode.children = fillTree(newNode.children);
       }
