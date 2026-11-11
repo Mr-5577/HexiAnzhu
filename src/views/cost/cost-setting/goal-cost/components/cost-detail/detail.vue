@@ -69,7 +69,7 @@
                       :precision="2" @change="(val) => onCellEdit(item, col.prop, val, index)" size="small" />
                     <span v-else class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal
                       ? item.visibleTotal[col.prop] : (item._raw ? item._raw[col.prop] : item[col.prop]))
-                      }}</span>
+                    }}</span>
                   </template>
 
                   <template v-else-if="col.prop === 'busiSegId'">
@@ -94,7 +94,7 @@
                   <template v-else>
                     <span class="readonly-cell">{{ formatThousandWithPlaces(item.hasChildren && item.visibleTotal ?
                       (item.visibleTotal[col.prop] ?? (item._raw ? item._raw[col.prop] : item[col.prop])) : (item._raw ?
-                      item._raw[col.prop] : item[col.prop])) }}</span>
+                        item._raw[col.prop] : item[col.prop])) }}</span>
                   </template>
                 </div>
               </template>
@@ -106,12 +106,12 @@
 
     <!-- 附件上传 -->
     <div class="item-card">
-      <div class="section-title">相关附件</div>
+      <div class="section-title">测算依据及相关附件</div>
 
       <el-form ref="formRef" label-width="120px" :inline="true">
         <el-row :gutter="24">
           <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-            <el-form-item label="上传附件" label-width="90px">
+            <el-form-item label="上传附件" label-width="90px" required>
               <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true"
                 :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isDetail"
                 @success="handleAnnexSuccess"></base-upload>
@@ -1112,7 +1112,11 @@ const handleBatchSave = async () => {
   console.log("保存数据", saveData);
   // 校验列表
   if (!validateTable()) return;
-
+  // 附件必填校验
+  if (!isDetail.value && !annexFileList.value?.length) {
+    ElMessage.error("请上传测算依据及相关附件");
+    return;
+  }
   try {
     saveLoading.value = true;
     const params = {
