@@ -121,6 +121,8 @@ export const materialColumns: any = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 140,
+    min: -999999999,
+    max: 999999999,
   },
   // {
   //   prop: "payRate",
@@ -141,6 +143,8 @@ export const materialColumns: any = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 140,
+    min: -999999999,
+    max: 999999999,
   },
   {
     prop: "buildPeriod",
@@ -239,6 +243,8 @@ export const materialMinorColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 150,
+    min: -999999999,
+    max: 999999999,
   },
   // {
   //   prop: "payRate",
@@ -259,6 +265,8 @@ export const materialMinorColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 150,
+    min: -999999999,
+    max: 999999999,
   },
   {
     prop: "buildPeriod",
@@ -358,7 +366,8 @@ export const createProdColumns = (options: ProdColumnOptions) => {
       width: 120,
       headerTip: {
         icon: "QuestionFilled",
-        content: "合同有进度款：进度款应付比例=预付比例+进度比例；无进度款只有验收款：应付比例=预付比例+验收比例",
+        content:
+          "合同有进度款：进度款应付比例=预付比例+进度比例；无进度款只有验收款：应付比例=预付比例+验收比例",
         placement: "top",
         width: "200px",
       },

@@ -398,8 +398,8 @@
     <!-- 隐藏的上传组件 -->
     <Teleport to="body">
       <div style="display: none" @click.stop @mousedown.stop>
-        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1"
-          :maxSize="300" :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
+        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1" :maxSize="300"
+          :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
           @success="handleUploadSuccess" />
       </div>
     </Teleport>
@@ -635,7 +635,7 @@ const formRules = computed(() => {
     projId: requiredRule("项目"),
     compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
-    applyPayAmt: moneyRule("申请产值金额"),
+    applyPayAmt: moneyRule("本次申报应付"),
   };
   return rules;
 });
@@ -2098,16 +2098,16 @@ const handleMaterialSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
   // recomputeMaterialPayAmt(row, column);
 
-
   if (column === "prodVal") {
     // 使用 BigNumber 处理所有数值比较
     const safeNewValue = toBig(newValue ?? 0);
     const safePayAmt = toBig(row.payAmt ?? 0);
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报产值不能为负数！");
-      updateMaterialRow(rowIndex, { prodVal: 0 });
-      return;
-    }
+    // 本次申报产值允许填负数（红字冲减尾差），取消 >=0 校验
+    // if (safeNewValue.isLessThan(0)) {
+    //   ElMessage.warning("本次申报产值不能为负数！");
+    //   updateMaterialRow(rowIndex, { prodVal: 0 });
+    //   return;
+    // }
     // 校验：应付不能大于产值
     if (safePayAmt.isGreaterThan(safeNewValue)) {
       ElMessage.warning("本次申报应付不能大于本次申报产值！");
@@ -2123,12 +2123,13 @@ const handleMaterialSave = async (data: any) => {
     // 使用 BigNumber 处理所有数值比较
     const safeNewValue = toBig(newValue ?? 0);
     const safeProdVal = toBig(row.prodVal ?? 0);
+    // 本次申报应付允许填负数（红字冲减尾差），取消 >=0 校验
     // 应付不能为负数
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报应付不能为负数！");
-      updateMaterialRow(rowIndex, { payAmt: 0 });
-      return;
-    }
+    // if (safeNewValue.isLessThan(0)) {
+    //   ElMessage.warning("本次申报应付不能为负数！");
+    //   updateMaterialRow(rowIndex, { payAmt: 0 });
+    //   return;
+    // }
     // 应付不能大于产值
     if (safeNewValue.isGreaterThan(safeProdVal)) {
       ElMessage.warning("本次申报应付不能大于本次申报产值！");
@@ -2304,12 +2305,14 @@ const handleMaterialMinorSave = async (data: any) => {
     // 使用 BigNumber 处理所有数值比较
     const safeNewValue = toBig(newValue ?? 0);
     const safePayRate = toBig(row.payRate || 0);
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报产值不能为负数！");
-      updateMaterialMinorRow(rowIndex, { prodVal: 0 });
-      return;
-    }
+    // if (safeNewValue.isLessThan(0)) {
+    //   ElMessage.warning("本次申报产值不能为负数！");
+    //   updateMaterialMinorRow(rowIndex, { prodVal: 0 });
+    //   return;
+    // }
     // 通过应付比例计算应付
+    // 本次申报产值允许填负数（红字冲减尾差），取消 >=0 校验
+    // 通过应付比例计算应付（负数会自动带负号）
     const newPayAmt = safeNewValue.times(safePayRate).dividedBy(100);
     // 正常更新
     updateMaterialMinorRow(rowIndex, { prodVal: safeNewValue.toNumber(), payAmt: newPayAmt.toNumber() });
@@ -2320,11 +2323,12 @@ const handleMaterialMinorSave = async (data: any) => {
     const safeNewValue = toBig(newValue ?? 0);
     const safeProdVal = toBig(row.prodVal ?? 0);
     // 应付不能为负数
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报应付不能为负数！");
-      updateMaterialMinorRow(rowIndex, { payAmt: 0 });
-      return;
-    }
+    // if (safeNewValue.isLessThan(0)) {
+    //   ElMessage.warning("本次申报应付不能为负数！");
+    //   updateMaterialMinorRow(rowIndex, { payAmt: 0 });
+    //   return;
+    // }
+    // 本次申报应付允许填负数（红字冲减尾差），取消 >=0 校验
     // 应付不能大于产值
     if (safeNewValue.isGreaterThan(safeProdVal)) {
       ElMessage.warning("本次申报应付不能大于本次申报产值！");
@@ -2400,8 +2404,11 @@ onMounted(() => {
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .basic-form-content {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
