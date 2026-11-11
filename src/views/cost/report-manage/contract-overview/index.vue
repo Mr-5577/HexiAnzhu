@@ -14,16 +14,9 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData"
-                            :collapse-tags-tooltip="true" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220"
+                            clearable filterable />
                     </el-form-item>
 
                     <el-form-item label="签约日期" prop="signDate">
@@ -110,6 +103,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "contract-overview" });
 
@@ -264,6 +258,16 @@ const columns: any = [
                 label: "结算金额",
                 width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
+            },
+            {
+                prop: "recvProdAmt",
+                label: "材料接受金额",
+                width: 110,
+                formatter: (v) => formatThousandWithPlaces(v),
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewMaterialDetail(data)
+                },
             },
         ],
     },
@@ -429,6 +433,26 @@ const handleCellEventClick = (row: any) => {
             },
         });
     }
+}
+// 穿透到 材料接受产值明细 报表
+const viewMaterialDetail = (row: any) => {
+    const { segId, recvProdAmt, conId } = row;
+    if (!recvProdAmt) {
+        ElMessage.warning("该合同无材料接受产值");
+        return;
+    };
+    const timestamp = new Date().getTime();
+    const params = {
+        segId: segId,
+        conId: conId,
+    };
+    router.push({
+        path: "/report/material-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: timestamp.toString(),
+        },
+    });
 }
 // 单元格点击查看某个合同的请款明细
 const handleCellPaymentDetail = (row: any) => {

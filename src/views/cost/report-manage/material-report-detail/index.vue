@@ -110,6 +110,7 @@ const queryParams = ref({
     reqDate: [],
     keyWord: undefined,
     isProd: undefined,
+    conId: undefined, // 合同ID（从合同执行概览穿透带入）
 });
 
 const segOptions = ref([]);
@@ -123,6 +124,16 @@ const pageSize = ref(20);
 const total = ref(0);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
+
+// 保存初始查询参数快照（不包含 conId）
+const initialFilters = ref<any>({});
+
+// 辅助：获取当前查询参数的深拷贝副本（排除 conId）
+const getSnapshot = (params: any) => {
+    // 使用 JSON 序列化/反序列化实现深拷贝，简单可靠
+    const { conId, ...rest } = params;
+    return JSON.parse(JSON.stringify(rest));
+};
 
 // 板块切换后项目数据
 const projectData = computed(() => {
@@ -309,6 +320,13 @@ const getDataList = async () => {
 const handleSearch = () => {
     currentPage.value = 1;
     pageSize.value = 20;
+
+    // 比较当前条件与初始快照是否一致，条件变化则清除穿透带入的 conId
+    const currentSnapshot = getSnapshot(queryParams.value);
+    if (JSON.stringify(currentSnapshot) !== JSON.stringify(initialFilters.value)) {
+        queryParams.value.conId = undefined;
+    }
+
     getDataList();
 };
 
@@ -322,8 +340,12 @@ const handleReset = () => {
             queryParams.value[key] = undefined;
         }
     });
+    // 清除路由上的穿透参数，避免刷新/回退时再次带出合同条件
+    router.replace({ path: route.path, query: {} });
     // 恢复默认板块
     selectedDefaultSeg();
+    // 重置后重新记录快照
+    initialFilters.value = getSnapshot(queryParams.value);
     getDataList();
 };
 
@@ -399,10 +421,40 @@ const changeSeg = () => {
     queryParams.value.projIdList = [];
 };
 
+// 处理查询参数（支持从合同执行概览穿透带入合同ID）
+const initQueryParams = () => {
+    // console.log("解析路由参数", route.query);
+    if (route.query?.data) {
+        try {
+            const routeData = JSON.parse(route.query.data as string);
+            if (routeData) {
+                if (routeData.segId !== undefined && routeData.segId !== null && routeData.segId !== "") {
+                    // 路由带了板块，直接使用
+                    queryParams.value.segId = Number(routeData.segId);
+                } else {
+                    // 未带板块时优先选中“全部”（不过滤板块），避免默认板块把合同数据过滤掉
+                    const allSeg = segOptions.value.find((item) => item.id === 9999);
+                    queryParams.value.segId = allSeg ? allSeg.id : undefined;
+                }
+                // 合同ID（穿透查询的核心条件）
+                queryParams.value.conId = routeData.conId;
+            }
+        } catch (error) {
+            console.error("解析路由参数失败，使用默认值", error);
+            selectedDefaultSeg();
+        }
+    } else {
+        // 没有路由参数，默认选中第一个业务板块
+        selectedDefaultSeg();
+    }
+    // 保存初始快照（在完成所有默认值赋值之后）
+    initialFilters.value = getSnapshot(queryParams.value);
+};
+
 onMounted(async () => {
     await Promise.all([getProjectOptions(), getSegOptions()]);
-    // 设置默认板块
-    selectedDefaultSeg();
+    // 解析路由参数（含默认板块处理）
+    initQueryParams();
     // 获取数据
     getDataList();
 });
