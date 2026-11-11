@@ -45,8 +45,7 @@
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
             <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
-              label-key="finaTypeName" children-key="children" :multiple="true" filterable clearable
-              placeholder="请选择费用类型" width="220px" />
+              label-key="finaTypeName" children-key="children" :multiple="true" placeholder="请选择费用类型" width="220px" />
           </el-form-item>
           <el-form-item label="是否产值欠票" prop="isProdInvOwe">
             <el-select v-model="queryParams.isProdInvOwe" placeholder="请选择" style="width: 220px" clearable>

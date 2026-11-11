@@ -8,7 +8,8 @@
                         <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
-                        <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220" />
                     </el-form-item>
                     <el-form-item label="印花税税目" prop="stampTaxItems">
                         <EnumSelect v-model="queryParams.stampTaxItems" :options="stampTaxItemOptions" :valueKey="'id'"
@@ -60,11 +61,11 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
-import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
-import { ElMessage } from "element-plus";
 import BaseInput from "@/components/base/base-input.vue";
+import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "stamp-duty-overview" });
 
@@ -77,6 +78,7 @@ const queryParams = ref({
     keyWord: undefined as string | undefined,
 });
 
+const projectOptions = ref([]); // 项目选项
 const stampTaxItemOptions = ref([]); // 印花税税目选项
 const submitLoading = ref(false);
 const exportLoading = ref(false);
@@ -87,6 +89,14 @@ const total = ref<number>(0);
 const tableData = ref([]);
 // 只取审批状态为审批中/已审批的数据
 const statusOptions = reportStatusEnum.filter((it) => [10, 40].includes(it.value));
+const projectData = computed(() => {
+    const segId = queryParams.value.segId;
+    if (segId) {
+        return projectOptions.value.filter((item) => item.orgId == segId) || [];
+    } else {
+        return [];
+    }
+});
 
 const columns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
@@ -202,14 +212,25 @@ const handleExport = async () => {
         exportLoading.value = false;
     }
 };
-
+// 获取项目
+const getProjectOptions = async () => {
+    try {
+        const res = await projectAreaApi.getSegMguProjList();
+        if (res.code === 200) {
+            projectOptions.value = res.data || [];
+        }
+    } catch (error) {
+        console.error("获取项目列表失败:", error);
+    }
+};
 // 板块切换
 const changeSeg = (val: number) => {
     queryParams.value.projIds = [];
 };
 
-onMounted(() => {
-    getDataList();
+onMounted(async () => {
+    await getProjectOptions();
+    await getDataList();
 });
 </script>
 

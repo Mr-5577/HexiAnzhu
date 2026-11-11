@@ -161,7 +161,7 @@ export const formatPercent = (
   value: any,
   isRatio: boolean = true,
   decimals: number = 2,
-  fallback: string = "-",
+  fallback: string = "--",
 ): string => {
   if (value === null || value === undefined || value === "") return fallback;
   const num = toBig(value);

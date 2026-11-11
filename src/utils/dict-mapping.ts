@@ -43,6 +43,8 @@ export const dictMapping = {
   dedType: "DED_TYPE",
   /** 合同所属业务类型 */
   conBusiType: "CON_BUSI_TYPE",
+  /** 印花税税目 */
+  stampDuty: "Stamp_Duty",
 } as const;
 
 // 导出类型，用于类型提示
