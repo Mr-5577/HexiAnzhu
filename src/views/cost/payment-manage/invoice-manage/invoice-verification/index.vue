@@ -1,14 +1,17 @@
-<!-- 发票总览 列表 -->
+<!-- 发票明细 列表 -->
 <template>
   <div class="invoice-verification-wrapper">
     <BaseSearchCard>
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
+              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
+            </el-select>
           </el-form-item>
           <el-form-item label="项目名称" prop="projIds">
-            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
+            <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
+              multiple expand-trigger="hover" placeholder="请选择项目" :width="220" clearable filterable />
           </el-form-item>
           <el-form-item label="发票状态" prop="invStatus">
             <EnumSelect v-model="queryParams.invStatus" :options="invoiceStatusEnum" multiple clearable
@@ -82,8 +85,6 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import SegSelector from "@/components/business/seg-selector.vue";
-import ProjectSelector from "@/components/business/project-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { buildFileUrl } from "@/utils/file-path-util";
@@ -95,6 +96,9 @@ import InspectionDetailDialog from "./inspection-detail-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
+import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 
 defineOptions({ name: "invoice-verification" });
 
@@ -109,6 +113,8 @@ const queryParams = ref({
   invDate: [],
   keyWord: undefined,
 });
+const segOptions = ref([]);
+const projectOptions = ref([]);
 const menuStore = useMenuStore();
 const submitLoading = ref(false);
 const exportLoading = ref(false);
@@ -128,6 +134,20 @@ const verifyAnnexId = ref(undefined);
 const hasLocate = computed(
   () => !!(locateParams.value.conId || locateParams.value.processId || locateParams.value.billId)
 );
+
+const projectData = computed(() => {
+  const segId = queryParams.value.segId;
+  if (segId) {
+    if (segId == 9999) {
+      // 选择全部，返回地产项目
+      return projectOptions.value.filter((item) => item.orgId == 2) || [];
+    } else {
+      return projectOptions.value.filter((item) => item.orgId == segId) || [];
+    }
+  } else {
+    return [];
+  }
+});
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -195,8 +215,8 @@ const actionList: any[] = [
     key: "reject",
     label: "人工驳回",
     type: "primary",
-    // 有权限时所有状态都可人工驳回
-    disabled: (row) => !hasRejectPermission.value
+    // 有 权限 且 状态为 待查验(0)、合格发票(1)、待人工审核(2)、人工通过(3) 才可点
+    disabled: (row) => !hasRejectPermission.value || !REJECT_ALLOWED_STATUS.includes(row?.invStatus),
   },
 ];
 /** 统一事件分发 */
@@ -211,9 +231,18 @@ const handleAction = ({ key, row }: { key: string; row: any }) => {
 };
 const buildParams = () => {
   const { segId, invDate, ...rest } = queryParams.value;
+  let segIds = [];
+  if (segId) {
+    if (segId == 9999) {
+      // 全部传空数组
+      segIds = [];
+    } else {
+      segIds = [segId];
+    }
+  }
   const params = {
     ...rest,
-    segIds: segId ? [segId] : [],
+    segIds: segIds,
     invDateStart: invDate?.[0],
     invDateEnd: invDate?.[1],
     conId: locateParams.value.conId, // 定位参数
@@ -275,13 +304,13 @@ const handleReset = () => {
     }
   });
   resetPagination();
+  selectedDefaultSeg();
   getDataList();
 };
 /** 点击定位提示上的 ×，退出定位模式 */
 const clearLocate = () => {
   locateParams.value = {};
-  resetPagination();
-  getDataList();
+  handleReset();
 };
 // 导出
 const handleExport = async () => {
@@ -369,6 +398,54 @@ const handleViewAnnex = async (row: any) => {
     ElMessage.error("查看附件失败，请稍后重试");
   }
 };
+
+// 获取业务板块
+const getSegOptions = async () => {
+  try {
+    const res = await dictionaryApi.getsegmentList({ isAuth: true });
+    if (res.code === 200 && res.data) {
+      const list = res.data || [];
+      // 判断是否同时存在“地产”和“建筑”
+      const hasDiChan = list.some((item) => item.id === 2); // 地产
+      const hasJianZhu = list.some((item) => item.id === 7); // 建筑
+
+      if (hasDiChan && hasJianZhu) {
+        const allOption = { id: 9999, segName: "全部" };
+        segOptions.value = [allOption, ...list];
+      } else {
+        segOptions.value = list;
+      }
+    }
+  } catch (error) {
+    console.error("获取业务板块列表失败:", error);
+  }
+};
+// 获取项目
+const getProjectOptions = async () => {
+  try {
+    const res = await projectAreaApi.getSegMguProjList();
+    if (res.code === 200) {
+      projectOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+};
+// 设置默认选中第一个业务板块
+const selectedDefaultSeg = () => {
+  if (segOptions.value && segOptions.value.length > 0) {
+    const firstSeg = segOptions.value[0];
+    if (firstSeg) {
+      queryParams.value.segId = firstSeg.id;
+      changeSeg(firstSeg.id);
+    }
+  }
+};
+// 板块切换
+const changeSeg = (val: number) => {
+  queryParams.value.projIds = [];
+};
+
 /** 由父组件调用：根据信息定位发票 */
 const searchInvoiceByLocate = (params: {
   conId?: number | undefined;
@@ -392,7 +469,11 @@ const searchInvoiceByLocate = (params: {
   getDataList();
 };
 
-onMounted(() => {
+onMounted(async () => {
+  await Promise.all([getProjectOptions(), getSegOptions()]);
+  // 先设置默认板块
+  selectedDefaultSeg();
+  // 再加载表格数据
   getDataList();
 });
 defineExpose({ searchInvoiceByLocate });

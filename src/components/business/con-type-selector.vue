@@ -58,7 +58,7 @@ const loading = ref(false);
  * 👇 这里设置显示的名称字段，必须和接口返回的字段名一致
  */
 const cascaderProps = computed(() => ({
-  expandTrigger: "hover" as const,
+  expandTrigger: "click" as const,
   emitPath: false,       // 只返回最后一级的值，不需要完整路径数组
   checkStrictly: false,  // 只能选最后一级，不允许选父节点
   value: "id",           // 值字段（提交用）

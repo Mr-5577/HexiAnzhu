@@ -18,7 +18,7 @@
         <el-col :span="6">
           <div class="summary-item bg-gray">
             <div class="label">成本金额</div>
-            <div class="value large">{{ pageParams.allocAmt || 0 }}</div>
+            <div class="value large">{{ formatDecimal(pageParams.allocAmt || 0) }}</div>
           </div>
         </el-col>
         <el-col :span="6">

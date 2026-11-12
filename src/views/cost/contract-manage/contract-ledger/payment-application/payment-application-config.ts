@@ -231,64 +231,6 @@ export const payWayDetailColumns = [
   { prop: "dedRoomAmt", label: "其中抵房金额", minWidth: 120 },
 ];
 
-interface FinanceColumnOptions {
-  projectOptions: Ref<any[]>; // 项目选项（响应式）
-  subjectOptions: Ref<any[]>; // 科目选项（响应式）
-}
-
-export const createFinanceColumns = (options: FinanceColumnOptions) => {
-  const { projectOptions, subjectOptions } = options;
-
-  return computed<EditableColumn[]>(() => [
-    { type: "index", label: "序号", width: 60, editable: false },
-    {
-      prop: "projId",
-      label: "项目",
-      editable: true,
-      editType: "select",
-      showOverflowTooltip: false,
-      optionLabelField: "projName",
-      optionValueField: "id",
-      options: projectOptions.value, // ✅ 使用传入的响应式数据
-    },
-    {
-      prop: "acctProjId",
-      label: "建筑核算项目",
-      editable: true,
-      editType: "select",
-      showOverflowTooltip: false,
-      optionLabelField: "label",
-      optionValueField: "value",
-      options: [
-        { label: "核算项目1", value: 1 },
-        { label: "核算项目2", value: 2 },
-      ],
-    },
-    {
-      prop: "subId",
-      label: "科目",
-      editable: true,
-      editType: "select",
-      showOverflowTooltip: false,
-      optionLabelField: "subName",
-      optionValueField: "id",
-      options: subjectOptions.value, // ✅ 使用传入的响应式数据
-    },
-    {
-      prop: "subAmt",
-      label: "金额",
-      editable: true,
-      editType: "number",
-      showOverflowTooltip: false,
-    },
-    {
-      label: "操作",
-      slot: "actions",
-      fixed: "right",
-    },
-  ]);
-};
-
 // const dedColumns = computed<EditableColumn[]>(() => [
 //   { type: "index", label: "序号", width: 60, editable: false },
 //   {

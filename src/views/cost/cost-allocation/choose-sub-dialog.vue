@@ -179,7 +179,7 @@ const tableColumns = computed(() => {
     { prop: "subCode", label: "科目编码", width: 100, editable: false },
     { prop: "subLevel", label: "层级", width: 80, editable: false },
     {
-      prop: "allocRatio", label: "分摊比例", width: 150,
+      prop: "allocRatio", label: "分摊比例", width: 110,
       editable: true,
       editType: "number",
       min: 0,

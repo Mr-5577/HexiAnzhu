@@ -5,15 +5,15 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
+            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
+              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
+            </el-select>
           </el-form-item>
+
           <el-form-item label="项目名称" prop="projIds">
-            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple />
+            <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
+              multiple placeholder="请选择项目" :width="220" />
           </el-form-item>
-          <!-- <el-form-item label="支付公司" prop="payCompId">
-            <EnumSelect v-model="queryParams.payCompId" :options="companyOptions" :valueKey="'id'"
-              :labelKey="'compName'" clearable placeholder="请选择公司" :width="'220px'" />
-          </el-form-item> -->
           <!-- <el-form-item label="归属月份" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
               value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
@@ -40,8 +40,10 @@
             </el-select>
           </el-form-item>
           <el-form-item label="合同分类" prop="conTypeIdList">
-            <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
-              clearable filterable />
+            <!-- <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
+              clearable filterable /> -->
+            <BaseEnumCascader v-model="queryParams.conTypeIdList" :options="conTypeOptions" value-key="id"
+              label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
             <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
@@ -94,17 +96,17 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import SegSelector from "@/components/business/seg-selector.vue";
-import ProjectSelector from "@/components/business/project-selector.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import EnumCascader from "@/components/base/base-enum-cascader.vue";
-import mdApi from "@/api/system/md-api.ts";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree.ts";
 import { ElMessage } from "element-plus";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 
 defineOptions({ name: "invoice-ledger" });
 
@@ -127,8 +129,10 @@ const queryParams = ref({
   archDate: [],
   keyWord: undefined,
 });
-const companyOptions = ref([]);
+const segOptions = ref([]);
+const projectOptions = ref([]);
 const feeTypeOptions = ref([]);
+const conTypeOptions = ref([]);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
 const tableLoading = ref(false);
@@ -136,6 +140,19 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
+const projectData = computed(() => {
+  const segId = queryParams.value.segId;
+  if (segId) {
+    if (segId == 9999) {
+      // 选择全部，返回地产项目
+      return projectOptions.value.filter((item) => item.orgId == 2) || [];
+    } else {
+      return projectOptions.value.filter((item) => item.orgId == segId) || [];
+    }
+  } else {
+    return [];
+  }
+});
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -194,9 +211,12 @@ const buildParams = () => {
   let segIds = []
   const { belongMonth, applyDate, archDate, segId, ...rest } = queryParams.value;
   if (segId) {
-    segIds = [segId];
-  } else {
-    segIds = [];
+    if (segId == 9999) {
+      // 全部传空数组
+      segIds = [];
+    } else {
+      segIds = [segId];
+    }
   }
   const params = {
     ...rest,
@@ -258,9 +278,9 @@ const handleReset = () => {
       queryParams.value[key] = undefined;
     }
   });
-  companyOptions.value = [];
   feeTypeOptions.value = [];
   resetPagination();
+  selectedDefaultSeg();
   getDataList();
 };
 // 导出
@@ -288,15 +308,72 @@ const viewInvoice = (row: any) => {
   }
   emit("view-invoice", row);
 };
+// 获取业务板块
+const getSegOptions = async () => {
+  try {
+    const res = await dictionaryApi.getsegmentList({ isAuth: true });
+    if (res.code === 200 && res.data) {
+      const list = res.data || [];
+      // 判断是否同时存在“地产”和“建筑”
+      const hasDiChan = list.some((item) => item.id === 2); // 地产
+      const hasJianZhu = list.some((item) => item.id === 7); // 建筑
+
+      if (hasDiChan && hasJianZhu) {
+        const allOption = { id: 9999, segName: "全部" };
+        segOptions.value = [allOption, ...list];
+      } else {
+        segOptions.value = list;
+      }
+    }
+  } catch (error) {
+    console.error("获取业务板块列表失败:", error);
+  }
+};
+// 获取项目
+const getProjectOptions = async () => {
+  try {
+    const res = await projectAreaApi.getSegMguProjList();
+    if (res.code === 200) {
+      projectOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+};
+// 获取合同分类
+const getConTypeList = async (segId) => {
+  if (!segId) return
+  try {
+    const res = await conTypeApi.getConTypeList({ segId: segId });
+    if (res.code === 200) {
+      conTypeOptions.value = buildTree(res.data || []);
+    }
+  } catch (error) {
+    console.error("获取合同分类失败:", error);
+  }
+};
+// 设置默认选中第一个业务板块
+const selectedDefaultSeg = () => {
+  if (segOptions.value && segOptions.value.length > 0) {
+    const firstSeg = segOptions.value[0];
+    if (firstSeg) {
+      queryParams.value.segId = firstSeg.id;
+      changeSeg(firstSeg.id);
+    }
+  }
+};
 // 板块切换
 const changeSeg = (val: number) => {
-  queryParams.value.payCompId = undefined;
-  companyOptions.value = [];
+  queryParams.value.projIds = [];
   queryParams.value.finaTypeIds = [];
   feeTypeOptions.value = [];
+  queryParams.value.conTypeIdList = undefined;
+  conTypeOptions.value = [];
+  // 选择“全部”时按地产 2 查询
   if (val) {
-    getpayTypeOptions(val);
-    getCompanyList(val);
+    const querySegId = val === 9999 ? 2 : val;
+    getpayTypeOptions(querySegId);
+    getConTypeList(querySegId);
   }
 };
 // 查询费用类型
@@ -308,19 +385,12 @@ const getpayTypeOptions = async (segId: number | undefined) => {
     }
   } catch (error) { }
 };
-// 获取板块下的公司
-const getCompanyList = async (segId?: number | undefined) => {
-  try {
-    const res = await mdApi.getProjCompanyList({ segId: segId });
-    if (res.code === 200) {
-      companyOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取公司列表失败:", error);
-  }
-};
 
-onMounted(() => {
+onMounted(async () => {
+  await Promise.all([getProjectOptions(), getSegOptions()]);
+  // 先设置默认板块
+  selectedDefaultSeg();
+  // 再加载表格数据
   getDataList();
 });
 </script>

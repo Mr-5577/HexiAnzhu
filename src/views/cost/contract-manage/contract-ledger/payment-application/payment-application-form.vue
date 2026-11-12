@@ -577,27 +577,6 @@
           </vxe-editable-table>
         </FormCard>
 
-        <!-- ====== 卡片：财务明细（仅详情查看，只读） ====== -->
-        <!-- <FormCard
-          v-if="isDetail"
-          id="card-finance"
-          v-show="!isOffsetByInvoice"
-          icon="📊"
-          title="财务分摊"
-          v-model:collapsed="collapsedCards.finance"
-        >
-          <base-table
-            ref="financeTableRef"
-            :row-key="'id'"
-            :height="'200px'"
-            :columns="financeColumns"
-            :table-data="financeTable"
-            :pagination="false"
-            :show-toolbar="false"
-            :show-action-bar="false"
-          />
-        </FormCard> -->
-
         <!-- ====== 卡片：相关附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <!-- 主合同签署文件 -->
@@ -699,15 +678,10 @@ import { ADVANCE_PAY_TYPE, ReqTypeEnum } from "@/constants/contract-manage/enums
 import { YesOrNoStatusEnum } from "@/constants/master-data/enums";
 import { formType } from "@/types/form/form-types";
 import {
-  HConBillInvoiceD,
-  HConBillInvoiceM,
-} from "@/types/cost/contract-manage/payment-application-type.ts";
-import {
   NAV_CARDS,
   createInvcColumns,
   dedDetailColumns,
   createPayWayColumns,
-  createFinanceColumns,
   createDedColumns,
   payWayDetailColumns,
 } from "./payment-application-config";
@@ -817,14 +791,10 @@ const conTypeIsJianAn = ref(false);
 const dedTable = ref([]);
 const invoiceMTable = ref([]);
 const payWayTable = ref([]);
-const financeTable = ref([]);
 
 // 附件列表
 const baseFileList = ref([]);
 const bankFileList = ref([]);
-const tempFileList = ref([]);
-const currentUploadRow = ref(null);
-const hiddenUploadRef = ref();
 const dialogVisible = ref(false);
 const detailList = ref([]);
 
@@ -908,10 +878,6 @@ const formData = ref({
 // ============================================================
 // 列定义（工厂函数，依赖选项 ref）
 // ============================================================
-const financeColumns = createFinanceColumns({
-  projectOptions,
-  subjectOptions,
-});
 const basePayWayColumns = createPayWayColumns({
   payWayOptions,
 });
@@ -956,13 +922,8 @@ const visibleNavCards = computed(() => {
       (card) =>
         card.id !== "card-account" &&
         card.id !== "card-ded" &&
-        card.id !== "card-payway" &&
-        card.id !== "card-finance",
+        card.id !== "card-payway",
     );
-  // 财务明细仅在详情查看，导航也随之隐藏
-  if (!isDetail.value) {
-    cards = cards.filter((card) => card.id !== "card-finance");
-  }
   return cards;
 });
 
@@ -1833,7 +1794,7 @@ const loadDetail = async () => {
 
 // 数据回填
 const backfillData = async (data) => {
-  const { flowList, flowBase, bill, payment, payWays, paySubs, invoiceMs, invoiceDs, billDeds, annexList, bankAnnexList } = data;
+  const { flowList, flowBase, bill, payment, payWays, invoiceMs, billDeds, annexList, bankAnnexList } = data;
   billData.value = { ...billData.value, ...bill };
   paymentData.value = { ...paymentData.value, ...payment };
   flowListData.value = { ...flowListData.value, ...flowList };
@@ -1916,17 +1877,17 @@ const backfillData = async (data) => {
   }
 
   payWayTable.value = payWays?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
-  financeTable.value = paySubs?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
   dedTable.value = billDeds?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
-  invoiceMTable.value =
-    invoiceMs?.map((item: HConBillInvoiceM) => {
-      const details = invoiceDs?.filter((d: HConBillInvoiceD) => d.invMid === item.id) || [];
+  if (invoiceMs?.length) {
+    invoiceMTable.value = invoiceMs.map((item) => {
       return {
         ...item,
         uuid: uuidv4(),
-        detailList: details,
       };
-    }) || [];
+    });
+  } else {
+    invoiceMTable.value = [];
+  }
 
   if (annexList && annexList.length > 0) {
     baseFileList.value = annexList.map((item: any) => ({
@@ -2175,9 +2136,7 @@ const buildSubmitParams = () => {
     },
     billDeds: !isOffsetByInvoice.value ? dedTable.value : [],
     invoiceMs: invoiceMTable.value,
-    // invoiceDs: detailList.value,
     payWays: payWayTable.value || [],
-    paySubs: !isOffsetByInvoice.value ? financeTable.value : [],
     annexList: baseFileList.value || [],
   };
 };
@@ -2440,8 +2399,11 @@ onMounted(() => {
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .payment-application-form {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
