@@ -33,7 +33,7 @@
       <el-form-item>
         <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
         <el-button @click="handleReset">重置</el-button>
-        <el-button type="primary" @click="handleAdd">新增需求</el-button>
+        <el-button type="primary" :disabled="!currentProjectId" @click="handleAdd">新增需求</el-button>
       </el-form-item>
     </el-form>
 

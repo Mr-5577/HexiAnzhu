@@ -35,11 +35,6 @@
               start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
               style="width: 220px" clearable />
           </el-form-item>
-
-          <!-- <el-form-item label="创建人" prop="createId">
-            <ChooseEmployee v-model="queryParams.createId" :show-all-levels="false" placeholder="请选择"
-              style="width: 180px" clearable filterable />
-          </el-form-item> -->
         </el-form>
       </template>
       <template #actions>
@@ -54,7 +49,7 @@
             <Refresh />
           </el-icon> 重置
         </el-button>
-        <el-button type="primary" @click="handleAdd">
+        <el-button type="primary" :disabled="!isSelectedProject" @click="handleAdd">
           <el-icon>
             <Plus />
           </el-icon>新增
@@ -147,6 +142,10 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
 const userStore = useUserStore();
+// 是否选中项目
+const isSelectedProject = computed(() => {
+  return props.selectedData?.dataType === 1;
+});
 
 const queryParams = ref({
   projSegId: undefined,
@@ -154,7 +153,6 @@ const queryParams = ref({
   projId: undefined,
   conStatus: [],
   conTypeId: [],
-  createId: undefined,
   payMethod: undefined,
   conProperty: undefined,
   signStatus: undefined,

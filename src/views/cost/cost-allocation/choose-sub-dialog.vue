@@ -179,7 +179,7 @@ const tableColumns = computed(() => {
     { prop: "subCode", label: "科目编码", width: 100, editable: false },
     { prop: "subLevel", label: "层级", width: 80, editable: false },
     {
-      prop: "allocRatio", label: "分摊比例", width: 110,
+      prop: "allocRatio", label: "分摊比例", width: 120,
       editable: true,
       editType: "number",
       min: 0,
@@ -191,6 +191,13 @@ const tableColumns = computed(() => {
       disabled: (row: any) => !!(row?.hasChildren || (row?.children && row.children.length > 0)),
       disabledTip: "仅末级节点可编辑分摊比例",
       headerTip: { content: "仅末级科目可填写分摊比例，父级科目自动汇总" },
+      editRules: [
+        {
+          field: "allocRatio",
+          required: true,
+          message: "请输入分摊比例",
+        },
+      ],
     },
     // { label: "操作", width: 90, slots: { default: "action" } },
   ]
