@@ -17,6 +17,7 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-ded", icon: "⚖️", label: "奖罚调整" },
   { id: "card-payway", icon: "📜", label: "付款方式" },
   { id: "card-invoice", icon: "🧾", label: "发票信息" },
+  { id: "card-invcSplit", icon: "🧮", label: "发票冲账明细" },
   { id: "card-finance", icon: "📊", label: "财务分摊" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
@@ -85,18 +86,10 @@ export const createInvcColumns = () => {
 };
 
 // ==================== 扣款事项 ====================
-export const dedDetailColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "dedName", label: "事项名称", minWidth: 120 },
-  { prop: "dedTypeName", label: "调整类型", minWidth: 120 },
-  { prop: "dedThisAmt", label: "金额", minWidth: 120 },
-  { prop: "dedDesc", label: "说明", minWidth: 120 },
-];
-
 interface DedColumnOptions {
   dedTypeOptions: Ref<any[]>; // 扣款类型
 }
-
+// 扣款事项列配置
 export const createDedColumns = (options: DedColumnOptions) => {
   const { dedTypeOptions } = options;
 
@@ -107,64 +100,63 @@ export const createDedColumns = (options: DedColumnOptions) => {
       label: "事项名称",
       editable: true,
       editType: "input",
-      showOverflowTooltip: false,
-      width: 350,
+      minWidth: 300,
+      placeholder: "请输入事项名称",
     },
     {
       prop: "dedTypeId",
-      label: "类型",
+      label: "调整类型",
       editable: true,
       editType: "select",
-      showOverflowTooltip: false,
       // 自定义键名
       optionLabelField: "dicLabel",
       optionValueField: "id",
       options: dedTypeOptions.value || [],
-      width: 150,
+      width: 200,
+      placeholder: "请选择调整类型",
     },
     // {
     //   prop: "dedAmt",
     //   label: "应扣款金额",
     //   editable: true,
     //   editType: "number",
-    //   showOverflowTooltip: false,
     // },
     {
       prop: "dedThisAmt",
       label: "金额(元)",
       editable: true,
       editType: "number",
-      showOverflowTooltip: false,
-      width: 150,
+      width: 200,
       showSummary: true,
-      min: -Infinity,
+      placeholder: "请输入金额",
+      formatter: (val) => formatThousandWithPlaces(val),
     },
     // {
     //   prop: "dedAlreadyAmt",
     //   label: "已扣款金额",
     //   editable: true,
     //   editType: "number",
-    //   showOverflowTooltip: false,
     // },
     // {
     //   prop: "dedLeaveAmt",
     //   label: "未扣金额",
     //   editable: true,
     //   editType: "number",
-    //   showOverflowTooltip: false,
     // },
     {
       prop: "dedDesc",
       label: "事项说明",
       editable: true,
       editType: "input",
-      showOverflowTooltip: false,
+      minWidth: 300,
+      placeholder: "请输入说明",
     },
     {
       label: "操作",
       width: 100,
-      slot: "actions",
+      slots: { default: "actions" },
       fixed: "right",
+      editable: false,
     },
   ]);
 };
@@ -173,6 +165,7 @@ export const createDedColumns = (options: DedColumnOptions) => {
 interface PayWayColumnOptions {
   payWayOptions: Ref<any[]>; // 项目选项（响应式）
 }
+// 请款明细列配置
 export const createPayWayColumns = (options: PayWayColumnOptions) => {
   const { payWayOptions } = options;
   return computed<EditableColumn[]>(() => [
@@ -182,108 +175,60 @@ export const createPayWayColumns = (options: PayWayColumnOptions) => {
       label: "摘要",
       editable: true,
       editType: "input",
-      required: true,
-      showOverflowTooltip: false,
+      minWidth: 200,
+      placeholder: "请输入摘要",
+      editRules: [
+        {
+          field: "payDesc",
+          required: true,
+          message: "请输入摘要",
+        },
+      ],
     },
     {
       prop: "payWayId",
       label: "付款方式",
       editable: true,
       editType: "select",
-      showOverflowTooltip: false,
       // 自定义键名
       optionLabelField: "dicLabel",
       optionValueField: "id",
+      width: 260,
       options: payWayOptions.value,
+      placeholder: "请选择付款方式",
     },
     {
       prop: "payAmt",
       label: "付款金额",
       editable: true,
       editType: "number",
-      showOverflowTooltip: false,
+      width: 260,
+      placeholder: "请输入金额",
+      min: 0,
+      max: 999999999,
+      formatter: (val) => formatThousandWithPlaces(val),
     },
     {
       prop: "dedRoomAmt",
       label: "其中抵房金额",
       editable: true,
       editType: "number",
-      showOverflowTooltip: false,
       // 仅“转账”付款方式可填写抵房金额，否则禁用并清空
       disabled: (row: any) => row.payWayId !== 2066,
+      width: 260,
+      min: 0,
+      max: 999999999,
+      formatter: (val) => formatThousandWithPlaces(val),
     },
     {
       label: "操作",
-      slot: "actions",
+      editable: false,
+      slots: { default: "actions" },
       fixed: "right",
+      width: 200,
     },
   ]);
 };
-
-export const payWayDetailColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "payDesc", label: "摘要", minWidth: 200 },
-  { prop: "payWayName", label: "付款方式", minWidth: 150 },
-  // { prop: "bankName", label: "收款开户行", minWidth: 150 },
-  // { prop: "accountName", label: "收款账户名", minWidth: 150 },
-  // { prop: "bankAccount", label: "收款账号", minWidth: 150 },
-  { prop: "payAmt", label: "付款金额", minWidth: 120 },
-  { prop: "dedRoomAmt", label: "其中抵房金额", minWidth: 120 },
-];
-
-// const dedColumns = computed<EditableColumn[]>(() => [
-//   { type: "index", label: "序号", width: 60, editable: false },
-//   {
-//     prop: "dedName",
-//     label: "事项名称",
-//     editable: true,
-//     editType: "input",
-//     showOverflowTooltip: false,
-//   },
-//   {
-//     prop: "dedTypeId",
-//     label: "调整类型",
-//     editable: true,
-//     editType: "cascader",
-//     showOverflowTooltip: false,
-//     optionLabelField: "dicLabel",
-//     optionValueField: "id",
-//    // options: dedTypeOptions.value || [],
-//     showAllLevels: false,
-//     cascaderProps: {
-//       children: "children",
-//       label: "dicLabel",
-//       value: "id",
-//       emitPath: false,
-//       showAllLevels: false,
-//       checkStrictly: false,
-//     },
-//   },
-//   {
-//     prop: "dedAmt",
-//     label: "金额",
-//     editable: true,
-//     editType: "number",
-//     showOverflowTooltip: false,
-//     showSummary: true,
-//     min: -999999999,
-//     max: 999999999,
-//   },
-//   {
-//     prop: "dedDesc",
-//     label: "说明",
-//     editable: true,
-//     editType: "input",
-//     showOverflowTooltip: false,
-//   },
-//   {
-//     label: "操作",
-//     width: 150,
-//     slot: "actions",
-//     fixed: "right",
-//   },
-// ]);
-
 /** 创建补充事项明细列定义 */
 export const createProcessColumns = (): ComputedRef<EditableColumn[]> =>
   computed<EditableColumn[]>(() => [

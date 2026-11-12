@@ -87,6 +87,19 @@ export interface HConDedUsed extends BaseEntity {
   dedDesc?: string;
 }
 
+// 发票冲账明细（对应后端 HConPaymentInvcSplit，来票冲账时对上传发票总金额的分摊明细）
+// 非合同支付用 HNconPaymentInvcSplit，结构相同但单据ID字段为 nconBillId
+export interface HConPaymentInvcSplit extends BaseEntity {
+  /** 主键，自增 */
+  id?: number;
+  /** 单据ID（h_con_bill.id） */
+  conBillId?: number;
+  /** 拆分摘要 */
+  splitDesc?: string;
+  /** 拆分金额 */
+  splitAmt?: number;
+}
+
 // 发票主表
 export interface HConBillInvoiceM extends BaseEntity {
   /** 主键，自增 */

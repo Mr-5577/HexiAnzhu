@@ -1,5 +1,7 @@
 // ==================== 建安支付 类型定义 ====================
 
+import type { NconPaymentInvcSplit } from "./fee-payment-type";
+
 // 基础实体类型（包含通用字段）
 interface BaseEntity {
   /** 主键，自增 */
@@ -237,6 +239,8 @@ export interface NconPaymentSaveParam {
   invoiceDs?: NconBillInvoiceD[];
   /** 付款方式 */
   payWays?: NconPaymentWay[];
+  /** 发票冲账明细（来票冲账时发票总金额的分摊明细） */
+  invcSplits?: NconPaymentInvcSplit[];
   /** 财务分摊 */
   payAllocs?: NconPaymentSub[];
   /** 成本分摊 */
