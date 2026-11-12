@@ -271,9 +271,10 @@ const changeProject = async (value: number) => {
   }
 };
 // 查询费用类型
-const getpayTypeOptions = async (value: number) => {
+const getpayTypeOptions = async (segId: number) => {
+  if (!segId) return;
   try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: value });
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: [segId] });
     if (res.code === 200) {
       feeTypeFlatOptions.value = res.data || [];
       feeTypeOptions.value = buildTree(res.data || []);

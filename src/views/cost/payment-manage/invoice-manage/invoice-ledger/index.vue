@@ -40,8 +40,6 @@
             </el-select>
           </el-form-item>
           <el-form-item label="合同分类" prop="conTypeIdList">
-            <!-- <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
-              clearable filterable /> -->
             <BaseEnumCascader v-model="queryParams.conTypeIdList" :options="conTypeOptions" value-key="id"
               label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
           </el-form-item>
@@ -96,7 +94,6 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import EnumCascader from "@/components/base/base-enum-cascader.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
@@ -341,10 +338,9 @@ const getProjectOptions = async () => {
   }
 };
 // 获取合同分类
-const getConTypeList = async (segId) => {
-  if (!segId) return
+const getConTypeList = async (segIds) => {
   try {
-    const res = await conTypeApi.getConTypeList({ segId: segId });
+    const res = await conTypeApi.getConTypeList({ segIdList: segIds });
     if (res.code === 200) {
       conTypeOptions.value = buildTree(res.data || []);
     }
@@ -371,15 +367,16 @@ const changeSeg = (val: number) => {
   conTypeOptions.value = [];
   // 选择“全部”时按地产 2 查询
   if (val) {
-    const querySegId = val === 9999 ? 2 : val;
-    getpayTypeOptions(querySegId);
-    getConTypeList(querySegId);
+    // 选择“全部” → 加载地产和建筑板块
+    const querySegIds = val === 9999 ? [2, 7] : [val];
+    getpayTypeOptions(querySegIds);
+    getConTypeList(querySegIds);
   }
 };
 // 查询费用类型
-const getpayTypeOptions = async (segId: number | undefined) => {
+const getpayTypeOptions = async (segIds: number[]) => {
   try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
     if (res.code === 200) {
       feeTypeOptions.value = buildTree(res.data || []);
     }

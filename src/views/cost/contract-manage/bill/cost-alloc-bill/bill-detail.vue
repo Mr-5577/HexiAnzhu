@@ -298,10 +298,10 @@ const changeSeg = (val) => {
     // 按板块加载费用类型
     if (val) {
         if (val === 9999) {
-            // 选择“全部” → 加载地产板块的费用类型
-            getpayTypeOptions(2);
+            // 选择“全部” → 加载地产和建筑板块的费用类型
+            getpayTypeOptions([2, 7]);
         } else {
-            getpayTypeOptions(val);
+            getpayTypeOptions([val]);
         }
     }
 };
@@ -340,9 +340,9 @@ const getSegOptions = async () => {
     }
 };
 // 查询费用类型
-const getpayTypeOptions = async (segId: number) => {
+const getpayTypeOptions = async (segIds: number[]) => {
     try {
-        const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+        const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
         if (res.code === 200) {
             feeTypeOptions.value = buildTree(res.data || []);
         }

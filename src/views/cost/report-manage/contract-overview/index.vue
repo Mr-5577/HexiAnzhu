@@ -261,7 +261,7 @@ const columns: any = [
             },
             {
                 prop: "recvProdAmt",
-                label: "材料接受金额",
+                label: "材料接收金额",
                 width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件

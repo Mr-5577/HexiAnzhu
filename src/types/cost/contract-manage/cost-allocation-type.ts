@@ -82,7 +82,7 @@ export interface AllocOverviewParams {
   ownerType?: string;
   /** 生产专业（busiSpecIdEnum 的 value） */
   proProf?: string | number;
-  /** 合同分类ID列表（ConTypeSelector 多选） */
+  /** 合同分类ID列表（多选） */
   conTypeIdList?: number[];
   /** 产值确认方式（PayTypeEnum 的 value） */
   payMethod?: string | number;

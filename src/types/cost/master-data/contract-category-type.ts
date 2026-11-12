@@ -119,6 +119,8 @@ export interface ContractTypeQueryParams {
   isEnabled?: boolean;
   /** 业务板块ID */
   segId?: number | string;
+  /** 业务板块ids,传空数组表示查询全部分类 */
+  segIdList?: number[];
 }
 
 

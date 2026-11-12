@@ -447,7 +447,7 @@ const getEmpTreeData = async () => {
 const getConTypeList = async (segId) => {
   if (!formData.value.segId) return
   try {
-    const res = await conTypeApi.getConTypeList({ segId: segId });
+    const res = await conTypeApi.getConTypeList({ segIdList: [segId] });
     if (res.code === 200) {
       conTypeOptions.value = buildTree(res.data || []);
     }

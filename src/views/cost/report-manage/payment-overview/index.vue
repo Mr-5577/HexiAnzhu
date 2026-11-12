@@ -644,17 +644,17 @@ const changeSeg = (val: number) => {
       // 选择全部 → 加载地产板块的公司
       getCompanyList(2);
       // 加载地产板块的费用类型
-      getpayTypeOptions(2);
+      getpayTypeOptions([2, 7]);
     } else {
       getCompanyList(val);
-      getpayTypeOptions(val);
+      getpayTypeOptions([val]);
     }
   }
 };
 // 查询费用类型
-const getpayTypeOptions = async (segId: number) => {
+const getpayTypeOptions = async (segIds: number[]) => {
   try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
     if (res.code === 200) {
       feeTypeOptions.value = buildTree(res.data || []);
     }
