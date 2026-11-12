@@ -48,8 +48,8 @@
             </span>
           </div>
           <div class="table-wrapper">
-            <vxe-editable-table ref="vxeTableRef" v-model="selectedTreeTableData" :columns="tableColumns" :rowKey="'id'"
-              :loading="tableLoading" :height="'450px'" :readonly="isReadonly" :pagination="false"
+            <vxe-editable-table ref="subVxeTableRef" v-model="selectedTreeTableData" :columns="tableColumns"
+              :rowKey="'id'" :loading="tableLoading" :height="'450px'" :readonly="isReadonly" :pagination="false"
               :treeConfig="treeConfig" @data-change="handleRatioDataChange">
               <template #action="{ row }">
                 <el-button v-if="row.isSelected" size="small" type="danger" text @click="handleRemoveRow(row)">
@@ -131,7 +131,7 @@ interface TableTreeNode extends TreeNode {
 }
 
 // ---------- 响应式数据 ----------
-const vxeTableRef = ref();
+const subVxeTableRef = ref();
 const goalCostDetailList = ref([]);
 const treeData = ref<TreeNode[]>([]);
 const treeLoading = ref(false);
@@ -179,7 +179,7 @@ const tableColumns = computed(() => {
     { prop: "subCode", label: "科目编码", width: 100, editable: false },
     { prop: "subLevel", label: "层级", width: 80, editable: false },
     {
-      prop: "allocRatio", label: "分摊比例", width: 100,
+      prop: "allocRatio", label: "分摊比例", width: 150,
       editable: true,
       editType: "number",
       min: 0,
@@ -190,6 +190,7 @@ const tableColumns = computed(() => {
       // 只有叶子节点（无子节点）可编辑
       disabled: (row: any) => !!(row?.hasChildren || (row?.children && row.children.length > 0)),
       disabledTip: "仅末级节点可编辑分摊比例",
+      headerTip: { content: "仅末级科目可填写分摊比例，父级科目自动汇总" },
     },
     // { label: "操作", width: 90, slots: { default: "action" } },
   ]
@@ -331,7 +332,7 @@ const handleRatioDataChange = (params: {
 
   // 5. 通知 vxe 刷新（否则父节点单元格不重渲染）
   nextTick(() => {
-    vxeTableRef.value?.getGridRef()?.updateData?.();
+    subVxeTableRef.value?.getGridRef()?.updateData?.();
   });
 };
 
@@ -525,18 +526,11 @@ const handleTreeCheck = () => {
   recalcRatios(selectedTreeTableData.value);
   // ===== 确保回显/重算后的比例能刷新到表格 =====
   nextTick(() => {
-    vxeTableRef.value?.getGridRef()?.updateData?.();
+    subVxeTableRef.value?.getGridRef()?.updateData?.();
   });
-  // 设置表格默认展开的节点（选中的父节点）
+  // 设置表格默认展开
   nextTick(() => {
-    const parentIds = new Set<number>();
-    for (const id of selectedNodeIds.value) {
-      const node = nodeMap.value.get(id);
-      if (node?.parentId) {
-        parentIds.add(node.parentId);
-      }
-    }
-    // defaultExpandedTableKeys.value = Array.from(parentIds);
+    subVxeTableRef.value?.expandAll();
   });
 };
 
