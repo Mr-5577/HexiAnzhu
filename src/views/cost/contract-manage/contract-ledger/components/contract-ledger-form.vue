@@ -41,22 +41,9 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <!-- <el-form-item prop="conTypeId" label="合同分类" required>
-                <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
-                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable />
-              </el-form-item> -->
               <el-form-item prop="conTypeId" label="合同分类" required>
-                <!-- <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
-                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable /> -->
-                <el-cascader v-model="formData.conTypeId" :options="conTypeOptions" :collapse-tags-tooltip="true"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'hover',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'id',
-                    label: 'conTypeName',
-                    children: 'children',
-                  }" placeholder="请选择合同分类" style="width: 100%" clearable filterable />
+                <BaseEnumCascader v-model="formData.conTypeId" :options="conTypeOptions" value-key="id"
+                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -228,6 +215,9 @@
           </DetailTableCard>
         </FormCard>
 
+        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
+        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
+
         <!-- ====== 卡片5：供方信息 ====== -->
         <FormCard id="card-supplier" icon="🏢" title="供方信息" :disabled="isReadonly"
           v-model:collapsed="collapsedCards.supplier">
@@ -348,6 +338,7 @@ import EnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import SummaryBar from "@/components/business/summary-bar.vue";
+import StampTaxCard from "@/components/business/stamp-tax-card.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.vue";
 import ChooseAwardItemDialog from "@/components/business/choose-bid-award-item-dialog.vue";
@@ -364,6 +355,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "contract-ledger-form" });
 

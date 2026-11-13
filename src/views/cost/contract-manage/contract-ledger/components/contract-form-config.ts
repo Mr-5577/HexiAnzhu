@@ -16,6 +16,7 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-basic", icon: "📄", label: "基本信息" },
   { id: "card-contract", icon: "📑", label: "合同信息" },
   { id: "card-price", icon: "💰", label: "价款及税率" },
+  { id: "card-stamptax", icon: "🏷️", label: "印花税信息" },
   { id: "card-supplier", icon: "🏢", label: "供方信息" },
   { id: "card-payrate", icon: "📊", label: "支付比例" },
   { id: "card-annex", icon: "📎", label: "合同附件" },

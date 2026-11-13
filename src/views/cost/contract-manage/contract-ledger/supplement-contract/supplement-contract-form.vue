@@ -99,7 +99,7 @@
             </el-col>
           </el-row>
           <el-row :gutter="24">
-            <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+            <el-col v-if="isJianAn" :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
               <el-form-item label="楼栋范围" prop="bldNames" required>
                 <SelectWithAll v-model="formData.bldIds" v-model:labelText="formData.bldNames" select-all multiple
                   :options="buildingOptions.map((i) => ({ value: i.id, label: i.bldName }))" placeholder="请选择楼栋"
@@ -117,7 +117,6 @@
               </el-form-item>
             </el-col>
           </el-row>
-
         </FormCard>
 
         <!-- ====== 卡片4：签约信息 ====== -->
@@ -205,6 +204,9 @@
             </template>
           </DetailTableCard>
         </FormCard>
+
+        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
+        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片6：明细事项 ====== -->
         <FormCard id="card-process" v-show="showProcess" icon="📊" title="事项明细"
@@ -326,6 +328,8 @@ import { PERMISSIONS } from "@/constants/permission.ts";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useGoBack } from "@/composables/use-go-back";
 import MainConFiles from "@/components/business/main-con-files.vue";
+import StampTaxCard from "@/components/business/stamp-tax-card.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 
 // ===================== Props / Emits =====================
 const props = defineProps<{
@@ -499,6 +503,13 @@ const initFormData = () => ({
   mainBldIds: [],
   mainBldNames: "",
   mainCompanyName: "",
+  // ===== 印花税信息（纯展示）=====
+  stampSubId: null,
+  stampSubName: "",
+  stampSubRate: null,
+  stampAmt: null,
+  stampTax: null,
+  stampPeriod: "",
 });
 
 const formData = ref(initFormData());
@@ -1155,7 +1166,7 @@ const getCompanyListByProjId = async (projId: number) => {
 // 获取合同分类列表
 const getConTypeList = async () => {
   try {
-    const res = await conTypeApi.getConTypeList();
+    const res = await conTypeApi.getConTypeList({ segIdList: [] });
     if (res.code === 200) {
       conTypeOptions.value = res.data || [];
     }
@@ -1285,6 +1296,13 @@ const getSupplementContractDetail = async () => {
         bankName: conAdd.bankName,
         accountName: conAdd.accountName,
         bankAccount: conAdd.bankAccount,
+        // ===== 印花税信息（纯展示）=====
+        stampSubId: conAddExt?.stampSubId ?? null,
+        stampSubName: conAddExt?.stampSubName || "",
+        stampSubRate: conAddExt?.stampSubRate ?? null,
+        stampAmt: conAddExt?.stampAmt ?? null,
+        stampTax: conAddExt?.stampTax ?? null,
+        stampPeriod: conAddExt?.stampPeriod || "",
       };
       tableList.value = addProcesses?.map((item: any) => ({
         ...item,
@@ -1360,8 +1378,11 @@ defineExpose({
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .supplement-contract-form {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
