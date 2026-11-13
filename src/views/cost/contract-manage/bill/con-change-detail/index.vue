@@ -25,15 +25,15 @@
                             style="width: 240px" />
                     </el-form-item>
                     <el-form-item label="变更审批状态" prop="statusList">
-                        <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择变更审批状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="变更原因" prop="changeReason">
-                        <EnumSelect v-model="queryParams.changeReason" :options="changeReasonOptions"
+                        <BaseEnumSelect v-model="queryParams.changeReason" :options="changeReasonOptions"
                             :labelKey="'dicLabel'" :valueKey="'id'" placeholder="请选择变更原因" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="变更类型" prop="changeType">
-                        <EnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" placeholder="请选择变更类型"
+                        <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" placeholder="请选择变更类型"
                             :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="是否需签证" prop="needVisa">
@@ -99,7 +99,7 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import BaseInput from "@/components/base/base-input.vue";
 import { useDict } from "@/composables/use-dict";

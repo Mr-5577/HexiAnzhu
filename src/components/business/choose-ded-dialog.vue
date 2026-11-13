@@ -6,7 +6,7 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
         <!-- <el-form-item label="审批状态" prop="statusList">
-          <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+          <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
             placeholder="请选择审批状态" :width="'220px'" />
         </el-form-item> -->
 
@@ -58,7 +58,7 @@ import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
 import { useUserStore } from "@/stores/user-store";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-adjust-select" });

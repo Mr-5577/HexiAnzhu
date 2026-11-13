@@ -5,7 +5,7 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segId">
-                        <EnumSelect v-model="queryParams.segId" :options="segOptions" :valueKey="'id'"
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" :valueKey="'id'"
                             :labelKey="'segName'" clearable placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
@@ -14,7 +14,7 @@
                             label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220" />
                     </el-form-item>
                     <el-form-item label="印花税税目" prop="stampSubIdList">
-                        <EnumSelect v-model="queryParams.stampSubIdList" :options="stampDutyOption" :valueKey="'id'"
+                        <BaseEnumSelect v-model="queryParams.stampSubIdList" :options="stampDutyOption" :valueKey="'id'"
                             :labelKey="'dicLabel'" multiple clearable placeholder="请选择税目" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="归属期间" prop="periodDate">
@@ -27,7 +27,7 @@
                             label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="auditStatusList">
-                        <EnumSelect v-model="queryParams.auditStatusList" :options="statusOptions" multiple clearable
+                        <BaseEnumSelect v-model="queryParams.auditStatusList" :options="statusOptions" multiple clearable
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -67,7 +67,7 @@ import { ref, onMounted, computed } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import BaseInput from "@/components/base/base-input.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";

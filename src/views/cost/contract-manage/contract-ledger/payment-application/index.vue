@@ -21,7 +21,7 @@
               <el-input v-model="queryParams.bizNo" placeholder="请输入付款单号" clearable style="width: 200px" />
             </el-form-item> -->
             <el-form-item label="审批状态" prop="status">
-              <EnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
+              <BaseEnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
                 :width="'220px'" />
             </el-form-item>
             <el-form-item label="合同分类" prop="conTypeIdList">
@@ -30,7 +30,7 @@
             </el-form-item>
 
             <el-form-item label="请款类型" prop="reqType">
-              <EnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+              <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
                 :width="'220px'" />
             </el-form-item>
             <el-form-item label="创建日期" prop="createDate">
@@ -111,7 +111,7 @@ import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formatDateRange } from "@/utils/date-util";
 import BaseInput from "@/components/base/base-input.vue";
 

@@ -109,7 +109,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="结算类型" prop="settleType" required>
-                <EnumSelect v-model="formData.settleType" :options="settleTypeEnum" clearable placeholder="请选择结算类型"
+                <BaseEnumSelect v-model="formData.settleType" :options="settleTypeEnum" clearable placeholder="请选择结算类型"
                   :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -321,7 +321,7 @@ import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-ap
 import { bigSum, formatThousandWithPlaces, roundBy, toBig } from "@/utils/big-number";
 import { useGoBack } from "@/composables/use-go-back";
 import { formType } from "@/types/form/form-types";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { PERMISSIONS } from "@/constants/permission";

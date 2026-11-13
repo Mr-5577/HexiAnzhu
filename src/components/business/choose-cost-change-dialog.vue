@@ -6,7 +6,7 @@
       <!-- 筛选区域 -->
       <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
         <el-form-item label="变更类型" prop="changeType">
-          <EnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
+          <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
             :width="'220px'" />
         </el-form-item>
         <el-form-item label="关键字" prop="keyWord">
@@ -36,7 +36,7 @@ import { ElMessage } from "element-plus";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
 
 // Props

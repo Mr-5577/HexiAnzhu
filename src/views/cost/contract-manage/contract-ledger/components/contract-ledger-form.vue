@@ -23,7 +23,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -74,7 +74,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="管理类型" prop="manageType" required>
-                <EnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
+                <BaseEnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -96,13 +96,13 @@
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="计价方式" prop="priceType" required>
-                <EnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="产值确认方式" prop="payMethod" required>
-                <EnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                <BaseEnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -175,18 +175,18 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需办理结算" prop="needSettle">
-                <EnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
+                <BaseEnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
                   placeholder="请选择是否需办理结算" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <EnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="印章类型" prop="sealTypes">
-                <EnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
+                <BaseEnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
                   :disabled="!formData.needSeal || isReadonly" placeholder="请选择印章类型" />
               </el-form-item>
             </el-col>
@@ -334,7 +334,7 @@ import {
 import BaseUpload from "@/components/base/base-upload.vue";
 import FormCard from "@/components/base/base-form-card.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import SummaryBar from "@/components/business/summary-bar.vue";

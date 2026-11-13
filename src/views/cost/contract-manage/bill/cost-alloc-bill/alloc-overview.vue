@@ -17,15 +17,15 @@
                             width="220px" />
                     </el-form-item>
                     <el-form-item label="分摊状态" prop="allocStatus">
-                        <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
+                        <BaseEnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
                             clearable placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="业务类别" prop="ownerType">
-                        <EnumSelect v-model="queryParams.ownerType" :options="businessTypeEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.ownerType" :options="businessTypeEnum" clearable
                             placeholder="请选择业务类别" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="生产专业" prop="proProf">
-                        <EnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
                             placeholder="请选择生产专业" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
@@ -36,7 +36,7 @@
                         <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
                             placeholder="请选择产值确认方式" :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -87,7 +87,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";

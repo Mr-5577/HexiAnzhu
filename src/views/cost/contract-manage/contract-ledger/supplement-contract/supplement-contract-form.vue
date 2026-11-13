@@ -30,7 +30,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="" disabled />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="" disabled />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -313,7 +313,7 @@ import { SupplementConMain } from "@/types/cost/contract-manage/supplement-contr
 // 组件
 import FormCard from "@/components/base/base-form-card.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";

@@ -15,15 +15,15 @@
             </el-select>
           </el-form-item>
           <el-form-item label="产值确认方式" prop="payMethod">
-            <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
+            <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
               :width="'220px'" />
           </el-form-item>
           <el-form-item label="合同类型" prop="conProperty">
-            <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
+            <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
               :width="'220px'" />
           </el-form-item>
           <el-form-item label="签署状态" prop="signStatus">
-            <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+            <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
               :width="'220px'" />
           </el-form-item>
           <el-form-item label="创建日期" prop="time">
@@ -119,7 +119,7 @@ import { conBillStatusEnum } from "@/constants/contract-manage/enums.ts"
 import { HConMain } from "@/types/cost/contract-manage/contract-ledger-type";
 import { useUserStore } from "@/stores/user-store";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import BaseInput from "@/components/base/base-input.vue";

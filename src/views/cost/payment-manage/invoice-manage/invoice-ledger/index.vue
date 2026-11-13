@@ -23,7 +23,7 @@
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
           <el-form-item label="审批状态" prop="wfStatus">
-            <EnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" multiple clearable
+            <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportStatusEnum" multiple clearable
               placeholder="请选择状态" :width="'220px'" />
           </el-form-item>
           <!-- <el-form-item label="入账状态" prop="isLocked">
@@ -93,7 +93,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree.ts";

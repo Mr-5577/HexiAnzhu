@@ -65,7 +65,7 @@
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
           <el-form-item label="请款类型" prop="reqType">
-            <EnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+            <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
               :width="'220px'" />
           </el-form-item>
         </el-form>
@@ -198,7 +198,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";

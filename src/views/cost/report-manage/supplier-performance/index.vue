@@ -31,7 +31,7 @@
                     </el-form-item>
 
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <EnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
 
@@ -114,7 +114,7 @@ import {
     CreditCard, Warning, BellFilled,
     Document as DocumentIcon,
 } from '@element-plus/icons-vue'
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'

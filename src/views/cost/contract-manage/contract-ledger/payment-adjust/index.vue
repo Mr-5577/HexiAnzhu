@@ -9,7 +9,7 @@
           <template #form>
             <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
               <el-form-item label="审批状态" prop="statusList">
-                <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                   placeholder="请选择审批状态" :width="'220px'" />
               </el-form-item>
               <el-form-item label="创建日期" prop="createDate">
@@ -82,7 +82,7 @@ import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
 

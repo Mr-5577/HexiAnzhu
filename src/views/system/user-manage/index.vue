@@ -8,7 +8,7 @@
                         <el-input v-model="queryParams.empName" placeholder="请输入姓名" clearable style="width:220px" />
                     </el-form-item>
                     <el-form-item label="员工状态" prop="empStatus">
-                        <EnumSelect v-model="queryParams.empStatus" :options="empStatusEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.empStatus" :options="empStatusEnum" clearable
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="">
@@ -59,7 +59,7 @@ import { ref, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import RoleDialog from "./components/role-dialog.vue";
 import ProjectListDialog from "./components/project-list-dialog.vue";
 import { userMangeApi } from "@/api/system/user-manage-api";

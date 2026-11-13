@@ -9,7 +9,7 @@
           <template #form>
             <el-form :model="queryParams" ref="queryRef" :inline="true">
               <el-form-item label="审批状态" prop="statusList">
-                <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                   placeholder="请选择审批状态" :width="'220px'" />
               </el-form-item>
               <el-form-item label="合同分类" prop="conTypeIdList">
@@ -70,7 +70,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { useRouter } from "vue-router";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useUserStore } from "@/stores/user-store";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";

@@ -39,17 +39,17 @@
                     </el-form-item>
 
                     <el-form-item label="合同类型" prop="conProperty">
-                        <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
                             placeholder="请选择合同类型" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
                             placeholder="请选择产值确认方式" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <EnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -94,7 +94,7 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
 import { ConPropertyEnum, ConStatusEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import mdApi from "@/api/system/md-api";

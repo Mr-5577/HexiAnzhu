@@ -15,7 +15,7 @@
                             :multiple="true" clearable filterable />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="创建日期" prop="createDate">
@@ -91,7 +91,7 @@ import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";

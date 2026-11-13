@@ -11,7 +11,7 @@
                         <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
 
@@ -106,7 +106,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "output-bill" });

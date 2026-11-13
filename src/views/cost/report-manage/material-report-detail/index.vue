@@ -35,7 +35,7 @@
                             style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="是否申报产值" prop="isProd">
-                        <EnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
+                        <BaseEnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
                             :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -90,7 +90,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "material-report-detail" });

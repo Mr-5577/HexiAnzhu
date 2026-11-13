@@ -71,7 +71,7 @@
         <!-- 财务科目 -->
         <el-col :span="12">
           <el-form-item label="财务科目" prop="finaSubId">
-            <EnumCascader v-model="formData.finaSubId" :options="finaSubOptions" value-key="id" label-key="subName"
+            <BaseEnumCascader v-model="formData.finaSubId" :options="finaSubOptions" value-key="id" label-key="subName"
               children-key="children" :multiple="false" filterable clearable placeholder="请选择财务科目" width="100%" />
           </el-form-item>
         </el-col>
@@ -111,7 +111,7 @@ import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { allocRuleEnum, ctrlModeEnum } from "@/constants/master-data/enums";
 import SegSelector from "@/components/business/seg-selector.vue";
-import EnumCascader from "@/components/base/base-enum-cascader.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { buildTree } from "@/utils/tree";
 
 // Props

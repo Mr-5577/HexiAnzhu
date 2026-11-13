@@ -14,11 +14,11 @@
               multiple expand-trigger="hover" placeholder="请选择项目" :width="220" clearable filterable />
           </el-form-item>
           <el-form-item label="发票状态" prop="invStatus">
-            <EnumSelect v-model="queryParams.invStatus" :options="invoiceStatusEnum" multiple clearable
+            <BaseEnumSelect v-model="queryParams.invStatus" :options="invoiceStatusEnum" multiple clearable
               placeholder="请选择状态" :width="'220px'" />
           </el-form-item>
           <el-form-item label="发票类型" prop="invTypes">
-            <EnumSelect v-model="queryParams.invTypes" :options="invoiceTypesEnum" :valueKey="'label'"
+            <BaseEnumSelect v-model="queryParams.invTypes" :options="invoiceTypesEnum" :valueKey="'label'"
               :labelKey="'label'" multiple clearable placeholder="请选择发票类型" :width="'220px'" />
           </el-form-item>
           <el-form-item label="开票日期" prop="invDate">
@@ -85,7 +85,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { commonApi } from "@/api/cost/common-api";

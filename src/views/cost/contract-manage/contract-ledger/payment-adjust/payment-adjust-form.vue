@@ -29,7 +29,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty">
-                <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="" disabled />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -104,7 +104,7 @@ import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import BaseUpload from "@/components/base/base-upload.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
