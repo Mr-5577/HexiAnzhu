@@ -5,7 +5,7 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
           </el-form-item>
 
           <el-form-item label="项目名称" prop="projId">
@@ -13,8 +13,7 @@
           </el-form-item>
 
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <BaseEnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
-              label-key="finaTypeName" children-key="children" :multiple="true" placeholder="请选择费用类型" width="220px" />
+            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="[queryParams.segId]" width="220px" />
           </el-form-item>
 
           <el-form-item label="审批状态" prop="status">
@@ -91,9 +90,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { buildTree } from "@/utils/tree";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 
 defineOptions({ name: "cst-payment" });
 
@@ -108,7 +105,6 @@ const queryParams = ref({
   time: [],
   keyWord: undefined,
 });
-const feeTypeOptions = ref([]);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -239,22 +235,6 @@ const getEmpTreeData = async () => {
     empTreeData.value = res.data || [];
   }
 };
-// 查询费用类型
-const getpayTypeOptions = async (segIds: number[]) => {
-  try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
-    if (res.code === 200) {
-      feeTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) { }
-};
-const changeSeg = (val) => {
-  queryParams.value.finaTypeIds = [];
-  feeTypeOptions.value = [];
-  if (val) {
-    getpayTypeOptions([val]);
-  }
-}
 
 onMounted(async () => {
   // await Promise.all([getEmpTreeData()]);

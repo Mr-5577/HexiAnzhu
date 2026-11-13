@@ -91,6 +91,7 @@ declare module 'vue' {
     ElTree: typeof import('element-plus/es')['ElTree']
     ElTreeSelect: typeof import('element-plus/es')['ElTreeSelect']
     ElUpload: typeof import('element-plus/es')['ElUpload']
+    FeeTypeCascader: typeof import('./src/components/business/fee-type-cascader.vue')['default']
     InvoiceDetailDialog: typeof import('./src/components/business/invoice-detail-dialog.vue')['default']
     InvoiceSplitCard: typeof import('./src/components/business/invoice-split-card.vue')['default']
     MainConFiles: typeof import('./src/components/business/main-con-files.vue')['default']

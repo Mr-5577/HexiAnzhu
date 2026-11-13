@@ -12,16 +12,9 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" children-key="children" :multiple="true" placeholder="请选择项目"
+                            width="220px" />
                     </el-form-item>
                     <el-form-item label="分摊状态" prop="allocStatus">
                         <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
@@ -40,16 +33,7 @@
                             :multiple="true" clearable filterable />
                     </el-form-item>
                     <el-form-item label="费用类型" prop="finaTypeIds">
-                        <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'finaTypeName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+                        <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
@@ -116,6 +100,8 @@ import { ref, onMounted, computed } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 import { ElMessage } from "element-plus";
 import { billDetailColumns } from "./columns";
 import { allocStatusEnum, businessTypeEnum, PayTypeEnum, bizTypeEnum, CON_BIZ_TYPES, NCON_BIZ_TYPES } from "@/constants/contract-manage/enums.ts";
@@ -124,7 +110,6 @@ import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-ap
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
-import { buildTree } from "@/utils/tree";
 import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "bill-detail" });
@@ -145,6 +130,13 @@ const queryParams = ref({
     keyWord: undefined,
 });
 
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
+});
+
 // 是否有定位参数
 const hasLocate = computed(
     () => !!(locateParams.value.ownerId || locateParams.value.ownerType)
@@ -158,7 +150,6 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
 const costAllocVisible = ref(false);
-const feeTypeOptions = ref([]);
 // 当前点击的数据
 const currentData = ref({
     bizType: '',
@@ -293,17 +284,6 @@ const handleAlloc = (row: any) => {
 const changeSeg = (val) => {
     // 清空与板块强关联的下级数据
     queryParams.value.projIdList = [];
-    queryParams.value.finaTypeIds = [];
-    feeTypeOptions.value = [];
-    // 按板块加载费用类型
-    if (val) {
-        if (val === 9999) {
-            // 选择“全部” → 加载地产和建筑板块的费用类型
-            getpayTypeOptions([2, 7]);
-        } else {
-            getpayTypeOptions([val]);
-        }
-    }
 };
 
 // 项目数据
@@ -337,17 +317,6 @@ const getSegOptions = async () => {
         }
     } catch (error) {
         console.error("获取业务板块列表失败:", error);
-    }
-};
-// 查询费用类型
-const getpayTypeOptions = async (segIds: number[]) => {
-    try {
-        const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
-        if (res.code === 200) {
-            feeTypeOptions.value = buildTree(res.data || []);
-        }
-    } catch (error) {
-        console.error("获取费用类型列表失败:", error);
     }
 };
 // 设置默认选中第一个业务归属

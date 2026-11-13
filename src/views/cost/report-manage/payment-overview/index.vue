@@ -12,16 +12,8 @@
           </el-form-item>
 
           <el-form-item label="项目名称" prop="projIds">
-            <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'orgId',
-                label: 'orgName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+            <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
+              children-key="children" :multiple="true" placeholder="请选择项目" width="220px" />
           </el-form-item>
 
           <el-form-item label="支付公司" prop="payCompId">
@@ -66,16 +58,7 @@
               style="width: 220px" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'id',
-                label: 'finaTypeName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
           </el-form-item>
           <el-form-item label="归档日期" prop="archDate">
             <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
@@ -209,7 +192,6 @@ import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
-import { buildTree } from "@/utils/tree";
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
@@ -219,6 +201,8 @@ import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-all
 import EnumSelect from "@/components/base/base-enum-select.vue";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 
 defineOptions({ name: "payment-overview" });
 
@@ -241,10 +225,16 @@ const queryParams = ref({
   keyWord: undefined,
 });
 
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+  if (!queryParams.value.segId) return [];
+  if (queryParams.value.segId === 9999) return [2, 7];
+  return [queryParams.value.segId];
+});
+
 const segOptions = ref([]);
 const projectOptions = ref([]);
 const companyOptions = ref([]);
-const feeTypeOptions = ref([]);
 const financeAllocVisible = ref(false);
 const currentRow = ref(null);
 
@@ -637,28 +627,14 @@ const changeSeg = (val: number) => {
   queryParams.value.projIds = [];        // 清空项目
   queryParams.value.payCompId = undefined;
   companyOptions.value = [];
-  queryParams.value.finaTypeIds = [];
-  feeTypeOptions.value = [];
   if (val) {
     if (val === 9999) {
       // 选择全部 → 加载地产板块的公司
       getCompanyList(2);
-      // 加载地产板块的费用类型
-      getpayTypeOptions([2, 7]);
     } else {
       getCompanyList(val);
-      getpayTypeOptions([val]);
     }
   }
-};
-// 查询费用类型
-const getpayTypeOptions = async (segIds: number[]) => {
-  try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
-    if (res.code === 200) {
-      feeTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) { }
 };
 // 获取板块下的公司
 const getCompanyList = async (segId: number) => {

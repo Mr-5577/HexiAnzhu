@@ -44,8 +44,7 @@
               label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <BaseEnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
-              label-key="finaTypeName" children-key="children" :multiple="true" placeholder="请选择费用类型" width="220px" />
+            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
           </el-form-item>
           <el-form-item label="是否产值欠票" prop="isProdInvOwe">
             <el-select v-model="queryParams.isProdInvOwe" placeholder="请选择" style="width: 220px" clearable>
@@ -101,6 +100,7 @@ import { buildTree } from "@/utils/tree.ts";
 import { ElMessage } from "element-plus";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 
@@ -125,9 +125,16 @@ const queryParams = ref({
   archDate: [],
   keyWord: undefined,
 });
+
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+  if (!queryParams.value.segId) return [];
+  if (queryParams.value.segId === 9999) return [2, 7];
+  return [queryParams.value.segId];
+});
+
 const segOptions = ref([]);
 const projectOptions = ref([]);
-const feeTypeOptions = ref([]);
 const conTypeOptions = ref([]);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
@@ -274,7 +281,6 @@ const handleReset = () => {
       queryParams.value[key] = undefined;
     }
   });
-  feeTypeOptions.value = [];
   resetPagination();
   selectedDefaultSeg();
   getDataList();
@@ -360,26 +366,14 @@ const selectedDefaultSeg = () => {
 // 板块切换
 const changeSeg = (val: number) => {
   queryParams.value.projIds = [];
-  queryParams.value.finaTypeIds = [];
-  feeTypeOptions.value = [];
   queryParams.value.conTypeIdList = undefined;
   conTypeOptions.value = [];
   // 选择“全部”时按地产 2 查询
   if (val) {
     // 选择“全部” → 加载地产和建筑板块
     const querySegIds = val === 9999 ? [2, 7] : [val];
-    getpayTypeOptions(querySegIds);
     getConTypeList(querySegIds);
   }
-};
-// 查询费用类型
-const getpayTypeOptions = async (segIds: number[]) => {
-  try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
-    if (res.code === 200) {
-      feeTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) { }
 };
 
 onMounted(async () => {
