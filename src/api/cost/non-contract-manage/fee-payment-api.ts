@@ -8,10 +8,8 @@ import { ElMessage } from "element-plus";
 export const feePaymentApi = {
   /**
    * @name 获取非合同费用支付列表
-   * @param params.projId 项目id
-   * @returns
    */
-  getFeePaymentList: (params?: { projId?: number }) => {
+  getFeePaymentList: (params?: any) => {
     return http.get("/ncon/feePayment/list", params);
   },
   /**

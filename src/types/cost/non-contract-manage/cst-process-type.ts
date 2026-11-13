@@ -34,6 +34,10 @@ export interface HNconCstProcess {
   processName: string;
   /** 事项计划金额 */
   processAmt: number;
+  /** 预估税率(%)：仅费用类型为建安类时必填，取值 0-100，保留两位小数 */
+  taxRate?: number | null;
+  /** 预估税额：事项计划金额为含税金额，按价税分离计算（含税 - 含税/(1+税率/100)），自动计算不可编辑；非建安类为空 */
+  taxAmt?: number | null;
   /** 事项说明 */
   remark?: string;
   /** 本事项对应流程ID */

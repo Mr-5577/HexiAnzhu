@@ -44,7 +44,7 @@
               label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <EnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
+            <BaseEnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
               label-key="finaTypeName" children-key="children" :multiple="true" placeholder="请选择费用类型" width="220px" />
           </el-form-item>
           <el-form-item label="是否产值欠票" prop="isProdInvOwe">
@@ -95,7 +95,6 @@ import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import EnumSelect from "@/components/base/base-enum-select.vue";
-import EnumCascader from "@/components/base/base-enum-cascader.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree.ts";

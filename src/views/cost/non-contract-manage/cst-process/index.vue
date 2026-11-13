@@ -5,12 +5,15 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
             <ProjectSelector v-model="queryParams.projId" :width="220" />
           </el-form-item>
-
+          <el-form-item label="费用类型" prop="finaTypeIds">
+            <BaseEnumCascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" value-key="id"
+              label-key="finaTypeName" children-key="children" :multiple="true" placeholder="请选择费用类型" width="220px" />
+          </el-form-item>
           <el-form-item label="审批状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 220px">
               <el-option v-for="item in conBillStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
@@ -87,6 +90,9 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
+import { buildTree } from "@/utils/tree";
 
 defineOptions({ name: "cst-process" });
 
@@ -96,10 +102,12 @@ const userStore = useUserStore();
 const queryParams = ref({
   projId: undefined,
   segId: undefined,
+  finaTypeIds: [],
   status: undefined,
   time: [],
   keyWord: undefined
 });
+const feeTypeOptions = ref([]);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -113,8 +121,8 @@ const columns: TableColumnItem[] = [
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "bizTitle", label: "标题", width: 200 },
   { prop: "projName", label: "项目名称", width: 140 },
-  // { prop: "finaTypeName", label: "费用类型", width: 140 },
   { prop: "processNo", label: "单据编号", width: 140 },
+  { prop: "finaTypeName", label: "费用类型", width: 140 },
   { prop: "processName", label: "事项名称", width: 160 },
   { prop: "processAmt", label: "事项计划金额", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "createName", label: "创建人", width: 120 },
@@ -137,6 +145,7 @@ const getDataList = async () => {
     const params = {
       projId: queryParams.value.projId,
       segId: queryParams.value.segId,
+      finaTypeIds: queryParams.value.finaTypeIds.join(","),
       status: queryParams.value.status,
       createDateStart: queryParams.value.time?.[0] || "",
       createDateEnd: queryParams.value.time?.[1] || "",
@@ -171,6 +180,7 @@ const handleReset = () => {
   queryParams.value = {
     projId: undefined,
     segId: undefined,
+    finaTypeIds: [],
     status: undefined,
     time: [],
     keyWord: undefined
@@ -227,6 +237,23 @@ const getEmpTreeData = async () => {
     empTreeData.value = res.data || [];
   }
 };
+// 查询费用类型
+const getpayTypeOptions = async (segIds: number[]) => {
+  try {
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: segIds });
+    if (res.code === 200) {
+      feeTypeOptions.value = buildTree(res.data || []);
+    }
+  } catch (error) { }
+};
+const changeSeg = (val) => {
+  queryParams.value.finaTypeIds = [];
+  feeTypeOptions.value = [];
+  if (val) {
+    getpayTypeOptions([val]);
+  }
+}
+
 onMounted(async () => {
   // await Promise.all([getEmpTreeData()]);
   getDataList();

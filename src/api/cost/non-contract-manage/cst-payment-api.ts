@@ -9,10 +9,8 @@ export const cstPaymentApi = {
   // ============================ 建安支付 ============================
   /**
    * @name 获取非合同建安支付列表
-   * @param params.projId 项目id
-   * @returns
    */
-  getCstPaymentList: (params?: { projId?: number }) => {
+  getCstPaymentList: (params?: any) => {
     return http.get("/ncon/cstPayment/list", params);
   },
   /**

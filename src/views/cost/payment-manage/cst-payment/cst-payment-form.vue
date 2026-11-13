@@ -98,9 +98,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-          </el-row>
 
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="本次请款金额" prop="reqAmt" :required="!isOffsetByInvoice">
                 <el-input-number v-model="formData.reqAmt" :precision="2" :controls="false" style="width: 100%"
@@ -113,6 +111,21 @@
                   disabled />
               </el-form-item>
             </el-col>
+            <!-- 付款税率、付款税额：仅费用类型所属大类为建安类时显示 -->
+            <template v-if="isJianAnFeeType">
+              <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                <el-form-item label="付款税率(%)" prop="taxRate" required>
+                  <el-input-number v-model="formData.taxRate" :min="0" :max="100" :precision="2" :step="0.01"
+                    :controls="false" placeholder="请输入付款税率" style="width: 100%" :disabled="isReadonly" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                <el-form-item label="付款税额" prop="taxAmt" required>
+                  <el-input-number v-model="formData.taxAmt" :precision="2" :controls="false" placeholder="请输入付款税额"
+                    style="width: 100%" :disabled="isReadonly" />
+                </el-form-item>
+              </el-col>
+            </template>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="应收发票金额" prop="invRecAmt" required>
                 <el-input-number v-model="formData.invRecAmt" :precision="2" :controls="false" style="width: 100%"
@@ -125,9 +138,7 @@
                   disabled />
               </el-form-item>
             </el-col>
-          </el-row>
 
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="欠票金额" prop="invOweAmt" required>
                 <el-input-number v-model="formData.invOweAmt" :precision="2" :controls="false" style="width: 100%"
@@ -245,10 +256,10 @@
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'NCON_CST'" card-id="card-invcSplit" />
 
-        <!-- 成本分摊 费用类型所属大类为建安类并且请款类型为正常请款0时显示 :visible="isShowCostAllocation && formData.reqType == 0"  -->
-        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)"
-          :visible="isShowCostAllocation" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-          :bizType="'NCON_CST'" :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
+        <!-- 成本分摊 费用类型所属大类为建安类 时显示 -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isJianAnType"
+          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="'NCON_CST'"
+          :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 相关附件 -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
@@ -316,7 +327,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import ChooseBankDialog from "@/components/business/choose-bank-dialog.vue";
 import { useMenuStore } from "@/stores/menu-store";
-import { toBig, formatDecimal, BigNumber, formatPercent, formatThousandWithPlaces } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
@@ -451,9 +462,11 @@ const initFormData = () => ({
   belongMonth: dateUtil().format("YYYY-MM"),
   finaTypeId: undefined,
   reqType: 0, // 请款类型，0-正常请款，1-来票冲账
-  isLastRec: 0,
+  isLastRec: undefined,
   reqAmt: 0,
   factReqAmt: 0,
+  taxRate: null as number | null, // 付款税率(%)，仅建安类必填
+  taxAmt: null as number | null, // 付款税额，含税金额按税率价税分离计算；金额/税率变化时重算，允许单方面手动调整
   reqDesc: "",
   invRecAmt: 0,
   invRcvdAmt: 0,
@@ -472,16 +485,19 @@ const initFormData = () => ({
   createDate: "",
 });
 const formData = ref(initFormData());
+// 详情回显期间为 true：跳过付款税额的自动重算/清空，保留后端已保存的值
+const isBackfilling = ref(false);
 
 const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
+// 成本分摊：建安类且非新增时才显示
+const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
+
 // 费用类型所属大类是不是建安类
-const isShowCostAllocation = computed(() => {
-  // 新增不显示成本分摊
-  if (isAdd.value) return false;
+const isJianAnFeeType = computed(() => {
 
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
@@ -497,6 +513,7 @@ const isShowCostAllocation = computed(() => {
   // 如果大类存在且 finaTypeCode === '03'（建安类），显示成本分摊
   return !!(largeData && largeData.finaTypeCode === "03");
 });
+
 const getSelectCostAllocation = (data: any) => {
   console.log("选中的成本分摊数据:", data);
   cstMData.value.allocAmt = data.allocAmt;
@@ -549,7 +566,8 @@ const getpayTypeOptions = async (segId: number) => {
   } catch (error) { }
 };
 
-const formRules = {
+// 表单校验规则（保存、提交共用）：只有建安类才加入付款税率/付款税额的校验
+const formRules = computed(() => ({
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
@@ -561,6 +579,7 @@ const formRules = {
     { required: true, message: "请选择所属月份", trigger: "change" },
   ],
   reqType: [{ required: true, message: "请选择请款类型", trigger: "change" }],
+  isLastRec: [{ required: true, message: "请选择是否最后一笔", trigger: "change" }],
   reqAmt: [{ required: true, message: "请输入本次请款金额", trigger: "blur" }],
   factReqAmt: [
     { required: true, message: "请输入实际请款金额", trigger: "blur" },
@@ -572,7 +591,85 @@ const formRules = {
     { required: true, message: "请输入已收发票金额", trigger: "blur" },
   ],
   invOweAmt: [{ required: true, message: "请输入欠票金额", trigger: "blur" }],
+  ...(isJianAnFeeType.value
+    ? {
+      taxRate: [
+        { required: true, message: "请输入付款税率", trigger: "change" },
+        {
+          validator: (_rule, value, callback) => {
+            if (value === null || value === undefined || value === "") {
+              callback(new Error("请输入付款税率"));
+              return;
+            }
+            const num = Number(value);
+            if (!Number.isFinite(num)) {
+              callback(new Error("付款税率只能输入数字"));
+              return;
+            }
+            if (num < 0 || num > 100) {
+              callback(new Error("付款税率必须在0-100之间"));
+              return;
+            }
+            if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
+              callback(new Error("付款税率最多保留两位小数"));
+              return;
+            }
+            callback();
+          },
+          trigger: "change",
+        },
+      ],
+      taxAmt: [
+        { required: true, message: "请输入付款税额", trigger: "change" },
+      ],
+    }
+    : {}),
+}));
+
+// 付款税额：实际请款金额为含税金额，按价税分离计算
+//   不含税金额 = 含税金额 ÷ (1 + 付款税率 ÷ 100)
+//   付款税额   = 含税金额 - 不含税金额
+const calcPayTaxAmt = () => {
+  const amtIncl = toBig(formData.value.factReqAmt || 0);
+  const rate = toBig(formData.value.taxRate).dividedBy(100);
+  const amtExcl = amtIncl.dividedBy(toBig(1).plus(rate));
+  return amtIncl.minus(amtExcl).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 };
+// 非建安类：隐藏字段并清空值
+const clearPayTaxFields = () => {
+  formData.value.taxRate = null;
+  formData.value.taxAmt = null;
+  paymentFormRef.value?.clearValidate(["taxRate", "taxAmt"]);
+};
+
+// 建安类：实际请款金额或付款税率变化，就按公式重算付款税额；
+// watch 不监听 taxAmt ,用户单方面手动调整税额时既不触发重算，也不会反向改动金额与税率
+watch(
+  () => [
+    isJianAnFeeType.value,
+    formData.value.factReqAmt,
+    formData.value.taxRate,
+  ] as const,
+  (newVal, oldVal) => {
+    // 编辑/详情回显期间不重算、不清空，保留后端已保存的付款税率与付款税额
+    if (isBackfilling.value) return;
+    const [isJianAn] = newVal;
+    const wasJianAn = oldVal?.[0];
+    // 只在「建安 → 非建安」时清空；详情回显初期费用类型选项尚未加载导致的 false 不清空，
+    // 避免把后端已保存的付款税率/税额误清
+    if (!isJianAn) {
+      if (wasJianAn === true) clearPayTaxFields();
+      return;
+    }
+    if (formData.value.taxRate == null) {
+      formData.value.taxAmt = null;
+      return;
+    }
+    formData.value.taxAmt = calcPayTaxAmt();
+    paymentFormRef.value?.clearValidate("taxAmt");
+  },
+  { immediate: true },
+);
 
 const processDialogVisible = ref(false);
 const changeProcess = () => {
@@ -612,6 +709,7 @@ const handleDemandSelect = async (data) => {
     payWayTable.value = [];
     invoiceMTable.value = [];
     formData.value.reqAmt = 0; // 清空本次请款金额
+    clearPayTaxFields(); // 重新关联立项，重置付款税率/付款税额
     // 默认添加一条请款明细
     addPayWay();
   }
@@ -684,6 +782,7 @@ const dedColumns = computed<EditableColumn[]>(() => [
     max: 999999999,
     showSummary: true,
     placeholder: "请输入金额",
+    formatter: (val) => formatThousandWithPlaces(val),
     editRules: [
       {
         field: "dedAmt",
@@ -956,6 +1055,7 @@ const basePayWayColumns = computed<EditableColumn[]>(() => [
     editType: "number",
     width: 140,
     placeholder: "请输入金额",
+    formatter: (val) => formatThousandWithPlaces(val),
   },
   {
     prop: "dedRoomAmt",
@@ -964,6 +1064,7 @@ const basePayWayColumns = computed<EditableColumn[]>(() => [
     editType: "number",
     width: 140,
     placeholder: "请输入金额",
+    formatter: (val) => formatThousandWithPlaces(val),
   },
   { label: "操作", width: 150, editable: false, slots: { default: "actions" }, fixed: "right" },
 ]);
@@ -994,10 +1095,12 @@ const changeReqType = (newVal: number) => {
     payWayTable.value = [];
     addPayWay();
     formData.value.reqAmt = 0; // 来票冲账金额强制 0
-    if (isEdit.value) {
-      formData.value.isLastRec = paymentData.value.isLastRec ? 1 : 0;
-    }
+    // if (isEdit.value) {
+    //   formData.value.isLastRec = paymentData.value.isLastRec ? 1 : 0;
+    // }
+    formData.value.isLastRec = 1;
   } else {
+    formData.value.isLastRec = undefined;
     // 正常请款：清空后新增一条
     payWayTable.value = [];
     addPayWay();
@@ -1086,12 +1189,19 @@ const getBankData = async (row) => {
 
 const loadDetail = async () => {
   if (!props.cstPaymentId) return;
-  const res = await cstPaymentApi.getCstPaymentDetail({
-    id: props.cstPaymentId,
-    isWithFlow: true,
-  });
-  if (res.code === 200 && res.data) {
-    backfillData(res.data);
+  isBackfilling.value = true;
+  try {
+    const res = await cstPaymentApi.getCstPaymentDetail({
+      id: props.cstPaymentId,
+      isWithFlow: true,
+    });
+    if (res.code === 200 && res.data) {
+      await backfillData(res.data);
+    }
+  } finally {
+    // 等本轮响应式更新（含 watch 回调）执行完，再解除回显保护
+    await nextTick();
+    isBackfilling.value = false;
   }
 };
 
@@ -1101,6 +1211,8 @@ const backfillData = async (data) => {
   if (payment) {
     // 回填数据到表单
     Object.assign(formData.value, payment);
+    formData.value.taxRate = payment.taxRate ? roundToTwo(payment.taxRate) : null;
+
     formData.value.reqAmt = payment.reqType == 1 ? 0 : payment.reqAmt; // 历史数据的来票冲账时金额为0
 
     if (payment.processId) {
@@ -1139,7 +1251,8 @@ const backfillData = async (data) => {
   cstMData.value = { ...cstMData.value, ...cstM };
 
   if (payment.segId) {
-    getpayTypeOptions(payment.segId);
+    // 费用类型选项会影响建安类判断并触发 watch，需等待其加载完成再解除回显保护
+    await getpayTypeOptions(payment.segId);
   }
 
   formData.value.bizTitle = bill.bizTitle || "";
@@ -1202,6 +1315,8 @@ const buildSaveParams = () => {
     reqType: formData.value.reqType,
     reqAmt: isOffsetByInvoice.value ? 0 : toBig(formData.value.reqAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
     factReqAmt: toBig(formData.value.factReqAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+    taxRate: formData.value.taxRate, // 付款税率(%)，非建安类为 null
+    taxAmt: formData.value.taxAmt, // 付款税额（可手动调整），非建安类为 null
     reqDesc: formData.value.reqDesc,
     invRecAmt: toBig(formData.value.invRecAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
     invRcvdAmt: toBig(formData.value.invRcvdAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),

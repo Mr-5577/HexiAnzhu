@@ -42,8 +42,12 @@ export interface NconPayment extends BaseEntity {
   sumOwedAmt: number;
   /** 本次请款金额 */
   reqAmt: number;
-  /** 实际请款金额 */
+  /** 实际请款金额（含税） */
   factReqAmt: number;
+  /** 付款税率(%)：仅费用类型为建安类时必填，取值 0-100，保留两位小数 */
+  payTaxRate?: number | null;
+  /** 付款税额：实际请款金额为含税金额，价税分离计算（含税 - 含税/(1+税率/100)），金额或税率变化时重算；允许单方面手动调整，不反向联动其他字段；非建安类为空 */
+  payTaxAmt?: number | null;
   /** 请款说明 */
   reqDesc?: string;
   /** 应收发票金额 */

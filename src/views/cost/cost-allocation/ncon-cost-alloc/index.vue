@@ -67,8 +67,9 @@
           </div>
           <div class="info-item tax-rate">
             <span class="info-label">税率(%)：</span>
-            <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
-              style="width: 100px" :disabled="isView" />
+            <!-- <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
+              style="width: 100px" :disabled="true" /> -->
+               <span class="info-value">{{ compositeTaxRate || 0 }}%</span>
           </div>
         </div>
         <div class="info-row">
@@ -167,7 +168,7 @@ import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api.ts";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api.ts";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api.ts";
-import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, roundToTwo } from "@/utils/big-number.ts";
 
 interface Props {
   bizType?: string; // 业务类型
@@ -738,6 +739,7 @@ const loadAllocationData = async () => {
     if (liteRes.code == 200 && liteRes.data) {
       if (bizType == 'NCON_PROC') {
         // 非合同立项
+        compositeTaxRate.value = roundToTwo(liteRes?.data?.process?.taxRate || 0);
         segId.value = liteRes?.data?.process?.segId || undefined
         pageParams.value.projId = liteRes?.data?.process?.projId || undefined
         pageParams.value.projName = liteRes?.data?.process?.projName || undefined
@@ -749,6 +751,7 @@ const loadAllocationData = async () => {
       }
       if (bizType == 'NCON_CST') {
         // 非合同请款
+        compositeTaxRate.value = roundToTwo(liteRes?.data?.payment?.taxRate || 0);
         segId.value = liteRes?.data?.payment?.segId || undefined
         pageParams.value.projId = liteRes?.data?.payment?.projId || undefined
         pageParams.value.projName = liteRes?.data?.payment?.projName || undefined
