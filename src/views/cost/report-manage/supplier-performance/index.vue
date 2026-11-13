@@ -14,16 +14,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="供应商名称" prop="supName">
@@ -115,6 +107,7 @@ import {
     Document as DocumentIcon,
 } from '@element-plus/icons-vue'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'

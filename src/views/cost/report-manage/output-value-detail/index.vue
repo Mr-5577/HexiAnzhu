@@ -14,16 +14,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData"
-                            :collapse-tags-tooltip="true" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
@@ -87,6 +79,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";

@@ -14,16 +14,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220"
                             @change="handleProjectChange" />
                     </el-form-item>
                     <el-form-item label="基准版期间" prop="basePeriodDate">
@@ -106,6 +98,7 @@ import { dictMapping } from '@/utils/dict-mapping'
 import TargetCostStatistics from './target-cost-statistics.vue'
 import { ElMessage } from 'element-plus'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'

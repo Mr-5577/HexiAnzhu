@@ -14,16 +14,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="付款期间" prop="payDate">
@@ -113,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted, computed, nextTick, shallowRef } from 'vue'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'

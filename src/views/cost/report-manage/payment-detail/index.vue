@@ -14,16 +14,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="请款日期" prop="applyDate">
@@ -46,29 +38,13 @@
                     </el-form-item>
 
                     <el-form-item label="费用所属组织" prop="finaOrgId">
-                        <el-cascader v-model="queryParams.finaOrgId" :options="orgOptions" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: false,
-                            }" placeholder="请选择组织" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
+                            label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="科目名称" prop="finaSubId">
-                        <el-cascader v-model="queryParams.finaSubId" :options="subjectOptions" :show-all-levels="false"
-                            :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'subName',
-                                children: 'children',
-                                multiple: false,
-                            }" placeholder="请选择科目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
+                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="审批状态" prop="wfStatus">
@@ -131,6 +107,7 @@
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import type { TableColumnItem } from "@/components/base/base-table.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import dayjs from "dayjs";
