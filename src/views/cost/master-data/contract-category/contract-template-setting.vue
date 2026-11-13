@@ -77,7 +77,7 @@
             <span class="hint">同一分类 + 板块下仅可 1 个版本生效</span>
           </el-form-item>
 
-          <el-form-item prop="annexList" label="合同模板" required>
+          <el-form-item prop="annexList" label="合同模板">
             <base-upload
               v-model:file-list="conTemplateAnnex"
               :limit="1"
@@ -86,7 +86,7 @@
               accept=".docx"
               :showTip="true"
               :unrestricted="true"
-              :tipText="'仅支持.docx 附件，保存前必须上传，文件不超过20M，且只能上传一个'"
+              :tipText="'仅支持.docx 附件，文件不超过100M，且只能上传一个（选填）'"
               button-text="上传模板（.docx）"
               size="default"
               @success="onUploadSuccess"
@@ -416,12 +416,11 @@ const markDirty = () => {
 const saveVersion = async (): Promise<boolean> => {
   const v = currentVersion.value;
   if (!v) return false;
-  // 逻辑2：模板必须上传才能保存（以 annex 数组为准）
-//   if (!v.annex || v.annex.length === 0) {
-  if (conTemplateAnnex.value.length === 0) {
-    ElMessage.error("请先上传合同模板后再保存");
-    return false;
-  }
+  // 逻辑2：模板必须上传才能保存
+  // if (conTemplateAnnex.value.length === 0) {
+  //   ElMessage.error("请先上传合同模板后再保存");
+  //   return false;
+  // }
   // 确保单值字段与 annex[0] 一致
   //syncTemplateFromAnnex();
   // 逻辑1：生效版本永远只能有 1 个
@@ -430,6 +429,8 @@ const saveVersion = async (): Promise<boolean> => {
       if (i !== currentIdx.value) x.isEnabled = false;
     });
   }
+  const file = conTemplateAnnex.value[0] ?? null;
+
   const payload: ContractTemplateVersion = {
     id: v.id,
     conTypeId: props.conTypeId as number,
@@ -437,8 +438,8 @@ const saveVersion = async (): Promise<boolean> => {
     isMustUse: v.isMustUse,
     isEnabled: v.isEnabled,
     verNo: v.verNo,
-    conTemplateName: conTemplateAnnex.value[0].name,
-    conTemplateId: conTemplateAnnex.value[0].id,//v.conTemplateId,
+    conTemplateName: file ? file.name : "",
+    conTemplateId: file ? file.id : null,//v.conTemplateId,
     reviewChecklist: v.reviewChecklist,
     // 若后端要求直接收附件数组，可一并带上：annex: v.annex,
   };
