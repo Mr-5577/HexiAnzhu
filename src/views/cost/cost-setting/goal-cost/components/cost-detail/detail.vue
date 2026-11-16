@@ -114,7 +114,7 @@
             <el-form-item label="上传附件" label-width="90px" required>
               <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true"
                 :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isDetail"
-                @success="handleAnnexSuccess"></base-upload>
+                @success="handleAnnexSuccess" style="width: 100%"></base-upload>
             </el-form-item>
           </el-col>
         </el-row>

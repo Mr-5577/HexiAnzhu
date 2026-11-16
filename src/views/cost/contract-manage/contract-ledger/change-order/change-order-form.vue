@@ -138,8 +138,8 @@
       </el-form>
 
       <!-- 分摊详情弹窗 -->
-      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId"
-        :bizType="formType.CON_CHANGE" :bizKeyId="currentRowAlloc?.cstM?.bizKeyId" @select="getData" />
+      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId || currentRowAlloc?.conBillId"
+        :bizType="formType.CON_CHANGE" :bizKeyId="currentRowAlloc?.cstM?.bizKeyId || currentRowAlloc?.changeId" @select="getData" />
     </div>
 
     <!-- ============ 选择合同 弹窗 ============ -->

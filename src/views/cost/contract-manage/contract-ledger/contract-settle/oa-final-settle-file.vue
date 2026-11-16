@@ -5,24 +5,27 @@
             <div class="header-top">
                 <h2>上传最终结算文件</h2>
                 <div class="header-actions">
-                    <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+                    <el-button type="primary" :loading="saving" :disabled="isDisabled"
+                        @click="handleSave">保存</el-button>
                 </div>
             </div>
             <el-form ref="formRef" label-width="134px" class="adapt-form">
-                <el-col :span="24">
-                    <el-form-item label="最终结算文件" prop="finalSettleFileList">
-                        <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false"
-                            :showIcon="true" :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件"
-                            @success="handleUploadSuccess" />
-                    </el-form-item>
-                </el-col>
+                <el-row :gutter="24">
+                    <el-col :span="12">
+                        <el-form-item label="最终结算文件" prop="finalSettleFileList">
+                            <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false"
+                                :showIcon="true" :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件"
+                                @success="handleUploadSuccess" style="width: 100%" :disabled="isDisabled" />
+                        </el-form-item>
+                    </el-col>
+                </el-row>
             </el-form>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { useRoute } from "vue-router";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { ElMessage } from "element-plus";
@@ -44,6 +47,12 @@ const rawDetail = ref<any>(null);
 
 const saving = ref(false);
 const loading = ref(false);
+
+// 是否禁用,status为0草稿,10审批中 时可点击，否则禁用
+const isDisabled = computed(() => {
+    const { settle } = rawDetail.value || {};
+    return !(settle?.status === 0 || settle?.status === 10);
+})
 
 // ============ 加载 ============
 const initData = async () => {
@@ -145,14 +154,18 @@ onMounted(async () => {
 
 <style scoped>
 .final-settle-file-container {
-    max-width: 1600px;
+    width: 100%;
+    height: 100vh;
     margin: 0 auto;
     padding: 16px;
+    box-sizing: border-box;
     background: #f3f4f6;
     font-size: 14px;
 }
 
 .header-card {
+    width: 100%;
+    height: 100%;
     background: #fff;
     border-radius: 12px;
     padding: 16px 20px;

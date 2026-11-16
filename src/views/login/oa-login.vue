@@ -373,7 +373,7 @@ const handleOALogin = async (
     if (!isUnmounted) {
       const msg = err instanceof Error ? err.message : "OA鉴权失败，请重新登录";
       errorMessage.value = msg;
-      ElMessage.error(msg);
+      console.error("OA鉴权失败:", msg);
     }
   }
 };

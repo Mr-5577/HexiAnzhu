@@ -131,11 +131,11 @@
                   placeholder="请输入申报说明" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
-            <el-col :span="24">
+            <el-col :span="12">
               <el-form-item label="结算申报文件">
                 <base-upload v-model:file-list="settleApplyFileList" :limit="9" :multiple="false" :showIcon="true"
                   :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
-                  @success="uploadSettleApplySuccess" />
+                  @success="uploadSettleApplySuccess" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -264,10 +264,10 @@
                   placeholder="" disabled />
               </el-form-item>
             </el-col>
-            <el-col :span="24">
+            <el-col :span="12">
               <el-form-item label="最终结算文件" prop="finalSettleFileList">
                 <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false" :showIcon="true"
-                  :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件" disabled />
+                  :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
