@@ -18,10 +18,10 @@
                         <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="合同分类" prop="conTypeIdList">
+                    <!-- <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
-                    </el-form-item>
+                    </el-form-item> -->
                     <el-form-item label="创建日期" prop="createDate">
                         <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
@@ -31,7 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、供应商名称、变更名称、创建人"
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、变更名称、创建人"
                     width="636px" />
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                     @click="handleRefresh">
@@ -154,14 +154,14 @@ const tableColumns: TableColumnItem[] = [
     { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
     { prop: "changeNo", label: "变更单号", minWidth: 150, fixed: "left" },
-    { prop: "conSysNo", label: "合同编号", width: 180, fixed: "left" },
-    { prop: "conName", label: "合同名称", width: 180 },
-    { prop: "conTypeName", label: "合同分类", width: 150 },
-    { prop: "supName", label: "供应商名称", width: 180 },
+    // { prop: "conSysNo", label: "合同编号", width: 180, fixed: "left" },
+    // { prop: "conName", label: "合同名称", width: 180 },
+    // { prop: "conTypeName", label: "合同分类", width: 150 },
+    // { prop: "supName", label: "供应商名称", width: 180 },
     { slots: { default: "changeType" }, label: "变更类型", width: 90 },
     { prop: "changeName", label: "变更名称", width: 300 },
-    { prop: "changeAmt", label: "变更金额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
-    { prop: "estChangeAmt", label: "预估变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "changeAmt", label: "单据变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+    // { prop: "estChangeAmt", label: "预估变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "changeReasonDesc", label: "变更原因", width: 150 },
     { prop: "busiDate", label: "变更发生日期", width: 120 },
     { prop: "needVisaName", label: "是否需签证", width: 90 },
