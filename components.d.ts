@@ -11,12 +11,15 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    BaseCascader: typeof import('./src/components/base/base-cascader.vue')['default']
     BaseChart: typeof import('./src/components/base/base-chart.vue')['default']
     BaseEnumSelect: typeof import('./src/components/base/base-enum-select.vue')['default']
     BaseFloatNav: typeof import('./src/components/base/base-float-nav.vue')['default']
     BaseFormCard: typeof import('./src/components/base/base-form-card.vue')['default']
+    BaseInput: typeof import('./src/components/base/base-input.vue')['default']
     BaseModal: typeof import('./src/components/base/base-modal.vue')['default']
     BasePickInput: typeof import('./src/components/base/base-pick-input.vue')['default']
+    BaseSelect: typeof import('./src/components/base/base-select.vue')['default']
     BaseSelectWithAll: typeof import('./src/components/base/base-select-with-all.vue')['default']
     BaseTable: typeof import('./src/components/base/base-table.vue')['default']
     BaseUpload: typeof import('./src/components/base/base-upload.vue')['default']
@@ -29,6 +32,7 @@ declare module 'vue' {
     ChooseEmployee: typeof import('./src/components/business/choose-employee.vue')['default']
     ChooseSupplierDialog: typeof import('./src/components/business/choose-supplier-dialog.vue')['default']
     ConTypeSelector: typeof import('./src/components/business/con-type-selector.vue')['default']
+    copy: typeof import('./src/components/base/base-select copy.vue')['default']
     DetailTableCard: typeof import('./src/components/base/detail-table-card.vue')['default']
     EditableTable: typeof import('./src/components/base/editable-table.vue')['default']
     EditableTable2: typeof import('./src/components/base/editable-table2.vue')['default']
