@@ -120,8 +120,8 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="结算款计划付款日期" prop="settlePayPlanDate" label-width="150" required>
-                <el-date-picker v-model="formData.settlePayPlanDate" type="date" placeholder="请选择日期"
+              <el-form-item label="结算款计划付款日期" prop="finalPaymentAmtPayDate" label-width="150" required>
+                <el-date-picker v-model="formData.finalPaymentAmtPayDate" type="date" placeholder="请选择日期"
                   value-format="YYYY-MM-DD" style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -450,7 +450,7 @@ const initFormData = () => ({
   // 结算申报信息
   settleType: undefined,        // 结算类型
   applySettleAmt: 0,            // 申报结算金额
-  settlePayPlanDate: "",        // 结算款计划付款日期
+  finalPaymentAmtPayDate: "",        // 结算款计划付款日期
   applyDesc: "",        // 申报说明
   // 成本审核
   recvDocDate: "", // 收到资料时间
@@ -567,7 +567,7 @@ const formRules: FormRules = {
       trigger: ["blur", "change"],
     },
   ],
-  settlePayPlanDate: [{ required: true, message: "请选择日期", trigger: "change" }],
+  finalPaymentAmtPayDate: [{ required: true, message: "请选择日期", trigger: "change" }],
 };
 
 // 生成单据编号
@@ -857,6 +857,7 @@ const loadDetail = async () => {
         // 结算申报
         settleType: settle.settleType,
         applySettleAmt: settle.applySettleAmt ?? 0,
+        finalPaymentAmtPayDate: settle.finalPaymentAmtPayDate,
         applyDesc: settle.applyDesc ?? "",
         // 成本审核
         recvDocDate: settle.recvDocDate,
@@ -880,10 +881,6 @@ const loadDetail = async () => {
       dedAggregatedTable.value = aggregateDedTable();
       // 应付尾款列表
       finalPayTable.value = prodVals || [];
-      // 结算款计划付款日期 取应付尾款列表的第一条数据的日期
-      if (finalPayTable.value.length > 0) {
-        formData.value.settlePayPlanDate = finalPayTable.value[0]?.prodDate || undefined;
-      }
       // 结算申报文件
       settleApplyFileList.value = annexApplyList || [];
       // 最终审定文件
@@ -963,6 +960,7 @@ const buildParams = () => {
       // 结算申报信息
       settleType: formData.value.settleType, // 结算类型
       applySettleAmt: formData.value.applySettleAmt, // 申报结算金额
+      finalPaymentAmtPayDate: formData.value.finalPaymentAmtPayDate, // 结算款计划付款日期
       applyDesc: formData.value.applyDesc, // 申报结算说明
       // 成本审核信息
       recvDocDate: formData.value.recvDocDate, // 收到资料时间
@@ -1126,8 +1124,11 @@ onMounted(() => {
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .basic-form-content {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
