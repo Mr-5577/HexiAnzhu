@@ -6,11 +6,8 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
@@ -36,20 +33,12 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item label="基准版类型" prop="baseVersionType">
-                        <el-select v-model="queryParams.baseVersionType" placeholder="请选择类型" :clearable="true"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option v-for="item in verTypeOptions" :key="item.value" :label="item.label"
-                                :value="item.value" />
-
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.baseVersionType" :options="verTypeOptions"
+                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
                     <el-form-item label="目标版类型" prop="targetVersionType">
-                        <el-select v-model="queryParams.targetVersionType" placeholder="请选择类型" :clearable="true"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option v-for="item in verTypeOptions" :key="item.value" :label="item.label"
-                                :value="item.value" />
-
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.targetVersionType" :options="verTypeOptions"
+                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -102,6 +91,7 @@ import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: 'target-cost-comparison-analysis' })
 

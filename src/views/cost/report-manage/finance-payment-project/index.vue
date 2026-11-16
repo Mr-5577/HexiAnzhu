@@ -6,11 +6,9 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
@@ -32,11 +30,8 @@
                     </el-form-item> -->
 
                     <el-form-item label="支付公司" prop="payCompId">
-                        <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable
-                            style="width: 220px">
-                            <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
                     </el-form-item>
 
                 </el-form>
@@ -121,6 +116,7 @@ import { buildProjectTree } from '../utils/finance-payment-project.ts'
 import { formatDateRange } from '@/utils/date-util.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: 'finance-payment-project' })
 

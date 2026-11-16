@@ -6,9 +6,8 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
           <el-form-item label="业务板块" prop="segId">
-            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
-              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName" valueKey="id"
+              :clearable="false" placeholder="请选择业务板块" :width="'220px'" @change="changeSeg" />
           </el-form-item>
 
           <el-form-item label="项目名称" prop="projIds">
@@ -17,9 +16,8 @@
           </el-form-item>
 
           <el-form-item label="支付公司" prop="payCompId">
-            <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable style="width: 220px">
-              <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName" :value="item.id" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="归属月份" prop="belongMonth">
@@ -33,9 +31,8 @@
           </el-form-item>
 
           <el-form-item label="审批状态" prop="wfStatus">
-            <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" style="width: 220px">
-              <el-option v-for="item in reportEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple placeholder="请选择审批状态"
+              :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="入账状态" prop="isLocked">

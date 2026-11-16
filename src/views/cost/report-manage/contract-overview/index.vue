@@ -6,11 +6,9 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
@@ -39,17 +37,17 @@
                     </el-form-item>
 
                     <el-form-item label="合同类型" prop="conProperty">
-                        <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum"
                             placeholder="请选择合同类型" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
-                            placeholder="请选择产值确认方式" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>

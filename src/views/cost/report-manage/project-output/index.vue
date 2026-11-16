@@ -6,11 +6,9 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projId" required>
@@ -159,6 +157,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "project-output" });
 

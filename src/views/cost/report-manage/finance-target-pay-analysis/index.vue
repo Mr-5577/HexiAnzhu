@@ -6,11 +6,8 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 150px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :width="'150px'" @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projId">
@@ -144,6 +141,7 @@ import { calcMaxDepth, levelMap, segEnum } from '../utils/common.ts'
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "target-cost-payment-analysis" });
 

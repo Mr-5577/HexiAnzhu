@@ -6,11 +6,9 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
@@ -147,7 +145,6 @@ const queryParams = ref({
 })
 
 // ---------- 引用与状态 ----------
-const queryRef = ref()
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])
 const projectOptions = ref([])

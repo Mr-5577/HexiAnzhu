@@ -17,9 +17,8 @@
           </el-form-item>
 
           <el-form-item label="审批状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 220px">
-              <el-option v-for="item in conBillStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.status" :options="conBillStatusEnum" placeholder="请选择状态"
+              :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="创建日期" prop="time">
@@ -91,6 +90,7 @@ import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "cst-payment" });
 
