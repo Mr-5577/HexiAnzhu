@@ -17,12 +17,14 @@
       </template>
       <!-- 自定义插槽 ==> scope 包含：row, column, $index 等 -->
       <template #isPower="scope">
-        <!-- 是否授权 -->
-        <el-checkbox v-model="scope.row.isPower" @change="handlePowerChange(scope.row)"></el-checkbox>
+        <!-- 是否授权；已删除且无授权行的容器节点不允许新勾选 -->
+        <el-checkbox v-model="scope.row.isPower" :disabled="isPowerCheckboxDisabled(scope.row)"
+          @change="handlePowerChange(scope.row)"></el-checkbox>
       </template>
       <template #isAutoRefresh="scope">
         <!-- 是否自动权限扩张 -->
-        <el-checkbox v-model="scope.row.isAutoRefresh" @change="handleAutoRefreshChange(scope.row)"></el-checkbox>
+        <el-checkbox v-model="scope.row.isAutoRefresh" :disabled="scope.row.isDelTarget === true"
+          @change="handleAutoRefreshChange(scope.row)"></el-checkbox>
       </template>
     </vxe-editable-table>
   </div>
@@ -33,6 +35,7 @@ import { Sort } from "@element-plus/icons-vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api";
 import { ElMessage } from "element-plus";
+import { isPowerCheckboxDisabled, markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -74,9 +77,9 @@ const getDataList = async () => {
     const res = await roleApi.getRoleDataPowerDeptList({
       roleId: props.roleId,
     });
-    console.log("组织权限数据：", res);
     if (res.code === 200) {
-      tableData.value = res.data || [];
+      // 已删除部门/分部/板块的名称追加「（已删除）」，便于区分历史节点
+      tableData.value = markPowerTargetNames(res.data || [], "orgName");
     }
   } finally {
     loading.value = false;

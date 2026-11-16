@@ -36,6 +36,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api.ts";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import AddPersonnelPermissions from "./add-personnel-permissions.vue";
@@ -85,9 +86,9 @@ const getDataList = async () => {
     const res = await roleApi.getRoleDataPowerUserList({
       roleId: props.roleId,
     });
-    console.log("人员权限数据：", res);
     if (res.code === 200) {
-      tableData.value = res.data || [];
+      // 已授权但已离职的人员照常展示（其历史单据仍需被授权查看），名称后追加「（离职）」
+      tableData.value = markPowerTargetNames(res.data || [], "empName", "（离职）");
     }
   } finally {
     loading.value = false;
@@ -178,10 +179,10 @@ const handleSuccess = () => {
 const empTreeData = ref([]);
 // 获取人员树形数据
 const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: false });
-  // console.log("获取人员列表", res);
+  // 离职人员也允许被授权（其历史单据需要被授权人看到），故拉取时带上离职人员
+  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
   if (res.code === 200) {
-    empTreeData.value = res.data || [];
+    empTreeData.value = markPowerTargetNames(res.data || [], "orgName", "（离职）");
   }
 };
 watch(
