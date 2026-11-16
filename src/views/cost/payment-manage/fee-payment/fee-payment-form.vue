@@ -199,11 +199,12 @@
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'NCON_FEE'" card-id="card-invcSplit" />
 
         <!-- 佣金明细表 -->
-        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
-          <el-form-item label="上传附件">
+        <FormCard ref="brokAnnexCardRef" id="card-brokAnnex" icon="📊" title="佣金明细表"
+          v-model:collapsed="collapsedCards.brokAnnex" v-if="finaTypeIsSale">
+          <el-form-item label="上传附件" required>
             <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
-              size="default" :disabled="isReadonly" @success="handleBrokFileSuccess" />
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件" size="default"
+              :disabled="isReadonly" @success="handleBrokFileSuccess" />
           </el-form-item>
         </FormCard>
 
@@ -323,11 +324,15 @@ const PAY_WAY_TYPE = {
   OFFSET: 2112,            // 冲账
 } as const;
 
+// 销售佣金ID-常量
+const SALE_COMMISSION = 227 as const;
+
 // ========== 卡片 DOM 引用（定位用） ==========
 const feeInfoCardRef = ref();
 const dedCardRef = ref();
 const payWayCardRef = ref();
 const invoiceCardRef = ref();
+const brokAnnexCardRef = ref();
 
 // ========== 卡片折叠状态 ==========
 const collapsedCards = reactive({
@@ -370,6 +375,11 @@ const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
+
+// 费用类型是否为 “销售佣金”,ID是 227
+const finaTypeIsSale = computed(() => {
+  return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
+})
 
 const billData = ref({
   id: undefined,
@@ -1193,12 +1203,20 @@ const buildSaveParams = () => {
     payWays: payWays.length > 0 ? payWays : [],
     invcSplits: invcSplits.length > 0 ? invcSplits : [],
     annexList: annexFileList.value || [],
-    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
+    // 佣金明细表附件：仅销售佣金传递，非销售佣金传空数组
+    annexBrokList: finaTypeIsSale.value ? (annexBrokFileList.value || []) : [],
   };
 };
 
 // ==================== 校验数据 ====================
 const validateData = async () => {
+  // 佣金明细表附件：销售佣金必填，非销售佣金不校验
+  if (finaTypeIsSale.value && (!annexBrokFileList.value || annexBrokFileList.value.length === 0)) {
+    ElMessage.error("费用类型为销售佣金时，必须上传佣金明细表附件！");
+    scrollToCard(brokAnnexCardRef);
+    return false;
+  }
+
   // 如果是来票冲账，跳过 款项调整 校验，发票登记必填一条数据
   if (isOffsetByInvoice.value) {
     // 只校验其他必要字段（如关联立项等）

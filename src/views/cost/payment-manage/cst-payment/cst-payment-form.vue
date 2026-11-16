@@ -262,11 +262,12 @@
           :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 佣金明细表 -->
-        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
-          <el-form-item label="上传附件">
+        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex"
+          v-if="finaTypeIsSale">
+          <el-form-item label="上传附件" required>
             <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
-              size="default" :disabled="isReadonly" @success="handleBrokFileSuccess" />
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件" size="default"
+              :disabled="isReadonly" @success="handleBrokFileSuccess" />
           </el-form-item>
         </FormCard>
 
@@ -504,6 +505,13 @@ const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
+
+// 销售佣金ID-常量
+const SALE_COMMISSION = 227;
+// 费用类型是否为 “销售佣金”,ID是 227
+const finaTypeIsSale = computed(() => {
+  return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
+})
 
 // 成本分摊：建安类且非新增时才显示
 const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
@@ -1436,12 +1444,19 @@ const buildSaveParams = () => {
     payWays: payWays.length > 0 ? payWays : [],
     invcSplits: invcSplits.length > 0 ? invcSplits : [],
     annexList: annexFileList.value || [],
-    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
+    // 佣金明细表附件：仅销售佣金传递，非销售佣金传空数组
+    annexBrokList: finaTypeIsSale.value ? (annexBrokFileList.value || []) : [],
     cstM: cstM, // 成本分摊
   };
 };
 // 校验数据
 const validateData = async () => {
+  // 佣金明细表附件：销售佣金必填，非销售佣金不校验
+  if (finaTypeIsSale.value && (!annexBrokFileList.value || annexBrokFileList.value.length === 0)) {
+    ElMessage.error("费用类型为销售佣金时，必须上传佣金明细表附件！");
+    return false;
+  }
+
   // 如果是来票冲账，跳过款项调整校验，校验请款明细的校验，但是发票登记必填一条数据
   if (isOffsetByInvoice.value) {
     // 来票冲账：发票登记 + 摘要
