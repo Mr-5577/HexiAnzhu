@@ -832,6 +832,7 @@ const getEditRender = (col: EditableColumn): any => {
         size: "small",
         placeholder: col.placeholder || "",
         disabled: false,
+        clearable: true,
     };
 
     switch (col.editType) {
@@ -842,7 +843,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     multiple: col.multiple || false,
-                    clearable: true,
                     filterable: true,
                 },
             };
@@ -862,7 +862,6 @@ const getEditRender = (col: EditableColumn): any => {
                     controlConfig: {
                         enabled: false,
                     },
-                    clearable: true,
                 },
             };
         }
@@ -929,7 +928,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     options: rawOptions,
-                    clearable: true,
                     filterable: true,
                     showAllLevels: false, // 是否显示完整路径
                     collapseTags: true, // 多选时是否折叠tag
@@ -959,7 +957,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     type: "text",
-                    clearable: true,
                 },
             };
         }
