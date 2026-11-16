@@ -19,6 +19,7 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-invoice", icon: "🧾", label: "发票信息" },
   { id: "card-invcSplit", icon: "🧮", label: "发票冲账明细" },
   { id: "card-finance", icon: "📊", label: "财务分摊" },
+  { id: "card-brokAnnex", icon: "📊", label: "佣金明细表" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 

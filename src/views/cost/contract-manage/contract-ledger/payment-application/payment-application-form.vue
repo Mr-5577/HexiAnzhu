@@ -566,6 +566,15 @@
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'CON_PAY'" card-id="card-invcSplit" />
 
+        <!-- ====== 卡片：佣金明细表 ====== -->
+        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
+          <el-form-item label="上传明细附件">
+            <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
+              size="default" :disabled="isReadonly" @success="handleBrokUploadSuccess" />
+          </el-form-item>
+        </FormCard>
+
         <!-- ====== 卡片：相关附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <!-- 主合同签署文件 -->
@@ -787,6 +796,7 @@ const invcSplitRef = ref();
 
 // 附件列表
 const baseFileList = ref([]);
+const annexBrokFileList = ref([]); // 佣金明细表附件（数组，最多一个）
 const bankFileList = ref([]);
 const dialogVisible = ref(false);
 const detailList = ref([]);
@@ -1371,6 +1381,11 @@ const handleUploadSuccess = (file: any) => {
   baseFileList.value.push(file);
 };
 
+// 上传佣金明细表附件（只允许一个附件，直接替换数组）
+const handleBrokUploadSuccess = (file: any) => {
+  annexBrokFileList.value = [file];
+};
+
 // ============================================================
 // 事件处理：请款明细 / 财务分摊
 // ============================================================
@@ -1791,7 +1806,7 @@ const loadDetail = async () => {
 
 // 数据回填
 const backfillData = async (data) => {
-  const { flowList, flowBase, bill, payment, payWays, invoiceMs, billDeds, annexList, invcSplits } = data;
+  const { flowList, flowBase, bill, payment, payWays, invoiceMs, billDeds, annexList, annexBrokList, invcSplits } = data;
   billData.value = { ...billData.value, ...bill };
   paymentData.value = { ...paymentData.value, ...payment };
   flowListData.value = { ...flowListData.value, ...flowList };
@@ -1887,14 +1902,9 @@ const backfillData = async (data) => {
   } else {
     invoiceMTable.value = [];
   }
+  baseFileList.value = annexList || []
 
-  if (annexList && annexList.length > 0) {
-    baseFileList.value = annexList.map((item: any) => ({
-      ...item,
-      name: item.annexName,
-      url: item.annexPath,
-    }));
-  }
+  annexBrokFileList.value = annexBrokList || [];
 
   if (formData.value.modifyAccAnnex) {
     const res = await commonApi.getFileList({ annexId: formData.value.modifyAccAnnex });
@@ -2146,6 +2156,7 @@ const buildSubmitParams = () => {
     // 发票冲账明细（来票冲账时的发票总金额分摊明细，非来票冲账传空数组）
     invcSplits: isOffsetByInvoice.value ? invcSplitRef.value?.getSaveData() || [] : [],
     annexList: baseFileList.value || [],
+    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
   };
 };
 

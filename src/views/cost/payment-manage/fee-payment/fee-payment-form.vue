@@ -198,6 +198,15 @@
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'NCON_FEE'" card-id="card-invcSplit" />
 
+        <!-- 佣金明细表 -->
+        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
+          <el-form-item label="上传附件">
+            <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
+              size="default" :disabled="isReadonly" @success="handleBrokFileSuccess" />
+          </el-form-item>
+        </FormCard>
+
         <!-- 相关附件 -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="上传附件">
@@ -292,6 +301,7 @@ const NAV_CARDS = [
   { id: "card-payWay", icon: "💴", label: "请款明细" },
   { id: "card-invoice", icon: "🧾", label: "发票登记" },
   { id: "card-invcSplit", icon: "🧮", label: "发票冲账明细" },
+  { id: "card-brokAnnex", icon: "📊", label: "佣金明细表" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 
@@ -325,6 +335,7 @@ const collapsedCards = reactive({
   ded: false,
   payWay: false,
   invoice: false,
+  brokAnnex: false,
   annex: false,
 });
 
@@ -337,6 +348,7 @@ const dedTypeOptions = ref([]);
 const feePaymentFormRef = ref();
 const submitLoading = ref(false);
 const annexFileList = ref([]);
+const annexBrokFileList = ref([]); // 佣金明细表附件（数组，最多一个）
 const feeTypeOptions = ref([]);
 const feeTypeFlatOptions = ref([]);
 const uploadVisibleDialog = ref(false);
@@ -990,7 +1002,7 @@ const loadDetail = async () => {
 
 // 数据回填
 const backfillData = async (data) => {
-  const { annexList, bill, deds, invoiceMs, payWays, payment, flowBase, flowList, invcSplits } = data;
+  const { annexList, annexBrokList, bill, deds, invoiceMs, payWays, payment, flowBase, flowList, invcSplits } = data;
 
   if (payment) {
     // 数据回填表单
@@ -1043,13 +1055,9 @@ const backfillData = async (data) => {
     invoiceMTable.value = [];
   }
 
-  if (annexList?.length) {
-    annexFileList.value = annexList.map((item: any) => ({
-      ...item,
-      name: item.annexName,
-      url: item.annexPath,
-    }));
-  }
+  annexFileList.value = annexList || []
+
+  annexBrokFileList.value = annexBrokList || []
 };
 
 // ==================== 构建保存参数 ====================
@@ -1185,6 +1193,7 @@ const buildSaveParams = () => {
     payWays: payWays.length > 0 ? payWays : [],
     invcSplits: invcSplits.length > 0 ? invcSplits : [],
     annexList: annexFileList.value || [],
+    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
   };
 };
 
@@ -1458,6 +1467,10 @@ const handleViewProcess = async () => {
 
 const handleFileSuccess = (file: any) => {
   annexFileList.value.push(file);
+};
+
+const handleBrokFileSuccess = (file: any) => {
+  annexBrokFileList.value = [file];
 };
 
 // ==================== 初始化数据字典 ====================
