@@ -21,19 +21,16 @@
             </el-select>
           </el-form-item>
           <el-form-item label="流程状态" prop="wfStatus">
-            <el-select v-model="queryParams.wfStatus" placeholder="请选择" style="width: 220px" multiple collapse-tags
-              @change="changeWfStatus">
-              <el-option v-for="item in processStatus" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.wfStatus" :options="processStatus" placeholder="请选择状态" multiple
+              :width="'220px'" @change="changeWfStatus" />
           </el-form-item>
           <el-form-item label="归档日期" prop="archDate">
             <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
           <el-form-item label="请款类型" prop="reqType">
-            <el-select v-model="queryParams.reqType" placeholder="请选择请款类型" style="width: 220px" clearable>
-              <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" placeholder="请选择请款类型"
+              :width="'220px'" />
           </el-form-item>
           <el-form-item label="申请日期" prop="applyDate">
             <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
@@ -46,9 +43,9 @@
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入标题、合同/立项单号、合同/立项名称、供应商名称、付款单号、收款方账户名、申请人" clearable
-          style="width:636px" />
-        <el-button type="primary" @click="handleSearch"> 
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、合同/立项单号、合同/立项名称、供应商名称、付款单号、收款方账户名、申请人"
+          width="636px" />
+        <el-button type="primary" @click="handleSearch">
           <el-icon>
             <Search />
           </el-icon>搜索
@@ -147,6 +144,8 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import TableActions from "@/components/base/table-actions.vue";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "payment-register" });
 

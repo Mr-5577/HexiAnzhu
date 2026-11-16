@@ -227,7 +227,7 @@ const getInitialTab = (): string => {
 // 获取合同分类列表
 const getConTypeList = async () => {
   try {
-    const res = await conTypeApi.getConTypeList();
+    const res = await conTypeApi.getConTypeList({ segIdList: [] });
     if (res.code === 200) {
       conTypeOptions.value = res.data || [];
     }

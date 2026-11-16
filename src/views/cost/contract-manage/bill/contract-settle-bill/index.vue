@@ -12,7 +12,7 @@
                         <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple />
                     </el-form-item>
                     <el-form-item label="生产专业" prop="busiSpecIdList">
-                        <EnumSelect v-model="queryParams.busiSpecIdList" :options="busiSpecIdEnum" :labelKey="'label'"
+                        <BaseEnumSelect v-model="queryParams.busiSpecIdList" :options="busiSpecIdEnum" :labelKey="'label'"
                             :valueKey="'value'" multiple clearable placeholder="请选择生产专业" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
@@ -20,7 +20,7 @@
                             :multiple="true" clearable filterable />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <EnumSelect v-model="queryParams.statusList" :options="reportStatusEnum" multiple clearable
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="reportStatusEnum" multiple clearable
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="创建日期" prop="createDate">
@@ -36,8 +36,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、结算单号、结算标题、供应商名称、创建人" clearable
-                    style="width:696px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、结算单号、结算标题、供应商名称、创建人" width="696px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -93,7 +92,7 @@ import { ref, onMounted, computed } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -106,6 +105,7 @@ import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlemen
 import { busiSpecIdEnum } from "@/constants/master-data/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-settle-bill" });
 

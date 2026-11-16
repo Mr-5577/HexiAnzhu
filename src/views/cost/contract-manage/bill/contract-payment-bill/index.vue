@@ -11,7 +11,7 @@
                   <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" @change="changeProject" />
                </el-form-item>
                <el-form-item label="审批状态" prop="statusList">
-                  <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                  <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                      placeholder="请选择审批状态" :width="'220px'" />
                </el-form-item>
 
@@ -26,7 +26,7 @@
                </el-form-item>
 
                <el-form-item label="请款类型" prop="reqType">
-                  <EnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+                  <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
                      :width="'220px'" />
                </el-form-item>
 
@@ -37,8 +37,7 @@
             </el-form>
          </template>
          <template #actions>
-            <el-input v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" clearable
-               style="width:636px" />
+            <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" width="636px" />
             <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                @click="handleRefresh">
                <el-icon>
@@ -118,8 +117,9 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formatDateRange } from "@/utils/date-util";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "contract-payment-bill" });
 

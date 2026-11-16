@@ -6,24 +6,15 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData"
-                            :collapse-tags-tooltip="true" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220"
+                            clearable filterable />
                     </el-form-item>
 
                     <el-form-item label="签约日期" prop="signDate">
@@ -46,25 +37,24 @@
                     </el-form-item>
 
                     <el-form-item label="合同类型" prop="conProperty">
-                        <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum"
                             placeholder="请选择合同类型" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
-                            placeholder="请选择产值确认方式" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <EnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
             <!-- 操作栏插槽：关键字输入框 + 按钮 -->
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -102,7 +92,7 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
 import { ConPropertyEnum, ConStatusEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import mdApi from "@/api/system/md-api";
@@ -110,6 +100,8 @@ import { exportExcelWithStyle } from "@/utils/export-excel";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "contract-overview" });
 
@@ -264,6 +256,16 @@ const columns: any = [
                 label: "结算金额",
                 width: 110,
                 formatter: (v) => formatThousandWithPlaces(v),
+            },
+            {
+                prop: "recvProdAmt",
+                label: "材料接收金额",
+                width: 110,
+                formatter: (v) => formatThousandWithPlaces(v),
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewMaterialDetail(data)
+                },
             },
         ],
     },
@@ -429,6 +431,26 @@ const handleCellEventClick = (row: any) => {
             },
         });
     }
+}
+// 穿透到 材料接受产值明细 报表
+const viewMaterialDetail = (row: any) => {
+    const { segId, recvProdAmt, conId } = row;
+    if (!recvProdAmt) {
+        ElMessage.warning("该合同无材料接受产值");
+        return;
+    };
+    const timestamp = new Date().getTime();
+    const params = {
+        segId: segId,
+        conId: conId,
+    };
+    router.push({
+        path: "/report/material-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: timestamp.toString(),
+        },
+    });
 }
 // 单元格点击查看某个合同的请款明细
 const handleCellPaymentDetail = (row: any) => {

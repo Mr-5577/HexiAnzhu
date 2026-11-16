@@ -471,32 +471,24 @@
         </FormCard>
 
         <!-- ====== 卡片：扣款事项 ====== -->
-        <FormCard id="card-ded" v-show="!isOffsetByInvoice" icon="⚖️" title="奖罚调整"
-          v-model:collapsed="collapsedCards.ded">
+        <FormCard id="card-ded" v-if="!isOffsetByInvoice" icon="⚖️" title="奖罚调整" v-model:collapsed="collapsedCards.ded">
           <SummaryBar :items="summaryDedItems" />
-          <template v-if="isReadonly">
-            <base-table ref="dedTableRef" :columns="dedDetailColumns" :table-data="dedTable" :row-key="'id'"
-              :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
-            </base-table>
-          </template>
-          <template v-else>
-            <editable-table ref="dedTableRef" :row-key="'id'" :height="'200px'" v-model="dedTable" :columns="dedColumns"
-              :pagination="false" :highlight-current-row="false" :show-summary="true" :compactEmpty="true"
-              :editable="true" :on-save="handleDedSave">
-              <template #actionBar>
-                <div class="actionBar-buttons">
-                  <el-button type="primary" size="small" @click="handleAddDed">
-                    新增事项
-                  </el-button>
-                </div>
-              </template>
-              <template #actions="{ row }">
-                <el-button link type="danger" @click="handleDeleteDed(row)">
-                  删除
+          <vxe-editable-table ref="dedTableRef" v-model="dedTable" :columns="dedColumns" :rowKey="'uuid'"
+            :readonly="isReadonly" :show-footer="true" :pagination="false" :minHeight="'160px'" :maxHeight="'220px'"
+            @data-change="handleDedChange">
+            <template #actionBar>
+              <div class="actionBar-buttons">
+                <el-button type="primary" size="small" v-if="!isReadonly" @click="handleAddDed">
+                  新增事项
                 </el-button>
-              </template>
-            </editable-table>
-          </template>
+              </div>
+            </template>
+            <template #actions="{ row }">
+              <el-button link type="danger" @click="handleDeleteDed(row)">
+                删除
+              </el-button>
+            </template>
+          </vxe-editable-table>
           <div class="deduction-summary">
             实际请款：<span>{{ formatDecimal(actualReqAmt) }}</span>
           </div>
@@ -507,29 +499,22 @@
         <FormCard id="card-payway" icon="📜" title="请款明细" v-model:collapsed="collapsedCards.payway">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY)">
+              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY) && !isOffsetByInvoice">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
               新增请款明细
             </el-button>
           </div>
-          <template v-if="isReadonly">
-            <base-table ref="payWayTableRef" :columns="payWayDetailColumns" :table-data="payWayTable" :row-key="'id'"
-              :pagination="false" :show-toolbar="false" :show-action-bar="false" :height="'200px'">
-            </base-table>
-          </template>
-          <template v-else>
-            <editable-table ref="payWayTableRef" :row-key="'id'" :height="'200px'" v-model="payWayTable"
-              :columns="payWayColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-              :compactEmpty="true" :editable="true" :on-save="handlePayWaySave">
-              <template #actions="{ row }">
-                <el-button link type="danger" @click="deletePayWay(row)" v-if="!isOffsetByInvoice">
-                  删除
-                </el-button>
-              </template>
-            </editable-table>
-          </template>
+          <vxe-editable-table ref="payWayTableRef" v-model="payWayTable" :columns="payWayColumns" :rowKey="'uuid'"
+            :readonly="isReadonly" :pagination="false" :minHeight="'150px'" :maxHeight="'220px'"
+            @data-change="handlePayWayChange">
+            <template #actions="{ row }">
+              <el-button link type="danger" @click="deletePayWay(row)" v-if="!isOffsetByInvoice">
+                删除
+              </el-button>
+            </template>
+          </vxe-editable-table>
           <div class="pay-summary">
             付款合计：<span>{{ formatDecimal(totalPayAmt) }}</span>
             <span v-if="!toBig(totalPayAmt).isEqualTo(toBig(actualReqAmt))" class="pay-error">
@@ -577,26 +562,18 @@
           </vxe-editable-table>
         </FormCard>
 
-        <!-- ====== 卡片：财务明细（仅详情查看，只读） ====== -->
-        <!-- <FormCard
-          v-if="isDetail"
-          id="card-finance"
-          v-show="!isOffsetByInvoice"
-          icon="📊"
-          title="财务分摊"
-          v-model:collapsed="collapsedCards.finance"
-        >
-          <base-table
-            ref="financeTableRef"
-            :row-key="'id'"
-            :height="'200px'"
-            :columns="financeColumns"
-            :table-data="financeTable"
-            :pagination="false"
-            :show-toolbar="false"
-            :show-action-bar="false"
-          />
-        </FormCard> -->
+        <!-- ====== 卡片：发票冲账明细（仅来票冲账） ====== -->
+        <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
+          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'CON_PAY'" card-id="card-invcSplit" />
+
+        <!-- ====== 卡片：佣金明细表 ====== -->
+        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
+          <el-form-item label="上传明细附件">
+            <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
+              size="default" :disabled="isReadonly" @success="handleBrokUploadSuccess" />
+          </el-form-item>
+        </FormCard>
 
         <!-- ====== 卡片：相关附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
@@ -691,6 +668,7 @@ import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-ap
 import { paymentAccountApi } from "@/api/cost/contract-manage/payment-account-api";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
 import MainConFiles from "@/components/business/main-con-files.vue";
+import InvoiceSplitCard from "@/components/business/invoice-split-card.vue";
 
 // ============================================================
 // 常量 / 枚举 / 类型
@@ -699,17 +677,10 @@ import { ADVANCE_PAY_TYPE, ReqTypeEnum } from "@/constants/contract-manage/enums
 import { YesOrNoStatusEnum } from "@/constants/master-data/enums";
 import { formType } from "@/types/form/form-types";
 import {
-  HConBillInvoiceD,
-  HConBillInvoiceM,
-} from "@/types/cost/contract-manage/payment-application-type.ts";
-import {
   NAV_CARDS,
   createInvcColumns,
-  dedDetailColumns,
   createPayWayColumns,
-  createFinanceColumns,
   createDedColumns,
-  payWayDetailColumns,
 } from "./payment-application-config";
 
 // ============================================================
@@ -817,14 +788,16 @@ const conTypeIsJianAn = ref(false);
 const dedTable = ref([]);
 const invoiceMTable = ref([]);
 const payWayTable = ref([]);
-const financeTable = ref([]);
+
+// ==================== 发票冲账明细（仅来票冲账） ====================
+// 明细数据、合计、校验、保存参数组装均在 invoice-split-card 组件内部
+const invcSplitTable = ref([]);
+const invcSplitRef = ref();
 
 // 附件列表
 const baseFileList = ref([]);
+const annexBrokFileList = ref([]); // 佣金明细表附件（数组，最多一个）
 const bankFileList = ref([]);
-const tempFileList = ref([]);
-const currentUploadRow = ref(null);
-const hiddenUploadRef = ref();
 const dialogVisible = ref(false);
 const detailList = ref([]);
 
@@ -908,10 +881,6 @@ const formData = ref({
 // ============================================================
 // 列定义（工厂函数，依赖选项 ref）
 // ============================================================
-const financeColumns = createFinanceColumns({
-  projectOptions,
-  subjectOptions,
-});
 const basePayWayColumns = createPayWayColumns({
   payWayOptions,
 });
@@ -927,7 +896,7 @@ const payWayColumns = computed(() => {
   // 来票冲账：仅摘要、来票冲账金额可编辑，其余列禁用
   return base.map((col) =>
     col.prop
-      ? { ...col, disabled: !OFFSET_EDITABLE_PROPS.has(col.prop) }
+      ? { ...col, disabled: !OFFSET_EDITABLE_PROPS.has(col.prop), disabledTip: "请款类型为来票冲账时不可编辑" }
       : col, // 序号/操作列原样返回，避免误伤按钮
   );
 });
@@ -950,20 +919,17 @@ const invcColumns = createInvcColumns();
 // 计算属性：导航 / 显隐
 // ============================================================
 const visibleNavCards = computed(() => {
-  let cards = !isOffsetByInvoice.value
-    ? NAV_CARDS
-    : NAV_CARDS.filter(
+  // 来票冲账：隐藏收款账号/奖罚调整/付款方式，仅保留发票相关
+  if (isOffsetByInvoice.value) {
+    return NAV_CARDS.filter(
       (card) =>
         card.id !== "card-account" &&
         card.id !== "card-ded" &&
-        card.id !== "card-payway" &&
-        card.id !== "card-finance",
+        card.id !== "card-payway",
     );
-  // 财务明细仅在详情查看，导航也随之隐藏
-  if (!isDetail.value) {
-    cards = cards.filter((card) => card.id !== "card-finance");
   }
-  return cards;
+  // 正常请款：隐藏「发票冲账明细」
+  return NAV_CARDS.filter((card) => card.id !== "card-invcSplit");
 });
 
 const showBankAnnex = computed(() => {
@@ -1180,12 +1146,6 @@ const disabledBelongMonth = (date: Date) => {
   return false;
 };
 
-const updateDedRow = (rowIndex: number, data: any) => {
-  const newData = [...dedTable.value];
-  newData[rowIndex] = { ...dedTable.value[rowIndex], ...data };
-  dedTable.value = newData;
-};
-
 // ============================================================
 // 计算逻辑（只读态不计算）
 // ============================================================
@@ -1281,45 +1241,31 @@ const handleAddDed = () => {
 const handleDeleteDed = (row) => {
   dedTable.value = dedTable.value.filter((item) => item.uuid !== row.uuid);
 };
-
-const handleDedSave = async ({ row, column, newValue, oldValue, rowIndex }) => {
-  if (column === "dedTypeId") {
-    const targetData = dedTypeOptions.value?.find((item) => item.id == newValue);
-    if (targetData) {
-      let amt = row.dedThisAmt;
-      if (targetData.dicValue == "1") {
-        if (amt < 0) {
-          amt = -amt;
-          updateDedRow(rowIndex, { dedTypeId: newValue, dedThisAmt: amt });
-        }
-      } else {
-        if (amt > 0) {
-          amt = -amt;
-          updateDedRow(rowIndex, { dedTypeId: newValue, dedThisAmt: amt });
-        }
-      }
-    } else updateDedRow(rowIndex, { dedTypeId: newValue, dedThisAmt: 0 });
-    return;
+const handleDedChange = (params) => {
+  const { field, newValue, oldValue, row } = params
+  if (field === 'dedTypeId') {
+    row.dedThisAmt = 0;
   }
-  if (column === "dedThisAmt") {
+  if (field === "dedThisAmt") {
     const targetData = dedTypeOptions.value?.find((item) => item.id == row.dedTypeId);
     if (targetData) {
+      const amt = toBig(newValue || 0);
       if (targetData.dicValue == "1") {
-        if (newValue <= 0) {
+        if (amt.isLessThanOrEqualTo(0)) {
           ElMessage.error("调增金额必须为正数");
-          updateDedRow(rowIndex, { dedThisAmt: -newValue });
+          row.dedThisAmt = 0;
           return;
         }
       } else {
-        if (newValue >= 0) {
+        if (amt.isGreaterThanOrEqualTo(0)) {
           ElMessage.error("扣款金额必须为负数");
-          updateDedRow(rowIndex, { dedThisAmt: -newValue });
+          row.dedThisAmt = 0;
           return;
         }
       }
     }
   }
-};
+}
 
 // ============================================================
 // 事件处理：发票
@@ -1435,12 +1381,23 @@ const handleUploadSuccess = (file: any) => {
   baseFileList.value.push(file);
 };
 
+// 上传佣金明细表附件（只允许一个附件，直接替换数组）
+const handleBrokUploadSuccess = (file: any) => {
+  annexBrokFileList.value = [file];
+};
+
 // ============================================================
 // 事件处理：请款明细 / 财务分摊
 // ============================================================
 const getFinaList = (data) => {
   console.log("获取的财务分摊数据", data);
-  payWayTable.value = data || [];
+  const list = data || [];
+  payWayTable.value = list.map((it) => {
+    return {
+      ...it,
+      uuid: uuidv4(),
+    }
+  })
 };
 const updateData = () => {
   // 刷新页面
@@ -1475,11 +1432,24 @@ const deletePayWay = (row) => {
 };
 
 // 请款明细编辑保存回调：付款方式非“转账”时清空抵房金额
-const handlePayWaySave = ({ row, column }: { row: any; column: string }) => {
-  if (column === "payWayId" && row.payWayId !== 2066) {
+const handlePayWayChange = (params) => {
+  const { field, newValue, oldValue, row } = params;
+  // 付款方式非“转账”时清空抵房金额并且不可编辑抵房金额
+  if (field === "payWayId" && row.payWayId !== 2066) {
     row.dedRoomAmt = 0;
   }
-};
+  // 修改"其中抵房金额"不能大于付款金额
+  if (field === "dedRoomAmt") {
+    // 如果新值大于付款金额，提示错误并重置为0
+    const newDedRoomAmt = toBig(newValue || 0);
+    const payAmt = toBig(row.payAmt || 0);
+    if (newDedRoomAmt.isGreaterThan(payAmt)) {
+      ElMessage.error("其中抵房金额不能大于付款金额");
+      row.dedRoomAmt = 0
+      return;
+    }
+  }
+}
 
 // ============================================================
 // 数据加载 / 字典
@@ -1511,7 +1481,7 @@ const getProjectOptions = async () => {
 // 获取合同分类列表
 const getConTypeList = async () => {
   try {
-    const res = await conTypeApi.getConTypeList();
+    const res = await conTypeApi.getConTypeList({ segIdList: [] });
     if (res.code === 200) {
       conTypeOptions.value = res.data || [];
     }
@@ -1522,12 +1492,15 @@ const getConTypeList = async () => {
 
 // 查询费用类型
 const getPayTypeOptions = async (segId: number) => {
+  if (!segId) return;
   try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: [segId] });
     if (res.code === 200) {
       feeTypeOptions.value = buildTree(res.data || []);
     }
-  } catch (error) { }
+  } catch (error) {
+    console.error("获取费用类型失败:", error);
+  }
 };
 
 // 费用科目（依赖项目）
@@ -1833,7 +1806,7 @@ const loadDetail = async () => {
 
 // 数据回填
 const backfillData = async (data) => {
-  const { flowList, flowBase, bill, payment, payWays, paySubs, invoiceMs, invoiceDs, billDeds, annexList, bankAnnexList } = data;
+  const { flowList, flowBase, bill, payment, payWays, invoiceMs, billDeds, annexList, annexBrokList, invcSplits } = data;
   billData.value = { ...billData.value, ...bill };
   paymentData.value = { ...paymentData.value, ...payment };
   flowListData.value = { ...flowListData.value, ...flowList };
@@ -1916,25 +1889,22 @@ const backfillData = async (data) => {
   }
 
   payWayTable.value = payWays?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
-  financeTable.value = paySubs?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
   dedTable.value = billDeds?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
-  invoiceMTable.value =
-    invoiceMs?.map((item: HConBillInvoiceM) => {
-      const details = invoiceDs?.filter((d: HConBillInvoiceD) => d.invMid === item.id) || [];
+  // 发票冲账明细（来票冲账时的发票总金额分摊明细）
+  invcSplitTable.value = invcSplits?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
+  if (invoiceMs?.length) {
+    invoiceMTable.value = invoiceMs.map((item) => {
       return {
         ...item,
         uuid: uuidv4(),
-        detailList: details,
       };
-    }) || [];
-
-  if (annexList && annexList.length > 0) {
-    baseFileList.value = annexList.map((item: any) => ({
-      ...item,
-      name: item.annexName,
-      url: item.annexPath,
-    }));
+    });
+  } else {
+    invoiceMTable.value = [];
   }
+  baseFileList.value = annexList || []
+
+  annexBrokFileList.value = annexBrokList || [];
 
   if (formData.value.modifyAccAnnex) {
     const res = await commonApi.getFileList({ annexId: formData.value.modifyAccAnnex });
@@ -1996,7 +1966,7 @@ const canApplySettle = computed(() => {
 });
 
 // 提交前校验：扣款明细 / 请款明细 / 收款账号 / 付款合计=实际请款
-const validateDetailTables = (): boolean => {
+const validateDetailTables = async (): Promise<boolean> => {
   if (isOffsetByInvoice.value && invoiceMTable.value.length === 0) {
     ElMessage.error("请上传发票！");
     return false;
@@ -2014,7 +1984,14 @@ const validateDetailTables = (): boolean => {
     }
   }
 
-  if (isOffsetByInvoice.value) return true;
+  if (isOffsetByInvoice.value) {
+    // 校验发票冲账明细：必须分摊发票总金额，且分摊金额合计必须等于发票总金额
+    const invcSplitValid = await invcSplitRef.value?.validate();
+    if (!invcSplitValid) {
+      return false;
+    }
+    return true;
+  }
 
   for (const row of dedTable.value) {
     const filled =
@@ -2175,10 +2152,11 @@ const buildSubmitParams = () => {
     },
     billDeds: !isOffsetByInvoice.value ? dedTable.value : [],
     invoiceMs: invoiceMTable.value,
-    // invoiceDs: detailList.value,
     payWays: payWayTable.value || [],
-    paySubs: !isOffsetByInvoice.value ? financeTable.value : [],
+    // 发票冲账明细（来票冲账时的发票总金额分摊明细，非来票冲账传空数组）
+    invcSplits: isOffsetByInvoice.value ? invcSplitRef.value?.getSaveData() || [] : [],
     annexList: baseFileList.value || [],
+    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
   };
 };
 
@@ -2190,12 +2168,28 @@ const handleFormDataSave = async () => {
       return;
     }
     // 先校验所有请款明细的摘要必填（无论哪种模式）
+    if (payWayTable.value.length === 0) {
+      ElMessage.error("请至少添加一种请款明细");
+      return false;
+    }
+    // 先校验所有请款明细的摘要必填（无论哪种模式）
     if (payWayTable.value.length) {
       for (const row of payWayTable.value) {
         if (!row.payDesc) {
           ElMessage.error("请款明细摘要必填");
           return false;
         }
+      }
+    }
+    if (isOffsetByInvoice.value && invoiceMTable.value.length === 0) {
+      ElMessage.error("请上传发票！");
+      return false;
+    }
+    if (isOffsetByInvoice.value) {
+      // 校验发票冲账明细：必须分摊发票总金额，且分摊金额合计必须等于发票总金额
+      const invcSplitValid = await invcSplitRef.value?.validate();
+      if (!invcSplitValid) {
+        return false;
       }
     }
     submitLoading.value = true;
@@ -2230,7 +2224,8 @@ const handleFormDataSubmit = async () => {
       ElMessage.error("建安类合同：请款总金额与累计已请款之和已超过已解锁应付总额，必须将【是否提高支付比例】设为'是'！");
       return;
     }
-    if (!validateDetailTables()) {
+    const tableValid = await validateDetailTables();
+    if (!tableValid) {
       submitLoading.value = false;
       return;
     }
@@ -2440,8 +2435,11 @@ onMounted(() => {
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .payment-application-form {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

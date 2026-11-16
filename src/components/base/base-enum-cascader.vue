@@ -4,7 +4,7 @@
   <el-cascader :model-value="modelValue" :options="options" :placeholder="placeholder" :disabled="disabled"
     :clearable="clearable" :filterable="filterable" :collapse-tags="collapseTags"
     :collapse-tags-tooltip="collapseTagsTooltip" :max-collapse-tags="maxCollapseTags" :show-all-levels="showAllLevels"
-    :props="cascaderProps" :style="wrapperStyle" @update:model-value="handleChange" @change="handleChange" />
+    :props="cascaderProps" :style="wrapperStyle" @update:model-value="handleChange" />
 </template>
 
 <script setup lang="ts">
@@ -65,8 +65,8 @@ const props = withDefaults(defineProps<Props>(), {
   options: () => [],
   placeholder: "请选择",
   disabled: undefined,
-  clearable: false,
-  filterable: false,
+  clearable: true,
+  filterable: true,
 
   valueKey: "value",
   labelKey: "label",

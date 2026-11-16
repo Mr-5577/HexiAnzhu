@@ -3,14 +3,8 @@
   <div class="supplier-service-page">
     <el-form :model="queryParams" ref="queryRef" :inline="true">
       <el-form-item label="服务类别" prop="supTypeId">
-        <el-cascader v-model="queryParams.supTypeId" :options="segmentOptions" :show-all-levels="false" :props="{
-          expandTrigger: 'hover',
-          emitPath: false,
-          checkStrictly: false,
-          value: 'id',
-          label: 'supTypeName',
-          children: 'children',
-        }" placeholder="请选择供应商类别" style="width: 200px" clearable />
+        <BaseEnumCascader v-model="queryParams.supTypeId" :options="segmentOptions" value-key="id"
+          label-key="supTypeName" :filterable="false" placeholder="请选择供应商类别" :width="200" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleSearch">
@@ -41,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, watch, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { SupplierSegment } from "@/types/cost/supplier/supplier-ledger-type.ts";

@@ -3,14 +3,8 @@
   <div class="project-cost-category-page">
     <el-form :model="queryParams" inline>
       <el-form-item label="项目名称">
-        <el-cascader v-model="queryParams.projId" :options="projectTreeData" :show-all-levels="false" :props="{
-          expandTrigger: 'hover',
-          emitPath: false,
-          checkStrictly: false,
-          value: 'orgId',
-          label: 'orgName',
-          children: 'children',
-        }" placeholder="请选择项目" style="width: 240px" filterable clearable @change="handleChange" />
+        <BaseEnumCascader v-model="queryParams.projId" :options="projectTreeData" value-key="orgId" label-key="orgName"
+          expand-trigger="hover" placeholder="请选择项目" :width="240" @change="handleChange" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -51,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api.ts";

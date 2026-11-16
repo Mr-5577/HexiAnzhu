@@ -23,7 +23,7 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -41,22 +41,9 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <!-- <el-form-item prop="conTypeId" label="合同分类" required>
-                <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
-                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable />
-              </el-form-item> -->
               <el-form-item prop="conTypeId" label="合同分类" required>
-                <!-- <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
-                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable /> -->
-                <el-cascader v-model="formData.conTypeId" :options="conTypeOptions" :collapse-tags-tooltip="true"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'hover',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'id',
-                    label: 'conTypeName',
-                    children: 'children',
-                  }" placeholder="请选择合同分类" style="width: 100%" clearable filterable />
+                <BaseEnumCascader v-model="formData.conTypeId" :options="conTypeOptions" value-key="id"
+                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -87,7 +74,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="管理类型" prop="manageType" required>
-                <EnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
+                <BaseEnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -109,13 +96,13 @@
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="计价方式" prop="priceType" required>
-                <EnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="产值确认方式" prop="payMethod" required>
-                <EnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                <BaseEnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -188,18 +175,18 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需办理结算" prop="needSettle">
-                <EnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
+                <BaseEnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
                   placeholder="请选择是否需办理结算" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <EnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="印章类型" prop="sealTypes">
-                <EnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
+                <BaseEnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
                   :disabled="!formData.needSeal || isReadonly" placeholder="请选择印章类型" />
               </el-form-item>
             </el-col>
@@ -227,6 +214,9 @@
             </template>
           </DetailTableCard>
         </FormCard>
+
+        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
+        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片5：供方信息 ====== -->
         <FormCard id="card-supplier" icon="🏢" title="供方信息" :disabled="isReadonly"
@@ -293,7 +283,11 @@
           </DetailTableCard>
         </FormCard>
 
-
+        <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
+          :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus"
+          :warning-status="cstMData.allocWarn" :bizType="'CON_MAIN'" :bizBillId="billData.id"
+          @selectData="getSelectCostAlloc" />
 
         <!-- ====== 卡片7：合同附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="合同附件" :disabled="isReadonly"
@@ -311,14 +305,10 @@
         </FormCard>
       </el-form>
     </div>
-    
+
     <!-- ============ 悬浮定位栏 ============ -->
     <FloatNav :items="navCards" />
 
-    <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
-    <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-      :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-      :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
 
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" @select="handleMainConSelect" />
@@ -344,10 +334,11 @@ import {
 import BaseUpload from "@/components/base/base-upload.vue";
 import FormCard from "@/components/base/base-form-card.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import SummaryBar from "@/components/business/summary-bar.vue";
+import StampTaxCard from "@/components/business/stamp-tax-card.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.vue";
 import ChooseAwardItemDialog from "@/components/business/choose-bid-award-item-dialog.vue";
@@ -364,6 +355,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "contract-ledger-form" });
 
@@ -461,8 +453,11 @@ defineExpose({
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .contract-basic-form {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

@@ -6,7 +6,7 @@
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
             <el-form-item label="审批状态" prop="statusList">
-              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+              <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                 placeholder="请选择审批状态" :width="'220px'" />
             </el-form-item>
             <el-form-item label="创建日期" prop="createDate">
@@ -16,7 +16,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" clearable style="width:636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单号、合同编号、创建人" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -74,7 +74,8 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "engineering-price" });
 

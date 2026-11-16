@@ -11,11 +11,11 @@
                         <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" />
                     </el-form-item>
                     <el-form-item label="签证类型" prop="visaType">
-                        <EnumSelect v-model="queryParams.visaType" :options="VisaTypeEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.visaType" :options="VisaTypeEnum" clearable
                             placeholder="请选择签证类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
@@ -31,9 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、供应商名称、创建人" clearable
-                    style="width:636px" />
-
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、签证单号、合同编号、合同名称、供应商名称、创建人" width="636px" />
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                     @click="handleRefresh">
                     <el-icon>
@@ -104,9 +102,10 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { VisaTypeEnum } from "@/constants/contract-manage/enums";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "visa-manage-bill" });
 

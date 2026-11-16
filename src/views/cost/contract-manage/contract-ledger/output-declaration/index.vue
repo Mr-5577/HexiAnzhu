@@ -17,7 +17,7 @@
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
             <el-form-item label="审批状态" prop="status">
-              <EnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
+              <BaseEnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
                 :width="'220px'" />
             </el-form-item>
 
@@ -38,8 +38,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入产值单号、标题、合同编号、合同名称、供应商名称、创建人" clearable
-            style="width:636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入产值单号、标题、合同编号、合同名称、供应商名称、创建人" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -97,7 +96,8 @@ import { useUserStore } from "@/stores/user-store";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "output-declaration" });
 

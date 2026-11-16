@@ -6,24 +6,14 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="供应商名称" prop="supName">
@@ -31,7 +21,7 @@
                     </el-form-item>
 
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <EnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
 
@@ -114,7 +104,8 @@ import {
     CreditCard, Warning, BellFilled,
     Document as DocumentIcon,
 } from '@element-plus/icons-vue'
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'
@@ -154,7 +145,6 @@ const queryParams = ref({
 })
 
 // ---------- 引用与状态 ----------
-const queryRef = ref()
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])
 const projectOptions = ref([])

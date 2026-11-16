@@ -6,24 +6,14 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="请款日期" prop="applyDate">
@@ -38,45 +28,23 @@
                     </el-form-item>
 
                     <el-form-item label="支付公司" prop="payCompId">
-                        <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable
-                            style="width: 220px">
-                            <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="费用所属组织" prop="finaOrgId">
-                        <el-cascader v-model="queryParams.finaOrgId" :options="orgOptions" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: false,
-                            }" placeholder="请选择组织" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
+                            label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="科目名称" prop="finaSubId">
-                        <el-cascader v-model="queryParams.finaSubId" :options="subjectOptions" :show-all-levels="false"
-                            :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'subName',
-                                children: 'children',
-                                multiple: false,
-                            }" placeholder="请选择科目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
+                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="审批状态" prop="wfStatus">
-                        <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" clearable
-                            style="width: 220px">
-                            <el-option v-for="item in reportEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
+                            placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="归档日期" prop="archDate">
@@ -87,7 +55,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -131,6 +99,7 @@
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import type { TableColumnItem } from "@/components/base/base-table.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import dayjs from "dayjs";
@@ -145,6 +114,8 @@ import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "payment-detail" });
 
@@ -221,7 +192,7 @@ const columns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     {
-        prop: "reqAmt", label: "请款金额", width: 130, showSummary: true, formatter: (v) => formatThousandWithPlaces(v),
+        prop: "reqAmt", label: "请款金额", width: 130, formatter: (v) => formatThousandWithPlaces(v),
         headerTip: {
             icon: "QuestionFilled",
             content: "请款单据实际请款金额",

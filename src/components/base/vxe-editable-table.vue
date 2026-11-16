@@ -72,7 +72,7 @@ import {
     resolveComponent,
     nextTick,
 } from "vue";
-import { Refresh } from "@element-plus/icons-vue";
+import { Refresh, Edit } from "@element-plus/icons-vue";
 import type { VxeGridInstance, VxeGridProps } from "vxe-table";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
@@ -196,6 +196,8 @@ export interface EditableColumn {
     disabledTip?: string | ((row: any) => string | null | undefined);
     /** 占位符文本 */
     placeholder?: string;
+    /** 一个用来判断该日期是否被禁用的函数，接受一个 Date 对象作为参数。应该返回一个 Boolean 值。 */
+    disabledDate?: (time: Date) => boolean; // 仅对日期选择器有效
     /** 选项数据，支持静态数组或动态函数 */
     options?: Array<any> | ((row: any) => Array<any>);
     /** 选项的标签字段名，默认 'label' */
@@ -479,13 +481,13 @@ watch(
         if (newData === internalData.value) return;
 
         // 内容相同（浅比较）→ 也跳过，避免无意义重载
-        // if (
-        //     Array.isArray(newData) &&
-        //     newData.length === internalData.value.length &&
-        //     newData.every((r, i) => r === internalData.value[i])
-        // ) {
-        //     return;
-        // }
+        if (
+            Array.isArray(newData) &&
+            newData.length === internalData.value.length &&
+            newData.every((r, i) => r === internalData.value[i])
+        ) {
+            return;
+        }
 
         // 把新数据直接赋给 internalData；内部始终与 props.modelValue 保持同一引用。
         internalData.value = Array.isArray(newData) ? newData : [];
@@ -725,7 +727,7 @@ const gridOptions = computed<VxeGridProps>(() => ({
  * @param tipConfig 提示配置
  * @returns VNode 渲染函数
  */
-const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig) => {
+const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig, showEditIcon = false, showRequired = false) => {
     // 使用 h 函数创建自定义表头
     return () => {
         // 获取图标组件（默认 QuestionFilled）
@@ -734,6 +736,73 @@ const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig) => {
 
         // 获取 Tooltip 组件
         const Tooltip = resolveComponent("el-tooltip");
+
+        const children: any[] = [];
+        // 必填图标
+        if (showRequired) {
+            children.push(
+                h("span", {
+                    class: "header-required-icon",
+                    style: {
+                        width: "6px",
+                        height: "15px",
+                        color: "#f56c6c"
+                    },
+                }, "*"),
+            );
+        }
+        // 可编辑铅笔图标（手动补回，替代被覆盖的 vxe 原生图标）
+        if (showEditIcon) {
+            children.push(
+                h(Edit, {
+                    class: "header-edit-icon",
+                    style: {
+                        width: "16px",
+                        height: "16px",
+                        flexShrink: 0,
+                    },
+                }),
+            );
+        }
+        // 标题
+        children.push(h("span", { class: "header-label" }, title));
+        // 提示图标（使用 el-tooltip 包裹）
+        children.push(
+            h(
+                Tooltip,
+                {
+                    content: tipConfig.content,
+                    placement: tipConfig.placement || "top",
+                    effect: "dark",
+                    popperStyle: {
+                        maxWidth: tipConfig.width || "300px",
+                        wordBreak: "break-word",
+                    },
+                },
+                {
+                    default: () =>
+                        h(
+                            "span",
+                            {
+                                class: "header-tip-icon",
+                                style: {
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    cursor: "help",
+                                    color: "#909399",
+                                    fontSize: "14px",
+                                    flexShrink: 0,
+                                },
+                            },
+                            [
+                                h(Icon, {
+                                    style: { width: "14px", height: "14px" },
+                                }),
+                            ],
+                        ),
+                },
+            ),
+        );
 
         // 返回包含标题和图标的 VNode
         return h(
@@ -744,51 +813,11 @@ const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig) => {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: "4px",
+                    gap: "2px",
+                    marginTop: "5px",
                 },
             },
-            [
-                // 表头标题文本
-                h("span", { class: "header-label" }, title),
-                // 提示图标（使用 el-tooltip 包裹）
-                h(
-                    Tooltip,
-                    {
-                        content: tipConfig.content,
-                        placement: tipConfig.placement || "top",
-                        effect: "dark",
-                        popperStyle: {
-                            maxWidth: tipConfig.width || "300px",
-                            wordBreak: "break-word",
-                        },
-                    },
-                    {
-                        default: () =>
-                            h(
-                                "span",
-                                {
-                                    class: "header-tip-icon",
-                                    style: {
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        cursor: "help",
-                                        color: "#909399",
-                                        fontSize: "14px",
-                                        marginLeft: "2px",
-                                    },
-                                },
-                                [
-                                    h(Icon, {
-                                        style: {
-                                            width: "14px",
-                                            height: "14px",
-                                        },
-                                    }),
-                                ],
-                            ),
-                    },
-                ),
-            ],
+            children,
         );
     };
 };
@@ -803,6 +832,7 @@ const getEditRender = (col: EditableColumn): any => {
         size: "small",
         placeholder: col.placeholder || "",
         disabled: false,
+        clearable: true,
     };
 
     switch (col.editType) {
@@ -813,7 +843,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     multiple: col.multiple || false,
-                    clearable: true,
                     filterable: true,
                 },
             };
@@ -833,7 +862,6 @@ const getEditRender = (col: EditableColumn): any => {
                     controlConfig: {
                         enabled: false,
                     },
-                    clearable: true,
                 },
             };
         }
@@ -846,6 +874,7 @@ const getEditRender = (col: EditableColumn): any => {
                     type: "date",
                     format: "YYYY-MM-DD",
                     valueFormat: "YYYY-MM-DD",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
@@ -858,31 +887,33 @@ const getEditRender = (col: EditableColumn): any => {
                     type: "datetime",
                     format: "YYYY-MM-DD HH:mm:ss",
                     valueFormat: "YYYY-MM-DD HH:mm:ss",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
 
-
         case "year": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "year",
-                    format: "yyyy",
-                    valueFormat: "yyyy",
+                    format: "YYYY",
+                    valueFormat: "YYYY",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
 
         case "month": {
             return {
-                name: "VxeDatePicker",
+                name: "ElDatePicker",
                 props: {
                     ...commonProps,
                     type: "month",
-                    format: "yyyy-MM",
-                    valueFormat: "yyyy-MM",
+                    format: "YYYY-MM",
+                    valueFormat: "YYYY-MM",
+                    disabledDate: col.disabledDate || undefined,
                 },
             };
         }
@@ -897,7 +928,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     options: rawOptions,
-                    clearable: true,
                     filterable: true,
                     showAllLevels: false, // 是否显示完整路径
                     collapseTags: true, // 多选时是否折叠tag
@@ -927,7 +957,6 @@ const getEditRender = (col: EditableColumn): any => {
                 props: {
                     ...commonProps,
                     type: "text",
-                    clearable: true,
                 },
             };
         }
@@ -1008,7 +1037,7 @@ const convertColumn = (col: EditableColumn): any => {
     if (col.type === "expand") {
         return {
             type: "expand",
-            width: col.width || 34,
+            width: col.width || 50,
             align: col.align || "center",
             fixed: col.fixed,
             slots: col.slots || { content: "expandContent" },
@@ -1064,7 +1093,12 @@ const convertColumn = (col: EditableColumn): any => {
     if (col.headerTip && col.label) {
         // 如果用户已经自定义了 slots.header，则不覆盖
         if (!baseCol.slots.header) {
-            baseCol.slots.header = createHeaderWithTip(col.label, col.headerTip);
+            // 非只读 + 列未显式关闭编辑
+            const showEditIcon = !props.readonly && col.editable !== false;
+            // 非只读 + 列显示设置了必填校验
+            const required = col.editRules?.some((r) => r.required);
+            const showRequired = !props.readonly && required;
+            baseCol.slots.header = createHeaderWithTip(col.label, col.headerTip, showEditIcon, showRequired);
         }
     }
 
@@ -1446,14 +1480,69 @@ const clearSelection = () => {
     gridRef.value?.clearRadioRow?.();
     selectedRows.value = [];
 };
+/**
+ * 校验表格（全量校验）
+ * @param full true = 校验全部行；false = 只校验有修改的行（需 keepSource: true）
+ * @returns errMap：校验失败返回错误映射；通过返回 null/undefined
+ */
+const validateTable = async (full = true) => {
+    const grid = gridRef.value;
+    if (!grid) return null;
+    // 关键：先退出当前正在编辑的单元格，把最新值落到数据上
+    await (grid as any).clearEdit?.();
+    return await grid.validate(full);
+};
+
+/**
+ * 校验并弹消息（对齐官方示例的行为）
+ * @returns { valid: boolean; errMap: any }
+ */
+const validateWithMessage = async (options?: {
+    successMsg?: string;
+    errorMsg?: string;
+    /** 校验失败后是否定位到第一个错误行 */
+    focusFirstError?: boolean;
+}) => {
+    const errMap = await validateTable(true);
+
+    if (errMap) {
+        ElMessage.error(options?.errorMsg ?? "校验不通过，请检查标红单元格");
+
+        // 可选：自动定位到第一个错误行
+        // if (options?.focusFirstError) {
+        //   const firstKey = Object.keys(errMap)[0];
+        //   const errRow: any = errMap[firstKey];
+        //   if (errRow?.row) {
+        //     (gridRef.value as any)?.scrollToRow?.(errRow.row);
+        //     gridRef.value?.setActiveRow?.(errRow.row);
+        //   }
+        // }
+        return { valid: false, errMap };
+    }
+
+    ElMessage.success(options?.successMsg ?? "校验成功");
+    return { valid: true, errMap: null };
+};
 
 // 外部替换数据（数组引用变化）时刷新合计；单元格内编辑的合计刷新由 handleEditClosed 负责
 watch(
     () => internalData.value,
-    () => {
+    (newData, oldData) => {
         if (props.showFooter) {
             nextTick(() => {
                 gridRef.value?.updateFooter?.();
+            });
+        }
+        // 树形数据 + expandAll：当数据从“空”重新加载为“有数据”时，
+        // vxe-grid 不会再次应用 expandAll，需要手动重新展开全部。
+        // 注意：仅“空 → 非空”时触发，避免用户手动收起/展开后被勾选变化重置。
+        const isReloadFromEmpty =
+            Array.isArray(newData) &&
+            newData.length > 0 &&
+            (!Array.isArray(oldData) || oldData.length === 0);
+        if (props.treeConfig?.expandAll && isReloadFromEmpty) {
+            nextTick(() => {
+                gridRef.value?.setAllTreeExpand?.(true);
             });
         }
     },
@@ -1564,6 +1653,10 @@ defineExpose({
     /** 设置指定行的展开状态 */
     setRowExpand: (row: any, expand: boolean) =>
         gridRef.value?.setRowExpand(row, expand),
+    /** 只校验，返回 errMap */
+    validate: validateTable,
+    /** 校验 + 消息提示 + 返回是否通过 */
+    validateEvent: validateWithMessage,
 });
 </script>
 
@@ -1669,6 +1762,15 @@ defineExpose({
 
             // 调整body单元格样式
             .vxe-table--body {
+
+                // 调整展开行图标的位置
+                .col--expand {
+                    .vxe-body-cell--wrapper {
+                        display: flex;
+                        justify-content: center;
+                    }
+                }
+
                 tr td {
                     .vxe-cell {
                         padding: 0 8px !important; // 去掉单元格默认的内边距
@@ -1720,7 +1822,7 @@ defineExpose({
     :deep(.vxetable-cell-locked) {
         .vxe-cell {
             position: relative; // 作为锁图标的定位上下文
-            color: #adadad; // 禁用单元格文字颜色
+            color: #8a8989; // 禁用单元格文字颜色
             cursor: not-allowed; // 禁用单元格鼠标样式
         }
 

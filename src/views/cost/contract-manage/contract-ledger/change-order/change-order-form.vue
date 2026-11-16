@@ -389,7 +389,7 @@ watch(totalChangeAmt, (val) => {
 const conDialogVisible = ref(false);
 // 选择合同
 const handleLinkCon = async () => {
-  if (isDetail.value) return;
+  if (!isSuperAdmin.value && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning("请先选择项目");
     return;
@@ -849,8 +849,11 @@ defineExpose({
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .basic-form-content {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

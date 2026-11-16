@@ -127,6 +127,14 @@ const resolveBizRoute = async (
     case "CON_PRE_SETTLE":
     case "CON_SETTLE":
     case "NCON_PROC": {
+      // 结算最终文件上传
+      if (subBizCode === "SETTLE_FILE") {
+        return buildRoutePath("/oa/con/settle/final-file", {
+          billId, // 单据ID
+          bizId, // 业务ID
+        })
+      }
+      // 成本分摊
       if (subBizCode === "COST") {
         switch (mode) {
           case "edit":

@@ -216,4 +216,20 @@ export const reportManageApi = {
       "post",
     );
   },
+  /** 印花税统计报表 */
+  getStampTaxReport: (data: any) => {
+    return http.post("/con/stampTaxReport", data);
+  },
+  /** 导出 印花税统计报表 */
+  exportStampTaxReport: (
+    data: any,
+    filename: string = "印花税统计报表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/con/stampTaxReport",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
 };

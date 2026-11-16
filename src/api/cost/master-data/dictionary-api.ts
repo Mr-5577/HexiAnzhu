@@ -156,10 +156,10 @@ export const dictionaryApi = {
   /**
    * 根据业务板块查询费用类型
    * @param data - 查询参数
-   * @param data.segId - 业务板块ID
+   * @param data.segIdList - 业务板块ID
    */
-  getCostTypeListBySegId: (data: { segId: number }) => {
-    return http.formPost("/mainData/finaType/getList", data);
+  getCostTypeListBySegId: (data: { segIdList: number[] }) => {
+    return http.post("/mainData/finaType/getList", data);
   },
 
   /**

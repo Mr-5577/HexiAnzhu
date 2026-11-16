@@ -6,11 +6,8 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projId">
@@ -27,11 +24,9 @@
                     </el-form-item>
 
                     <el-form-item label="产品业态" prop="prodIds">
-                        <el-select v-model="queryParams.prodIds" placeholder="请选择产品业态" multiple collapse-tags clearable
-                            style="width: 220px">
-                            <el-option v-for="item in productOptions" :key="item.id" :label="item.prodName"
-                                :value="item.id" />
-                        </el-select>
+
+                        <BaseEnumSelect v-model="queryParams.prodIds" :options="productOptions" multiple
+                            placeholder="请选择产品业态" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="目标成本版本" prop="costMid">
@@ -144,6 +139,7 @@ import { calcMaxDepth, levelMap, warnEnum, segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
 import ExecStatistics from './exec-statistics.vue'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: 'target-cost-execution-analysis' })
 

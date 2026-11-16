@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<Props>(), {
   placeholder: "请选择",
   disabled: undefined,
   multiple: false,
-  clearable: false,
+  clearable: true,
   filterable: true,
   width: "100%",
   valueKey: "value",

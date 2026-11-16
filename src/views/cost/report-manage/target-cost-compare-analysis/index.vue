@@ -6,24 +6,13 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220"
                             @change="handleProjectChange" />
                     </el-form-item>
                     <el-form-item label="基准版期间" prop="basePeriodDate">
@@ -44,20 +33,12 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item label="基准版类型" prop="baseVersionType">
-                        <el-select v-model="queryParams.baseVersionType" placeholder="请选择类型" :clearable="true"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option v-for="item in verTypeOptions" :key="item.value" :label="item.label"
-                                :value="item.value" />
-
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.baseVersionType" :options="verTypeOptions"
+                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
                     <el-form-item label="目标版类型" prop="targetVersionType">
-                        <el-select v-model="queryParams.targetVersionType" placeholder="请选择类型" :clearable="true"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option v-for="item in verTypeOptions" :key="item.value" :label="item.label"
-                                :value="item.value" />
-
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.targetVersionType" :options="verTypeOptions"
+                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -106,9 +87,11 @@ import { dictMapping } from '@/utils/dict-mapping'
 import TargetCostStatistics from './target-cost-statistics.vue'
 import { ElMessage } from 'element-plus'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: 'target-cost-comparison-analysis' })
 

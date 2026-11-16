@@ -66,6 +66,8 @@ export const PERMISSIONS = {
   PAY_LEDGER_REG: "payment-ledger:register", // 付款台账-登记
   PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-入账
   PAY_LEDGER_REVOKE: "payment-ledger:revoke", // 付款台账-入账撤回
+  INVOICE_MANAGE_PASS: "invoice-manage:pass", // 发票管理-人工通过
+  INVOICE_MANAGE_REJECT: "invoice-manage:reject", // 发票管理-人工驳回
 
   // 报表管理
   CON_OVERVIEW_EXPORT: "contract-overview:export", // 合同执行概览-导出
@@ -80,6 +82,7 @@ export const PERMISSIONS = {
   PROJECT_PAY_EXPORT: "project-pay:export", // 财务支付分析(项目)-导出
   SUP_PERFORM_EXPORT: "sup-perform:export", // 供应商履约支付-导出
   MATERIAL_DETAIL_EXPORT: "material-detail:export", // 材料接收产值申报明细-导出
+  STAMP_TAX_EXPORT: "stamp-tax:export", // 印花税统计报表-导出
 
   // 系统角色权限
   DEPT_PERM_EDIT: "department-permissions:edit", // 部门权限-编辑

@@ -6,23 +6,14 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projId" required>
-                        <el-cascader v-model="queryParams.projId" :options="projectData" :show-all-levels="false"
-                            :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                            }" placeholder="请选择项目" style="width: 220px" :clearable="false" filterable
+                        <BaseEnumCascader v-model="queryParams.projId" :options="projectData" value-key="orgId"
+                            label-key="orgName" :clearable="false" placeholder="请选择项目" :width="220"
                             @change="handleSearch" />
                     </el-form-item>
 
@@ -46,7 +37,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" clearable style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -161,9 +152,12 @@ import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import { useRoute, useRouter } from "vue-router";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "project-output" });
 

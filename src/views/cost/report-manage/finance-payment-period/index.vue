@@ -6,24 +6,14 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
+                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
 
                     <el-form-item label="付款期间" prop="payDate">
@@ -40,11 +30,8 @@
                     </el-form-item> -->
 
                     <el-form-item label="支付公司" prop="payCompId">
-                        <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable
-                            style="width: 220px">
-                            <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -112,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
@@ -127,6 +115,7 @@ import { buildTreeAndFillData } from '../utils/finance-payment-period.ts'
 import { PERMISSIONS } from '@/constants/permission.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { formatDateRange } from '@/utils/date-util.ts'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: 'finance-payment-period' })
 

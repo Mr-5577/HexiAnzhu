@@ -6,7 +6,7 @@
       <!-- 筛选区域 -->
       <!-- <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
         <el-form-item label="关键字" prop="keyWord">
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" clearable style="width: 300px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" width="300px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleQuery">查询</el-button>
@@ -28,6 +28,7 @@
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

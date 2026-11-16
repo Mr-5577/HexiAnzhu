@@ -17,11 +17,11 @@
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true">
             <el-form-item label="变更类型" prop="changeType">
-              <EnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
+              <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
                 :width="'220px'" />
             </el-form-item>
             <el-form-item label="审批状态" prop="statusList">
-              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+              <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                 placeholder="请选择审批状态" :width="'220px'" />
             </el-form-item>
             <el-form-item label="合同分类" prop="conTypeIdList">
@@ -35,8 +35,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、变更名称、创建人" clearable
-            style="width:576px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、变更名称、创建人" width="576px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -96,9 +95,10 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { useUserStore } from "@/stores/user-store";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "change-order" });
 

@@ -29,7 +29,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="关键字" prop="keyWord">
-        <el-input v-model="queryParams.keyWord" placeholder="请输入标题、事项名称、事项编号、创建人" clearable style="width:552px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、事项名称、事项编号、创建人" width="552px" />
       </el-form-item>
 
       <el-form-item>
@@ -57,6 +57,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import mdApi from "@/api/system/md-api";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

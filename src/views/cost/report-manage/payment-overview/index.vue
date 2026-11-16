@@ -6,28 +6,18 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
           <el-form-item label="业务板块" prop="segId">
-            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
-              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName" valueKey="id"
+              :clearable="false" placeholder="请选择业务板块" :width="'220px'" @change="changeSeg" />
           </el-form-item>
 
           <el-form-item label="项目名称" prop="projIds">
-            <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'orgId',
-                label: 'orgName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+            <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
+              children-key="children" :multiple="true" placeholder="请选择项目" width="220px" />
           </el-form-item>
 
           <el-form-item label="支付公司" prop="payCompId">
-            <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable style="width: 220px">
-              <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName" :value="item.id" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="归属月份" prop="belongMonth">
@@ -41,9 +31,8 @@
           </el-form-item>
 
           <el-form-item label="审批状态" prop="wfStatus">
-            <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" style="width: 220px">
-              <el-option v-for="item in reportEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple placeholder="请选择审批状态"
+              :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="入账状态" prop="isLocked">
@@ -66,30 +55,20 @@
               style="width: 220px" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'id',
-                label: 'finaTypeName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
           </el-form-item>
           <el-form-item label="归档日期" prop="archDate">
             <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
           <el-form-item label="请款类型" prop="reqType">
-            <EnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+            <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
               :width="'220px'" />
           </el-form-item>
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" clearable
-          style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" width="636px" />
         <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
           <el-icon>
             <Search />
@@ -210,15 +189,17 @@ import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
-import { buildTree } from "@/utils/tree";
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 
 defineOptions({ name: "payment-overview" });
 
@@ -241,10 +222,16 @@ const queryParams = ref({
   keyWord: undefined,
 });
 
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+  if (!queryParams.value.segId) return [];
+  if (queryParams.value.segId === 9999) return [2, 7];
+  return [queryParams.value.segId];
+});
+
 const segOptions = ref([]);
 const projectOptions = ref([]);
 const companyOptions = ref([]);
-const feeTypeOptions = ref([]);
 const financeAllocVisible = ref(false);
 const currentRow = ref(null);
 
@@ -637,28 +624,14 @@ const changeSeg = (val: number) => {
   queryParams.value.projIds = [];        // 清空项目
   queryParams.value.payCompId = undefined;
   companyOptions.value = [];
-  queryParams.value.finaTypeIds = [];
-  feeTypeOptions.value = [];
   if (val) {
     if (val === 9999) {
       // 选择全部 → 加载地产板块的公司
       getCompanyList(2);
-      // 加载地产板块的费用类型
-      getpayTypeOptions(2);
     } else {
       getCompanyList(val);
-      getpayTypeOptions(val);
     }
   }
-};
-// 查询费用类型
-const getpayTypeOptions = async (segId: number) => {
-  try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
-    if (res.code === 200) {
-      feeTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) { }
 };
 // 获取板块下的公司
 const getCompanyList = async (segId: number) => {

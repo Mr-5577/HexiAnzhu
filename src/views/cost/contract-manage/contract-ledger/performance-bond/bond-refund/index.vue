@@ -7,7 +7,7 @@
         <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
             <el-form-item label="审批状态" prop="statusList">
-              <EnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+              <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
                 placeholder="请选择审批状态" :width="'220px'" />
             </el-form-item>
             <el-form-item label="业务类型" prop="refundTypeId">
@@ -22,7 +22,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入金额或附件关键字" clearable style="width: 300px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入金额或附件关键字" width="300px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -74,9 +74,10 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { perfBondApi } from "@/api/cost/contract-manage/performance-bond-api";
 import { PerformanceBondReturnList } from "@/types/cost/contract-manage/performance-bond-type.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "bond-refund" });
 

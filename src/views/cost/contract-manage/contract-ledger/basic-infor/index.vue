@@ -101,7 +101,6 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
@@ -206,11 +205,9 @@ const formData = ref(initFormData());
 // 下拉选项数据（用于显示名称映射）
 const companyOptions = ref([]);
 const segOptions = ref([]);
-const conTypeOptions = ref([]);
 const projectOptions = ref([]);
 const supplierOptions = ref([]);
 const proProfOptions = ref([]);
-const acctProjOptions = ref([]);
 const paymentTypeOptions = ref([]);
 
 // 明细表数据
@@ -443,35 +440,6 @@ const { getDictList, loadDicts } = useDict(
   { treeDictCodes: [] },
 );
 
-// 获取名称映射方法
-const getConTypeName = (id: number) => {
-  const find = (list: any[], targetId: number): string => {
-    for (const item of list) {
-      if (item.id === targetId) return item.conTypeName;
-      if (item.children) {
-        const result = find(item.children, targetId);
-        if (result) return result;
-      }
-    }
-    return "";
-  };
-  return find(conTypeOptions.value, id);
-};
-
-const getCompanyName = (id: number) => {
-  const find = (list: any[], targetId: number): string => {
-    for (const item of list) {
-      if (item.id === targetId) return item.mguName;
-      if (item.children) {
-        const result = find(item.children, targetId);
-        if (result) return result;
-      }
-    }
-    return "";
-  };
-  return find(companyOptions.value, id);
-};
-
 const getProjectName = (id: number) => {
   const find = (list: any[], targetId: number): string => {
     for (const item of list) {
@@ -494,16 +462,6 @@ const getSegName = (id: number) => {
 const getSupplierName = (id: number) => {
   const item = supplierOptions.value.find((v: any) => v.id === id);
   return item?.supName || "";
-};
-
-const getAcctProjName = (id: number) => {
-  const item = acctProjOptions.value.find((v: any) => v.id === id);
-  return item?.dicLabel || "";
-};
-
-const getProProfName = (id: number) => {
-  const item = proProfOptions.value.find((v: any) => v.id === id);
-  return item?.dicLabel || "";
 };
 
 const getPaymentTypeName = (id: number) => {
@@ -780,18 +738,6 @@ const getSupplierList = async () => {
   }
 };
 
-// 获取合同分类
-const getConTypeList = async () => {
-  try {
-    const res = await conTypeApi.getConTypeList();
-    if (res.code === 200) {
-      conTypeOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取合同分类失败:", error);
-  }
-};
-
 // 初始化数据字典
 const initDictData = async () => {
   await loadDicts();
@@ -806,7 +752,6 @@ const initOptions = async () => {
     getSegOptions(),
     getProjectOptions(),
     getSupplierList(),
-    getConTypeList(),
     initDictData(),
   ]);
 };

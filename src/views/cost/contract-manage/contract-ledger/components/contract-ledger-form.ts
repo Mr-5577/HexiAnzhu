@@ -158,6 +158,13 @@ export function useContractForm(
     accountName: "",
     bankAccount: "",
     remark: "",
+    // ===== 印花税信息（纯展示）=====
+    stampSubId: null,
+    stampSubName: "",
+    stampSubRate: null,
+    stampAmt: null,
+    stampTax: null,
+    stampPeriod: "",
   });
 
   const formData = ref<ContractFormData>(initFormData());
@@ -564,7 +571,7 @@ export function useContractForm(
     );
   const getConTypeList = () =>
     loadOptions(
-      () => conTypeApi.getConTypeList({ segId: formData.value.segId }),
+      () => conTypeApi.getConTypeList({ segIdList: [formData.value.segId] }),
       conTypeOptions,
       "获取合同分类失败:",
       (d) => buildTree(d),
@@ -813,6 +820,13 @@ export function useContractForm(
       accountName: conMainExt?.accountName || "",
       bankAccount: conMainExt?.bankAccount || "",
       remark: conMainExt?.remark || "",
+      // ===== 印花税信息（纯展示）=====
+      stampSubId: conMainExt?.stampSubId ?? null,
+      stampSubName: conMainExt?.stampSubName || "",
+      stampSubRate: conMainExt?.stampSubRate ?? null,
+      stampAmt: conMainExt?.stampAmt ?? null,
+      stampTax: conMainExt?.stampTax ?? null,
+      stampPeriod: conMainExt?.stampPeriod || "",
     };
   };
 

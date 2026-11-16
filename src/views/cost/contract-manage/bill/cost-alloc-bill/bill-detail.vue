@@ -12,46 +12,38 @@
                         </el-select>
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
+                            label-key="orgName" children-key="children" :multiple="true" placeholder="请选择项目"
+                            width="220px" />
                     </el-form-item>
                     <el-form-item label="分摊状态" prop="allocStatus">
-                        <EnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" clearable
-                            placeholder="请选择状态" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
+                            clearable placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="单据类型" prop="bizTypes">
-                        <EnumSelect v-model="queryParams.bizTypes" :options="bizTypeEnum" multiple clearable
+                        <BaseEnumSelect v-model="queryParams.bizTypes" :options="bizTypeEnum" multiple clearable
                             placeholder="请选择单据类型" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="事项类别" prop="rowType">
-                        <EnumSelect v-model="queryParams.rowType" :options="businessTypeEnum" clearable
-                            placeholder="请选择事项类别" :width="'220px'" />
-                    </el-form-item>
                     <el-form-item label="生产专业" prop="proProf">
-                        <EnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.proProf" :options="busiSpecIdEnum" clearable
                             placeholder="请选择生产专业" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
                     </el-form-item>
+                    <el-form-item label="费用类型" prop="finaTypeIds">
+                        <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
+                    </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
                             placeholder="请选择产值确认方式" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称、甲方签约公司、甲方经办人" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同/事项名称、合同/事项编号、供应商名称、甲方签约公司、甲方经办人"
+                    width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -99,15 +91,17 @@
 
         <!-- 成本分摊弹窗 -->
         <CostAllocDialog v-model="costAllocVisible" :bizBillId="currentData?.bizBillId" :bizType="currentData.bizType"
-            :dialogMode="'edit'" />
+            :dialogMode="'edit'" @select="getDataList" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 import { ElMessage } from "element-plus";
 import { billDetailColumns } from "./columns";
 import { allocStatusEnum, businessTypeEnum, PayTypeEnum, bizTypeEnum, CON_BIZ_TYPES, NCON_BIZ_TYPES } from "@/constants/contract-manage/enums.ts";
@@ -116,6 +110,7 @@ import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-ap
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "bill-detail" });
 
@@ -126,13 +121,20 @@ const ALL_ALLOC_BIZ_TYPES = new Set([...CON_BIZ_TYPES, ...NCON_BIZ_TYPES]);
 const queryParams = ref({
     segId: undefined,
     projIdList: [],
-    allocStatus: undefined,
+    allocStatus: [],
     bizTypes: [],
-    rowType: undefined,
     proProf: undefined,
     conTypeIdList: [],
+    finaTypeIds: [],
     payMethod: undefined,
     keyWord: undefined,
+});
+
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
 });
 
 // 是否有定位参数
@@ -279,7 +281,8 @@ const handleAlloc = (row: any) => {
 };
 
 // 板块切换 → 清空项目
-const changeSeg = () => {
+const changeSeg = (val) => {
+    // 清空与板块强关联的下级数据
     queryParams.value.projIdList = [];
 };
 
@@ -316,14 +319,13 @@ const getSegOptions = async () => {
         console.error("获取业务板块列表失败:", error);
     }
 };
-
 // 设置默认选中第一个业务归属
 const selectedDefaultSeg = () => {
     if (segOptions.value && segOptions.value.length > 0) {
         const firstSeg = segOptions.value[0];
         if (firstSeg) {
             queryParams.value.segId = firstSeg.id;
-            changeSeg();
+            changeSeg(firstSeg.id);
         }
     }
 };

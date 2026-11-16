@@ -22,15 +22,15 @@
                 clearable filterable />
             </el-form-item>
             <el-form-item label="产值确认方式" prop="payMethod">
-              <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
+              <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
                 :width="'210px'" />
             </el-form-item>
             <el-form-item label="合同类型" prop="conProperty">
-              <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
+              <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
                 :width="'210px'" />
             </el-form-item>
             <!-- <el-form-item label="签署状态" prop="signStatus">
-              <EnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+              <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
                 :width="'210px'" />
             </el-form-item> -->
             <el-form-item label="创建日期" prop="time">
@@ -45,8 +45,7 @@
           </el-form>
         </template>
         <template #actions>
-          <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-            style="width: 636px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" width="636px" />
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </template>
@@ -84,11 +83,12 @@ import {
   getLabel,
 } from "@/constants/contract-manage/enums";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import mdApi from "@/api/system/md-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 // Props
 interface Props {

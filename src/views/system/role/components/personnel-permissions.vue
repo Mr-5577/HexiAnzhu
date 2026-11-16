@@ -27,8 +27,8 @@
         </div>
       </template>
     </base-table>
-    <add-personnel-permissions v-model="modalVisible" :tree-data="empTreeData" :roleId="props?.roleId"
-      :isSuper="props?.isSuper" :tableData="tableData" @success="handleSuccess"></add-personnel-permissions>
+    <add-personnel-permissions v-model="modalVisible" :roleId="props?.roleId" :isSuper="props?.isSuper"
+      :tableData="tableData" @success="handleSuccess"></add-personnel-permissions>
   </div>
 </template>
 
@@ -191,7 +191,6 @@ watch(
     if (val) {
       // console.log("新的ID：", val);
       nextTick(() => {
-        getEmpTreeData();
         getDataList();
       });
     }

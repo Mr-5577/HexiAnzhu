@@ -251,4 +251,14 @@ export const independentRoutes = [
       isKeepAlive: false,
     },
   },
+  {
+    path: "/oa/con/settle/final-file",
+    name: "oa-con-settle-final-file",
+    component: () =>
+      import("@/views/cost/contract-manage/contract-ledger/contract-settle/oa-final-settle-file.vue"),
+    meta: {
+      title: "合同结算-最终结算文件",
+      isKeepAlive: false,
+    },
+  },
 ];

@@ -216,7 +216,7 @@ export const settleTypeEnum = [
 /** 事项类别 */
 export const businessTypeEnum = [
   { value: "CON", label: "合同类" },
-  { value: "NCON", label: "立项类" },
+  { value: "NCON_PROC", label: "立项类" },
 ];
 
 // 辅助函数：根据value获取label

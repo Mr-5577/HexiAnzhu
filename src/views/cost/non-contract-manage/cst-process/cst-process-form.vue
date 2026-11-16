@@ -41,8 +41,21 @@
                 }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
+            <!-- 预估税率、预估税额：仅费用类型所属大类为建安类时显示 -->
+            <template v-if="isJianAnFeeType">
+              <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                <el-form-item prop="taxRate" label="预估税率(%)" required>
+                  <el-input-number v-model="formData.taxRate" :min="0" :max="100" :precision="2" :step="0.01"
+                    :controls="false" placeholder="请输入0-100之间的数字" style="width: 100%" :disabled="isReadonly" />
+                </el-form-item>
+              </el-col>
+              <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                <el-form-item prop="taxAmt" label="预估税额" required>
+                  <el-input-number v-model="formData.taxAmt" :min="0" :precision="2" :controls="false" placeholder=""
+                    style="width: 100%" disabled />
+                </el-form-item>
+              </el-col>
+            </template>
             <el-col :span="24">
               <el-form-item label="事项说明" prop="remark">
                 <el-input v-model="formData.remark" type="textarea" :rows="4" maxlength="500" show-word-limit
@@ -52,10 +65,10 @@
           </el-row>
         </div>
 
-        <!-- 成本分摊  费用类型所属大类为建安类，并且是编辑/查看时显示  :visible="isShowCostAllocation && formData.processAmt > 0" -->
-        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)"
-          :visible="isShowCostAllocation" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-          :bizType="'NCON_PROC'" :bizBillId="processData.nconBillId" @selectData="getSelectCostAllocation" />
+        <!-- 成本分摊  费用类型所属大类为建安类 时显示 -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)" :visible="isJianAnType"
+          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="'NCON_PROC'"
+          :bizBillId="processData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 相关附件 -->
         <div class="item-card">
@@ -72,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, useTemplateRef } from "vue";
+import { ref, computed, watch, nextTick, onMounted, useTemplateRef } from "vue";
 import {
   ElMessage,
   ElMessageBox,
@@ -88,6 +101,7 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { dateUtil } from "@/utils/date-util";
 import { buildTree } from "@/utils/tree";
+import { toBig, roundToTwo } from "@/utils/big-number";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
@@ -142,10 +156,14 @@ const initFormData = () => ({
   processNo: "", // 事项编号
   processAmt: 0, // 事项计划金额
   finaTypeId: "", // 费用类型
+  taxRate: null as number | null, // 预估税率(%)，仅建安类必填
+  taxAmt: null as number | null, // 预估税额，含税金额按预估税率价税分离计算
   remark: "", // 事项说明
 });
 // 表单数据
 const formData = ref(initFormData());
+// 详情回显期间为 true：跳过预估税额的自动重算/清空，保留后端已保存的值
+const isBackfilling = ref(false);
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const feeTypeFlatOptions = ref([]);
@@ -196,44 +214,8 @@ const isReadonly = computed(() => {
   return isDetail.value || !!billData.value.status
 });
 
-// 表单校验规则
-const formRules: FormRules = {
-  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
-  segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
-  projId: [{ required: true, message: "请选择项目", trigger: "change" }],
-  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
-  processName: [
-    { required: true, message: "请输入事项名称", trigger: "change" },
-  ],
-  finaTypeId: [
-    { required: true, message: "请选择费用类型", trigger: "change" },
-  ],
-  processAmt: [
-    { required: true, message: "请输入事项计划金额", trigger: "change" },
-    {
-      type: "number",
-      message: "请输入有效的数字",
-      trigger: "change",
-    },
-    {
-      validator: (_rule, value, callback) => {
-        if (value < 0) {
-          callback(new Error("事项计划金额不能小于0"));
-        } else {
-          callback();
-        }
-      },
-      trigger: "change",
-    },
-  ],
-  remark: [{ max: 500, message: "说明不能超过500个字符", trigger: "blur" }],
-};
-
 // 费用类型所属大类是不是建安类
-const isShowCostAllocation = computed(() => {
-  // 新增不显示成本分摊
-  if (isAdd.value) return false;
-
+const isJianAnFeeType = computed(() => {
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
   const id = Number(formData.value.finaTypeId);
@@ -246,9 +228,120 @@ const isShowCostAllocation = computed(() => {
   const largeData = feeTypeFlatOptions.value.find(
     (item) => Number(item.id) === Number(targetData.pid),
   );
-  // 如果大类存在且 finaTypeCode === '03'（建安类），则显示成本分摊
+  // 如果大类存在且 finaTypeCode === '03'（建安类）
   return !!(largeData && largeData.finaTypeCode === "03");
 });
+
+// 表单校验规则（保存、提交共用）：只有建安类才加入预估税率/预估税额的校验
+const formRules = computed<FormRules>(() => {
+  const rules: FormRules = {
+    bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
+    segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
+    projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+    compId: [{ required: true, message: "请选择公司", trigger: "change" }],
+    processName: [
+      { required: true, message: "请输入事项名称", trigger: "change" },
+    ],
+    finaTypeId: [
+      { required: true, message: "请选择费用类型", trigger: "change" },
+    ],
+    processAmt: [
+      { required: true, message: "请输入事项计划金额", trigger: "change" },
+      {
+        type: "number",
+        message: "请输入有效的数字",
+        trigger: "change",
+      },
+      {
+        validator: (_rule, value, callback) => {
+          if (value < 0) {
+            callback(new Error("事项计划金额不能小于0"));
+          } else {
+            callback();
+          }
+        },
+        trigger: "change",
+      },
+    ],
+    remark: [{ max: 500, message: "说明不能超过500个字符", trigger: "blur" }],
+  };
+
+  if (isJianAnFeeType.value) {
+    rules.taxRate = [
+      { required: true, message: "请输入预估税率", trigger: "change" },
+      {
+        validator: (_rule, value, callback) => {
+          if (value === null || value === undefined || value === "") {
+            callback(new Error("请输入预估税率"));
+            return;
+          }
+          const num = Number(value);
+          if (!Number.isFinite(num)) {
+            callback(new Error("预估税率只能输入数字"));
+            return;
+          }
+          if (num < 0 || num > 100) {
+            callback(new Error("预估税率必须在0-100之间"));
+            return;
+          }
+          if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
+            callback(new Error("预估税率最多保留两位小数"));
+            return;
+          }
+          callback();
+        },
+        trigger: "change",
+      },
+    ];
+    rules.taxAmt = [
+      {
+        required: true,
+        message: "通过事项计划金额和预估税率计算",
+        trigger: "change",
+      },
+    ];
+  }
+  return rules;
+});
+
+// 成本分摊：建安类且非新增时才显示
+const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
+
+// 建安类：事项计划金额为含税金额，按价税分离计算预估税额（与成本分摊口径一致）
+//   不含税金额 = 含税金额 ÷ (1 + 预估税率 ÷ 100)
+//   预估税额   = 含税金额 - 不含税金额（四舍五入保留两位小数）
+// 非建安类：隐藏字段并清空两个值，避免把脏数据带到保存/提交参数里
+watch(
+  () =>
+    [
+      isJianAnFeeType.value,
+      formData.value.processAmt,
+      formData.value.taxRate,
+    ] as const,
+  () => {
+    // 编辑/详情回显期间不重算、不清空，保留后端已保存的预估税率与预估税额
+    if (isBackfilling.value) return;
+    // 非建安类隐藏字段并清空两个值，避免把脏数据带到保存/提交参数里
+    if (!isJianAnFeeType.value) {
+      formData.value.taxRate = null;
+      formData.value.taxAmt = null;
+      formRef.value?.clearValidate(["taxRate", "taxAmt"]);
+      return;
+    }
+    // 税率未填写时不生成税额，保持空值以触发必填校验
+    if (formData.value.taxRate == null) {
+      formData.value.taxAmt = null;
+      return;
+    }
+    // 预估税额 = 含税金额 ÷ (1 + 税率/100) × 税率/100
+    const amtIncl = toBig(Number(formData.value.processAmt) || 0); // 含税金额
+    const rate = toBig(formData.value.taxRate).dividedBy(100); // 税率，10 -> 0.1
+    const amtExcl = amtIncl.dividedBy(toBig(1).plus(rate));
+    formData.value.taxAmt = roundToTwo(amtIncl.minus(amtExcl));
+    formRef.value?.clearValidate("taxAmt");
+  },
+  { immediate: true },
+);
 
 const getSelectCostAllocation = (data: any) => {
   console.log("选中的成本分摊数据:", data);
@@ -271,9 +364,10 @@ const changeProject = async (value: number) => {
   }
 };
 // 查询费用类型
-const getpayTypeOptions = async (value: number) => {
+const getpayTypeOptions = async (segId: number) => {
+  if (!segId) return;
   try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: value });
+    const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: [segId] });
     if (res.code === 200) {
       feeTypeFlatOptions.value = res.data || [];
       feeTypeOptions.value = buildTree(res.data || []);
@@ -290,6 +384,7 @@ const handleUploadSuccess = (file: any) => {
 // 加载合同详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!props.cstProcessId) return;
+  isBackfilling.value = true;
   try {
     const res = await cstProcessApi.getCstProcessDetail({
       id: props.cstProcessId,
@@ -321,6 +416,9 @@ const loadDetail = async () => {
       formData.value.processNo = process.processNo || "";
       formData.value.processAmt = process.processAmt || "";
       formData.value.finaTypeId = process.finaTypeId || undefined;
+
+      formData.value.taxRate = process.taxRate ? roundToTwo(process.taxRate) : null; // 预估税率(%)
+      formData.value.taxAmt = process.taxAmt ?? null; // 预估税额（回显期间不重算，保留后端值）
       formData.value.remark = process.remark || "";
 
       formData.value.deptName = flowBase?.deptName || "";
@@ -337,6 +435,11 @@ const loadDetail = async () => {
       }
     }
   } catch (error) { }
+  finally {
+    // 等本轮响应式更新（含 watch 回调）执行完，再解除回显保护
+    await nextTick();
+    isBackfilling.value = false;
+  }
 };
 const buildSaveParams = () => {
   let params = {
@@ -360,6 +463,8 @@ const buildSaveParams = () => {
       processName: formData.value.processName, // 事项名称
       processAmt: formData.value.processAmt, // 事项计划金额
       finaTypeId: formData.value.finaTypeId, // 费用类型
+      taxRate: formData.value.taxRate, // 预估税率(%)，非建安类为 null
+      taxAmt: formData.value.taxAmt, // 预估税额（自动计算），非建安类为 null
       remark: formData.value.remark, // 事项说明
       status: 0,
       nconBillId: undefined,

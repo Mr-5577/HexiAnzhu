@@ -20,56 +20,35 @@
           </el-button>
         </div>
       </div>
-
-      <base-table :columns="mainColumns" :tableData="mainTableData" :rowKey="'uuid'" :pagination="false"
-        :show-toolbar="false" :auto-height="false" :height="'100%'" :border="true" :stripe="true" :isExpandAll="true">
-        <!-- 展开行：显示明细子表格 -->
-        <template #expand="{ row }">
-          <div class="expand-table-wrapper">
-            <div class="expand-title">拆分明细</div>
-            <template v-if="!isView">
-              <editable-table ref="getDedTableRef(row)" :row-key="'uuid'" v-model="row.finaDs" :columns="detailColumns"
-                :pagination="false" :highlight-current-row="false" :show-summary="false" :compactEmpty="true"
-                :editable="true" :on-save="handleSave" :max-height="'150px'">
-                <template #actions="{ row: detailRow, $index }">
-                  <!-- <el-button type="primary" link :disabled="detailRow?._disableSplit" @click="handleSplitDetail(row, detailRow, $index)">
-                    拆分
-                  </el-button> -->
-                  <!-- 必须保留一条数据并且regPayAmtSum已付金额大于0就不能删除 -->
-                  <!-- <el-button type="danger" link :disabled="row.finaDs?.length <= 1 || detailRow?.regPayAmtSum > 0" @click="handleDeleteDetail(row, $index)">
-                    删除
-                  </el-button> -->
-                  <!-- <el-button type="primary" link :disabled="!detailRow?._canSplit"
-                    @click="handleSplitDetail(row, detailRow, $index)">
-                    拆分
-                  </el-button> -->
-                  <el-button type="primary" link :disabled="!canSplitDetail(row, detailRow)"
-                    @click="handleSplitDetail(row, detailRow, $index)">
-                    拆分
-                  </el-button>
-                  <el-button type="danger" link :disabled="row.finaDs?.length <= 1 || !detailRow?._canDelete"
-                    @click="handleDeleteDetail(row, $index)">
-                    删除
-                  </el-button>
-                </template>
-              </editable-table>
-            </template>
-
-            <template v-else>
-              <base-table :columns="viewColumns" :tableData="row.finaDs || []" :rowKey="'uuid'" :pagination="false"
-                :show-toolbar="false" :auto-height="false" :max-height="'150px'" :border="true" :stripe="true"
-                :isExpandAll="true" :compactEmpty="true"></base-table>
-            </template>
-          </div>
-        </template>
-
+      <vxe-editable-table ref="financeVxeTableRef" v-model="mainTableData" :columns="mainColumns" :rowKey="'uuid'"
+        :readonly="true" :pagination="false" :expand-config="expandConfig">
         <!-- 差额 -->
         <template #diffAmount="{ row }">
           <span :class="getDiffClass(getDiffAmount(row))">
             {{ formatMoney(getDiffAmount(row)) }}
           </span>
         </template>
-      </base-table>
+
+        <!-- 展开行：显示明细子表格 -->
+        <template #expandContent="{ row }">
+          <div class="expand-table-wrapper">
+            <div class="expand-title">拆分明细({{ row.finaDs?.length || 0 }})</div>
+            <vxe-editable-table v-model="row.finaDs" :columns="detailColumns" :rowKey="'uuid'" :readonly="isView"
+              :pagination="false" :height="'150px'" @data-change="handleRowChange">
+              <template #actions="{ row: detailRow, rowIndex }">
+                <el-button type="primary" link :disabled="!canSplitDetail(row, detailRow)"
+                  @click="handleSplitDetail(row, detailRow)">
+                  拆分
+                </el-button>
+                <el-button type="danger" link :disabled="row.finaDs?.length <= 1 || !detailRow?._canDelete"
+                  @click="handleDeleteDetail(row, rowIndex)">
+                  删除
+                </el-button>
+              </template>
+            </vxe-editable-table>
+          </div>
+        </template>
+      </vxe-editable-table>
     </el-card>
   </div>
 </template>
@@ -81,7 +60,6 @@ import { List } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRoute, useRouter } from "vue-router";
 import { v4 as uuidv4 } from "uuid";
-import EditableTable from "@/components/base/editable-table.vue";
 import { EditableColumn } from "@/components/base/editable-table.vue";
 import { buildTree } from "@/utils/tree";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
@@ -90,7 +68,7 @@ import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
 import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
-import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, formatThousandWithPlaces } from "@/utils/big-number.ts";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api.ts";
 
 defineOptions({ name: "finance-allocation" });
@@ -114,6 +92,18 @@ const props = withDefaults(defineProps<Props>(), {
 const router = useRouter();
 const route = useRoute();
 
+// ===== 展开行配置 =====
+const expandConfig = {
+  // 点击行是否展开/收起
+  trigger: "default", // 'default' | 'row' | 'cell'
+  expandAll: true, // 是否默认展开所有行
+  accordion: false, // 是否同时只允许展开一行
+  showIcon: true, // 是否显示展开图标
+  // 图标展开方向
+  iconOpen: "vxe-icon-square-minus",
+  iconClose: "vxe-icon-square-plus",
+};
+
 // 单据ID
 let billId = route.query?.billId ? Number(route.query.billId) : undefined;
 // 业务ID
@@ -130,22 +120,13 @@ const isView = computed(() => {
 });
 
 const submitLoading = ref(false);
+// 主表数据
+const mainTableData = ref([]);
 // 科目列表
 const subjectOptions = shallowRef([]);
 // 组织列表
 const orgOptions = shallowRef([]);
 
-// 存储子表格ref的映射
-const detailTableRefs = reactive<Record<string | number, any>>({});
-
-// 获取子表格ref
-const getDedTableRef = (row: any) => {
-  return (el: any) => {
-    if (el) {
-      detailTableRefs[row.id] = el;
-    }
-  };
-};
 /**
  * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态 _canSplit）
  * 来源1：行内余量 finaSubAmt > regPayAmtSum
@@ -243,199 +224,99 @@ const formatMoney = (value: number): string => {
 
 // 主表列配置
 const mainColumns = computed<TableColumnItem[]>(() => [
-  { type: "expand", width: "50", slot: "expand" },
+  { type: "expand", width: 50, slots: { content: 'expandContent' } },
   { type: "index", label: "序号", width: 60 },
   { prop: "payDesc", label: "摘要", minWidth: 200 },
   { prop: "payWayName", label: "付款方式", width: 100 },
   { prop: "bankName", label: "收款开户行", minWidth: 150 },
   { prop: "accountName", label: "收款账户名", width: 150 },
   { prop: "bankAccount", label: "收款账号", minWidth: 150 },
-  { prop: "payAmt", label: "实际请款金额", minWidth: 120 },
-  { prop: "totalRegPayAmtSum", label: "已付金额", minWidth: 120 },
-  {
-    slot: "diffAmount",
-    label: "差额",
-    minWidth: 120,
-  },
+  { prop: "payAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegPayAmtSum", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
 ]);
 
 // 子表格列配置
 const detailColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60 },
   {
-    prop: "finaSubDesc",
-    label: "摘要",
-    minWidth: 120,
-    editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-    // 有regPayAmtSum字段并且值大于0表示已支付，不可编辑
-    // disabled: (row: any) => {
-    //   const regPayAmt = Number(row.regPayAmtSum) || 0;
-    //   return regPayAmt > 0;
-    // },
+    prop: "finaSubDesc", label: "摘要", minWidth: 200, editable: true, editType: "input",
     disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaSubDesc", required: true, message: "请输入摘要" },
+    ],
   },
   {
-    prop: "finaOrgId",
-    label: "所属组织",
-    minWidth: 100,
-    editable: true,
-    editType: "cascader",
-    showOverflowTooltip: false,
-
-    optionLabelField: "orgName",
-    optionValueField: "id",
+    prop: "finaOrgId", label: "所属组织", width: 200, editable: true, editType: "cascader",
     options: orgOptions.value || [],
-    showAllLevels: false,
-    filterable: true, // 启用过滤
     cascaderProps: {
-      children: "children", // 指定子节点字段名
-      label: "orgName", // 指定标签字段名
-      value: "id", // 指定值字段名
+      childrenField: "children", // 指定子节点字段名
+      labelField: "orgName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
       emitPath: false, // 只返回叶子节点的值
       showAllLevels: false, // 不显示所有层级
       checkStrictly: false,
     },
-    // 有regPayAmtSum字段并且值大于0表示已支付，不可编辑
-    // disabled: (row: any) => {
-    //   const regPayAmt = Number(row.regPayAmtSum) || 0;
-    //   return regPayAmt > 0;
-    // },
     disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaOrgId", required: true, message: "请选择所属组织" },
+    ],
   },
   {
-    prop: "finaSubId",
-    label: "科目名称",
-    minWidth: 100,
-    editable: true,
-    editType: "cascader",
-    showOverflowTooltip: false,
-
-    optionLabelField: "subName",
-    optionValueField: "id",
+    prop: "finaSubId", label: "科目名称", width: 200, editable: true, editType: "cascader",
     options: subjectOptions.value || [],
-    showAllLevels: false,
     cascaderProps: {
-      children: "children", // 指定子节点字段名
-      label: "subName", // 指定标签字段名
-      value: "id", // 指定值字段名
+      childrenField: "children", // 指定子节点字段名
+      labelField: "subName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
       emitPath: false, // 只返回叶子节点的值
       showAllLevels: false, // 不显示所有层级
       checkStrictly: false,
-      filterable: true, // 启用过滤
     },
-    // 有regPayAmtSum字段并且值大于0表示已支付，不可编辑
-    // disabled: (row: any) => {
-    //   const regPayAmt = Number(row.regPayAmtSum) || 0;
-    //   return regPayAmt > 0;
-    // },
     disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaSubId", required: true, message: "请选择科目名称" },
+    ],
   },
   {
-    prop: "finaSubAmt",
-    label: "分摊金额",
-    minWidth: 100,
-    editable: true,
-    editType: "number",
-    showOverflowTooltip: false,
-    // disabled: (row: any) => row._disableSplit,
+    prop: "finaSubAmt", label: "分摊金额", width: 200, editable: true, editType: "number",
     disabled: (row: any) => !row._canEdit,
+    formatter: (val) => formatThousandWithPlaces(val),
+    editRules: [
+      { field: "finaSubAmt", required: true, message: "请输入分摊金额" },
+    ],
   },
-  {
-    label: "操作",
-    width: 180,
-    slot: "actions",
-    fixed: "right",
-  },
+  { label: "操作", width: 180, slots: { default: "actions" }, editable: false, fixed: "right" },
 ]);
-const viewColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "finaSubDesc", label: "摘要", minWidth: 120 },
-  { prop: "finaOrgName", label: "所属组织", minWidth: 100 },
-  { prop: "finaSubName", label: "科目名称", minWidth: 100 },
-  { prop: "finaSubAmt", label: "分摊金额", minWidth: 100 },
-];
 
-const mainTableData = ref([]);
-
-// 保存单元格数据
-const handleSave = async ({ row, column, newValue, oldValue, rowIndex }) => {
-  // console.log("保存行数据:", row, column, newValue, oldValue, rowIndex);
-  if (column === "finaSubAmt") {
+// 子表格数据编辑
+const handleRowChange = (params) => {
+  console.log("params", params);
+  const { field, newValue, oldValue, row } = params
+  if (field === "finaSubAmt") {
     const regPay = toBig(row.regPayAmtSum || 0);
     const newAmt = toBig(newValue || 0);
 
     if (newAmt.isLessThanOrEqualTo(0)) {
       ElMessage.warning("分摊金额必须大于 0");
-      refreshRowState(row);        // 刷新状态
+      refreshRowState(row); // 刷新状态
       return;
     }
     if (regPay.isGreaterThan(0) && newAmt.isLessThan(regPay)) {
       ElMessage.warning(
         `分摊金额不能小于已实付 ${regPay.decimalPlaces(2).toString()}`
       );
+      row.finaSubAmt = regPay.toNumber(); // 重置为已实付金额
       refreshRowState(row);        // 刷新状态
       return;
     }
   }
   refreshRowState(row);
-};
+}
 
 // 拆分明细（新增一行）
-// const handleSplitDetail = (parentRow: any, detailRow: any, index: number) => {
-//   if (detailRow._isAccounted) {
-//     ElMessage.warning("已入账，不允许调整");
-//     return;
-//   }
-
-//   const regPay = toBig(detailRow.regPayAmtSum || 0);
-//   const finaAmt = toBig(detailRow.finaSubAmt || 0);
-//   const mainAmt = toBig(parentRow.payAmt || 0);
-//   const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
-//   const diff = mainAmt.minus(detailTotal); // 主表未分配差额
-
-//   let newAmt: number; // 新行默认金额
-
-//   if (finaAmt.isGreaterThan(regPay)) {
-//     // 来源1：行内有余量 → 新行拿走余量，原行保留实付
-//     newAmt = finaAmt.minus(regPay).toNumber();
-//     detailRow.finaSubAmt = regPay.toNumber();
-//   } else if (finaAmt.isEqualTo(regPay) && diff.isGreaterThan(0)) {
-//     // 来源2：金额 == 实付，且主表有未分配差额 → 原行不变，新行 = 差额
-//     newAmt = diff.toNumber();
-//   } else {
-//     ElMessage.warning(
-//       regPay.isGreaterThan(0)
-//         ? "本行金额已全部实付，且主表无未分配差额"
-//         : "本行无可拆分金额"
-//     );
-//     return;
-//   }
-
-//   const isConPay = props.bizType === "CON_PAY" || bizType === "CON_PAY";
-//   const newDetail: any = {
-//     uuid: uuidv4(),
-//     id: undefined,
-//     payWayId: parentRow.payWayId,
-//     finaSubDesc: detailRow.finaSubDesc || "",
-//     finaOrgId: undefined,
-//     finaSubId: undefined,
-//     finaSubAmt: newAmt,
-//     regPayAmtSum: 0,
-//     pmWayId: detailRow.pmWayId,
-//     ...(isConPay
-//       ? { conBillId: detailRow.conBillId || undefined }
-//       : { nconBillId: detailRow.nconBillId || undefined }),
-//   };
-
-//   refreshRowState(detailRow);
-//   Object.assign(newDetail, calcRowState(newDetail));
-
-//   parentRow.finaDs = [...parentRow.finaDs, newDetail];
-// };
-// 拆分明细（新增一行）
-const handleSplitDetail = (parentRow: any, detailRow: any, index: number) => {
+const handleSplitDetail = (parentRow: any, detailRow: any) => {
+  // console.log("handleSplitDetail", parentRow, detailRow);
   if (detailRow._isAccounted) {
     ElMessage.warning("已入账，不允许调整");
     return;
@@ -495,7 +376,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any, index: number) => {
 
 // 删除明细
 const handleDeleteDetail = async (parentRow: any, index: number) => {
-
+  // console.log("handleDeleteDetail", parentRow, index);
   const detail = parentRow.finaDs[index];
 
   if (detail?._isAccounted) {
@@ -586,23 +467,6 @@ const validateData = () => {
 const validateDetails = (data: any[]) => {
   const safeData = data ?? [];
   const errors: string[] = [];
-  // for (const item of safeData) {
-  //   for (const detail of item.finaDs || []) {
-  //     const { finaSubAmt, regPayAmtSum, finaSubDesc } = detail;
-  //     // 只校验有 regPayAmtSum 字段且大于 0 的明细 - 使用 BigNumber
-  //     if (regPayAmtSum !== undefined && regPayAmtSum !== null) {
-  //       const regAmt = toBig(regPayAmtSum);
-  //       const amt = toBig(finaSubAmt || 0);
-  //       if (regAmt.isGreaterThan(0)) {
-  //         if (amt.isLessThanOrEqualTo(0)) {
-  //           errors.push(`分摊金额必须大于0`);
-  //         } else if (amt.isGreaterThan(regAmt)) {
-  //           errors.push(`拆分明细“${finaSubDesc}”分摊金额不能超过已付 ${regAmt.decimalPlaces(2).toString()}`);
-  //         }
-  //       }
-  //     }
-  //   }
-  // }
   for (const item of safeData) {
     for (const detail of item.finaDs || []) {
       const { finaSubAmt, regPayAmtSum, finaSubDesc, _isAccounted } = detail;
@@ -644,6 +508,7 @@ const handleSubmit = async () => {
     ElMessage.error(msg);
     return false;
   }
+  // 校验数据是否完整
   const allValid = validateData();
   if (!allValid) return false;
 
@@ -653,16 +518,7 @@ const handleSubmit = async () => {
     mainTableData.value?.flatMap((item) => item.finaDs ?? []) ?? [];
 
   const newData = detailList.map((item) => {
-    const {
-      uuid,
-      _canEdit,
-      _canSplit,
-      _canDelete,
-      _isAccounted,
-      _minAmount,
-      _disableSplit,
-      ...rest
-    } = item;
+    const { uuid, _canEdit, _canSplit, _canDelete, _isAccounted, _minAmount, _disableSplit, ...rest } = item;
     return {
       ...rest,
       allocStatus: 1, // 分摊状态,0-未分摊 1-已分摊 2-部分分摊
@@ -764,13 +620,6 @@ const processAllocData = (
     if (hasFinaDs) {
       // 有数据：使用原有数据，记录补充 uuid
       finaDs = item.finaDs.map((fd: any) => {
-        // // 使用当前行自己的 regPayAmtSum 和 finaSubAmt 判断
-        // const regAmt = toBig(fd.regPayAmtSum || 0); // 已付金额
-        // const finaAmt = toBig(fd.finaSubAmt || 0);
-        // // 判断是否可拆分： 分摊金额 == 已付金额  不可拆分
-        // const canSplit = finaAmt.isEqualTo(regAmt);
-        // return { ...fd, uuid: uuidv4(), _disableSplit: canSplit };
-
         const state = calcRowState(fd);       // ← 用统一函数
         return { ...fd, uuid: uuidv4(), regPayAmtSum: fd.regPayAmtSum || 0, ...state };
       });
