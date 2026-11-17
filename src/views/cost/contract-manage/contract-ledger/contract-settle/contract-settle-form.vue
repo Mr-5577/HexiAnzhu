@@ -288,7 +288,7 @@
         <!-- ============ 应付尾款 ============ -->
         <FormCard id="card-finalPay" icon="💴" title="应付尾款" v-model:collapsed="collapsedCards.finalPay">
           <vxe-editable-table ref="finalPayTableRef" v-model="finalPayTable" :columns="finalPayColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :minHeight="'150px'" :maxHeight="'260px'">
+            :readonly="true" :pagination="false" :show-footer="true" :minHeight="'150px'" :maxHeight="'260px'">
           </vxe-editable-table>
         </FormCard>
 
@@ -328,7 +328,7 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import FormCard from "@/components/base/base-form-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { dateUtil } from "@/utils/date-util";
+import { dateUtil, safeFormatDate } from "@/utils/date-util";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
 import { bigSum, formatThousandWithPlaces, roundBy, toBig } from "@/utils/big-number";
 import { useGoBack } from "@/composables/use-go-back";
@@ -546,6 +546,7 @@ const dedColumns = [
 // 应付尾款表格
 const finalPayTable = ref([]);
 const finalPayColumns = [
+  { type: "index", label: "序号", width: 60 },
   {
     prop: "payTypeId", label: "款项类型", minWidth: 120,
     formatter: (val) => {
@@ -553,8 +554,9 @@ const finalPayColumns = [
       return tagetData?.dicLabel || "";
     }
   },
-  { prop: "costPayAmt", label: "应付金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "payDate", label: "计划付款日期", minWidth: 120 },
+  { prop: "costPayAmt", label: "应付金额", minWidth: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "payDate", label: "计划付款日期", minWidth: 120, formatter: (val) => safeFormatDate(val) },
+  { prop: "applyDesc", label: "备注", minWidth: 200 },
 ];
 
 // 表单校验规则
