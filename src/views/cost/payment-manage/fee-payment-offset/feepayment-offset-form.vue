@@ -1,4 +1,4 @@
-<!-- 请款冲销 表单 -->
+<!-- 费用报销-请款冲销 表单 -->
 <template>
     <div class="basic-form-content">
         <!-- ============ 顶部操作栏 ============ -->
@@ -96,16 +96,18 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useUserStore } from "@/stores/user-store";
 import { dateUtil } from "@/utils/date-util";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
+import { buildTree } from "@/utils/tree";
 
-defineOptions({ name: "payment-write-off-form" });
+defineOptions({ name: "feepayment-offset-form" });
 
 interface Props {
     mode?: "add" | "edit" | "detail";
-    writeOffId?: number;
+    offsetId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
     mode: "add",
-    writeOffId: undefined,
+    offsetId: undefined,
 });
 
 const userStore = useUserStore();
@@ -171,11 +173,7 @@ const formRules = ref({
     payId: [{ required: true, message: "请选择冲销请款单", trigger: "change" }],
 });
 
-const feeTypeOptions = [
-    { label: "建安费", value: 1 },
-    { label: "营销费", value: 2 },
-    { label: "管理费", value: 3 },
-];
+const feeTypeOptions = ref([])
 // 请款类型（冲销信息可编辑列）
 const writeOffTypeOptions = [
     { label: "来票冲账", value: 1 },
@@ -245,9 +243,25 @@ const annexFileList = ref<any[]>([]);
 const handleFileSuccess = (file: any) => {
     annexFileList.value.push(file);
 };
-
+// 查询费用类型
+const getPayTypeOptions = async (segId: number) => {
+    if (!segId) return
+    try {
+        const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: [segId] });
+        if (res.code === 200) {
+            feeTypeOptions.value = buildTree(res.data || []);
+        }
+    } catch (error) {
+        console.log(error);
+    }
+};
 const changeProject = (_value: number) => {
     // 实际：根据项目回填 segId / compId，并清空明细
+
+    // 通过板块查询费用类型
+    if (formData.value.segId) {
+        getPayTypeOptions(formData.value.segId)
+    }
 };
 
 const openPayDialog = () => {
