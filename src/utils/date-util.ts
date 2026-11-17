@@ -116,7 +116,23 @@ export function safeFormatDate(
   const d = dayjs(value);
   return d.isValid() ? d.format(format) : fallback;
 }
+/** 转为当月第一天，返回 'YYYY-MM-DD' */
+export const toMonthFirstDay = (
+  value?: string | number | Date | Dayjs | null,
+): string => {
+  if (!value) return undefined;
+  const d = dayjs(value);
+  return d.isValid() ? d.startOf("month").format("YYYY-MM-DD") : undefined;
+};
 
+/** 转为当月最后一天，返回 'YYYY-MM-DD' */
+export const toMonthLastDay = (
+  value?: string | number | Date | Dayjs | null,
+): string => {
+  if (!value) return undefined;
+  const d = dayjs(value);
+  return d.isValid() ? d.endOf("month").format("YYYY-MM-DD") : undefined;
+};
 /**
  * dayjs 实例，用于复杂的日期操作
  * @example

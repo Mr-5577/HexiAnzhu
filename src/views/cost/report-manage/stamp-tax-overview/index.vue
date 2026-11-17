@@ -18,8 +18,8 @@
                             :labelKey="'dicLabel'" multiple placeholder="请选择税目" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="归属期间" prop="periodDate">
-                        <el-date-picker v-model="queryParams.periodDate" type="daterange" range-separator="至"
-                            value-format="YYYY-MM-DD" start-placeholder="开始月份" end-placeholder="结束月份"
+                        <el-date-picker v-model="queryParams.periodDate" type="monthrange" range-separator="至"
+                            value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份"
                             style="width: 220px" />
                     </el-form-item>
                     <!-- <el-form-item label="合同分类" prop="conTypeIdList">
@@ -81,6 +81,7 @@ import { dictMapping } from "@/utils/dict-mapping";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree";
+import { safeFormatDate, toMonthFirstDay, toMonthLastDay } from "@/utils/date-util";
 
 defineOptions({ name: "stamp-tax-overview" });
 
@@ -156,7 +157,7 @@ const columns: TableColumnItem[] = [
         prop: "stampTaxAmt", label: "印花税额", width: 110,
         formatter: (val) => formatThousandWithPlaces(val),
     },
-    { prop: "stampPeriod", label: "归属期间", width: 100 },
+    { prop: "stampPeriod", label: "归属期间", width: 100, formatter: (val) => safeFormatDate(val) },
     { prop: "mainConSysNo", label: "主合同编号", width: 160 },
     { prop: "conStatusName", label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
@@ -180,11 +181,12 @@ const buildParams = () => {
             segIdList = [segId];
         }
     }
+    
     return {
         ...rest,
         segIdList,
-        periodStart: periodDate?.[0],
-        periodEnd: periodDate?.[1],
+        periodStart: toMonthFirstDay(periodDate?.[0]),
+        periodEnd: toMonthLastDay(periodDate?.[1]),
     };
 };
 
