@@ -804,7 +804,7 @@ const handleChangeSelect = (data) => {
     addProcess()
     if (tableList.value.length > 0) {
       tableList.value[tableList.value.length - 1].srcType = 1;//变更
-      tableList.value[tableList.value.length - 1].srcId = selected.changeConId;
+      tableList.value[tableList.value.length - 1].srcId = selected.detailId;
       tableList.value[tableList.value.length - 1].srcApplyId = selected.createId;
       tableList.value[tableList.value.length - 1].srcApplyDate = selected.createDate;
       tableList.value[tableList.value.length - 1].processName = selected.changeName;

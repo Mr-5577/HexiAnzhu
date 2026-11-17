@@ -18,7 +18,7 @@
         </el-form-item>
       </el-form>
 
-      <base-table ref="tableRef" :row-key="'changeConId'" :columns="tableColumns" :table-data="tableData"
+      <base-table ref="tableRef" :row-key="'detailId'" :columns="tableColumns" :table-data="tableData"
         :loading="tableLoading" :total="total" :current-page="currentPage" :page-size="pageSize" :height="'400px'"
         :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
         @pagination-change="handlePaginationChange">

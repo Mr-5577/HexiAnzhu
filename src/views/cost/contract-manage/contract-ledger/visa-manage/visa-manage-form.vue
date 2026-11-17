@@ -494,7 +494,7 @@ const handleChangeSelect = (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
     const selected = newData[0];
-    formData.value.changeId = selected.changeConId;
+    formData.value.changeId = selected.detailId;
     formData.value.changeName = selected.changeName;
     formData.value.changeType = selected.changeType;
     formData.value.changeReasonId = selected.changeReasonId;

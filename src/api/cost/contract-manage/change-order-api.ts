@@ -39,7 +39,7 @@ export const changeOrderApi = {
     pageNum?: number;
     /** 每页条数（与 pageNum 同时 >0 时返回分页对象） */
     pageSize?: number;
-    /** 合同ID，为空时按数据权限跨合同查全部（作用于变更明细 con_id） */
+    /** 发起时所属合同ID（h_con_bill.con_id，与返回的 conId 同源），为空时按数据权限跨合同查全部 */
     conId?: number;
     /** 单据状态多选（null 或空集合不过滤；0=草稿/10=审批中/40=已审批/80=作废/99=其他） */
     statusList?: number[];
