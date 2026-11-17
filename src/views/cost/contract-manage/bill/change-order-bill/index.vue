@@ -15,8 +15,8 @@
                             placeholder="请选择变更类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
-                            placeholder="请选择审批状态" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable
+                            multiple placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
                     <!-- <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
@@ -31,8 +31,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、变更名称、创建人"
-                    width="636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、变更名称、创建人" width="636px" />
                 <el-button type="primary" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
                     @click="handleRefresh">
                     <el-icon>
@@ -153,7 +152,13 @@ const tableColumns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
-    { prop: "changeNo", label: "变更单号", minWidth: 150, fixed: "left" },
+    {
+        prop: "changeNo", label: "变更单号", minWidth: 150, fixed: "left",
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            handleViewChangeDetail(data)
+        },
+    },
     // { prop: "conSysNo", label: "合同编号", width: 180, fixed: "left" },
     // { prop: "conName", label: "合同名称", width: 180 },
     // { prop: "conTypeName", label: "合同分类", width: 150 },
@@ -170,7 +175,15 @@ const tableColumns: TableColumnItem[] = [
     { prop: "createDate", label: "创建时间", width: 150 },
     { prop: "action", label: "操作", width: 140, fixed: "right", slots: { default: "action" } },
 ];
-
+const handleViewChangeDetail = ({ changeNo }) => {
+    if (!changeNo) return
+    router.push({
+        path: "/bill/con-change-detail",
+        query: {
+            changeNo: changeNo,
+        },
+    });
+}
 // 构建查询参数
 const buildQueryParams = () => {
     const { createDate, ...rest } = queryParams.value;

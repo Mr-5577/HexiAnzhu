@@ -93,9 +93,12 @@ import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import BaseInput from "@/components/base/base-input.vue";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
+import { useRoute, useRouter } from "vue-router";
 
 defineOptions({ name: "con-change-detail" });
 
+const route = useRoute();
+const router = useRouter();
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -132,6 +135,7 @@ const handleReset = () => {
             queryParams.value[key] = undefined;
         }
     });
+    router.replace({ path: route.path, query: {} })
     resetPagination();
     getDataList();
 };
@@ -147,7 +151,13 @@ const tableColumns: any[] = [
             { prop: "conTypeName", label: "合同分类", width: 150 },
             { prop: "conName", label: "合同名称", width: 180 },
             { prop: "supName", label: "供应商名称", width: 180 },
-            { prop: "changeNo", label: "变更单号", width: 160 },
+            {
+                prop: "changeNo", label: "变更单号", width: 160,
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewChangeDetail(data)
+                },
+            },
             { prop: "changeName", label: "变更事项名称", minWidth: 200 },
             { prop: "changeTypeName", label: "变更类型", width: 100 },
             { prop: "changeReasonName", label: "变更原因", width: 160 },
@@ -169,7 +179,13 @@ const tableColumns: any[] = [
     {
         label: "签证办理信息",
         children: [
-            { prop: "visaNo", label: "签证单据号", width: 160 },
+            {
+                prop: "visaNo", label: "签证单据号", width: 160,
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewVisaDetail(data)
+                },
+            },
             { prop: "visaApplyDesc", label: "签证申报说明", width: 200 },
             {
                 prop: "visaApplyAmt", label: "签证申报金额", width: 130,
@@ -193,7 +209,29 @@ const tableColumns: any[] = [
         ],
     },
 ];
-
+// 查看变更单据详情
+const viewChangeDetail = ({ changeId }) => {
+    if (!changeId) return
+    router.push({
+        path: "/bill/change/detail",
+        query: {
+            changeId: changeId, // 变更ID
+        },
+    });
+}
+// 查看签证单据详情
+const viewVisaDetail = (row) => {
+    const { conId, projId, visaId } = row;
+    if (!visaId) return
+    router.push({
+        path: "/con/visa-manage/detail",
+        query: {
+            conId: conId,
+            projId: projId,
+            visaId: visaId,
+        },
+    });
+}
 // 构建查询参数
 const buildQueryParams = () => {
     const { createDate, busiDate, ...rest } = queryParams.value;
@@ -262,8 +300,18 @@ const handleRefresh = () => {
     getDataList();
 };
 
+// 处理查询参数
+const initQueryParams = async () => {
+    console.log("解析路由参数", route.query);
+    if (route.query?.changeNo) {
+        queryParams.value.keyWord = route.query.changeNo as string;
+    }
+};
+
 onMounted(async () => {
+    resetPagination();
     await loadDicts();
+    await initQueryParams();
     await getDataList();
 });
 </script>
