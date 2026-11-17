@@ -1,6 +1,6 @@
-<!-- 请款冲销 列表 -->
+<!-- 非合同请款-请款冲销 列表 -->
 <template>
-    <div class="payment-write-off-wrapper">
+    <div class="cst-payment-offset-wrapper">
         <BaseSearchCard>
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
@@ -86,7 +86,7 @@ import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
-defineOptions({ name: "payment-write-off" });
+defineOptions({ name: "cst-payment-offset" });
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -174,25 +174,25 @@ const handleReset = () => {
 // 新增
 const handleAdd = () => {
     router.push({
-        path: "/ncon/cst-payment/add",
+        path: "/cst/payment-offset/add",
         query: { t: Date.now() },
     });
 };
 // 编辑
 const handleEdit = ({ id }) => {
     router.push({
-        path: "/ncon/cst-payment/edit",
+        path: "/cst/payment-offset/edit",
         query: {
-            writeOffId: id, // 请款冲销ID
+            offsetId: id, // 请款冲销ID
         },
     });
 };
 // 详情
 const handleDetail = ({ id }) => {
     router.push({
-        path: "/ncon/cst-payment/detail",
+        path: "/cst/payment-offset/detail",
         query: {
-            writeOffId: id, // 请款冲销ID
+            offsetId: id, // 请款冲销ID
         },
     });
 };
@@ -217,7 +217,7 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.payment-write-off-wrapper {
+.cst-payment-offset-wrapper {
     height: 100%;
     min-height: 0;
     width: 100%;

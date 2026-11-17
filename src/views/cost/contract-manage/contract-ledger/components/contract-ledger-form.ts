@@ -738,6 +738,13 @@ export function useContractForm(
         accountName: formData.value.accountName,
         bankAccount: formData.value.bankAccount,
         remark: formData.value.remark,
+        // 印花税信息
+        stampSubId: formData.value.stampSubId,
+        stampSubName: formData.value.stampSubName,
+        stampSubRate: formData.value.stampSubRate,
+        stampAmt: formData.value.stampAmt,
+        stampTax: formData.value.stampTax,
+        stampPeriod: formData.value.stampPeriod,
       },
       billPrices: priceTable.value,
       billPayrates: showPayrate.value === true ? payrateTable.value : [],

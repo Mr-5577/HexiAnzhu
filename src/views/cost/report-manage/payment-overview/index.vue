@@ -9,39 +9,36 @@
             <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName" valueKey="id"
               :clearable="false" placeholder="请选择业务板块" :width="'220px'" @change="changeSeg" />
           </el-form-item>
-
           <el-form-item label="项目名称" prop="projIds">
             <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
               children-key="children" :multiple="true" placeholder="请选择项目" width="220px" />
           </el-form-item>
-
-          <el-form-item label="支付公司" prop="payCompId">
+          <!-- <el-form-item label="支付公司" prop="payCompId">
             <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName" valueKey="id"
               placeholder="请选择公司" :width="'220px'" />
+          </el-form-item> -->
+          <el-form-item label="费用所属公司" prop="compId">
+            <BaseEnumSelect v-model="queryParams.compId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
           </el-form-item>
-
           <el-form-item label="归属月份" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
               value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
           </el-form-item>
-
           <el-form-item label="申请日期" prop="applyDate">
             <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
-
           <el-form-item label="审批状态" prop="wfStatus">
             <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple placeholder="请选择审批状态"
               :width="'220px'" />
           </el-form-item>
-
           <el-form-item label="入账状态" prop="isLocked">
             <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
               <el-option label="已入账" :value="true" />
               <el-option label="未入账" :value="false" />
             </el-select>
           </el-form-item>
-
           <el-form-item label="支付状态" prop="payStatus">
             <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" multiple clearable>
               <el-option label="未支付" value="未支付" />
@@ -49,7 +46,6 @@
               <el-option label="全部支付" value="全部支付" />
             </el-select>
           </el-form-item>
-
           <el-form-item label="支付统计月" prop="statMonth">
             <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM" placeholder="请选择支付统计月"
               style="width: 220px" />
@@ -210,6 +206,7 @@ const queryParams = ref({
   segId: undefined,
   projIds: [],
   payCompId: undefined,
+  compId: undefined,
   belongMonth: [],
   applyDate: [],
   wfStatus: [40], // 默认查询已审批通过的请款单
@@ -298,7 +295,7 @@ const columns: any = [
   { prop: "reqTitle", label: "请款标题", width: 180, fixed: "left" },
   { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
   { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
-  { prop: "compName", label: "费用所属公司", width: 120 },
+  { prop: "compName", label: "费用所属公司", width: 150 },
   { prop: "payTypeName", label: "款项类型", width: 100 },
   { prop: "applyUser", label: "申请人", width: 90 },
   { prop: "applyDate", label: "申请日期", width: 100 },

@@ -964,6 +964,13 @@ const buildSubmitParams = () => {
       supCmanTel: formData.value.supCmanTel || "",
       supCmanJob: formData.value.supCmanJob || "",
       remark: formData.value.remark || "",
+      // 印花税信息
+      stampSubId: formData.value.stampSubId,
+      stampSubName: formData.value.stampSubName,
+      stampSubRate: formData.value.stampSubRate,
+      stampAmt: formData.value.stampAmt,
+      stampTax: formData.value.stampTax,
+      stampPeriod: formData.value.stampPeriod,
     },
     addProcesses: formData.value.addType == 1 ? tableList.value : [],
     billPrices: priceTable.value,

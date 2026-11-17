@@ -567,11 +567,12 @@
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'CON_PAY'" card-id="card-invcSplit" />
 
         <!-- ====== 卡片：佣金明细表 ====== -->
-        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex">
-          <el-form-item label="上传明细附件">
+        <FormCard id="card-brokAnnex" icon="📊" title="佣金明细表" v-model:collapsed="collapsedCards.brokAnnex"
+          v-if="conTypeIsChannel">
+          <el-form-item label="上传明细附件" required>
             <base-upload v-model:file-list="annexBrokFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件"
-              size="default" :disabled="isReadonly" @success="handleBrokUploadSuccess" />
+              :showTip="true" :maxSize="100" :accept="'.xlsx'" :unrestricted="false" button-text="选择文件" size="default"
+              :disabled="isReadonly" @success="handleBrokUploadSuccess" />
           </el-form-item>
         </FormCard>
 
@@ -781,6 +782,8 @@ const finaSubOptions = ref([]);
 // 合同分类是否属于建安
 const conTypeIsJianAn = ref(false);
 // 建安类：需报产值合同；非建安类：直接请款，不可超款项比例/合同金额
+// 合同分类是否是“渠道类”，渠道类时才显示 佣金明细表
+const conTypeIsChannel = ref(false);
 
 // ============================================================
 // 子表数据
@@ -1784,8 +1787,10 @@ const getConMainData = async (conId) => {
       // formData.value.paidOutRate = conMain.paidOutRate;
       // formData.value.leavePayAmt = conMain.leavePayAmt;
 
+      // 判断是否是建安类型
       conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, formData.value.conTypeId);
-      ;
+      // 判断是否是渠道类,渠道类ID是 189
+      conTypeIsChannel.value = conMain?.conTypeId == 189;
     }
   } catch (error) {
     console.error("获取合同信息失败:", error);
@@ -1883,7 +1888,11 @@ const backfillData = async (data) => {
     formData.value.belongMonth = payment.belongMonth;
     formData.value.payTypeId = payment.payTypeId;
 
+    // 判断是否是建安类合同
     conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, formData.value.conTypeId);
+    // 判断是否是渠道类,渠道类ID是 189
+    conTypeIsChannel.value = payment?.conTypeId == 189;
+
     await nextTick();
     formRef.value?.clearValidate("finaTypeId");
   }
@@ -1965,8 +1974,20 @@ const canApplySettle = computed(() => {
   return formData.value.needSettle === true && formData.value.conStatus !== 60;
 });
 
+// 佣金明细表附件校验：仅渠道类合同要求必填，非渠道类不校验
+const validateBrokAnnex = (): boolean => {
+  if (conTypeIsChannel.value && (!annexBrokFileList.value || annexBrokFileList.value.length === 0)) {
+    ElMessage.error("渠道类合同必须上传佣金明细表附件！");
+    return false;
+  }
+  return true;
+};
+
 // 提交前校验：扣款明细 / 请款明细 / 收款账号 / 付款合计=实际请款
 const validateDetailTables = async (): Promise<boolean> => {
+  // 渠道类合同：佣金明细表附件必填
+  if (!validateBrokAnnex()) return false;
+
   if (isOffsetByInvoice.value && invoiceMTable.value.length === 0) {
     ElMessage.error("请上传发票！");
     return false;
@@ -2156,7 +2177,8 @@ const buildSubmitParams = () => {
     // 发票冲账明细（来票冲账时的发票总金额分摊明细，非来票冲账传空数组）
     invcSplits: isOffsetByInvoice.value ? invcSplitRef.value?.getSaveData() || [] : [],
     annexList: baseFileList.value || [],
-    annexBrokList: annexBrokFileList.value || [], // 佣金明细表附件（数组，最多一个）
+    // 佣金明细表附件：仅渠道类合同传递，非渠道类传空数组
+    annexBrokList: conTypeIsChannel.value ? (annexBrokFileList.value || []) : [],
   };
 };
 
@@ -2192,6 +2214,9 @@ const handleFormDataSave = async () => {
         return false;
       }
     }
+
+    // 渠道类合同：佣金明细表附件必填
+    if (!validateBrokAnnex()) return false;
     submitLoading.value = true;
 
     const params = buildSubmitParams();

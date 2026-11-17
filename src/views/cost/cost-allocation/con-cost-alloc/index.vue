@@ -877,7 +877,7 @@ const getConProdDetail = () =>
 const getConSettleDetail = () =>
   loadSubConDetail(
     (id) => contractSettleApi.getSettleById({ id, isWithFlow: true }),
-    ({ settle, conMain }) => ({ allocAmt: settle?.applySettleAmt, bldIds: conMain?.bldIds }),
+    ({ settle, conMain }) => ({ allocAmt: settle?.finalSettleAmt, bldIds: conMain?.bldIds }),
   );
 // 加载分摊数据
 const loadAllocationData = async () => {

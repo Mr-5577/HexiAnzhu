@@ -10,12 +10,10 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIds">
                         <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
                             label-key="orgName" multiple placeholder="请选择项目" :width="220" />
                     </el-form-item>
-
                     <el-form-item label="请款日期" prop="applyDate">
                         <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
@@ -26,27 +24,26 @@
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
-
-                    <el-form-item label="支付公司" prop="payCompId">
+                    <!-- <el-form-item label="支付公司" prop="payCompId">
                         <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
                             valueKey="id" placeholder="请选择公司" :width="'220px'" />
+                    </el-form-item> -->
+                    <el-form-item label="费用所属公司" prop="compId">
+                        <BaseEnumSelect v-model="queryParams.compId" :options="companyOptions" labelKey="compName"
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="费用所属组织" prop="finaOrgId">
                         <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
                             label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
-
                     <el-form-item label="科目名称" prop="finaSubId">
                         <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
                             label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
                     </el-form-item>
-
                     <el-form-item label="审批状态" prop="wfStatus">
                         <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="归档日期" prop="archDate">
                         <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
@@ -127,6 +124,7 @@ const queryParams = ref({
     segId: undefined,
     projIds: [],
     payCompId: undefined,
+    compId: undefined,
     applyDate: [],
     payDate: [],
     finaOrgId: undefined,
@@ -212,11 +210,12 @@ const columns: TableColumnItem[] = [
     { prop: "lastPayDate", label: "支付日期", width: 100 },
     { prop: "reqDesc", label: "摘要", width: 200 },
     { prop: "applyUser", label: "申请人", width: 90 },
+    { prop: "compName", label: "费用所属公司", width: 150 },
     { prop: "finaOrgName", label: "费用所属组织", width: 130 },
     { prop: "finaTypeName", label: "费用类型", width: 100 },
     { prop: "finaSubPlainName", label: "费用科目", width: 120 },
     { prop: "payWayName", label: "支付方式", width: 100 },
-    { prop: "compName", label: "支付公司", width: 150 },
+    { prop: "payCompName", label: "支付公司", width: 150 },
     { prop: "bankName", label: "收款方开户行", width: 150 },
     { prop: "accountName", label: "收款方账户名", width: 150 },
     { prop: "bankAccount", label: "收款方账号", width: 150 },

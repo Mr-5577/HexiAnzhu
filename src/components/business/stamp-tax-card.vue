@@ -74,7 +74,7 @@ const items = computed(() => {
   const d = props.data;
   return [
     { label: "印花税税目", value: d.stampSubName || d.stampSubId || "--" },
-    { label: "印花税率", value: formatPercent(d.stampSubRate, false) },
+    { label: "印花税率", value: `${d.stampSubRate || 0}%` },
     { label: "计税依据", value: d.stampAmt || '--' },
     { label: "印花税额", value: formatThousandWithPlaces(d.stampTax), emphasis: true },
     { label: "归属期间", value: d.stampPeriod || "--" },
@@ -118,7 +118,7 @@ onMounted(() => {
     border-radius: 4px;
     background: #f7f8fa;
     color: #1d2129;
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;

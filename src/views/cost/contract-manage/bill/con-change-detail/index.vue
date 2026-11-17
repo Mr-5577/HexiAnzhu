@@ -14,27 +14,27 @@
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable />
                     </el-form-item>
-                    <el-form-item label="创建日期" prop="createDate">
+                    <el-form-item label="变更创建日期" prop="createDate">
                         <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
-                            style="width: 240px" />
+                            style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="变更发生日期" prop="busiDate">
                         <el-date-picker v-model="queryParams.busiDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
-                            style="width: 240px" />
+                            style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="变更审批状态" prop="statusList">
-                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
-                            placeholder="请选择变更审批状态" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable
+                            multiple placeholder="请选择变更审批状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="变更原因" prop="changeReason">
-                        <BaseEnumSelect v-model="queryParams.changeReason" :options="changeReasonOptions"
-                            :labelKey="'dicLabel'" :valueKey="'id'" placeholder="请选择变更原因" :width="'220px'" />
+                    <el-form-item label="变更原因" prop="changeReasonIdList">
+                        <BaseEnumSelect v-model="queryParams.changeReasonIdList" :options="changeReasonOptions"
+                            :labelKey="'dicLabel'" :valueKey="'id'" multiple placeholder="请选择变更原因" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="变更类型" prop="changeType">
-                        <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" placeholder="请选择变更类型"
-                            :width="'220px'" />
+                    <el-form-item label="变更类型" prop="changeTypeList">
+                        <BaseEnumSelect v-model="queryParams.changeTypeList" :options="ChangeTypeEnum" multiple
+                            placeholder="请选择变更类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="是否需签证" prop="needVisa">
                         <el-select v-model="queryParams.needVisa" clearable placeholder="请选择是否需签证" style="width: 220px">
@@ -73,16 +73,6 @@
             <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" @pagination-change="handlePaginationChange">
-
-                <template #changeType="{ row }">
-                    {{ getEnumLabel(ChangeTypeEnum, row?.changeType || 0) }}
-                </template>
-
-                <template #status="{ row }">
-                    <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
-                        {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
-                    </el-tag>
-                </template>
             </vxe-editable-table>
         </div>
     </div>
@@ -92,7 +82,6 @@
 import { computed, onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
-import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums.ts";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
@@ -104,9 +93,12 @@ import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import BaseInput from "@/components/base/base-input.vue";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
+import { useRoute, useRouter } from "vue-router";
 
 defineOptions({ name: "con-change-detail" });
 
+const route = useRoute();
+const router = useRouter();
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
@@ -124,8 +116,8 @@ const queryParams = ref({
     createDate: [],
     busiDate: [],
     statusList: [],
-    changeType: undefined,
-    changeReason: undefined,
+    changeTypeList: [],
+    changeReasonIdList: [],
     needVisa: undefined,
     keyWord: undefined,
 });
@@ -143,6 +135,7 @@ const handleReset = () => {
             queryParams.value[key] = undefined;
         }
     });
+    router.replace({ path: route.path, query: {} })
     resetPagination();
     getDataList();
 };
@@ -158,53 +151,87 @@ const tableColumns: any[] = [
             { prop: "conTypeName", label: "合同分类", width: 150 },
             { prop: "conName", label: "合同名称", width: 180 },
             { prop: "supName", label: "供应商名称", width: 180 },
-            { prop: "changeNo", label: "变更单号", width: 160 },
+            {
+                prop: "changeNo", label: "变更单号", width: 160,
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewChangeDetail(data)
+                },
+            },
             { prop: "changeName", label: "变更事项名称", minWidth: 200 },
-            { prop: "changeType", label: "变更类型", width: 100, slots: { default: "changeType" } },
-            { prop: "changeReasonDesc", label: "变更原因", width: 160 },
+            { prop: "changeTypeName", label: "变更类型", width: 100 },
+            { prop: "changeReasonName", label: "变更原因", width: 160 },
             { prop: "busiDate", label: "变更发生日期", width: 130 },
             {
-                prop: "changeAmt", label: "明细变更金额", width: 130,
+                prop: "estChangeAmt", label: "明细变更金额", width: 130,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
             {
-                prop: "invalidCostAmt", label: "无效成本金额", width: 130,
+                prop: "wasteCostAmt", label: "无效成本金额", width: 130,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
-            { prop: "invalidCostReason", label: "无效成本原因", width: 160 },
+            { prop: "wasteCostReasonName", label: "无效成本原因", width: 160 },
             { prop: "createDate", label: "变更创建日期", width: 160 },
-            { prop: "status", label: "变更流程状态", width: 120 },
+            { prop: "changeStatusName", label: "变更流程状态", width: 120 },
             { prop: "needVisaName", label: "是否需签证", width: 100 },
         ],
     },
     {
         label: "签证办理信息",
         children: [
-            { prop: "visaNo", label: "签证单据号", width: 160 },
-            { prop: "visaDeclareDesc", label: "签证申报说明", width: 200 },
             {
-                prop: "visaDeclareAmt", label: "签证申报金额", width: 130,
+                prop: "visaNo", label: "签证单据号", width: 160,
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewVisaDetail(data)
+                },
+            },
+            { prop: "visaApplyDesc", label: "签证申报说明", width: 200 },
+            {
+                prop: "visaApplyAmt", label: "签证申报金额", width: 130,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
             {
-                prop: "costAuditAmt", label: "成本审核金额", width: 130,
+                prop: "costingReviewAmt", label: "成本审核金额", width: 130,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
             {
-                prop: "auditAuditAmt", label: "审计审核金额", width: 130,
+                prop: "auditReviewAmt", label: "审计审核金额", width: 130,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
             {
-                prop: "visaInvalidCostAmt", label: "签证无效成本金额", width: 150,
+                prop: "visaWasteCostAmt", label: "签证无效成本金额", width: 150,
                 formatter: (val) => formatThousandWithPlaces(val),
             },
-            { prop: "visaInvalidCostReason", label: "签证无效成本原因", width: 160 },
+            { prop: "visaWasteCostReasonName", label: "签证无效成本原因", width: 160 },
             { prop: "visaCreateDate", label: "签证创建日期", width: 160 },
-            { prop: "visaStatus", label: "签证流程状态", width: 120 },
+            { prop: "visaStatusName", label: "签证流程状态", width: 120 },
         ],
     },
 ];
-
+// 查看变更单据详情
+const viewChangeDetail = ({ changeId }) => {
+    if (!changeId) return
+    router.push({
+        path: "/bill/change/detail",
+        query: {
+            changeId: changeId, // 变更ID
+        },
+    });
+}
+// 查看签证单据详情
+const viewVisaDetail = (row) => {
+    const { conId, projId, visaId } = row;
+    if (!visaId) return
+    router.push({
+        path: "/con/visa-manage/detail",
+        query: {
+            conId: conId,
+            projId: projId,
+            visaId: visaId,
+        },
+    });
+}
 // 构建查询参数
 const buildQueryParams = () => {
     const { createDate, busiDate, ...rest } = queryParams.value;
@@ -226,7 +253,7 @@ const getDataList = async () => {
             pageNum: currentPage.value,
             pageSize: pageSize.value,
         };
-        const res = await changeOrderApi.getChangeConList(params);
+        const res = await changeOrderApi.getChangeDetailReport(params);
         if (res.code === 200 && res.data) {
             tableData.value = res.data?.records || [];
             total.value = res.data?.total || 0;
@@ -243,7 +270,7 @@ const handleExport = async () => {
     try {
         exportLoading.value = true;
         const params = buildQueryParams();
-        const fileBlob = await changeOrderApi.exportChangeList({ ...params, isExport: true });
+        const fileBlob = await changeOrderApi.exportChangeDetailReport({ ...params, isExport: true });
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning("导出文件为空，请检查数据");
         } else {
@@ -273,8 +300,18 @@ const handleRefresh = () => {
     getDataList();
 };
 
+// 处理查询参数
+const initQueryParams = async () => {
+    console.log("解析路由参数", route.query);
+    if (route.query?.changeNo) {
+        queryParams.value.keyWord = route.query.changeNo as string;
+    }
+};
+
 onMounted(async () => {
+    resetPagination();
     await loadDicts();
+    await initQueryParams();
     await getDataList();
 });
 </script>

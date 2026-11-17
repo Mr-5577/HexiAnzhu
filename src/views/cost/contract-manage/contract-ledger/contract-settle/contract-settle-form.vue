@@ -131,11 +131,11 @@
                   placeholder="请输入申报说明" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
-            <el-col :span="24">
+            <el-col :span="12">
               <el-form-item label="结算申报文件">
                 <base-upload v-model:file-list="settleApplyFileList" :limit="9" :multiple="false" :showIcon="true"
                   :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
-                  @success="uploadSettleApplySuccess" />
+                  @success="uploadSettleApplySuccess" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -194,6 +194,12 @@
                 </el-input-number>
               </el-form-item>
             </el-col>
+            <el-col :span="24">
+              <el-form-item label="成本审核意见" prop="costSignDesc">
+                <el-input v-model="formData.costSignDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
+                  placeholder="" disabled />
+              </el-form-item>
+            </el-col>
           </el-row>
         </FormCard>
 
@@ -226,6 +232,12 @@
               <el-form-item label="审计岗签字日期" prop="auditSecondSignDate">
                 <el-date-picker v-model="formData.auditSecondSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item label="审计审核意见" prop="auditSignDesc">
+                <el-input v-model="formData.auditSignDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -264,10 +276,10 @@
                   placeholder="" disabled />
               </el-form-item>
             </el-col>
-            <el-col :span="24">
+            <el-col :span="12">
               <el-form-item label="最终结算文件" prop="finalSettleFileList">
                 <base-upload v-model:file-list="finalSettleFileList" :limit="9" :multiple="false" :showIcon="true"
-                  :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件" disabled />
+                  :showTip="false" :unrestricted="true" :accept="''" button-text="选择文件" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -276,7 +288,7 @@
         <!-- ============ 应付尾款 ============ -->
         <FormCard id="card-finalPay" icon="💴" title="应付尾款" v-model:collapsed="collapsedCards.finalPay">
           <vxe-editable-table ref="finalPayTableRef" v-model="finalPayTable" :columns="finalPayColumns" :rowKey="'id'"
-            :readonly="true" :pagination="false" :minHeight="'150px'" :maxHeight="'260px'">
+            :readonly="true" :pagination="false" :show-footer="true" :minHeight="'150px'" :maxHeight="'260px'">
           </vxe-editable-table>
         </FormCard>
 
@@ -299,7 +311,7 @@
     <FloatNav :items="visibleNavCards" />
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" :con-status="[40]" @select="handleMainConSelect" />
   </div>
 </template>
 
@@ -316,7 +328,7 @@ import PickInput from "@/components/base/base-pick-input.vue";
 import FormCard from "@/components/base/base-form-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { dateUtil } from "@/utils/date-util";
+import { dateUtil, safeFormatDate } from "@/utils/date-util";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
 import { bigSum, formatThousandWithPlaces, roundBy, toBig } from "@/utils/big-number";
 import { useGoBack } from "@/composables/use-go-back";
@@ -324,6 +336,7 @@ import { formType } from "@/types/form/form-types";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
+import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import { dictMapping } from "@/utils/dict-mapping";
@@ -458,10 +471,12 @@ const initFormData = () => ({
   costSignDate: "", // 成本负责人签字日期
   costSecondAmt: 0, // 成本审核金额
   costSecondDecAmt: 0, // 成本审减金额
+  costSignDesc: "", // 成本审核说明
   // 审计审核
   auditAmt: 0, // 审计审核金额
   auditDecAmt: 0, // 审计审减金额
   auditSecondSignDate: "", // 审计岗签字日期
+  auditSignDesc: "", // 审计审核说明
   // 最终审定
   finalSettleAmt: 0, // 最终结算金额
   finalSettleSignDate: "", // 最终结算签字日期
@@ -531,6 +546,7 @@ const dedColumns = [
 // 应付尾款表格
 const finalPayTable = ref([]);
 const finalPayColumns = [
+  { type: "index", label: "序号", width: 60 },
   {
     prop: "payTypeId", label: "款项类型", minWidth: 120,
     formatter: (val) => {
@@ -538,8 +554,9 @@ const finalPayColumns = [
       return tagetData?.dicLabel || "";
     }
   },
-  { prop: "costPayAmt", label: "应付金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "payDate", label: "计划付款日期", minWidth: 120 },
+  { prop: "costPayAmt", label: "应付金额", minWidth: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "payDate", label: "计划付款日期", minWidth: 120, formatter: (val) => safeFormatDate(val) },
+  { prop: "applyDesc", label: "备注", minWidth: 200 },
 ];
 
 // 表单校验规则
@@ -865,10 +882,12 @@ const loadDetail = async () => {
         costSignDate: settle.costSignDate,
         costSecondAmt: settle.costSecondAmt ?? 0,
         costSecondDecAmt: settle.costSecondDecAmt ?? 0,
+        costSignDesc: settle.costSignDesc ?? "",
         // 审计审核
         auditAmt: settle.auditAmt ?? 0,
         auditDecAmt: settle.auditDecAmt ?? 0,
         auditSecondSignDate: settle.auditSecondSignDate,
+        auditSignDesc: settle.auditSignDesc ?? "",
         // 最终审定
         finalSettleAmt: settle.finalSettleAmt ?? 0,
         finalSettleSignDate: settle.finalSettleSignDate,
@@ -968,10 +987,12 @@ const buildParams = () => {
       costSignDate: formData.value.costSignDate, // 成本负责人签字日期
       costSecondAmt: formData.value.costSecondAmt, // 成本审核金额
       costSecondDecAmt: formData.value.costSecondDecAmt, // 成本审减金额
+      costSignDesc: formData.value.costSignDesc, // 成本审核说明
       // 审计信息
       auditAmt: formData.value.auditAmt, // 审计金额
       auditDecAmt: formData.value.auditDecAmt, // 审计减金额
       auditSecondSignDate: formData.value.auditSecondSignDate, // 审计岗签字日期
+      auditSignDesc: formData.value.auditSignDesc, // 审计说明
       // 最终审定
       finalSettleAmt: formData.value.finalSettleAmt, // 最终审定金额
       finalSettleSignDate: formData.value.finalSettleSignDate, // 最终审定签字日期

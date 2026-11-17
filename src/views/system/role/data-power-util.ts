@@ -38,7 +38,7 @@ export const markPowerTargetNames = <T extends PowerTargetNode>(
   suffix = "（已删除）"
 ): T[] =>
   (nodes || []).map((node) => {
-    const marked = { ...node } as T & Record<string, unknown>;
+    const marked:any = { ...node } as T & Record<string, unknown>;
     if (node.isDelTarget === true) {
       marked[nameKey] = `${node[nameKey] ?? ""}${suffix}`;
     }

@@ -6,7 +6,7 @@
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segId">
                         <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" :valueKey="'id'"
-                            :labelKey="'segName'" clearable placeholder="请选择业务板块" :width="'220px'"
+                            :labelKey="'segName'" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
@@ -15,19 +15,19 @@
                     </el-form-item>
                     <el-form-item label="印花税税目" prop="stampSubIdList">
                         <BaseEnumSelect v-model="queryParams.stampSubIdList" :options="stampDutyOption" :valueKey="'id'"
-                            :labelKey="'dicLabel'" multiple clearable placeholder="请选择税目" :width="'220px'" />
+                            :labelKey="'dicLabel'" multiple placeholder="请选择税目" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="归属期间" prop="periodDate">
                         <el-date-picker v-model="queryParams.periodDate" type="monthrange" range-separator="至"
                             value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份"
                             style="width: 220px" />
                     </el-form-item>
-                    <el-form-item label="合同分类" prop="conTypeIdList">
+                    <!-- <el-form-item label="合同分类" prop="conTypeIdList">
                         <BaseEnumCascader v-model="queryParams.conTypeIdList" :options="conTypeOptions" value-key="id"
                             label-key="conTypeName" multiple placeholder="请选择合同分类" :width="220" />
-                    </el-form-item>
+                    </el-form-item> -->
                     <el-form-item label="审批状态" prop="auditStatusList">
-                        <BaseEnumSelect v-model="queryParams.auditStatusList" :options="statusOptions" multiple clearable
+                        <BaseEnumSelect v-model="queryParams.auditStatusList" :options="statusOptions" multiple
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>
@@ -65,7 +65,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import { formatThousandWithPlaces } from "@/utils/big-number";
+import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
@@ -81,6 +81,7 @@ import { dictMapping } from "@/utils/dict-mapping";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree";
+import { safeFormatDate, toMonthFirstDay, toMonthLastDay } from "@/utils/date-util";
 
 defineOptions({ name: "stamp-tax-overview" });
 
@@ -147,7 +148,7 @@ const columns: TableColumnItem[] = [
         formatter: (val) => formatThousandWithPlaces(val),
     },
     { prop: "stampSubName", label: "印花税税目", width: 130 },
-    { prop: "stampSubRate", label: "印花税率", width: 90 },
+    { prop: "stampSubRate", label: "印花税率", width: 90, formatter: (val) => `${val || 0}%` },
     {
         prop: "stampBaseAmt", label: "计税依据", width: 120,
         formatter: (val) => formatThousandWithPlaces(val),
@@ -156,11 +157,11 @@ const columns: TableColumnItem[] = [
         prop: "stampTaxAmt", label: "印花税额", width: 110,
         formatter: (val) => formatThousandWithPlaces(val),
     },
-    { prop: "stampPeriod", label: "归属期间", width: 100 },
+    { prop: "stampPeriod", label: "归属期间", width: 100, formatter: (val) => safeFormatDate(val) },
     { prop: "mainConSysNo", label: "主合同编号", width: 160 },
     { prop: "conStatusName", label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
-    { prop: "createDate", label: "创建日期", width: 160 },
+    { prop: "createDate", label: "创建日期", width: 110 },
 ];
 
 const paginatedData = computed(() => {
@@ -180,11 +181,12 @@ const buildParams = () => {
             segIdList = [segId];
         }
     }
+    
     return {
         ...rest,
         segIdList,
-        periodStart: periodDate?.[0],
-        periodEnd: periodDate?.[1],
+        periodStart: toMonthFirstDay(periodDate?.[0]),
+        periodEnd: toMonthLastDay(periodDate?.[1]),
     };
 };
 
@@ -196,9 +198,9 @@ const getDataList = async () => {
         tableData.value = [];
         const params = buildParams();
         const res = await reportManageApi.getStampTaxReport(params);
-        if (res.code === 200 && res.data) {
-            tableData.value = res.data?.records || [];
-            total.value = res.data?.total || 0;
+        if (res.code === 200) {
+            tableData.value = res.data || [];
+            total.value = res.data?.length || 0;
         }
     } catch (error) {
         console.error("获取印花税列表失败:", error);
@@ -313,7 +315,7 @@ const selectedDefaultSeg = () => {
 // 板块切换
 const changeSeg = (val: number) => {
     queryParams.value.projIdList = [];
-    queryParams.value.conTypeIdList = undefined;
+    queryParams.value.conTypeIdList = [];
     conTypeOptions.value = [];
     // 选择“全部”时按地产2 ，建筑7 查询
     if (val) {

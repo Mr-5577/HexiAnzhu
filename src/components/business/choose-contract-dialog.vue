@@ -26,8 +26,8 @@
                 :width="'210px'" />
             </el-form-item>
             <el-form-item label="合同类型" prop="conProperty">
-              <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
-                :width="'210px'" />
+              <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
+                placeholder="请选择合同类型" :width="'210px'" />
             </el-form-item>
             <!-- <el-form-item label="签署状态" prop="signStatus">
               <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
@@ -96,6 +96,7 @@ interface Props {
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
   projId?: number | undefined, // 项目ID
   compId?: number | undefined, // 项目所属公司ID
+  conStatus?: number[], // 合同状态
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -103,6 +104,7 @@ const props = withDefaults(defineProps<Props>(), {
   selectionMode: "single",
   projId: undefined,
   compId: undefined,
+  conStatus: () => [40, 60],
 });
 
 // Emits
@@ -132,14 +134,14 @@ const companyList = ref([]);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
-
-// 查询参数
-const queryParams = ref({
+// 统一获取合同状态筛选值（不传时走 withDefaults 的 [40, 60]）
+const getConStatus = (): number[] => [...props.conStatus]; // 查询参数
+const createQueryParams = () => ({
   projSegId: undefined,
   projMguId: undefined,
   projId: props.projId,
   compId: props.compId,
-  conStatus: [40, 60],
+  conStatus: getConStatus(),
   conName: undefined,
   supName: undefined,
   conTypeId: [],
@@ -154,6 +156,8 @@ const queryParams = ref({
   signingTime: [],
   keyWord: undefined,
 });
+// 查询参数
+const queryParams = ref(createQueryParams());
 
 // 表格列配置
 const columns: any = computed(() => {
@@ -193,26 +197,7 @@ const columns: any = computed(() => {
 // 重置状态
 const resetState = () => {
   selectedRows.value = [];
-  queryParams.value = {
-    projSegId: undefined,
-    projMguId: undefined,
-    projId: props.projId,
-    compId: props.compId,
-    conStatus: [40, 60],
-    conName: undefined,
-    supName: undefined,
-    conTypeId: [],
-    agentId: undefined,
-    createId: undefined,
-    conSysNo: undefined,
-    bizNo: undefined,
-    payMethod: undefined,
-    conProperty: undefined,
-    signStatus: undefined,
-    time: [],
-    signingTime: [],
-    keyWord: undefined,
-  };
+  queryParams.value = createQueryParams();
   // 清除表格高亮/选中
   setTimeout(() => {
     if (vxeTableRef.value) {

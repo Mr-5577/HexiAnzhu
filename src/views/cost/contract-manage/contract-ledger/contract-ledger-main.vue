@@ -115,6 +115,12 @@ const menuItems = computed(() => {
       component: () => import("./payment-adjust/index.vue"),
       jianAnOnly: true, // 合同分类为建安类展示
     },
+    // {
+    //   index: "paymentOffset",
+    //   icon: markRaw(Icons.Money),
+    //   label: "请款冲销",
+    //   component: () => import("./payment-offset/index.vue"),
+    // },
     {
       index: "specialMatter",
       icon: markRaw(Icons.WarningFilled),
@@ -275,7 +281,9 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .contract-ledger-main {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  height: auto;
   background: #f0f2f6;
 
   :deep(.el-container) {
@@ -289,6 +297,7 @@ onMounted(async () => {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    min-height: 0; // 作为 flex 子项允许收缩，避免被内容撑高
     transition: width 0.25s ease;
 
     /* 顶部标题栏 + 收缩按钮 */
@@ -333,6 +342,7 @@ onMounted(async () => {
 
     .menu-scroll-wrapper {
       flex: 1;
+      min-height: 0; // 允许在 flex 容器中收缩，超出时触发内部滚动而非撑高 aside
       overflow-y: auto;
       padding: 10px 0;
 
@@ -415,7 +425,7 @@ onMounted(async () => {
   }
 
   .content-area {
-    height: 98%;
+    height: 100%;
     min-height: 0;
     background: #f0f2f6;
     padding: 10px;

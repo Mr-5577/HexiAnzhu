@@ -1,4 +1,4 @@
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import "dayjs/locale/zh-cn";
 
 // 设置全局为中文
@@ -93,6 +93,46 @@ export const formatDateRange = (dates, type) => {
   return undefined;
 };
 
+/**
+ * 日期格式化通用方法
+ *
+ * @param value   日期值，支持 string / number / Date / Dayjs / null / undefined
+ * @param format  目标格式，默认 'YYYY-MM'（年月）
+ * @param fallback 无效或空值时的兜底返回，默认 ''
+ * @returns 格式化后的字符串
+ * @example
+ * safeFormatDate('2026-11-17')                    // '2026-11'
+ * safeFormatDate('2026-11-17 10:30:00', 'YYYY/MM/DD') // '2026/11/17'
+ * safeFormatDate(new Date(), 'YYYY年MM月')        // '2026年11月'
+ * safeFormatDate(null)                             // ''
+ * safeFormatDate('abc', 'YYYY-MM', '--')           // '--'
+ */
+export function safeFormatDate(
+  value?: string | number | Date | Dayjs | null,
+  format: string = "YYYY-MM",
+  fallback: string = "",
+): string {
+  if (value === null || value === undefined || value === "") return fallback;
+  const d = dayjs(value);
+  return d.isValid() ? d.format(format) : fallback;
+}
+/** 转为当月第一天，返回 'YYYY-MM-DD' */
+export const toMonthFirstDay = (
+  value?: string | number | Date | Dayjs | null,
+): string => {
+  if (!value) return undefined;
+  const d = dayjs(value);
+  return d.isValid() ? d.startOf("month").format("YYYY-MM-DD") : undefined;
+};
+
+/** 转为当月最后一天，返回 'YYYY-MM-DD' */
+export const toMonthLastDay = (
+  value?: string | number | Date | Dayjs | null,
+): string => {
+  if (!value) return undefined;
+  const d = dayjs(value);
+  return d.isValid() ? d.endOf("month").format("YYYY-MM-DD") : undefined;
+};
 /**
  * dayjs 实例，用于复杂的日期操作
  * @example
