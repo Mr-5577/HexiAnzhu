@@ -28,13 +28,13 @@
                         <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable
                             multiple placeholder="请选择变更审批状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="变更原因" prop="changeReason">
-                        <BaseEnumSelect v-model="queryParams.changeReason" :options="changeReasonOptions"
-                            :labelKey="'dicLabel'" :valueKey="'id'" placeholder="请选择变更原因" :width="'220px'" />
+                    <el-form-item label="变更原因" prop="changeReasonIdList">
+                        <BaseEnumSelect v-model="queryParams.changeReasonIdList" :options="changeReasonOptions"
+                            :labelKey="'dicLabel'" :valueKey="'id'" multiple placeholder="请选择变更原因" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="变更类型" prop="changeType">
-                        <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" placeholder="请选择变更类型"
-                            :width="'220px'" />
+                    <el-form-item label="变更类型" prop="changeTypeList">
+                        <BaseEnumSelect v-model="queryParams.changeTypeList" :options="ChangeTypeEnum" multiple
+                            placeholder="请选择变更类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="是否需签证" prop="needVisa">
                         <el-select v-model="queryParams.needVisa" clearable placeholder="请选择是否需签证" style="width: 220px">
@@ -116,8 +116,8 @@ const queryParams = ref({
     createDate: [],
     busiDate: [],
     statusList: [],
-    changeType: undefined,
-    changeReason: undefined,
+    changeTypeList: [],
+    changeReasonIdList: [],
     needVisa: undefined,
     keyWord: undefined,
 });
