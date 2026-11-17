@@ -194,6 +194,12 @@
                 </el-input-number>
               </el-form-item>
             </el-col>
+            <el-col :span="24">
+              <el-form-item label="成本审核意见" prop="costSignDesc">
+                <el-input v-model="formData.costSignDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
+                  placeholder="" disabled />
+              </el-form-item>
+            </el-col>
           </el-row>
         </FormCard>
 
@@ -226,6 +232,12 @@
               <el-form-item label="审计岗签字日期" prop="auditSecondSignDate">
                 <el-date-picker v-model="formData.auditSecondSignDate" type="date" placeholder=""
                   value-format="YYYY-MM-DD" style="width: 100%" disabled />
+              </el-form-item>
+            </el-col>
+            <el-col :span="24">
+              <el-form-item label="审计审核意见" prop="auditSignDesc">
+                <el-input v-model="formData.auditSignDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -299,7 +311,7 @@
     <FloatNav :items="visibleNavCards" />
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" :con-status="[40]" @select="handleMainConSelect" />
   </div>
 </template>
 
@@ -324,6 +336,7 @@ import { formType } from "@/types/form/form-types";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
+import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import { dictMapping } from "@/utils/dict-mapping";
@@ -458,10 +471,12 @@ const initFormData = () => ({
   costSignDate: "", // 成本负责人签字日期
   costSecondAmt: 0, // 成本审核金额
   costSecondDecAmt: 0, // 成本审减金额
+  costSignDesc: "", // 成本审核说明
   // 审计审核
   auditAmt: 0, // 审计审核金额
   auditDecAmt: 0, // 审计审减金额
   auditSecondSignDate: "", // 审计岗签字日期
+  auditSignDesc: "", // 审计审核说明
   // 最终审定
   finalSettleAmt: 0, // 最终结算金额
   finalSettleSignDate: "", // 最终结算签字日期
@@ -865,10 +880,12 @@ const loadDetail = async () => {
         costSignDate: settle.costSignDate,
         costSecondAmt: settle.costSecondAmt ?? 0,
         costSecondDecAmt: settle.costSecondDecAmt ?? 0,
+        costSignDesc: settle.costSignDesc ?? "",
         // 审计审核
         auditAmt: settle.auditAmt ?? 0,
         auditDecAmt: settle.auditDecAmt ?? 0,
         auditSecondSignDate: settle.auditSecondSignDate,
+        auditSignDesc: settle.auditSignDesc ?? "",
         // 最终审定
         finalSettleAmt: settle.finalSettleAmt ?? 0,
         finalSettleSignDate: settle.finalSettleSignDate,
@@ -968,10 +985,12 @@ const buildParams = () => {
       costSignDate: formData.value.costSignDate, // 成本负责人签字日期
       costSecondAmt: formData.value.costSecondAmt, // 成本审核金额
       costSecondDecAmt: formData.value.costSecondDecAmt, // 成本审减金额
+      costSignDesc: formData.value.costSignDesc, // 成本审核说明
       // 审计信息
       auditAmt: formData.value.auditAmt, // 审计金额
       auditDecAmt: formData.value.auditDecAmt, // 审计减金额
       auditSecondSignDate: formData.value.auditSecondSignDate, // 审计岗签字日期
+      auditSignDesc: formData.value.auditSignDesc, // 审计说明
       // 最终审定
       finalSettleAmt: formData.value.finalSettleAmt, // 最终审定金额
       finalSettleSignDate: formData.value.finalSettleSignDate, // 最终审定签字日期

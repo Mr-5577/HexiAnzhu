@@ -760,7 +760,7 @@ const handleFormDataSave = async () => {
     if (!validateConListable(false)) return;
 
     const params = buildSubmitParams();
-    const res = await changeOrderApi.editChangeCon(params);
+    const res = await changeOrderApi.saveChangeCon(params);
     if (res.code === 200 && res.data) {
       formData.value.id = res.data;
       changeId.value = formData.value.id;
