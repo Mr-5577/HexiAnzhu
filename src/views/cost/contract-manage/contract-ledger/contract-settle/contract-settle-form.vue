@@ -132,7 +132,7 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="结算申报文件">
+              <el-form-item label="结算申报文件" required>
                 <base-upload v-model:file-list="settleApplyFileList" :limit="9" :multiple="false" :showIcon="true"
                   :showTip="true" :unrestricted="true" :accept="''" button-text="选择文件" :disabled="isReadonly"
                   @success="uploadSettleApplySuccess" style="width: 100%" />
@@ -1023,6 +1023,10 @@ const handleSave = async () => {
   // 校验表单
   try {
     await formRef.value.validate();
+    if (settleApplyFileList.value?.length === 0) {
+      ElMessage.error("请上传结算申报文件");
+      return;
+    }
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.saveSettle(params);
@@ -1046,6 +1050,10 @@ const handleSubmit = async () => {
   // 校验表单
   try {
     await formRef.value.validate();
+    if (settleApplyFileList.value?.length === 0) {
+      ElMessage.error("请上传结算申报文件");
+      return;
+    }
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.submitSettle(params);
