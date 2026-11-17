@@ -16,9 +16,10 @@
                     </el-button>
                 </div>
             </template>
-            <!-- 是否授权 -->
+            <!-- 是否授权；已删除且无授权行的容器节点不允许新勾选 -->
             <template #isPower="scope">
-                <el-checkbox v-model="scope.row.isPower" @change="handlePowerChange(scope.row)"></el-checkbox>
+                <el-checkbox v-model="scope.row.isPower" :disabled="isPowerCheckboxDisabled(scope.row)"
+                    @change="handlePowerChange(scope.row)"></el-checkbox>
             </template>
         </vxe-editable-table>
     </div>
@@ -29,6 +30,7 @@ import { Sort } from "@element-plus/icons-vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api";
 import { ElMessage } from "element-plus";
+import { isPowerCheckboxDisabled, markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -68,9 +70,9 @@ const getDataList = async () => {
             roleId: props.roleId,
             isSuper: props.isSuper
         });
-        console.log("合同分类数据：", res);
         if (res.code === 200) {
-            tableData.value = res.data || [];
+            // 已删除分类的名称追加「（已删除）」，便于区分历史节点
+            tableData.value = markPowerTargetNames(res.data || [], "orgName");
         }
     } finally {
         loading.value = false;
