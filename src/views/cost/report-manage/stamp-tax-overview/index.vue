@@ -147,7 +147,7 @@ const columns: TableColumnItem[] = [
         formatter: (val) => formatThousandWithPlaces(val),
     },
     { prop: "stampSubName", label: "印花税税目", width: 130 },
-    { prop: "stampSubRate", label: "印花税率", width: 90, formatter: (val) => formatPercent(val, false) },
+    { prop: "stampSubRate", label: "印花税率", width: 90, formatter: (val) => `${val || 0}%` },
     {
         prop: "stampBaseAmt", label: "计税依据", width: 120,
         formatter: (val) => formatThousandWithPlaces(val),
