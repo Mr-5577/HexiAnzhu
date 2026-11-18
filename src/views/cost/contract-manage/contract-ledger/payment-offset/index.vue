@@ -76,7 +76,6 @@ import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { useUserStore } from "@/stores/user-store";
@@ -85,6 +84,7 @@ import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { paymentOffsetApi } from "@/api/cost/contract-manage/payment-offset-api";
 
 defineOptions({ name: "payment-offset" });
 
@@ -108,11 +108,11 @@ const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "segName", label: "业务板块", width: 90 },
     { prop: "bizTitle", label: "标题", width: 200 },
-    { prop: "bizNo", label: "冲销单号", width: 200 },
-    { prop: "bizNo", label: "原单号", width: 200 },
-    { prop: "bizNo", label: "冲销说明", width: 200 },
+    { prop: "bizNo1", label: "冲销单号", width: 200 },
+    { prop: "bizNo2", label: "原单号", width: 200 },
+    { prop: "bizNo3", label: "冲销说明", width: 200 },
     { prop: "projName", label: "所属项目", width: 150 },
-    { prop: "projName", label: "所属公司", width: 150 },
+    { prop: "compName", label: "所属公司", width: 150 },
     { slots: { default: "status" }, label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 120 },
@@ -137,7 +137,7 @@ const getDataList = async () => {
             createDateEnd: queryParams.value.time?.[1] || "",
             keyWord: queryParams.value.keyWord,
         };
-        const res = await cstPaymentApi.getCstPaymentList(params);
+        const res = await paymentOffsetApi.getPayOffsetList(params);
         if (res.code === 200) {
             tableData.value = res.data || [];
             total.value = res.data?.length || 0;
@@ -197,18 +197,21 @@ const handleDetail = ({ id }) => {
     });
 };
 const handleDelete = (row) => {
+    if (!row.id) return;
     ElMessageBox.confirm(`确定删除这条数据吗？`, "提示", {
         type: "warning",
     })
         .then(async () => {
-            const res = await cstPaymentApi.delCstPayment({ id: row.id });
+            const res = await paymentOffsetApi.delPayOffset(row.id);
             if (res.code === 200) {
                 ElMessage.success("删除成功");
                 resetPagination();
                 getDataList();
             }
         })
-        .catch(() => { });
+        .catch((err) => {
+            console.log("err", err);
+        });
 };
 
 onMounted(async () => {
