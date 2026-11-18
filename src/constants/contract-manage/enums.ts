@@ -211,7 +211,7 @@ export const invoiceTypesEnum = [
 ];
 /** 结算类型 */
 export const settleTypeEnum = [
-  { value: 0, label: "阶段结算" },
+  { value: 0, label: "分段结算" },
   { value: 1, label: "全部结算" },
 ];
 /** 事项类别 */

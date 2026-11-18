@@ -49,7 +49,7 @@
             <Refresh />
           </el-icon> 重置
         </el-button>
-        <el-button type="primary" :disabled="!isSelectedProject" @click="handleAdd">
+        <el-button type="primary" @click="handleAdd">
           <el-icon>
             <Plus />
           </el-icon>新增
@@ -255,6 +255,10 @@ const handleReset = () => {
 };
 // 新增合同台账
 const handleAdd = () => {
+  if (!isSelectedProject.value) {
+    ElMessage.warning("请先选择项目再新增！");
+    return;
+  }
   const { orgId, dataType } = props.selectedData;
   const projId = dataType === 1 ? orgId : undefined;
   router.push({

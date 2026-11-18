@@ -164,82 +164,34 @@ const columns: any = [
         label: "合同基本信息",
         children: [
             { prop: "supName", label: "供应商名称", width: 120 },
-            {
-                prop: "conProperty",
-                label: "合同类型",
-                width: 80,
-            },
+            { prop: "conProperty", label: "合同类型", width: 80 },
             { prop: "conTypeName", label: "合同分类", width: 120 },
             { prop: "conTypeOwner", label: "合同分类归属", width: 120 },
-            {
-                prop: "payMethod",
-                label: "产值确认方式",
-                width: 120,
-            },
+            { prop: "payMethod", label: "产值确认方式", width: 120 },
             { prop: "companyName", label: "甲方签约公司", width: 120 },
             { prop: "agentName", label: "甲方经办人", width: 100 },
             { prop: "signDate", label: "签订日期", width: 100 },
             {
-                prop: "taxRate",
-                label: "税率",
-                width: 80,
+                prop: "taxRate", label: "税率", width: 80,
                 formatter: (v, row) => {
                     return v ? `${v}%` : "-"
                 },
             },
-            {
-                prop: "pbAmt",
-                label: "应交履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "pbRecvAmt",
-                label: "已交履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "pbRefundAmt",
-                label: "已退履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "pbAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "pbRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "pbRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             { prop: "needSettle", label: "是否需办结算", width: 110 },
         ],
     },
     {
         label: "履约过程",
         children: [
+            { prop: "signAmt", label: "合同签约金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "addAmt", label: "补充合同金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "changeAmt", label: "变更金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "visaAmt", label: "签证金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "signAmt",
-                label: "合同签约金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "addAmt",
-                label: "补充合同金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "changeAmt",
-                label: "变更金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "visaAmt",
-                label: "签证金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "estConAmt",
-                label: "系统预估合同金额",
-                width: 160,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "estConAmt", label: "系统预估合同金额", width: 160, formatter: (v) => formatThousandWithPlaces(v),
                 headerTip: {
                     icon: "QuestionFilled",
                     content: "合同+补充+变更+签证的金额",
@@ -247,17 +199,9 @@ const columns: any = [
                     width: "200px",
                 },
             },
+            { prop: "settleAmt", label: "结算金额", width: 110, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "settleAmt",
-                label: "结算金额",
-                width: 110,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "recvProdAmt",
-                label: "材料接收金额",
-                width: 110,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "recvProdAmt", label: "材料接收金额", width: 110, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     viewMaterialDetail(data)
@@ -269,58 +213,31 @@ const columns: any = [
         label: "支付情况",
         children: [
             {
-                prop: "prodAmt",
-                label: "产值金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "prodAmt", label: "产值金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     handleCellEventClick(data)
                 },
             },
             {
-                prop: "payAmt",
-                label: "应付金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "payAmt", label: "应付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     handleCellEventClick(data)
                 },
             },
             {
-                prop: "unlockPayAmt",
-                label: "解锁应付金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "unlockPayAmt", label: "解锁应付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     handleCellEventClick(data)
                 },
             },
+            { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "prepayReqAmt", label: "其中预付款请款金额", width: 140, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "dedAmt", label: "款项调整金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "reqAmt",
-                label: "请款金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "prepayReqAmt",
-                label: "其中预付款请款金额",
-                width: 140,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "dedAmt",
-                label: "款项调整金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "factReqAmt",
-                label: "实际请款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     // 查看请款明细
@@ -328,69 +245,26 @@ const columns: any = [
                 },
             },
             {
-                prop: "paidAmt",
-                label: "已付金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "paidAmt", label: "已付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     // 查看请款明细
                     handleCellPaymentDetail(data)
                 },
             },
-            {
-                prop: "reqOweAmt",
-                label: "请款欠款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "payOweAmt",
-                label: "应付欠款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "reqOweAmt", label: "请款欠款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "payOweAmt", label: "应付欠款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
         ],
     },
     {
         label: "发票",
         children: [
-            {
-                prop: "invcAmt",
-                label: "开票金额(含税)",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "invcNotTaxAmt",
-                label: "开票金额(不含税)",
-                width: 140,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "reqInvOweAmt",
-                label: "请款欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "prodInvOweAmt",
-                label: "产值欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "payInvOweAmt",
-                label: "应付欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "paidInvOweAmt",
-                label: "已付欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "invcAmt", label: "开票金额(含税)", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "invcNotTaxAmt", label: "开票金额(不含税)", width: 140, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "reqInvOweAmt", label: "请款欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "prodInvOweAmt", label: "产值欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "payInvOweAmt", label: "应付欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "paidInvOweAmt", label: "已付欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
         ],
     },
 ];
