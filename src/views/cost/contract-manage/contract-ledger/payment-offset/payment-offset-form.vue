@@ -19,6 +19,17 @@
                 <!-- ====== 卡片：请款冲销事项 ====== -->
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <el-row :gutter="24">
+                        <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
+                            <el-form-item prop="payId" label="选择冲销请款单" required>
+                                <PickInput v-model="formData.payTitle" placeholder="请选择付款合同" :readonly="isReadonly"
+                                    v-model:model-value-id="formData.payId" @pick="openMainConDialog" />
+                            </el-form-item>
+                        </el-col>
+                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                            <el-form-item prop="payNo" label="请款单号">
+                                <el-input v-model="formData.payNo" placeholder="" disabled />
+                            </el-form-item>
+                        </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                             <el-form-item prop="belongMonth" label="所属月份" required>
                                 <el-date-picker v-model="formData.belongMonth" type="month" value-format="YYYY-MM"
@@ -27,29 +38,12 @@
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                             <el-form-item prop="feeType" label="费用类型" required>
-                                <el-select v-model="formData.feeType" placeholder="请选择费用类型" clearable
-                                    style="width: 100%" :disabled="isReadonly">
-                                    <el-option v-for="item in feeTypeOptions" :key="item.value" :label="item.label"
-                                        :value="item.value" />
-                                </el-select>
+                                <BaseEnumCascader v-model="formData.feeType" :options="feeTypeOptions" value-key="id"
+                                    label-key="finaTypeName" children-key="children" placeholder="请选择费用类型"
+                                    :disabled="isReadonly" width="100%" />
                             </el-form-item>
                         </el-col>
-                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item prop="payId" label="选择冲销请款单" required>
-                                <el-input v-model="formData.payTitle" readonly placeholder="请选择请款单">
-                                    <template #append>
-                                        <el-button :disabled="isReadonly" @click="openPayDialog">
-                                            选择
-                                        </el-button>
-                                    </template>
-                                </el-input>
-                            </el-form-item>
-                        </el-col>
-                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item prop="payNo" label="请款单号">
-                                <el-input v-model="formData.payNo" placeholder="" disabled />
-                            </el-form-item>
-                        </el-col>
+
                         <el-col :span="24">
                             <el-form-item prop="writeOffDesc" label="冲销说明">
                                 <el-input v-model="formData.writeOffDesc" type="textarea" :rows="3" maxlength="500"
@@ -67,8 +61,8 @@
                         </el-button>
                     </div>
                     <vxe-editable-table ref="detailTableRef" v-model="detailList" :columns="detailColumns"
-                        :rowKey="'uuid'" :readonly="isReadonly" :pagination="false" :minHeight="'150px'"
-                        :maxHeight="'400px'" />
+                        :rowKey="'uuid'" :readonly="isReadonly" :show-footer="true" :pagination="false"
+                        :minHeight="'150px'" :maxHeight="'400px'" />
                 </FormCard>
 
                 <!-- ====== 卡片：相关附件 ====== -->
@@ -81,6 +75,9 @@
                 </FormCard>
             </el-form>
         </div>
+
+        <!-- ============ 悬浮定位栏 ============ -->
+        <FloatNav :items="NAV_CARDS" />
     </div>
 </template>
 
@@ -89,6 +86,7 @@ import { ref, computed, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import type { FormInstance } from "element-plus";
 import { v4 as uuidv4 } from "uuid";
+import FloatNav from "@/components/base/base-float-nav.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FormCard from "@/components/base/base-form-card.vue";
@@ -98,6 +96,9 @@ import { useUserStore } from "@/stores/user-store";
 import { dateUtil } from "@/utils/date-util";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { buildTree } from "@/utils/tree";
+import PickInput from "@/components/base/base-pick-input.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import { watch } from "vue";
 
 defineOptions({ name: "payment-write-off-form" });
 
@@ -129,6 +130,12 @@ const collapsedCards = reactive({
     detail: false,
     annex: false,
 });
+// ============ 悬浮导航卡片配置 ============
+const NAV_CARDS = [
+    { id: "card-writeoff", icon: "🧾", label: "请款冲销事项" },
+    { id: "card-detail", icon: "📋", label: "冲销明细" },
+    { id: "card-annex", icon: "📎", label: "相关附件" },
+];
 
 const billData = ref({
     id: undefined,
@@ -183,39 +190,25 @@ const writeOffTypeOptions = [
 
 // 冲销明细列表
 const detailTableRef = ref();
-const detailList = ref<any[]>([
-    {
-        uuid: uuidv4(),
-        payDesc: "示例请款事项",
-        orgName: "示例组织",
-        subjectName: "示例科目",
-        payAmt: 1000,
-        paidAmt: 600,
-        unpaidAmt: 400,
-        writeOffType: undefined,
-        writeOffAmt: undefined,
-        writeOffDate: "",
-    },
-]);
-
+const detailList = ref([]);
 const detailColumns: any[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     {
         label: "原请款及支付信息",
         children: [
-            { prop: "payDesc", label: "摘要", minWidth: 200, editable: false },
-            { prop: "orgName", label: "所属组织", width: 140, editable: false },
-            { prop: "subjectName", label: "科目名称", width: 140, editable: false },
+            { prop: "payDesc", label: "摘要", minWidth: 300, editable: false },
+            { prop: "orgName", label: "所属组织", width: 150, editable: false },
+            { prop: "subjectName", label: "科目名称", width: 150, editable: false },
             {
                 prop: "payAmt", label: "实际请款金额", width: 130, editable: false,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "paidAmt", label: "已付金额", width: 120, editable: false,
+                prop: "paidAmt", label: "已付金额", width: 130, editable: false,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "unpaidAmt", label: "未付金额", width: 120, editable: false,
+                prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
         ],
@@ -224,7 +217,7 @@ const detailColumns: any[] = [
         label: "冲销信息",
         children: [
             {
-                prop: "writeOffType", label: "请款类型", width: 140, editable: true,
+                prop: "writeOffType", label: "冲销类型", width: 140, editable: true,
                 editType: "select",
                 options: writeOffTypeOptions,
                 optionLabelField: "label",
@@ -232,7 +225,7 @@ const detailColumns: any[] = [
             },
             {
                 prop: "writeOffAmt", label: "冲销付款金额", width: 150, editable: true, editType: "number",
-                min: 0, max: 999999999, formatter: (val: any) => formatThousandWithPlaces(val),
+                min: 0, showSummary: true, formatter: (val: any) => formatThousandWithPlaces(val),
             },
             { prop: "writeOffDate", label: "冲销日期", width: 150, editable: true, editType: "date" },
         ],
@@ -256,12 +249,23 @@ const getPayTypeOptions = async (segId: number) => {
     }
 };
 const changeProject = (_value: number) => {
-    // 实际：根据项目回填 segId / compId，并清空明细
+    // 清除费用类型相关信息
+    formData.value.feeType = undefined;
+    feeTypeOptions.value = [];
 };
 
 const openPayDialog = () => {
     // 实际：打开「选择请款单」弹窗
     ElMessage.info("打开选择请款单弹窗（待接入）");
+};
+const openMainConDialog = () => {
+    // 非超级管理员在详情页不可操作
+    if (!userStore.isSuperAdmin && isDetail.value) return;
+    if (!formData.value.projId) {
+        ElMessage.warning("请先选择项目！");
+        return;
+    }
+    // mainConDialogVisible.value = true;
 };
 
 const handleCostAlloc = () => {
@@ -293,6 +297,15 @@ const handleCancel = async () => {
 const handleViewProcess = async () => {
     ElMessage.info("查看流程（待接入接口）");
 };
+watch(
+    () => formData.value.segId,
+    () => {
+        if (formData.value.segId) {
+            getPayTypeOptions(formData.value.segId);
+        }
+    },
+    { immediate: false },
+);
 onMounted(async () => {
     formData.value.userName = userStore.userInfo?.empName || "";
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
