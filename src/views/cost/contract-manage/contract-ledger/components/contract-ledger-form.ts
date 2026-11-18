@@ -140,7 +140,6 @@ export function useContractForm(
     settleAmt: null,
     flowId: null,
     agentId: null,
-    proProf: null,
     bldIds: [],
     bldNames: "",
     pbAmount: null,
@@ -192,7 +191,6 @@ export function useContractForm(
   const conTypeOptions = ref<any[]>([]);
   const projectOptions = ref<any[]>([]);
   const supplierOptions = ref<any[]>([]);
-  const proProfOptions = ref<any[]>([]);
   const annexContractFileList = ref<any[]>([]);
   const annexFileList = ref<any[]>([]);
   const paymentTypeOptions = ref<any[]>([]);
@@ -322,7 +320,7 @@ export function useContractForm(
 
   // ---- 数据字典 ----
   const { getDictList, loadDicts } = useDict(
-    [dictMapping.proProf, dictMapping.paymentType],
+    [dictMapping.paymentType],
     { treeDictCodes: [] },
   );
 
@@ -635,7 +633,6 @@ export function useContractForm(
   // 初始化数据字典
   const initDictData = async () => {
     await loadDicts();
-    proProfOptions.value = getDictList(dictMapping.proProf);
     paymentTypeOptions.value = getDictList(dictMapping.paymentType);
   };
 
@@ -717,7 +714,6 @@ export function useContractForm(
         needSettle: formData.value.needSettle,
         flowId: formData.value.flowId,
         agentId: formData.value.agentId,
-        proProf: formData.value.proProf,
         bldIds: formData.value.bldIds.join(","),
         bldNames: formData.value.bldNames,
         pbAmount: formData.value.pbAmount,
@@ -810,7 +806,6 @@ export function useContractForm(
       settleAmt: conMain.settleAmt,
       flowId: bill.flowId,
       agentId: conMain.agentId,
-      proProf: conMain.proProf,
       bldIds: conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [],
       bldNames: conMain.bldNames || "",
       pbAmount: conMain.pbAmount,
@@ -1324,7 +1319,6 @@ export function useContractForm(
     conTypeOptions,
     projectOptions,
     supplierOptions,
-    proProfOptions,
     paymentTypeOptions,
     // 联动
     changeProject,

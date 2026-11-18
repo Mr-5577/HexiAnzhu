@@ -76,8 +76,6 @@ export interface HConMain extends BaseEntity {
   settleAmt?: number;
   /** 经办人ID */
   agentId?: number;
-  /** 生产专业（数据字典：结构、景观等） */
-  proProf?: number;
   /** 楼栋ID，多个逗号分隔 */
   bldIds?: string;
   /** 楼栋名称，多个逗号分隔 */

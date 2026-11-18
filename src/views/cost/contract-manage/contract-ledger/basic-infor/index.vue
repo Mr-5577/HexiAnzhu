@@ -181,7 +181,6 @@ const initFormData = () => ({
   settleAmt: null,
   flowId: null,
   agentId: null,
-  proProf: null,
   bldIds: [],
   bldNames: "",
   pbAmount: null,
@@ -207,7 +206,6 @@ const companyOptions = ref([]);
 const segOptions = ref([]);
 const projectOptions = ref([]);
 const supplierOptions = ref([]);
-const proProfOptions = ref([]);
 const paymentTypeOptions = ref([]);
 
 // 明细表数据
@@ -436,7 +434,7 @@ const paynodeColumns = computed<TableColumnItem[]>(() => [
 
 // 数据字典
 const { getDictList, loadDicts } = useDict(
-  [dictMapping.proProf, dictMapping.paymentType],
+  [dictMapping.paymentType],
   { treeDictCodes: [] },
 );
 
@@ -741,7 +739,6 @@ const getSupplierList = async () => {
 // 初始化数据字典
 const initDictData = async () => {
   await loadDicts();
-  proProfOptions.value = getDictList(dictMapping.proProf);
   paymentTypeOptions.value = getDictList(dictMapping.paymentType);
 };
 
@@ -787,7 +784,6 @@ const parseContractData = (conMain: any, conMainExt: any) => {
     settleAmt: conMain.settleAmt,
     flowId: conMain.flowId,
     agentId: conMain.agentId,
-    proProf: conMain.proProf,
     bldIds: conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [],
     bldNames: conMain.bldNames || "",
     pbAmount: conMain.pbAmount,

@@ -42,12 +42,12 @@
 
     <!-- 新增/编辑 合同类别弹窗 -->
     <contract-category-dialog v-model="dialogVisible" :edit-data="currentEditData" :parent-id="parentId"
-      :proProfOptions="proProfOptions" @success="handleSaveSuccess" />
+      @success="handleSaveSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type {
@@ -60,8 +60,6 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
 import { buildTree } from "@/utils/tree";
 import { getEnumLabel } from "@/utils/enum.ts";
 import { busiSpecIdEnum, purLeadDeptEnum } from "@/constants/master-data/enums.ts";
-import { useDict } from "@/composables/use-dict.ts";
-import { dictMapping } from "@/utils/dict-mapping.ts";
 
 defineOptions({ name: "contract-type" });
 
@@ -92,10 +90,6 @@ const tplRef = ref<InstanceType<typeof ContractTemplateSetting> | null>(null);
 const dialogVisible = ref(false);
 const currentEditData = ref<ContractType | null>(null);
 const parentId = ref<number>(0);
-// 数据字典
-const { getDictList, loadDicts } = useDict([dictMapping.proProf]);
-// 生产专业
-const proProfOptions = computed(() => getDictList(dictMapping.proProf));
 
 // 表格列配置
 const columns: TableColumnItem[] = [
@@ -238,8 +232,7 @@ const handleSaveSuccess = () => {
   getDataList();
 };
 
-onMounted(async () => {
-  await loadDicts();
+onMounted(() => {
   getDataList();
 });
 </script>

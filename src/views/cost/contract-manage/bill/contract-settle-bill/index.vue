@@ -90,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
@@ -101,8 +101,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { formatThousandWithPlaces } from "@/utils/big-number.ts";
 import { useUserStore } from "@/stores/user-store";
 import { useRouter } from "vue-router";
-import { useDict } from "@/composables/use-dict";
-import { dictMapping } from "@/utils/dict-mapping";
 import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
 import { busiSpecIdEnum } from "@/constants/master-data/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
@@ -132,10 +130,6 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<any[]>([]);
-// 数据字典
-const { getDictList, loadDicts } = useDict([dictMapping.proProf]);
-// 生产专业
-const proProfOptions = computed(() => getDictList(dictMapping.proProf));
 
 const tableColumns = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -320,7 +314,6 @@ const changeSeg = () => {
 };
 
 onMounted(() => {
-    loadDicts()
     getDataList();
 });
 </script>
