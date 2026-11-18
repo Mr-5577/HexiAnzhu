@@ -96,12 +96,28 @@
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item :label="settleAmtLabel" :prop="settleAmtProp">
-                <el-input-number :model-value="settleAmtValue" :precision="2" :controls="false" style="width: 100%"
+              <el-form-item label="预结算金额" prop="preSettleAmt">
+                <el-input-number v-model="formData.preSettleAmt" :precision="2" :controls="false" style="width: 100%"
                   disabled>
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
-                      <el-tooltip effect="dark" content="已结算则为合同结算金额，未结算则为最近一次生效的预结算金额" placement="top">
+                      <el-tooltip effect="dark" content="最近一次生效的预结算金额" placement="top">
+                        <el-icon style="color: #909399;">
+                          <QuestionFilled />
+                        </el-icon>
+                      </el-tooltip>
+                    </span>
+                  </template>
+                </el-input-number>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="结算金额" prop="settledAmt">
+                <el-input-number v-model="formData.settledAmt" :precision="2" :controls="false" style="width: 100%"
+                  disabled>
+                  <template #suffix>
+                    <span style="pointer-events: auto; cursor: help;">
+                      <el-tooltip effect="dark" content="合同结算金额" placement="top">
                         <el-icon style="color: #909399;">
                           <QuestionFilled />
                         </el-icon>
@@ -846,7 +862,7 @@ const formData = ref({
   addAmt: 0, // 补充合同金额
   sumChangeAmt: 0, // 累计变更签证
   preSettleAmt: 0, // 预结算合同金额
-  settledAmt: null, // 结算金额
+  settledAmt: 0, // 结算金额
   sumProdVal: 0, // 累计产值
   sumPayAmt: 0, // 累计应付
   sumAppyAmt: 0, // 累计请款
@@ -942,22 +958,6 @@ const showBankAnnex = computed(() => {
 const showLastPay = computed(() => {
   return !formData.value.needSettle;
 });
-
-// ============================================================
-// 计算属性：结算金额标签
-// ============================================================
-/** 合同已结算（conStatus = 60） */
-const isConSettled = computed(
-  () => Number(formData.value.conStatus) === 60 || conTypeIsJianAn.value === false,
-);
-/** 标签跟着切 */
-const settleAmtLabel = computed(() => (isConSettled.value ? "结算金额" : "预结算金额"));
-const settleAmtProp = computed(() => (isConSettled.value ? "settledAmt" : "preSettleAmt"));
-const settleAmtValue = computed(() =>
-  isConSettled.value
-    ? Number(formData.value.settledAmt || 0)
-    : Number(formData.value.preSettleAmt || 0),
-);
 
 // 已解锁应付余额 = 已解锁应付总额 - 累计请款金额
 const unlockLastAmt = computed(() => {
@@ -1602,7 +1602,7 @@ const clearContractInfo = () => {
   f.addAmt = 0;
   f.sumChangeAmt = 0;
   f.preSettleAmt = 0;
-  f.settledAmt = null;
+  f.settledAmt = 0;
   f.sumProdVal = 0;
   f.sumPayAmt = 0;
   f.sumAppyAmt = 0;
@@ -1854,7 +1854,7 @@ const backfillData = async (data) => {
     formData.value.unlockAmt = payment.unlockAmt;
     formData.value.payTypeIsCtrl = payment.payTypeIsCtrl;
 
-    formData.value.settledAmt = payment.settledAmt ?? null;
+    formData.value.settledAmt = payment.settledAmt;
     formData.value.needSettle = payment.needSettle ?? formData.value.needSettle;
 
     formData.value.sumProdVal = payment.sumProdVal;
