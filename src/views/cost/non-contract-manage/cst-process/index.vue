@@ -5,10 +5,10 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+            <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" @change="changeSeg" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projId">
-            <ProjectSelector v-model="queryParams.projId" :width="220" />
+            <ProjectSelector v-model="queryParams.projId" :width="220" :link-seg="true" :seg-ids="queryParams.segId" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
             <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="[queryParams.segId]" width="220px" />
@@ -104,6 +104,12 @@ const queryParams = ref({
   time: [],
   keyWord: undefined
 });
+// 板块切换：清空项目及费用类型（组件只按板块过滤数据，不清空已选值）
+const changeSeg = () => {
+  queryParams.value.projId = undefined;
+  queryParams.value.finaTypeIds = [];
+};
+
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);

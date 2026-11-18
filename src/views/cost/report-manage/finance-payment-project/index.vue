@@ -12,8 +12,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIds">
-                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
+                        <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
 
                     <el-form-item label="付款期间" prop="payDate">
@@ -100,11 +100,10 @@
 </template>
 
 <script setup lang="ts">
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { ref, onMounted, computed, nextTick, shallowRef } from 'vue'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
-import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
 import { formatThousandWithPlaces } from '@/utils/big-number'
@@ -136,10 +135,16 @@ const queryParams = ref({
     payCompId: undefined,
     unit: '万元',
 })
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+
 
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])
-const projectOptions = ref([])
 const companyOptions = ref([])
 const maxDepth = ref(0)
 const expandLevel = ref(1)
@@ -165,15 +170,7 @@ const deci = computed(() => {
 const projectHeader = shallowRef<{ proj_id: number; proj_name: string; mgu_name: string }[]>([])
 
 // ---------- 计算属性：根据板块过滤项目树 ----------
-const projectData = computed(() => {
-    const segId = queryParams.value.segId
-    if (!segId) return []
-    if (segId === 9999) {
-        return projectOptions.value.filter((item) => item.orgId === 2) || []
-    } else {
-        return projectOptions.value.filter((item) => item.orgId === segId) || []
-    }
-})
+
 
 // ---------- 动态生成 columns ----------
 const dynamicColumns: any = computed(() => {
@@ -265,16 +262,7 @@ const getSegOptions = async () => {
 }
 
 // ---------- 获取项目树 ----------
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList()
-        if (res.code === 200) {
-            projectOptions.value = res.data || []
-        }
-    } catch (error) {
-        console.error('获取项目列表失败:', error)
-    }
-}
+
 
 // ---------- 获取板块下的公司 ----------
 const getCompanyList = async (segId: number) => {
@@ -399,7 +387,6 @@ const getDataList = async () => {
 // ---------- 初始化 ----------
 onMounted(async () => {
     await getSegOptions()
-    await getProjectOptions()
     setDefaultSeg()
     await getDataList()
 })

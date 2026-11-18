@@ -10,8 +10,8 @@
               :clearable="false" placeholder="请选择业务板块" :width="'220px'" @change="changeSeg" />
           </el-form-item>
           <el-form-item label="项目名称" prop="projIds">
-            <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId" label-key="orgName"
-              children-key="children" :multiple="true" placeholder="请选择项目" width="220px" />
+            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
+              :seg-ids="projLinkSegId" />
           </el-form-item>
           <!-- <el-form-item label="支付公司" prop="payCompId">
             <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName" valueKey="id"
@@ -178,7 +178,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download, Money, Edit, Document, Check, Clock } from '@element-plus/icons-vue';
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import dayjs from "dayjs";
@@ -194,7 +193,7 @@ import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-all
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 
 defineOptions({ name: "payment-overview" });
@@ -218,6 +217,13 @@ const queryParams = ref({
   reqType: undefined,
   keyWord: undefined,
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+  if (!queryParams.value.segId) return undefined;
+  if (queryParams.value.segId === 9999) return 2;
+  return queryParams.value.segId;
+});
+
 
 // 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
 const feeTypeSegIds = computed<number[]>(() => {
@@ -227,7 +233,6 @@ const feeTypeSegIds = computed<number[]>(() => {
 });
 
 const segOptions = ref([]);
-const projectOptions = ref([]);
 const companyOptions = ref([]);
 const financeAllocVisible = ref(false);
 const currentRow = ref(null);
@@ -254,19 +259,7 @@ const reportEnum = computed(() => {
   return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
 
-const projectData = computed(() => {
-  const segId = queryParams.value.segId;
-  if (segId) {
-    if (segId === 9999) {
-      // 选择“全部” → 返回地产板块（orgId=2）的项目
-      return projectOptions.value.filter((item) => item.orgId === 2) || [];
-    } else {
-      return projectOptions.value.filter((item) => item.orgId === segId) || [];
-    }
-  } else {
-    return [];
-  }
-});
+
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -575,16 +568,7 @@ const handleCellEventClick = (row: any) => {
 }
 
 // 项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
+
 const getSegOptions = async () => {
   try {
     const res = await dictionaryApi.getsegmentList({ isAuth: true });
@@ -649,7 +633,7 @@ const handleFinanAlloc = (row: any) => {
 }
 
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getSegOptions()]);
+  await Promise.all([getSegOptions()]);
   // 先设置默认板块
   selectedDefaultSeg();
   // 再获取数据

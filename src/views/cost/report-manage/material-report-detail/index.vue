@@ -11,8 +11,7 @@
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true" :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="接收日期" prop="recvDate">
                         <el-date-picker v-model="queryParams.recvDate" type="daterange" range-separator="至"
@@ -69,8 +68,7 @@
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import type { TableColumnItem } from "@/components/base/base-table.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
@@ -103,9 +101,15 @@ const queryParams = ref({
     isProd: undefined,
     conId: undefined, // 合同ID（从合同执行概览穿透带入）
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+
 
 const segOptions = ref([]);
-const projectOptions = ref([]);
 
 const tableLoading = ref(false);
 const tableData = ref([]);      // 过滤后的数据（供分页/统计）
@@ -127,19 +131,7 @@ const getSnapshot = (params: any) => {
 };
 
 // 板块切换后项目数据
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId === 9999) {
-            // 选择“全部” → 返回地产板块（orgId=2）的项目
-            return projectOptions.value.filter((item) => item.orgId === 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId === segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
+
 
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -363,16 +355,7 @@ const handleExport = async () => {
 };
 
 // 项目数据
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
+
 
 // 业务板块数据
 const getSegOptions = async () => {
@@ -443,7 +426,7 @@ const initQueryParams = () => {
 };
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
+    await Promise.all([getSegOptions()]);
     // 解析路由参数（含默认板块处理）
     initQueryParams();
     // 获取数据

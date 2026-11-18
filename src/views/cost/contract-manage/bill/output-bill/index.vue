@@ -5,14 +5,16 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segIdList">
-                        <SegSelector v-model="queryParams.segIdList" :width="220" :multiple="true" isAuth />
+                        <SegSelector v-model="queryParams.segIdList" :width="220" :multiple="true" isAuth
+                            @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="所属项目" prop="projIdList">
-                        <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" />
+                        <ProjectSelector v-model="queryParams.projIdList" multiple :width="220" :link-seg="true"
+                            :seg-ids="queryParams.segIdList" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
-                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
-                            placeholder="请选择审批状态" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable
+                            multiple placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
 
                     <el-form-item label="创建日期" prop="createDate">
@@ -23,7 +25,7 @@
 
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
-                            :multiple="true" clearable filterable />
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="queryParams.segIdList" />
                     </el-form-item>
 
                     <el-form-item label="产值期间" prop="prodValDate">
@@ -132,6 +134,12 @@ const queryParams = ref({
     prodValDate: [],
     keyWord: undefined,
 });
+// 板块切换：清空项目与合同分类（组件只按板块过滤数据，不清空已选值）
+const changeSeg = () => {
+    queryParams.value.projIdList = [];
+    queryParams.value.conTypeIdList = [];
+};
+
 
 const handleReset = () => {
     Object.keys(queryParams.value).forEach((key) => {

@@ -5,16 +5,13 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" :labelKey="'segName'"
+                            :valueKey="'id'" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
-                            label-key="orgName" children-key="children" :multiple="true" placeholder="请选择项目"
-                            width="220px" />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="分摊状态" prop="allocStatus">
                         <BaseEnumSelect v-model="queryParams.allocStatus" :options="allocStatusEnum" :multiple="true"
@@ -30,10 +27,10 @@
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
-                            :multiple="true" clearable filterable />
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="linkSegIds" />
                     </el-form-item>
                     <el-form-item label="费用类型" prop="finaTypeIds">
-                        <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
+                        <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="linkSegIds" width="220px" />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
@@ -89,7 +86,6 @@ import { ref, onMounted, computed } from "vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 import { ElMessage } from "element-plus";
 import { createAllocOverviewColumns } from "./columns";
@@ -98,10 +94,10 @@ import ConAllocDialog from "./components/con-alloc-dialog.vue";
 import { allocStatusEnum, businessTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { busiSpecIdEnum } from "@/constants/master-data/enums.ts";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api.ts";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { bigSubNum, bigSumNum } from "@/utils/big-number.ts";
 import BaseInput from "@/components/base/base-input.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 defineOptions({ name: "alloc-overview" });
 
@@ -120,9 +116,14 @@ const queryParams = ref({
     payMethod: undefined,
     keyWord: undefined,
 });
-
-// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
-const feeTypeSegIds = computed<number[]>(() => {
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+// 费用类型/合同分类依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const linkSegIds = computed<number[]>(() => {
     if (!queryParams.value.segId) return [];
     if (queryParams.value.segId === 9999) return [2, 7];
     return [queryParams.value.segId];
@@ -159,20 +160,6 @@ const statsData = computed(() => {
 const currentRowData = ref(null);
 // 业务板块选项
 const segOptions = ref([]);
-// 项目数据源
-const projectOptions = ref([]);
-
-// 板块切换后项目数据
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (!segId) return [];
-    if (segId === 9999) {
-        // 选择“全部” → 返回地产板块（orgId=2）的项目
-        return projectOptions.value.filter((item) => item.orgId === 2) || [];
-    } else {
-        return projectOptions.value.filter((item) => item.orgId === segId) || [];
-    }
-});
 
 // 单元格点击事件
 const handleCellEventClick = (data: any) => {
@@ -296,18 +283,6 @@ const handleConAlloc = (row: any) => {
     conAllocVisible.value = true;
 };
 
-// 项目数据
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
-
 // 业务板块数据
 const getSegOptions = async () => {
     try {
@@ -345,10 +320,11 @@ const selectedDefaultSeg = () => {
 const changeSeg = (val) => {
     // 清空与板块强关联的下级数据
     queryParams.value.projIdList = [];
+    queryParams.value.conTypeIdList = [];
 };
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
+    await Promise.all([getSegOptions()]);
     // 设置默认板块
     selectedDefaultSeg();
     // 获取数据

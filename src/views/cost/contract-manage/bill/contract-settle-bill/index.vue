@@ -9,15 +9,17 @@
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="queryParams.segIdList" />
                     </el-form-item>
                     <el-form-item label="生产专业" prop="busiSpecIdList">
-                        <BaseEnumSelect v-model="queryParams.busiSpecIdList" :options="busiSpecIdEnum" :labelKey="'label'"
-                            :valueKey="'value'" multiple clearable placeholder="请选择生产专业" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.busiSpecIdList" :options="busiSpecIdEnum"
+                            :labelKey="'label'" :valueKey="'value'" multiple clearable placeholder="请选择生产专业"
+                            :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
-                            :multiple="true" clearable filterable />
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="queryParams.segIdList" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="statusList">
                         <BaseEnumSelect v-model="queryParams.statusList" :options="reportStatusEnum" multiple clearable
@@ -312,7 +314,10 @@ const handleDelete = ({ id }) => {
         .catch(() => { });
 };
 // 板块切换
-const changeSeg = (val: number) => { };
+const changeSeg = () => {
+    queryParams.value.projIdList = [];
+    queryParams.value.conTypeIdList = [];
+};
 
 onMounted(() => {
     loadDicts()

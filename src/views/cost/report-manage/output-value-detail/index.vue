@@ -12,12 +12,12 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="'220px'" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
-                            :multiple="true" clearable filterable />
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
                     <el-form-item label="申报期间" prop="reqDate">
                         <el-date-picker v-model="queryParams.reqDate" value-format="YYYY-MM" type="monthrange"
@@ -70,14 +70,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -105,8 +104,21 @@ const queryParams = ref({
     conId: undefined, // 合同ID
     keyWord: undefined, // 关键字
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
 
-const projectOptions = ref([]);
+// 合同分类联动板块：全部(9999)按地产+建筑查询
+const conTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
+});
+
+
 const segOptions = ref([]);
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -128,19 +140,7 @@ const getSnapshot = (params: any) => {
 };
 
 // 计算项目数据（根据板块过滤）
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId == 9999) {
-            // 选择全部，返回地产项目（orgId==2）
-            return projectOptions.value.filter((item) => item.orgId == 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId == segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
+
 
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
@@ -185,6 +185,7 @@ const handleCellEventClick = (row) => {
     });
 }
 const changeSeg = (val: number) => {
+    queryParams.value.conTypeIdList = [];
     queryParams.value.projIdList = [];
 };
 
@@ -210,10 +211,10 @@ const handleReset = () => {
     });
     queryParams.value.unit = "万元";
     router.replace({ path: route.path, query: {} })
-    // 默认选中合同分类-建安类
-    setDefaultConType();
     // 默认选中第一个板块
     selectedDefaultSeg();
+    // 默认选中合同分类-建安类
+    setDefaultConType();
     handleSearch();
 };
 const handlePageChange = (params: {
@@ -256,16 +257,7 @@ const selectedDefaultSeg = async () => {
 };
 
 // 获取项目
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
+
 const buildParams = () => {
     const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;
     let segIdList = []
@@ -345,8 +337,8 @@ const initQueryParams = async () => {
         }
     } else {
         // 没有路由参数，默认
-        setDefaultConType(); // 合同分类默认选中建安类
         selectedDefaultSeg(); // 业务板块默认选中第一个
+        setDefaultConType(); // 合同分类默认选中建安类
     }
     // 保存初始快照（在完成所有默认值赋值之后）
     initialFilters.value = getSnapshot(queryParams.value);
@@ -384,7 +376,7 @@ const collectLeafIds = (node, result = []) => {
 }
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions(), getConTypeData()]);
+    await Promise.all([getSegOptions(), getConTypeData()]);
     await initQueryParams();
     getDataList();
 });

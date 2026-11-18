@@ -12,9 +12,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projIdList">
-                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220"
-                            clearable filterable />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
 
                     <el-form-item label="签约日期" prop="signDate">
@@ -33,7 +32,7 @@
 
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
-                            :multiple="true" clearable filterable />
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
 
                     <el-form-item label="合同类型" prop="conProperty">
@@ -87,7 +86,6 @@
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
@@ -101,7 +99,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 defineOptions({ name: "contract-overview" });
 
@@ -121,8 +119,19 @@ const queryParams = ref({
     conStatusList: [40, 60],        // 合同状态,默认已审批40，已结算60
     keyWord: undefined,        // 关键字
 });
+// 合同分类关联板块：全部(9999)按地产+建筑查询
+const conTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
+});
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
 
-const projectOptions = ref([]);
 const segOptions = ref([]);
 const companyOptions = ref([]);
 
@@ -137,19 +146,6 @@ const exportLoading = ref(false);
 const conStatusList = computed(() => {
     return ConStatusEnum.filter((item) => item.value != 0);
 })
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId == 9999) {
-            // 选择全部，返回地产项目
-            return projectOptions.value.filter((item) => item.orgId == 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId == segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
 
 const columns: any = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -510,6 +506,7 @@ const getDataList = async () => {
 };
 // 选中业务板块
 const changeSeg = (val: number) => {
+    queryParams.value.conTypeIdList = [];
     queryParams.value.projIdList = [];
     queryParams.value.companyId = undefined;
     companyOptions.value = [];
@@ -633,17 +630,6 @@ const selectedDefaultSeg = () => {
         }
     }
 }
-// 获取项目
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
 // 获取板块下的签约公司
 const getCompanyList = async (segId: number) => {
     try {
@@ -657,7 +643,7 @@ const getCompanyList = async (segId: number) => {
 }
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
+    await Promise.all([getSegOptions()]);
     // 先设置设置默认板块
     selectedDefaultSeg();
     // 再加载表格数据

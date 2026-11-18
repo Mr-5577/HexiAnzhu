@@ -10,8 +10,8 @@
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <BaseEnumCascader v-model="queryParams.projIdList" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple expand-trigger="hover" placeholder="请选择项目" :width="220" />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="印花税税目" prop="stampSubIdList">
                         <BaseEnumSelect v-model="queryParams.stampSubIdList" :options="stampDutyOption" :valueKey="'id'"
@@ -70,8 +70,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import BaseInput from "@/components/base/base-input.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
@@ -95,9 +94,15 @@ const queryParams = ref({
     conTypeIdList: [] as number[] | undefined, // 合同分类（多选）
     keyWord: undefined as string | undefined,
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+
 
 const segOptions = ref([]); // 业务板块选项
-const projectOptions = ref([]); // 项目选项
 const conTypeOptions = ref([]); // 合同分类选项
 const submitLoading = ref(false);
 const exportLoading = ref(false);
@@ -112,19 +117,7 @@ const statusOptions = [
     { label: "审批中", value: 1 },
     { label: "已审批", value: 2 },
 ];
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId == 9999) {
-            // 选择全部，返回地产项目
-            return projectOptions.value.filter((item) => item.orgId == 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId == segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
+
 // 印花税税目
 const stampDutyOption = computed(() => getDictList(dictMapping.stampDuty))
 
@@ -181,7 +174,7 @@ const buildParams = () => {
             segIdList = [segId];
         }
     }
-    
+
     return {
         ...rest,
         segIdList,
@@ -281,16 +274,7 @@ const getSegOptions = async () => {
     }
 };
 // 获取项目
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
+
 // 获取合同分类
 const getConTypeOption = async (segIds: number[]) => {
     try {
@@ -325,7 +309,7 @@ const changeSeg = (val: number) => {
 };
 
 onMounted(async () => {
-    await Promise.all([loadDicts(), getProjectOptions(), getSegOptions()]);
+    await Promise.all([loadDicts(), getSegOptions()]);
     // 先设置默认板块
     selectedDefaultSeg();
     // 再加载表格数据

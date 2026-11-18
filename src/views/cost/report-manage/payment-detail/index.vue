@@ -11,8 +11,8 @@
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
-                        <BaseEnumCascader v-model="queryParams.projIds" :options="projectData" value-key="orgId"
-                            label-key="orgName" multiple placeholder="请选择项目" :width="220" />
+                        <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="请款日期" prop="applyDate">
                         <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
@@ -97,7 +97,7 @@ import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
@@ -136,9 +136,15 @@ const queryParams = ref({
     wfStatus: [40],
     archDate: [],
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+
 
 const segOptions = ref([]);
-const projectOptions = ref([]);
 const companyOptions = ref([]);
 const orgOptions = ref([]);
 const subjectOptions = ref([]);
@@ -156,19 +162,7 @@ const getSnapshot = (params: any) => {
 const reportEnum = computed(() => {
     return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId === 9999) {
-            // 选择“全部” → 返回地产板块（orgId=2）的项目
-            return projectOptions.value.filter((item) => item.orgId === 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId === segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
+
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -371,16 +365,7 @@ const handleViewPayDetail = (row: any) => {
 }
 
 // 项目数据
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
+
 // 获取业务板块下的费用科目
 const getFinaSubjectListBySegId = async (segId: number) => {
     if (!segId) return;
@@ -516,7 +501,7 @@ const initQueryParams = () => {
 };
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
+    await Promise.all([getSegOptions()]);
     // // 先设置默认板块
     // selectedDefaultSeg();
     // 先解析参数
