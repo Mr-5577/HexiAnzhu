@@ -48,7 +48,6 @@ export interface ContractFormData {
   settleAmt: number | null;
   flowId: number | null;
   agentId: number | null;
-  proProf: number | null;
   bldIds: number[];
   bldNames: string;
   pbAmount: number | null;

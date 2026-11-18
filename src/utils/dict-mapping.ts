@@ -25,8 +25,6 @@ export const dictMapping = {
   payMethod: "PAY_METHOD",
   /** 退还方式 */
   refundMethod: "REFUND_METHOD",
-  /** 生产专业 */
-  proProf: "PRO_PROF",
   /** 核算项目 */
   acctProj: "ACCT_PROJ",
   /** 附件类型 */

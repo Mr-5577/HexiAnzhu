@@ -97,7 +97,6 @@ const props = defineProps<{
   modelValue: boolean;
   editData?: ContractType | null;
   parentId?: number;
-  proProfOptions?: any[];
 }>();
 
 const emit = defineEmits<{
