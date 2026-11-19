@@ -294,7 +294,7 @@
 
         <!-- 成本分摊 -->
         <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
-          :visible="!isAdd" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+          :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
           :bizType="formType.CON_SETTLE" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
 
         <!-- 合同附件 -->
@@ -344,6 +344,8 @@ import { useDict } from "@/composables/use-dict";
 import { settleTypeEnum } from "@/constants/contract-manage/enums";
 import { paymentAdjustApi } from "@/api/cost/contract-manage/payment-adjust-api";
 import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
+import { normalizeCode } from "@/utils/common";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 
 defineOptions({ name: "contract-settle-form" });
 
@@ -394,7 +396,8 @@ const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
-
+// 是否显示成本分摊
+const isShowCostAlloc = computed(() => !isAdd.value && isAllSettle.value && isJianAn.value);
 const billData = ref({
   id: undefined,
   bizTitle: "",
@@ -483,6 +486,8 @@ const initFormData = () => ({
   settleDesc: "", // 最终结算说明
 
 });
+// 合同分类
+const conTypeOptions = ref([]);
 // 表单数据
 const formData = ref(initFormData());
 // 结算申报文件列表
@@ -496,6 +501,60 @@ const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const mainConDialogVisible = ref(false);
 const billInfoRef = ref();
+
+// 是否是全部结算，全部结算才显示成本分摊
+const isAllSettle = computed(() => {
+  return formData.value.settleType === 1
+})
+
+// 从分类树反查 targetId 所属顶级节点的 code
+const getRootCodeOf = (targetId: any): string | undefined => {
+  if (targetId == null) return undefined;
+  const list: any[] = conTypeOptions.value ?? [];
+  // ✅ 先找到当前节点（支持深层查找）
+  const findNodeById = (nodes: any[], id: any): any => {
+    for (const node of nodes) {
+      if (String(node.id) === String(id)) return node;
+      if (node.children?.length) {
+        const found = findNodeById(node.children, id);
+        if (found) return found;
+      }
+    }
+    return undefined;
+  };
+
+  // ✅ 从当前节点向上查找顶级节点
+  const findTopLevelNode = (startNode: any): any => {
+    let current = startNode;
+
+    // 递归向上查找，直到找到顶级节点（parentId为0或null）
+    while (current) {
+      // 判断是否为顶级节点
+      if (current.pid === 0 || current.pid === null || current.pid === undefined) {
+        return current;
+      }
+
+      // 继续向上查找父节点
+      current = findNodeById(list, current.pid);
+    }
+
+    return startNode; // 如果没找到顶级节点，返回自身
+  };
+
+  let cur = findNodeById(list, targetId);
+  const topLevelNode = cur ? findTopLevelNode(cur) : undefined;
+  return topLevelNode?.conTypeCode; // 到顶了，取 code
+};
+const JIAN_AN_CODE = "2";
+const isJianAn = computed(() => {
+  if (!formData.value.conTypeId) {
+    return false;
+  }
+  const id = formData.value.conTypeId;
+  if (id == null) return false;
+  const code = getRootCodeOf(id);
+  return code != null && normalizeCode(code) === normalizeCode(JIAN_AN_CODE);
+});
 // 数据字典
 const { getDictList, loadDicts } = useDict(
   [dictMapping.paymentType, dictMapping.dedType, dictMapping.payType],
@@ -1003,9 +1062,10 @@ const buildParams = () => {
     annexApplyList: settleApplyFileList.value || [], // 结算申报文件列表
     annexFinalList: finalSettleFileList.value || [], // 结算最终文件列表
     annexList: tempFileList.value || [], // 附件列表
+    cstM: null, // 成本分摊
   }
   // 成本分摊
-  if (cstMData.value?.allocDs && cstMData.value.allocDs?.length > 0) {
+  if (isShowCostAlloc.value && cstMData.value?.allocDs && cstMData.value.allocDs?.length > 0) {
     params.cstM = {
       ...cstMData.value,
       projId: formData.value.projId,
@@ -1126,9 +1186,21 @@ const handleViewProcess = async () => {
     ElMessage.warning("暂无流程信息");
   }
 }
+// 获取合同分类列表
+const getConTypeList = async () => {
+  try {
+    const res = await conTypeApi.getConTypeList({ segIdList: [] });
+    if (res.code === 200) {
+      conTypeOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取合同分类失败:", error);
+  }
+};
 
 const initData = async () => {
   await loadDicts(); // 加载字典
+  await getConTypeList(); // 加载合同分类
   if (isAdd.value) {
     formData.value.userName = userStore.userInfo?.empName || "";
     formData.value.createDate = dateUtil().format("YYYY-MM-DD");
