@@ -137,7 +137,7 @@ export const materialColumns: any = computed<EditableColumn[]>(() => [
   {
     prop: "payAmt",
     label: "本次申报应付",
-    editable: true,
+    editable: false, // 按材料到货确认：由卡片应付/产值比例计算，用户不可编辑
     editType: "number",
     // thousandSeparator: true,
     showOverflowTooltip: false,
@@ -259,7 +259,7 @@ export const materialMinorColumns = computed<EditableColumn[]>(() => [
   {
     prop: "payAmt",
     label: "本次申报应付",
-    editable: true,
+    editable: false, // 按材料到货确认：由卡片应付/产值比例计算，用户不可编辑
     editType: "number",
     // thousandSeparator: true,
     showOverflowTooltip: false,

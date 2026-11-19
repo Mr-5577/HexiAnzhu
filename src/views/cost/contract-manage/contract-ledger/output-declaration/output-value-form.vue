@@ -145,7 +145,8 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="本次申报应付" prop="applyPayAmt" required>
                 <el-input-number v-model="formData.applyPayAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入申报应付" style="width: 100%" disabled />
+                  placeholder="请输入申报应付" style="width: 100%" :disabled="isReadonly || formData.payMethod !== 2"
+                  @change="recalcMaterialPayAmt" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -234,6 +235,9 @@
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="openMaterialDialog">
                   新增明细
                 </el-button>
+                <el-button type="primary" size="small" :disabled="isReadonly || hasAdjustRow" @click="addAdjustRow">
+                  调差新增
+                </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="clearMaterialTable">
                   清空
                 </el-button>
@@ -288,6 +292,9 @@
                 </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="openMaterialDialog">
                   新增明细
+                </el-button>
+                <el-button type="primary" size="small" :disabled="isReadonly || hasAdjustRow" @click="addAdjustRow">
+                  调差新增
                 </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="clearMaterialTableMinor">
                   清空
@@ -635,7 +642,19 @@ const formRules = computed(() => {
     projId: requiredRule("项目"),
     compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
-    applyPayAmt: moneyRule("本次申报应付"),
+    applyPayAmt: [
+      ...moneyRule("本次申报应付"),
+      {
+        // 按材料到货确认：应付不能大于本次申报产值（产值由明细实时汇总）
+        validator: (_rule: any, value: any) => {
+          if (formData.value.payMethod !== 2) return true;
+          if (value === null || value === undefined || value === "") return true;
+          return toBig(value).isLessThanOrEqualTo(toBig(formData.value.applyProdVal || 0));
+        },
+        message: "本次申报应付不能大于本次申报产值",
+        trigger: "blur",
+      },
+    ],
   };
   return rules;
 });
@@ -865,13 +884,13 @@ const materialRef = ref();
 const materialSummary = (param: any) =>
   summaryBuilder(param.columns, param.data, ["prodVal", "fineAmt", "prodVal", "payAmt", "costProdVal", "costPayAmt"]);
 
-const addMaterial = () => {
+const addMaterial = (mtName?: string) => {
   const newRow = {
     uuid: uuidv4(),
     id: undefined,
     conBillId: undefined,
     mtId: undefined,
-    mtName: "",
+    mtName: mtName || "",
     mtModel: "",
     mtBrand: "",
     recvNum: 0,
@@ -893,6 +912,7 @@ const addMaterial = () => {
 
 const deleteMaterial = (row: any) => {
   materialTable.value = materialTable.value.filter((item) => item.uuid !== row.uuid);
+  recalcMaterialPayAmt();
 };
 
 // ============================================================
@@ -905,13 +925,13 @@ const materialMinorRef = ref();
 const materialMinorSummary = (param: any) =>
   summaryBuilder(param.columns, param.data, ["prodVal", "fineAmt", "prodVal", "payAmt", "costProdVal", "costPayAmt"]);
 
-const addMaterialMinor = () => {
+const addMaterialMinor = (mtName?: string) => {
   const newRow = {
     uuid: uuidv4(),
     id: undefined,
     conBillId: undefined,
     recvBillNo: "",
-    mtName: "",
+    mtName: mtName || "",
     prodVal: 0,
     fineAmt: 0,
     payRate: 0,
@@ -931,6 +951,7 @@ const addMaterialMinor = () => {
 
 const deleteMaterialMinor = (row: any) => {
   materialMinorTable.value = materialMinorTable.value.filter((item) => item.uuid !== row.uuid);
+  recalcMaterialPayAmt();
 };
 
 // ---- 行附件上传（功能暂未启用，模板中已注释触发按钮） ----
@@ -1031,6 +1052,8 @@ const openMaterialDialog = () => {
 const handleMaterialSelect = async (data) => {
   if (data && data.length > 0) {
     const list = data || [];
+    // 当合同产值确认方式为：“按材料到货确认” 时计划付款期间为当前月份
+    const payDateMonth = formData.value.payMethod == 2 ? currentMonth() : addMonths(currentMonth(), 1);
     if (formData.value.selfSupplyType === 1) {
       // 甲供材-主材
       list.forEach((item) => {
@@ -1060,7 +1083,7 @@ const handleMaterialSelect = async (data) => {
           materialTable.value[dataIndex].buildPeriod = item.recvDate;
           materialTable.value[dataIndex].payIntvl = 1;
           // 当合同产值确认方式为：“按材料到货确认” 时计划付款期间为当前月份
-          materialTable.value[dataIndex].payDate = formData.value.payMethod == 2 ? currentMonth() : addMonths(currentMonth(), 1);
+          materialTable.value[dataIndex].payDate = payDateMonth;
           materialTable.value[dataIndex].srcOaRequestId = item.oaRequestId;
         }
       });
@@ -1089,11 +1112,12 @@ const handleMaterialSelect = async (data) => {
           materialMinorTable.value[dataIndex].buildPeriod = item.recvDate;
           materialMinorTable.value[dataIndex].payIntvl = 1;
           // 当合同产值确认方式为：“按材料到货确认” 时计划付款期间为当前月份
-          materialMinorTable.value[dataIndex].payDate = formData.value.payMethod == 2 ? currentMonth() : addMonths(currentMonth(), 1);
+          materialMinorTable.value[dataIndex].payDate = payDateMonth;
           materialMinorTable.value[dataIndex].srcOaRequestId = item.oaRequestId;
         }
       });
     }
+    recalcMaterialPayAmt();
   }
 };
 const clearMaterialTable = async (data) => {
@@ -1175,7 +1199,10 @@ watch(
   () => {
     const f = formData.value;
     f.applyProdVal = detailApplyProdVal.value;
-    f.applyPayAmt = detailApplyPayAmt.value;
+    // 按材料到货确认(payMethod=2)时，本次申报应付由用户在卡片手输，不能由明细汇总覆盖
+    if (f.payMethod !== 2) {
+      f.applyPayAmt = detailApplyPayAmt.value;
+    }
     f.costProdVal = detailCostProdVal.value;
     f.costPayAmt = detailCostPayAmt.value;
     // 含本单累计产值 = 累计产值 + 本次申报产值（有成本复核产值则用成本复核值）
@@ -1186,14 +1213,88 @@ watch(
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 
     // 含本单累计应付 = 累计应付 + 本次申报应付（有成本复核应付则用成本复核值）
+    // 按材料到货确认时取卡片手输的应付，其余情况仍取明细汇总
     const sumPayAmt = toBig(f.sumPayAmt || 0);
     const costPayAmt = toBig(f.costPayAmt || 0);
-    const applyPayAmt = toBig(detailApplyPayAmt.value);
+    const applyPayAmt = toBig(f.payMethod === 2 ? (f.applyPayAmt || 0) : detailApplyPayAmt.value);
     f.totalPayVal = sumPayAmt.plus(costPayAmt.isZero() ? applyPayAmt : costPayAmt)
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
   },
   { immediate: true },
 );
+
+// ============================================================
+// 12.1 按材料到货确认：按卡片应付比例分摊明细应付（payMethod=2）
+// ============================================================
+// 分摊比例的小数位，位数越多逐行保留2位后的累计尾差越小
+const PAY_RATIO_DECIMALS = 12;
+
+/**
+ * 比例 = 卡片本次申报应付 / 当前明细本次申报产值之和
+ * 行应付 = 行本次申报产值 × 比例（保留2位）；最后一行用「应付总额 - 前面各行之和」吸收尾差，
+ * 使明细应付合计严格等于卡片手输的应付。产值之和实时汇总、不依赖联动 watch 的异步结果，
+ * 因此与"先填应付 / 先出明细"的顺序无关。
+ */
+const recalcMaterialPayAmt = () => {
+  const f = formData.value;
+  // 仅产值申报方式为 2（按材料到货）时才需要重算，其他方式直接跳过
+  if (f.payMethod !== 2) return;
+  const table = activeDetailTable.value;
+  // 明细表为空，无需计算
+  if (!table || table.length === 0) return;
+
+  // 1. 汇总所有明细行的产值（用 BigNumber 累加，保证金额精度）
+  let prodValTotal = new BigNumber(0);
+  table.forEach((row: any) => { prodValTotal = prodValTotal.plus(toBig(row.prodVal || 0)); });
+
+  // 2. 计算分摊比例 = 本次申报应付金额 / 申报产值总和
+  //    产值总和 <= 0 时分母无效，比例置 0（此时各行的本次申报应付金额也会被算成 0）
+  const ratio = prodValTotal.isLessThanOrEqualTo(0)
+    ? new BigNumber(0)
+    : toBig(f.applyPayAmt || 0).dividedBy(prodValTotal)
+      .decimalPlaces(PAY_RATIO_DECIMALS, BigNumber.ROUND_HALF_UP);
+  console.log("分摊比例:", ratio.toString());
+  // 3. 前 n-1 行按比例分摊并保留 2 位，同时累加已分摊金额
+  let allocated = new BigNumber(0);
+  for (let i = 0; i < table.length - 1; i++) {
+    const payAmt = toBig(table[i].prodVal || 0).times(ratio)
+      .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+    table[i].payAmt = payAmt;
+    allocated = allocated.plus(payAmt);
+  }
+  // 4. 最后一行吸收尾差：应付总额 - 前面各行之和，保证明细合计 = 卡片应付
+  const last = table[table.length - 1];
+  const lastPayAmt = toBig(f.applyPayAmt || 0).minus(allocated)
+    .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+  if (last.payAmt !== lastPayAmt) last.payAmt = lastPayAmt;
+};
+
+// 当前明细表是否已有调差行（srcKeyId = -1），每张表只允许一条
+const hasAdjustRow = computed(() =>
+  activeDetailTable.value.some((row: any) => row.srcKeyId === -1)
+);
+
+// 新增调差行：接收产值固定 1（约束本次申报产值 ≤ 1），其余字段沿用默认模板且保持可编辑
+const addAdjustRow = () => {
+  if (formData.value.payMethod !== 2) return;
+  if (hasAdjustRow.value) {
+    ElMessage.warning("调差明细只能新增一条");
+    return;
+  }
+  // 与主表 activeDetailTable 的判断保持一致，决定往哪张表新增
+  const isMain = formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1;
+  if (isMain) {
+    addMaterial('产值调差新增')
+  } else {
+    addMaterialMinor('产值调差新增');
+  }
+  const rows = isMain ? materialTable.value : materialMinorTable.value;
+  const row = rows[rows.length - 1];
+  row.srcKeyId = -1; // 调差新增的srcKeyId默认-1，后端根据此字段判断是否为调差行
+  row.recvProdAmt = 1; // 调差行接收产值固定为1，用于处理尾差
+  // 调差行参与比例分摊与尾差吸收（它位于末尾，吸收全部尾差）
+  recalcMaterialPayAmt();
+};
 
 // 非甲供材：存在进度款行时，自动清空所有验收款行的产值/应付，保证「产值只由进度款承载」
 watch(
@@ -1968,7 +2069,6 @@ const handleSubmit = async () => {
       }
     }
 
-
     submitLoading.value = true;
     await syncProdValPeriod();
     const params = buildSubmitParams();
@@ -2096,52 +2196,20 @@ const updateMaterialRow = (rowIndex: number, data: any) => {
 };
 const handleMaterialSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
-  // recomputeMaterialPayAmt(row, column);
-
   if (column === "prodVal") {
     // 使用 BigNumber 处理所有数值比较
     const safeNewValue = toBig(newValue ?? 0);
-    const safePayAmt = toBig(row.payAmt ?? 0);
-    // 本次申报产值允许填负数（红字冲减尾差），取消 >=0 校验
-    // if (safeNewValue.isLessThan(0)) {
-    //   ElMessage.warning("本次申报产值不能为负数！");
-    //   updateMaterialRow(rowIndex, { prodVal: 0 });
-    //   return;
-    // }
-    // 校验：应付不能大于产值
-    if (safePayAmt.isGreaterThan(safeNewValue)) {
-      ElMessage.warning("本次申报应付不能大于本次申报产值！");
-      // 将应付调整为与产值相同
-      updateMaterialRow(rowIndex, { prodVal: safeNewValue.toNumber(), payAmt: safeNewValue.toNumber() });
+    // 本次申报产值不允许填负数
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报产值不能为负数！");
+      updateMaterialRow(rowIndex, { prodVal: oldValue || 0 });
+      recalcMaterialPayAmt(); // 重新计算应付
       return;
     }
-    // 正常更新产值（payAmt 保持不变，但已经通过上面的校验确保 payAmt <= prodVal）
-    updateMaterialRow(rowIndex, { prodVal: safeNewValue.toNumber() });
-    return;
   }
-  if (column === "payAmt") {
-    // 使用 BigNumber 处理所有数值比较
-    const safeNewValue = toBig(newValue ?? 0);
-    const safeProdVal = toBig(row.prodVal ?? 0);
-    // 本次申报应付允许填负数（红字冲减尾差），取消 >=0 校验
-    // 应付不能为负数
-    // if (safeNewValue.isLessThan(0)) {
-    //   ElMessage.warning("本次申报应付不能为负数！");
-    //   updateMaterialRow(rowIndex, { payAmt: 0 });
-    //   return;
-    // }
-    // 应付不能大于产值
-    if (safeNewValue.isGreaterThan(safeProdVal)) {
-      ElMessage.warning("本次申报应付不能大于本次申报产值！");
-      updateMaterialRow(rowIndex, { payAmt: safeProdVal.toNumber() });
-      return;
-    }
-    // 正常更新
-    updateMaterialRow(rowIndex, { payAmt: safeNewValue.toNumber() });
-    return;
-  }
-  // 正常更新
+  // 按材料到货确认：应付由卡片应付/产值比例分摊，这里只落库用户编辑的字段
   updateMaterialRow(rowIndex, { [column]: newValue });
+  recalcMaterialPayAmt(); // 重新计算应付
 };
 // 导入
 const importMaterial = (file) => {
@@ -2153,6 +2221,7 @@ const importMaterial = (file) => {
       console.log("导入数据：", importData);
       const newDataList = compareAndFill(materialTable.value, importData);
       materialTable.value = newDataList;
+      recalcMaterialPayAmt();
     } catch {
       ElMessage.error('文件解析失败');
     }
@@ -2179,7 +2248,7 @@ const compareAndFill = (tableList, importList) => {
 
   const FIELD_MAP = {
     '本次申报产值': 'prodVal',
-    '本次申报应付': 'payAmt',
+    // '本次申报应付': 'payAmt',
     '施工期间': 'buildPeriod',
     '计划付款期间': 'payDate',
     '成本复核产值': 'costProdVal',
@@ -2292,55 +2361,19 @@ const updateMaterialMinorRow = (rowIndex: number, data: any) => {
 };
 const handleMaterialMinorSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
-  // recomputeMaterialPayAmt(row, column);
-  // if (column === "prodVal" || column === "payRate") {
-  //   const v = toBig(row.prodVal || 0);
-  //   const r = toBig(row.payRate || 0);
-  //   row.payAmt = v.times(r).dividedBy(100)
-  //   updateMaterialMinorRow(rowIndex, { ...row });
-  // }
-
-
   if (column === "prodVal") {
     // 使用 BigNumber 处理所有数值比较
     const safeNewValue = toBig(newValue ?? 0);
-    const safePayRate = toBig(row.payRate || 0);
-    // if (safeNewValue.isLessThan(0)) {
-    //   ElMessage.warning("本次申报产值不能为负数！");
-    //   updateMaterialMinorRow(rowIndex, { prodVal: 0 });
-    //   return;
-    // }
-    // 通过应付比例计算应付
-    // 本次申报产值允许填负数（红字冲减尾差），取消 >=0 校验
-    // 通过应付比例计算应付（负数会自动带负号）
-    const newPayAmt = safeNewValue.times(safePayRate).dividedBy(100);
-    // 正常更新
-    updateMaterialMinorRow(rowIndex, { prodVal: safeNewValue.toNumber(), payAmt: newPayAmt.toNumber() });
-    return;
-  }
-  if (column === "payAmt") {
-    // 使用 BigNumber 处理所有数值比较
-    const safeNewValue = toBig(newValue ?? 0);
-    const safeProdVal = toBig(row.prodVal ?? 0);
-    // 应付不能为负数
-    // if (safeNewValue.isLessThan(0)) {
-    //   ElMessage.warning("本次申报应付不能为负数！");
-    //   updateMaterialMinorRow(rowIndex, { payAmt: 0 });
-    //   return;
-    // }
-    // 本次申报应付允许填负数（红字冲减尾差），取消 >=0 校验
-    // 应付不能大于产值
-    if (safeNewValue.isGreaterThan(safeProdVal)) {
-      ElMessage.warning("本次申报应付不能大于本次申报产值！");
-      updateMaterialMinorRow(rowIndex, { payAmt: safeProdVal.toNumber() });
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报产值不能为负数！");
+      updateMaterialMinorRow(rowIndex, { prodVal: oldValue || 0 });
+      recalcMaterialPayAmt(); // 重新计算应付
       return;
     }
-    // 正常更新
-    updateMaterialMinorRow(rowIndex, { payAmt: safeNewValue.toNumber() });
-    return;
   }
-  // 正常更新
+  // 按材料到货确认：应付由卡片应付/产值比例分摊，这里只落库用户编辑的字段
   updateMaterialMinorRow(rowIndex, { [column]: newValue });
+  recalcMaterialPayAmt(); // 重新计算应付
 };
 
 const exportMaterialMinor = async () => {
@@ -2376,6 +2409,7 @@ const importMaterialMinor = (file) => {
       console.log("导入数据：", importData);
       const newDataList = compareAndFill(materialMinorTable.value, importData);
       materialMinorTable.value = newDataList;
+      recalcMaterialPayAmt();
     } catch {
       ElMessage.error('文件解析失败');
     }
