@@ -95,6 +95,7 @@ export const userApi = {
       message: "success",
       data: [
         {
+          isDel: false,
           createId: 1,
           createDate: "2025-12-23 16:41:38",
           id: 1,
@@ -112,6 +113,7 @@ export const userApi = {
           sort: 1,
           children: [
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-23 16:41:38",
               id: 2,
@@ -131,6 +133,7 @@ export const userApi = {
           ],
         },
         {
+          isDel: false,
           createId: 1,
           createDate: "2025-12-23 16:41:38",
           id: 13,
@@ -147,6 +150,7 @@ export const userApi = {
           sort: 2,
           children: [
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-23 16:41:38",
               id: 5,
@@ -164,6 +168,7 @@ export const userApi = {
               sort: 1,
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-24 10:00:17",
               id: 15,
@@ -180,6 +185,7 @@ export const userApi = {
               sort: 2,
               children: [
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-24 10:02:05",
                   id: 16,
@@ -196,6 +202,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:20:36",
                       id: 43,
@@ -212,6 +219,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-30 10:38:20",
                       id: 67,
@@ -230,6 +238,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-24 10:03:40",
                   id: 17,
@@ -246,6 +255,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:23:56",
                       id: 44,
@@ -264,6 +274,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-24 10:04:40",
                   id: 18,
@@ -280,6 +291,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:25:25",
                       id: 45,
@@ -298,6 +310,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-03-23 17:07:03",
                   id: 94,
@@ -314,6 +327,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-03-25 09:28:26",
                       id: 95,
@@ -334,6 +348,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-29 16:50:37",
               id: 24,
@@ -350,6 +365,7 @@ export const userApi = {
               sort: 3,
               children: [
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:51:22",
                   id: 25,
@@ -366,6 +382,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:43:07",
                       id: 50,
@@ -384,6 +401,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-01-13 17:14:55",
                   id: 90,
@@ -400,6 +418,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-13 17:15:20",
                       id: 91,
@@ -418,6 +437,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:51:50",
                   id: 26,
@@ -434,6 +454,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:44:06",
                       id: 51,
@@ -452,6 +473,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-01-13 17:16:19",
                   id: 92,
@@ -468,6 +490,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-13 17:16:42",
                       id: 93,
@@ -486,6 +509,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:53:52",
                   id: 27,
@@ -502,6 +526,7 @@ export const userApi = {
                   sort: 5,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:44:33",
                       id: 52,
@@ -518,6 +543,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 15:57:41",
                       id: 79,
@@ -536,6 +562,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:54:25",
                   id: 28,
@@ -552,6 +579,7 @@ export const userApi = {
                   sort: 6,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:45:08",
                       id: 53,
@@ -568,6 +596,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 15:58:35",
                       id: 80,
@@ -586,6 +615,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:55:00",
                   id: 29,
@@ -602,6 +632,7 @@ export const userApi = {
                   sort: 7,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:45:38",
                       id: 54,
@@ -618,6 +649,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 15:59:07",
                       id: 81,
@@ -636,6 +668,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:55:28",
                   id: 30,
@@ -652,6 +685,7 @@ export const userApi = {
                   sort: 8,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:46:27",
                       id: 55,
@@ -670,6 +704,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:55:57",
                   id: 31,
@@ -686,6 +721,7 @@ export const userApi = {
                   sort: 9,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:47:19",
                       id: 56,
@@ -706,6 +742,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-24 10:06:36",
               id: 19,
@@ -722,6 +759,7 @@ export const userApi = {
               sort: 4,
               children: [
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-24 10:07:13",
                   id: 20,
@@ -738,6 +776,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:26:55",
                       id: 46,
@@ -756,6 +795,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:48:23",
                   id: 21,
@@ -772,6 +812,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:36:38",
                       id: 47,
@@ -790,6 +831,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:49:18",
                   id: 22,
@@ -806,6 +848,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:38:56",
                       id: 48,
@@ -824,6 +867,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:49:53",
                   id: 23,
@@ -840,6 +884,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:39:42",
                       id: 49,
@@ -858,6 +903,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-04-14 11:19:59",
                   id: 96,
@@ -874,6 +920,7 @@ export const userApi = {
                   sort: 5,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-06-25 09:27:23",
                       id: 98,
@@ -890,6 +937,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-06-09 18:14:57",
                       id: 97,
@@ -910,6 +958,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-29 16:57:29",
               id: 32,
@@ -926,6 +975,7 @@ export const userApi = {
               sort: 5,
               children: [
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:58:02",
                   id: 33,
@@ -942,6 +992,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:47:48",
                       id: 57,
@@ -960,6 +1011,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:58:31",
                   id: 34,
@@ -976,6 +1028,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:48:18",
                       id: 58,
@@ -992,6 +1045,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 15:59:46",
                       id: 82,
@@ -1010,6 +1064,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:59:11",
                   id: 35,
@@ -1026,6 +1081,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:48:46",
                       id: 59,
@@ -1044,6 +1100,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 16:59:38",
                   id: 36,
@@ -1060,6 +1117,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:49:14",
                       id: 60,
@@ -1076,6 +1134,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 16:00:13",
                       id: 83,
@@ -1094,6 +1153,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:00:22",
                   id: 37,
@@ -1110,6 +1170,7 @@ export const userApi = {
                   sort: 5,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:50:49",
                       id: 61,
@@ -1128,6 +1189,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:00:50",
                   id: 38,
@@ -1144,6 +1206,7 @@ export const userApi = {
                   sort: 6,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 17:56:36",
                       id: 62,
@@ -1160,6 +1223,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 16:00:35",
                       id: 84,
@@ -1178,6 +1242,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:01:21",
                   id: 39,
@@ -1194,6 +1259,7 @@ export const userApi = {
                   sort: 7,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 18:00:00",
                       id: 63,
@@ -1212,6 +1278,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:01:48",
                   id: 40,
@@ -1228,6 +1295,7 @@ export const userApi = {
                   sort: 8,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 18:00:36",
                       id: 64,
@@ -1244,6 +1312,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 16:01:05",
                       id: 85,
@@ -1262,6 +1331,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-01-05 09:15:00",
                   id: 87,
@@ -1278,6 +1348,7 @@ export const userApi = {
                   sort: 9,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-05 09:15:35",
                       id: 88,
@@ -1294,6 +1365,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-05 09:15:57",
                       id: 89,
@@ -1312,6 +1384,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:02:25",
                   id: 41,
@@ -1328,6 +1401,7 @@ export const userApi = {
                   sort: 10,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 18:01:03",
                       id: 65,
@@ -1346,6 +1420,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-29 17:03:11",
                   id: 42,
@@ -1362,6 +1437,7 @@ export const userApi = {
                   sort: 11,
                   children: [
                     {
+                      isDel: false,
                       createId: 1,
                       createDate: "2025-12-29 18:01:29",
                       id: 66,
@@ -1378,6 +1454,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-01-04 16:01:25",
                       id: 86,
@@ -1400,6 +1477,7 @@ export const userApi = {
           ],
         },
         {
+          isDel: false,
           createId: 1,
           createDate: "2025-12-23 16:41:38",
           id: 9,
@@ -1417,6 +1495,7 @@ export const userApi = {
           sort: 3,
           children: [
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-23 16:41:38",
               id: 10,
@@ -1434,6 +1513,7 @@ export const userApi = {
               sort: 1,
               children: [
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-23 16:41:38",
                   id: 6,
@@ -1451,6 +1531,7 @@ export const userApi = {
                   sort: 1,
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-23 16:41:38",
                   id: 7,
@@ -1468,6 +1549,7 @@ export const userApi = {
                   sort: 2,
                 },
                 {
+                  isDel: false,
                   createId: 1,
                   createDate: "2025-12-23 16:41:38",
                   id: 8,
@@ -1485,6 +1567,7 @@ export const userApi = {
                   sort: 3,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:41:30",
                   id: 68,
@@ -1501,6 +1584,7 @@ export const userApi = {
                   sort: 4,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:41:53",
                   id: 69,
@@ -1517,6 +1601,7 @@ export const userApi = {
                   sort: 5,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:42:09",
                   id: 70,
@@ -1533,6 +1618,7 @@ export const userApi = {
                   sort: 6,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:49:53",
                   id: 71,
@@ -1549,6 +1635,7 @@ export const userApi = {
                   sort: 7,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:52:15",
                   id: 72,
@@ -1565,6 +1652,7 @@ export const userApi = {
                   sort: 8,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:52:57",
                   id: 73,
@@ -1581,6 +1669,7 @@ export const userApi = {
                   sort: 9,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:53:22",
                   id: 74,
@@ -1597,6 +1686,7 @@ export const userApi = {
                   sort: 10,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:53:54",
                   id: 75,
@@ -1613,6 +1703,7 @@ export const userApi = {
                   sort: 11,
                 },
                 {
+                  isDel: false,
                   createId: 2,
                   createDate: "2025-12-30 11:54:13",
                   id: 76,
@@ -1628,9 +1719,27 @@ export const userApi = {
                   isVisible: false,
                   sort: 12,
                 },
+                {
+                  isDel: false,
+                  createId: 15,
+                  createDate: "2026-10-27 11:25:24",
+                  id: 284,
+                  pid: 10,
+                  name: "con-type-permissions:edit",
+                  title: "合同分类权限编辑",
+                  icon: "",
+                  menuType: 2,
+                  component: "",
+                  path: "",
+                  isKeepAlive: false,
+                  isControl: true,
+                  isVisible: false,
+                  sort: 13,
+                },
               ],
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-23 16:45:51",
               id: 14,
@@ -1647,6 +1756,7 @@ export const userApi = {
               sort: 2,
             },
             {
+              isDel: false,
               createId: 1,
               createDate: "2025-12-31 14:56:40",
               id: 77,
@@ -1662,9 +1772,27 @@ export const userApi = {
               isVisible: true,
               sort: 3,
             },
+            {
+              isDel: false,
+              createId: 15,
+              createDate: "2026-10-28 13:41:57",
+              id: 285,
+              pid: 9,
+              name: "user-manage",
+              title: "用户管理",
+              icon: "",
+              menuType: 1,
+              component: "system/user-manage/index",
+              path: "system/user/manage",
+              isKeepAlive: false,
+              isControl: true,
+              isVisible: true,
+              sort: 4,
+            },
           ],
         },
         {
+          isDel: false,
           createId: 15,
           createDate: "2026-08-09 19:12:42",
           id: 99,
@@ -1681,6 +1809,7 @@ export const userApi = {
           sort: 3,
           children: [
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 19:13:17",
               id: 100,
@@ -1697,6 +1826,7 @@ export const userApi = {
               sort: 1,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:13:57",
                   id: 101,
@@ -1713,22 +1843,24 @@ export const userApi = {
                   sort: 1,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:14:32",
                   id: 102,
                   pid: 100,
-                  name: "contract-category",
+                  name: "contract-type",
                   title: "合同类别",
                   icon: "",
                   menuType: 1,
                   component: "cost/master-data/contract-category/index",
-                  path: "master-data/contract-category",
+                  path: "master-data/contract-type",
                   isKeepAlive: false,
                   isControl: true,
                   isVisible: true,
                   sort: 2,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:15:07",
                   id: 103,
@@ -1745,6 +1877,7 @@ export const userApi = {
                   sort: 3,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:16:11",
                   id: 105,
@@ -1761,6 +1894,7 @@ export const userApi = {
                   sort: 4,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:16:43",
                   id: 106,
@@ -1777,6 +1911,7 @@ export const userApi = {
                   sort: 5,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:15:40",
                   id: 104,
@@ -1793,6 +1928,7 @@ export const userApi = {
                   sort: 6,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:17:17",
                   id: 107,
@@ -1811,6 +1947,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 19:17:34",
               id: 108,
@@ -1827,6 +1964,7 @@ export const userApi = {
               sort: 2,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:18:04",
                   id: 109,
@@ -1843,6 +1981,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:18:51",
                       id: 110,
@@ -1859,6 +1998,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:19:51",
                       id: 111,
@@ -1875,6 +2015,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:22:14",
                       id: 112,
@@ -1893,6 +2034,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:23:12",
                   id: 113,
@@ -1910,6 +2052,7 @@ export const userApi = {
                   sort: 5,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:23:49",
                   id: 114,
@@ -1929,6 +2072,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 19:24:14",
               id: 115,
@@ -1945,6 +2089,7 @@ export const userApi = {
               sort: 3,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:24:52",
                   id: 116,
@@ -1961,6 +2106,7 @@ export const userApi = {
                   sort: 1,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:25:42",
                   id: 117,
@@ -1977,9 +2123,27 @@ export const userApi = {
                   isVisible: false,
                   sort: 2,
                 },
+                {
+                  isDel: false,
+                  createId: 15,
+                  createDate: "2026-10-21 12:00:01",
+                  id: 283,
+                  pid: 115,
+                  name: "cost-alloc-bill",
+                  title: "动态成本分摊",
+                  icon: "",
+                  menuType: 1,
+                  component: "cost/contract-manage/bill/cost-alloc-bill/index",
+                  path: "bill/cost-alloc",
+                  isKeepAlive: true,
+                  isControl: true,
+                  isVisible: true,
+                  sort: 12,
+                },
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 19:26:00",
               id: 118,
@@ -1996,6 +2160,7 @@ export const userApi = {
               sort: 4,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:26:41",
                   id: 119,
@@ -2012,6 +2177,7 @@ export const userApi = {
                   sort: 1,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:27:14",
                   id: 120,
@@ -2028,6 +2194,7 @@ export const userApi = {
                   sort: 2,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:27:58",
                   id: 121,
@@ -2044,6 +2211,7 @@ export const userApi = {
                   sort: 3,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:28:28",
                   id: 122,
@@ -2061,6 +2229,7 @@ export const userApi = {
                   sort: 4,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:29:11",
                   id: 123,
@@ -2077,6 +2246,7 @@ export const userApi = {
                   sort: 5,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:29:52",
                   id: 124,
@@ -2093,6 +2263,7 @@ export const userApi = {
                   sort: 6,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:31:10",
                   id: 126,
@@ -2110,6 +2281,7 @@ export const userApi = {
                   sort: 7,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:31:44",
                   id: 127,
@@ -2127,6 +2299,7 @@ export const userApi = {
                   sort: 8,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:30:32",
                   id: 125,
@@ -2144,6 +2317,7 @@ export const userApi = {
                   sort: 9,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:34:53",
                   id: 128,
@@ -2161,6 +2335,7 @@ export const userApi = {
                   sort: 10,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:35:25",
                   id: 129,
@@ -2178,6 +2353,7 @@ export const userApi = {
                   sort: 11,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:36:04",
                   id: 130,
@@ -2195,6 +2371,7 @@ export const userApi = {
                   sort: 12,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:36:43",
                   id: 131,
@@ -2212,6 +2389,7 @@ export const userApi = {
                   sort: 13,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:39:31",
                   id: 132,
@@ -2229,6 +2407,7 @@ export const userApi = {
                   sort: 14,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:40:02",
                   id: 133,
@@ -2246,6 +2425,7 @@ export const userApi = {
                   sort: 15,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:40:55",
                   id: 134,
@@ -2263,6 +2443,7 @@ export const userApi = {
                   sort: 16,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:41:34",
                   id: 135,
@@ -2280,6 +2461,7 @@ export const userApi = {
                   sort: 17,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:42:07",
                   id: 136,
@@ -2297,6 +2479,7 @@ export const userApi = {
                   sort: 18,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:42:42",
                   id: 137,
@@ -2314,6 +2497,7 @@ export const userApi = {
                   sort: 19,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:43:28",
                   id: 138,
@@ -2331,6 +2515,7 @@ export const userApi = {
                   sort: 20,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:44:00",
                   id: 139,
@@ -2350,6 +2535,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 19:44:21",
               id: 140,
@@ -2366,6 +2552,7 @@ export const userApi = {
               sort: 5,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 19:44:45",
                   id: 141,
@@ -2382,6 +2569,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:46:18",
                       id: 142,
@@ -2399,6 +2587,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:47:43",
                       id: 143,
@@ -2416,6 +2605,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:48:16",
                       id: 144,
@@ -2433,6 +2623,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-11 14:19:07",
                       id: 195,
@@ -2450,6 +2641,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:48:58",
                       id: 145,
@@ -2467,6 +2659,7 @@ export const userApi = {
                       sort: 5,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:49:27",
                       id: 146,
@@ -2484,6 +2677,7 @@ export const userApi = {
                       sort: 6,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:49:58",
                       id: 147,
@@ -2501,6 +2695,7 @@ export const userApi = {
                       sort: 7,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:50:26",
                       id: 148,
@@ -2518,6 +2713,7 @@ export const userApi = {
                       sort: 8,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:50:58",
                       id: 149,
@@ -2535,6 +2731,7 @@ export const userApi = {
                       sort: 9,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:51:32",
                       id: 150,
@@ -2552,6 +2749,7 @@ export const userApi = {
                       sort: 10,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:52:04",
                       id: 151,
@@ -2569,6 +2767,7 @@ export const userApi = {
                       sort: 11,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:52:37",
                       id: 152,
@@ -2586,6 +2785,7 @@ export const userApi = {
                       sort: 12,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:53:09",
                       id: 153,
@@ -2603,6 +2803,7 @@ export const userApi = {
                       sort: 13,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:54:07",
                       id: 154,
@@ -2620,6 +2821,7 @@ export const userApi = {
                       sort: 14,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:54:39",
                       id: 155,
@@ -2637,6 +2839,7 @@ export const userApi = {
                       sort: 15,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:57:08",
                       id: 156,
@@ -2654,6 +2857,7 @@ export const userApi = {
                       sort: 16,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:57:53",
                       id: 157,
@@ -2671,6 +2875,7 @@ export const userApi = {
                       sort: 17,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:58:27",
                       id: 158,
@@ -2688,6 +2893,7 @@ export const userApi = {
                       sort: 18,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:59:01",
                       id: 159,
@@ -2705,6 +2911,7 @@ export const userApi = {
                       sort: 19,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 19:59:45",
                       id: 160,
@@ -2722,6 +2929,7 @@ export const userApi = {
                       sort: 20,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:00:15",
                       id: 161,
@@ -2739,6 +2947,7 @@ export const userApi = {
                       sort: 21,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:00:44",
                       id: 162,
@@ -2756,6 +2965,7 @@ export const userApi = {
                       sort: 22,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:01:47",
                       id: 163,
@@ -2773,6 +2983,7 @@ export const userApi = {
                       sort: 23,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:02:12",
                       id: 164,
@@ -2790,6 +3001,7 @@ export const userApi = {
                       sort: 24,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:02:52",
                       id: 165,
@@ -2807,6 +3019,7 @@ export const userApi = {
                       sort: 25,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:05:25",
                       id: 169,
@@ -2824,6 +3037,7 @@ export const userApi = {
                       sort: 26,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:05:51",
                       id: 170,
@@ -2841,6 +3055,7 @@ export const userApi = {
                       sort: 27,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-09 20:06:21",
                       id: 171,
@@ -2858,6 +3073,7 @@ export const userApi = {
                       sort: 28,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:55:12",
                       id: 278,
@@ -2875,6 +3091,7 @@ export const userApi = {
                       sort: 29,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:57:49",
                       id: 279,
@@ -2892,6 +3109,7 @@ export const userApi = {
                       sort: 30,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:58:24",
                       id: 280,
@@ -2909,6 +3127,115 @@ export const userApi = {
                       sort: 31,
                     },
                     {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-10-30 15:29:38",
+                      id: 287,
+                      pid: 141,
+                      name: "con-void-add",
+                      title: "新增合同解除",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/contract-void/contract-void-add",
+                      path: "con/contract-void/add",
+                      isKeepAlive: true,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 32,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-10-30 15:30:45",
+                      id: 288,
+                      pid: 141,
+                      name: "con-void-edit",
+                      title: "编辑合同解除",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/contract-void/contract-void-edit",
+                      path: "con/contract-void/edit",
+                      isKeepAlive: true,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 33,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-10-30 15:31:36",
+                      id: 289,
+                      pid: 141,
+                      name: "con-void-detail",
+                      title: "合同解除详情",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/contract-void/contract-void-detail",
+                      path: "con/contract-void/detail",
+                      isKeepAlive: false,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 34,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-19 13:51:33",
+                      id: 295,
+                      pid: 141,
+                      name: "payment-offset-add",
+                      title: "新增请款冲销",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/payment-offset/payment-offset-add",
+                      path: "con/pay-offset/add",
+                      isKeepAlive: true,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 35,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-19 13:52:33",
+                      id: 296,
+                      pid: 141,
+                      name: "payment-offset-edit",
+                      title: "编辑请款冲销",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/payment-offset/payment-offset-edit",
+                      path: "con/pay-offset/edit",
+                      isKeepAlive: true,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 36,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-19 13:53:11",
+                      id: 297,
+                      pid: 141,
+                      name: "payment-offset-detail",
+                      title: "请款冲销详情",
+                      icon: "",
+                      menuType: 1,
+                      component:
+                        "cost/contract-manage/contract-ledger/payment-offset/payment-offset-detail",
+                      path: "con/pay-offset/detail",
+                      isKeepAlive: true,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 37,
+                    },
+                    {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:17:20",
                       id: 196,
@@ -2925,6 +3252,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:24:01",
                       id: 197,
@@ -2941,6 +3269,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:24:40",
                       id: 198,
@@ -2957,6 +3286,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:25:00",
                       id: 199,
@@ -2973,6 +3303,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:25:24",
                       id: 200,
@@ -2989,6 +3320,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 19:23:15",
                       id: 203,
@@ -3005,6 +3337,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-25 16:05:15",
                       id: 209,
@@ -3021,6 +3354,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-25 16:06:23",
                       id: 210,
@@ -3039,6 +3373,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-29 10:32:14",
                   id: 238,
@@ -3055,6 +3390,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:33:32",
                       id: 239,
@@ -3072,6 +3408,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:34:04",
                       id: 240,
@@ -3089,6 +3426,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:34:35",
                       id: 241,
@@ -3100,7 +3438,7 @@ export const userApi = {
                       component:
                         "cost/contract-manage/bill/output-bill/output-bill-detail",
                       path: "bill/output/detail",
-                      isKeepAlive: false,
+                      isKeepAlive: true,
                       isControl: true,
                       isVisible: false,
                       sort: 3,
@@ -3108,6 +3446,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-08 17:50:08",
                   id: 245,
@@ -3125,6 +3464,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 17:54:24",
                       id: 246,
@@ -3142,6 +3482,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 17:55:32",
                       id: 247,
@@ -3159,6 +3500,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 17:56:10",
                       id: 248,
@@ -3178,6 +3520,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-08 17:58:18",
                   id: 249,
@@ -3191,10 +3534,11 @@ export const userApi = {
                   path: "bill/payment-adjust",
                   isKeepAlive: true,
                   isControl: true,
-                  isVisible: true,
+                  isVisible: false,
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 17:59:58",
                       id: 250,
@@ -3212,6 +3556,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 18:00:34",
                       id: 251,
@@ -3229,6 +3574,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 18:01:10",
                       id: 252,
@@ -3248,6 +3594,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-08 18:02:52",
                   id: 253,
@@ -3265,6 +3612,7 @@ export const userApi = {
                   sort: 5,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 18:04:36",
                       id: 254,
@@ -3282,6 +3630,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 18:05:08",
                       id: 255,
@@ -3299,6 +3648,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-08 18:05:47",
                       id: 256,
@@ -3318,6 +3668,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-15 13:53:57",
                   id: 263,
@@ -3335,6 +3686,7 @@ export const userApi = {
                   sort: 6,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 13:56:34",
                       id: 264,
@@ -3352,6 +3704,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 13:57:02",
                       id: 265,
@@ -3369,6 +3722,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 13:57:40",
                       id: 266,
@@ -3388,6 +3742,25 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
+                  createId: 15,
+                  createDate: "2026-11-17 10:02:52",
+                  id: 294,
+                  pid: 140,
+                  name: "con-change-detail",
+                  title: "合同变更明细",
+                  icon: "",
+                  menuType: 1,
+                  component:
+                    "cost/contract-manage/bill/con-change-detail/index",
+                  path: "bill/con-change-detail",
+                  isKeepAlive: true,
+                  isControl: true,
+                  isVisible: false,
+                  sort: 6,
+                },
+                {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-15 14:00:08",
                   id: 267,
@@ -3404,6 +3777,7 @@ export const userApi = {
                   sort: 7,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 14:02:09",
                       id: 268,
@@ -3421,6 +3795,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 14:02:45",
                       id: 269,
@@ -3438,6 +3813,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-15 14:04:23",
                       id: 270,
@@ -3457,6 +3833,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-20 15:42:45",
                   id: 271,
@@ -3474,6 +3851,7 @@ export const userApi = {
                   sort: 8,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:45:17",
                       id: 272,
@@ -3491,6 +3869,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:48:09",
                       id: 273,
@@ -3508,6 +3887,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-20 15:48:45",
                       id: 274,
@@ -3529,6 +3909,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-09 20:08:36",
               id: 175,
@@ -3545,6 +3926,7 @@ export const userApi = {
               sort: 6,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 20:09:11",
                   id: 176,
@@ -3561,12 +3943,13 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:25:55",
                       id: 201,
                       pid: 176,
                       name: "cost-alloc:ncon-proc",
-                      title: "非合同立项成本分摊",
+                      title: "非合同立项成本分摊-按钮",
                       icon: "",
                       menuType: 2,
                       component: "",
@@ -3579,6 +3962,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 20:09:47",
                   id: 177,
@@ -3596,6 +3980,7 @@ export const userApi = {
                   sort: 2,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 20:11:19",
                   id: 178,
@@ -3613,6 +3998,7 @@ export const userApi = {
                   sort: 3,
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-09 20:12:00",
                   id: 179,
@@ -3632,6 +4018,7 @@ export const userApi = {
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-10 09:08:00",
               id: 180,
@@ -3648,6 +4035,7 @@ export const userApi = {
               sort: 7,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-29 10:29:14",
                   id: 234,
@@ -3659,12 +4047,13 @@ export const userApi = {
                   component:
                     "cost/contract-manage/bill/contract-payment-bill/index",
                   path: "bill/con-payment",
-                  isKeepAlive: false,
+                  isKeepAlive: true,
                   isControl: true,
                   isVisible: true,
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:29:47",
                       id: 235,
@@ -3682,6 +4071,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:30:29",
                       id: 236,
@@ -3699,6 +4089,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-29 10:31:00",
                       id: 237,
@@ -3718,6 +4109,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-10 09:08:38",
                   id: 181,
@@ -3734,6 +4126,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:09:11",
                       id: 182,
@@ -3751,6 +4144,7 @@ export const userApi = {
                       sort: 10,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:09:39",
                       id: 183,
@@ -3768,6 +4162,7 @@ export const userApi = {
                       sort: 11,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:10:13",
                       id: 184,
@@ -3785,6 +4180,7 @@ export const userApi = {
                       sort: 12,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 18:26:26",
                       id: 202,
@@ -3801,6 +4197,7 @@ export const userApi = {
                       sort: 99,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 19:24:25",
                       id: 204,
@@ -3819,6 +4216,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-10 09:10:52",
                   id: 185,
@@ -3835,6 +4233,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:11:24",
                       id: 186,
@@ -3852,6 +4251,7 @@ export const userApi = {
                       sort: 13,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:11:52",
                       id: 187,
@@ -3869,6 +4269,7 @@ export const userApi = {
                       sort: 14,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-10 09:12:23",
                       id: 188,
@@ -3886,6 +4287,7 @@ export const userApi = {
                       sort: 15,
                     },
                     {
+                      isDel: false,
                       createId: 14,
                       createDate: "2026-08-18 19:24:59",
                       id: 205,
@@ -3904,6 +4306,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-10 09:13:59",
                   id: 190,
@@ -3920,6 +4323,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-21 10:42:17",
                       id: 206,
@@ -3936,6 +4340,7 @@ export const userApi = {
                       sort: 1,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-21 10:42:42",
                       id: 207,
@@ -3952,6 +4357,7 @@ export const userApi = {
                       sort: 2,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-08-21 10:43:03",
                       id: 208,
@@ -3968,6 +4374,7 @@ export const userApi = {
                       sort: 3,
                     },
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-10 13:49:37",
                       id: 257,
@@ -3986,6 +4393,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-10 09:13:23",
                   id: 189,
@@ -4000,10 +4408,47 @@ export const userApi = {
                   isControl: true,
                   isVisible: true,
                   sort: 5,
+                  children: [
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-09 09:45:39",
+                      id: 290,
+                      pid: 189,
+                      name: "invoice-manage:pass",
+                      title: "人工通过",
+                      icon: "",
+                      menuType: 2,
+                      component: "",
+                      path: "",
+                      isKeepAlive: false,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 1,
+                    },
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-09 09:46:06",
+                      id: 291,
+                      pid: 189,
+                      name: "invoice-manage:reject",
+                      title: "人工驳回",
+                      icon: "",
+                      menuType: 2,
+                      component: "",
+                      path: "",
+                      isKeepAlive: false,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 2,
+                    },
+                  ],
                 },
               ],
             },
             {
+              isDel: false,
               createId: 15,
               createDate: "2026-08-31 17:41:57",
               id: 211,
@@ -4020,6 +4465,7 @@ export const userApi = {
               sort: 8,
               children: [
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-31 17:42:38",
                   id: 212,
@@ -4036,6 +4482,7 @@ export const userApi = {
                   sort: 1,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-07 18:27:36",
                       id: 217,
@@ -4054,6 +4501,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-31 17:43:07",
                   id: 213,
@@ -4070,6 +4518,7 @@ export const userApi = {
                   sort: 2,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-07 18:27:48",
                       id: 218,
@@ -4088,6 +4537,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-31 17:43:33",
                   id: 214,
@@ -4104,6 +4554,7 @@ export const userApi = {
                   sort: 3,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-07 18:27:59",
                       id: 219,
@@ -4122,6 +4573,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-08-31 17:43:59",
                   id: 215,
@@ -4138,6 +4590,7 @@ export const userApi = {
                   sort: 4,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-07 18:28:10",
                       id: 220,
@@ -4156,6 +4609,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-07 16:41:25",
                   id: 216,
@@ -4172,6 +4626,7 @@ export const userApi = {
                   sort: 5,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-07 18:28:21",
                       id: 221,
@@ -4190,6 +4645,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:32:06",
                   id: 222,
@@ -4207,6 +4663,7 @@ export const userApi = {
                   sort: 6,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:22:02",
                       id: 228,
@@ -4225,6 +4682,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:32:40",
                   id: 223,
@@ -4242,6 +4700,7 @@ export const userApi = {
                   sort: 7,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:22:20",
                       id: 229,
@@ -4260,6 +4719,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:33:18",
                   id: 224,
@@ -4277,6 +4737,7 @@ export const userApi = {
                   sort: 8,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:22:34",
                       id: 230,
@@ -4295,6 +4756,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:33:53",
                   id: 225,
@@ -4311,6 +4773,7 @@ export const userApi = {
                   sort: 9,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:22:50",
                       id: 231,
@@ -4329,6 +4792,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:34:33",
                   id: 226,
@@ -4345,6 +4809,7 @@ export const userApi = {
                   sort: 10,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:23:03",
                       id: 232,
@@ -4363,6 +4828,7 @@ export const userApi = {
                   ],
                 },
                 {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-09-10 16:35:01",
                   id: 227,
@@ -4379,6 +4845,7 @@ export const userApi = {
                   sort: 11,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-09-11 18:23:15",
                       id: 233,
@@ -4397,22 +4864,7 @@ export const userApi = {
                   ],
                 },
                 {
-                  createId: 15,
-                  createDate: "2026-10-21 12:00:01",
-                  id: 283,
-                  pid: 211,
-                  name: "cost-alloc-bill",
-                  title: "成本分摊",
-                  icon: "",
-                  menuType: 1,
-                  component: "cost/contract-manage/bill/cost-alloc-bill/index",
-                  path: "bill/cost-alloc",
-                  isKeepAlive: true,
-                  isControl: true,
-                  isVisible: false,
-                  sort: 12,
-                },
-                {
+                  isDel: false,
                   createId: 15,
                   createDate: "2026-10-21 11:27:56",
                   id: 281,
@@ -4426,15 +4878,52 @@ export const userApi = {
                   isKeepAlive: true,
                   isControl: true,
                   isVisible: true,
-                  sort: 13,
+                  sort: 12,
                   children: [
                     {
+                      isDel: false,
                       createId: 15,
                       createDate: "2026-10-21 11:29:32",
                       id: 282,
                       pid: 281,
                       name: "material-detail:export",
                       title: "材料接收产值申报明细-导出",
+                      icon: "",
+                      menuType: 2,
+                      component: "",
+                      path: "",
+                      isKeepAlive: false,
+                      isControl: true,
+                      isVisible: false,
+                      sort: 1,
+                    },
+                  ],
+                },
+                {
+                  isDel: false,
+                  createId: 15,
+                  createDate: "2026-11-11 14:13:23",
+                  id: 292,
+                  pid: 211,
+                  name: "stamp-tax-overview",
+                  title: "印花税统计",
+                  icon: "",
+                  menuType: 1,
+                  component: "cost/report-manage/stamp-tax-overview/index",
+                  path: "report/stamp-tax",
+                  isKeepAlive: true,
+                  isControl: true,
+                  isVisible: false,
+                  sort: 13,
+                  children: [
+                    {
+                      isDel: false,
+                      createId: 15,
+                      createDate: "2026-11-11 17:03:02",
+                      id: 293,
+                      pid: 292,
+                      name: "stamp-tax:export",
+                      title: "印花税报表-导出",
                       icon: "",
                       menuType: 2,
                       component: "",
