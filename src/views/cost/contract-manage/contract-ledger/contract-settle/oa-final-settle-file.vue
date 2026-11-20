@@ -31,6 +31,7 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import { ElMessage } from "element-plus";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
+import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api";
 
 defineOptions({ name: "oa-final-settle-file" });
 
@@ -138,7 +139,11 @@ const handleSave = async () => {
         const params = buildParams();
         const res = await contractSettleApi.saveSettle(params);
         if (res.code === 200) {
-            ElMessage.success("保存成功");
+            // 保存成功后更新OA流程
+            const flowRes = await costAllocationApi.saveSettleFlow({ billId: billId, allowEdit: true })
+            if( flowRes.code === 200) {
+                ElMessage.success("保存成功");
+            }
         }
     } catch (error) {
         console.error("保存失败:", error);
