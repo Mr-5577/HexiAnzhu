@@ -297,7 +297,7 @@
 
     <!-- 财务分摊 -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'NCON_CST'"
-      :bizBillId="billData?.id" :bizId="paymentData?.id" @select="getFinaList" @updateData="updateData">
+      :bizBillId="billData?.id" :bizId="paymentData?.id" @updateData="updateData">
     </FinanceAllocationDialog>
 
     <!-- 选择用户历史收款账号 -->
@@ -1125,10 +1125,6 @@ const changeReqType = (newVal: number) => {
     payWayTable.value = [];
     addPayWay();
   }
-};
-const getFinaList = (data) => {
-  console.log("获取的财务分摊数据", data);
-  payWayTable.value = data || [];
 };
 const updateData = () => {
   // 刷新页面

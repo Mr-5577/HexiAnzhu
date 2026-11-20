@@ -36,6 +36,7 @@ declare module 'vue' {
     ChooseDedDialog: typeof import('./src/components/business/choose-ded-dialog.vue')['default']
     ChooseEmployee: typeof import('./src/components/business/choose-employee.vue')['default']
     ChooseFeePayDialog: typeof import('./src/components/business/choose-feePay-dialog.vue')['default']
+    ChoosePayOffsetDialog: typeof import('./src/components/business/choose-payOffset-dialog.vue')['default']
     ChooseSupplierDialog: typeof import('./src/components/business/choose-supplier-dialog.vue')['default']
     ConTypeSelector: typeof import('./src/components/business/con-type-selector.vue')['default']
     DetailTableCard: typeof import('./src/components/base/detail-table-card.vue')['default']

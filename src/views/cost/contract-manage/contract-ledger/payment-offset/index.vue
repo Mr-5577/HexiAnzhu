@@ -88,6 +88,10 @@ import { paymentOffsetApi } from "@/api/cost/contract-manage/payment-offset-api"
 
 defineOptions({ name: "payment-offset" });
 
+const props = defineProps<{
+    conId: number | null;
+}>();
+
 const router = useRouter();
 const userStore = useUserStore();
 
@@ -175,23 +179,28 @@ const handleReset = () => {
 const handleAdd = () => {
     router.push({
         path: "/con/pay-offset/add",
-        query: { t: Date.now() },
+        query: {
+            conId: props.conId, // 合同ID
+            t: Date.now(),
+        },
     });
 };
 // 编辑
-const handleEdit = ({ id }) => {
+const handleEdit = ({ id, conId }) => {
     router.push({
         path: "/con/pay-offset/edit",
         query: {
+            conId: conId, // 合同ID
             offsetId: id, // 请款冲销ID
         },
     });
 };
 // 详情
-const handleDetail = ({ id }) => {
+const handleDetail = ({ id, conId }) => {
     router.push({
         path: "/con/pay-offset/detail",
         query: {
+            conId: conId, // 合同ID
             offsetId: id, // 请款冲销ID
         },
     });
@@ -213,7 +222,18 @@ const handleDelete = (row) => {
             console.log("err", err);
         });
 };
-
+// 监听合同ID变化，自动刷新列表
+// watch(
+//   () => props.conId,
+//   async (val) => {
+//     if (val) {
+//       getDataList();
+//     } else {
+//       tableData.value = [];
+//     }
+//   },
+//   { immediate: true },
+// );
 onMounted(async () => {
     getDataList();
 });

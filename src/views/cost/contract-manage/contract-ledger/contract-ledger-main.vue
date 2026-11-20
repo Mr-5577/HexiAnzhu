@@ -115,12 +115,6 @@ const menuItems = computed(() => {
       component: () => import("./payment-adjust/index.vue"),
       jianAnOnly: true, // 合同分类为建安类展示
     },
-    // {
-    //   index: "paymentOffset",
-    //   icon: markRaw(Icons.Money),
-    //   label: "请款冲销",
-    //   component: () => import("./payment-offset/index.vue"),
-    // },
     {
       index: "specialMatter",
       icon: markRaw(Icons.WarningFilled),
@@ -141,6 +135,12 @@ const menuItems = computed(() => {
       label: "付款申请",
       component: () => import("./payment-application/index.vue"),
     },
+    // {
+    //   index: "paymentOffset",
+    //   icon: markRaw(Icons.Collection),
+    //   label: "请款冲销",
+    //   component: () => import("./payment-offset/index.vue"),
+    // },
     {
       index: "performanceBond",
       icon: markRaw(Icons.Coin),

@@ -231,7 +231,7 @@
 
     <!-- 财务分摊  :dialogMode="isDetail ? 'view' : 'edit'" -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizBillId="billData?.id"
-      :bizId="paymentData?.id" :bizType="'NCON_FEE'" @select="getFinaList" @updateData="updateData">
+      :bizId="paymentData?.id" :bizType="'NCON_FEE'" @updateData="updateData">
     </FinanceAllocationDialog>
 
     <!-- 选择报销单弹窗组件 -->
@@ -918,9 +918,6 @@ const changeReqType = (newVal: number) => {
   }
 };
 
-const getFinaList = (data) => {
-  payWayTable.value = data || [];
-};
 const updateData = () => {
   // 刷新页面
   loadDetail();

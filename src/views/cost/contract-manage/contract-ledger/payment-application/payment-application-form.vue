@@ -620,7 +620,7 @@
 
     <!-- 财务分摊  -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'CON_PAY'"
-      :bizBillId="billData?.id" :bizId="paymentData?.id" @select="getFinaList" @updateData="updateData">
+      :bizBillId="billData?.id" :bizId="paymentData?.id" @updateData="updateData">
     </FinanceAllocationDialog>
 
     <!-- 应付明细弹窗 -->
@@ -1392,16 +1392,6 @@ const handleBrokUploadSuccess = (file: any) => {
 // ============================================================
 // 事件处理：请款明细 / 财务分摊
 // ============================================================
-const getFinaList = (data) => {
-  console.log("获取的财务分摊数据", data);
-  const list = data || [];
-  payWayTable.value = list.map((it) => {
-    return {
-      ...it,
-      uuid: uuidv4(),
-    }
-  })
-};
 const updateData = () => {
   // 刷新页面
   loadDetail();

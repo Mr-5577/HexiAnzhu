@@ -180,14 +180,14 @@ const handleReset = () => {
 // 新增
 const handleAdd = () => {
     router.push({
-        path: "/con/pay-offset/add",
+        path: "/fee/pay-offset/add",
         query: { t: Date.now() },
     });
 };
 // 编辑
 const handleEdit = ({ id }) => {
     router.push({
-        path: "/con/pay-offset/edit",
+        path: "/fee/pay-offset/edit",
         query: {
             offsetId: id, // 请款冲销ID
         },
@@ -196,7 +196,7 @@ const handleEdit = ({ id }) => {
 // 详情
 const handleDetail = ({ id }) => {
     router.push({
-        path: "/con/pay-offset/detail",
+        path: "/fee/pay-offset/detail",
         query: {
             offsetId: id, // 请款冲销ID
         },
