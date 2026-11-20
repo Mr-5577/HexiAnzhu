@@ -1866,9 +1866,9 @@ const validateProdTables = async () => {
       const payAmt = toBig(row.payAmt || 0);
       const recvProdAmt = toBig(row.recvProdAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP);
 
-      // 本次申报产值允许填 0（>= 0），仅拦截负数（如导入数据绕过输入控件的情况）
-      if (prodVal.isLessThan(0)) {
-        ElMessage.error("产值明细表中，本次申报产值不能为负数！");
+      // 本次申报产值允许最小 -1（如导入数据绕过输入控件的情况），仅拦截小于 -1
+      if (prodVal.isLessThan(-1)) {
+        ElMessage.error("产值明细表中，本次申报产值不能小于-1！");
         return false;
       }
       // 产值为 0 时按规则分摊的应付也为 0，属于合法情况，无需拦截
@@ -2199,11 +2199,10 @@ const updateMaterialRow = (rowIndex: number, data: any) => {
 const handleMaterialSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
   if (column === "prodVal") {
-    // 使用 BigNumber 处理所有数值比较
+    // 本次申报产值最小允许 -1
     const safeNewValue = toBig(newValue ?? 0);
-    // 本次申报产值不允许填负数
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报产值不能为负数！");
+    if (safeNewValue.isLessThan(-1)) {
+      ElMessage.warning("本次申报产值不能小于-1！");
       updateMaterialRow(rowIndex, { prodVal: oldValue || 0 });
       recalcMaterialPayAmt(); // 重新计算应付
       return;
@@ -2364,10 +2363,10 @@ const updateMaterialMinorRow = (rowIndex: number, data: any) => {
 const handleMaterialMinorSave = async (data: any) => {
   const { row, column, newValue, oldValue, rowIndex } = data;
   if (column === "prodVal") {
-    // 使用 BigNumber 处理所有数值比较
+    // 本次申报产值最小允许 -1
     const safeNewValue = toBig(newValue ?? 0);
-    if (safeNewValue.isLessThan(0)) {
-      ElMessage.warning("本次申报产值不能为负数！");
+    if (safeNewValue.isLessThan(-1)) {
+      ElMessage.warning("本次申报产值不能小于-1！");
       updateMaterialMinorRow(rowIndex, { prodVal: oldValue || 0 });
       recalcMaterialPayAmt(); // 重新计算应付
       return;
