@@ -1866,11 +1866,13 @@ const validateProdTables = async () => {
       const payAmt = toBig(row.payAmt || 0);
       const recvProdAmt = toBig(row.recvProdAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP);
 
-      if (prodVal.isZero()) {
-        ElMessage.error("产值明细表中，本次申报产值金额不能为0！");
+      // 本次申报产值允许填 0（>= 0），仅拦截负数（如导入数据绕过输入控件的情况）
+      if (prodVal.isLessThan(0)) {
+        ElMessage.error("产值明细表中，本次申报产值不能为负数！");
         return false;
       }
-      if (payAmt.isZero()) {
+      // 产值为 0 时按规则分摊的应付也为 0，属于合法情况，无需拦截
+      if (!prodVal.isZero() && payAmt.isZero()) {
         ElMessage.error("产值明细表中，应付金额不能为0！");
         return false;
       }

@@ -121,8 +121,9 @@ export const materialColumns: any = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 140,
-    min: -999999999,
+    min: 0,
     max: 999999999,
+    precision: 2, // 非负、最多两位小数
   },
   // {
   //   prop: "payRate",
@@ -243,8 +244,9 @@ export const materialMinorColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     formatType: "#,##0.00",
     width: 150,
-    min: -999999999,
+    min: 0,
     max: 999999999,
+    precision: 2, // 非负、最多两位小数
   },
   // {
   //   prop: "payRate",
