@@ -24,7 +24,7 @@ import { buildTree } from "@/utils/tree";
 interface Props {
   /** 绑定值（v-model），多选场景为数组 */
   modelValue?: any;
-  /** 业务板块真实 id 数组（"全部"→[2,7] 由调用方解析好再传入）。变化即重新拉取选项并清空已选 */
+  /** 业务板块真实 id 数组。变化即重新拉取选项并清空已选 */
   segIds?: number[];
   /** 是否多选，默认 true（列表查询场景） */
   multiple?: boolean;

@@ -16,6 +16,7 @@ export namespace formType {
   export const CON_PRE_SETTLE = "CON_PRE_SETTLE" //合同预结算
   export const CON_LV_RECV = "CON_LV_RECV" //履约保证金收取
   export const CON_LV_REFU = "CON_LV_REFU" //履约保证金退还
+  export const CON_PAY_OFFSET = "CON_PAY_OFFSET" //合同请款冲销
 
     // /**
     //  * 合同作废

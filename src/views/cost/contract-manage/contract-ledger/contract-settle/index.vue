@@ -53,11 +53,11 @@
             :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId">
             编辑
           </el-button>
-          <el-button type="danger" link @click="handleDelete(row)">
+          <el-button type="primary" link @click="handleDetail(row)"> 详情 </el-button>
+          <el-button type="danger" link @click="handleDelete(row)"
+            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId">
             删除
           </el-button>
-          <el-button type="primary" link @click="handleDetail(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId"> 详情 </el-button>
         </template>
       </vxe-editable-table>
     </template>

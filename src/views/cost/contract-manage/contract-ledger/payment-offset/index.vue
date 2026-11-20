@@ -111,12 +111,11 @@ const tableData = ref([]);
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "segName", label: "业务板块", width: 90 },
-    { prop: "bizTitle", label: "标题", width: 200 },
-    { prop: "bizNo1", label: "冲销单号", width: 200 },
-    { prop: "bizNo2", label: "原单号", width: 200 },
-    { prop: "bizNo3", label: "冲销说明", width: 200 },
     { prop: "projName", label: "所属项目", width: 150 },
-    { prop: "compName", label: "所属公司", width: 150 },
+    { prop: "bizTitle", label: "标题", width: 200 },
+    { prop: "bizNo", label: "冲销单号", width: 200 },
+    { prop: "srcBizNo", label: "原单号", width: 200 },
+    { prop: "offsetReason", label: "冲销说明", width: 200 },
     { slots: { default: "status" }, label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 120 },
@@ -137,8 +136,8 @@ const getDataList = async () => {
             projId: queryParams.value.projId,
             segId: queryParams.value.segId,
             status: queryParams.value.status,
-            createDateStart: queryParams.value.time?.[0] || "",
-            createDateEnd: queryParams.value.time?.[1] || "",
+            createDateStart: queryParams.value.time?.[0],
+            createDateEnd: queryParams.value.time?.[1],
             keyWord: queryParams.value.keyWord,
         };
         const res = await paymentOffsetApi.getPayOffsetList(params);

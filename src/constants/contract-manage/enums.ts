@@ -219,6 +219,12 @@ export const businessTypeEnum = [
   { value: "CON", label: "合同类" },
   { value: "NCON_PROC", label: "立项类" },
 ];
+/** 冲销类型 */
+export const offsetTypeEnum = [
+  { value: 0, label: "应付及实付冲销" },
+  { value: 1, label: "应付冲销" },
+  { value: 2, label: "实付冲销" },
+];
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(
