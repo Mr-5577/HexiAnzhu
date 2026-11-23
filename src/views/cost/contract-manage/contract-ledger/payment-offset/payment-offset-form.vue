@@ -500,6 +500,8 @@ const buildParams = () => {
             srcBillId: formData.value.srcBillId,
             offsetDate: formData.value.offsetDate,
             offsetReason: formData.value.offsetReason,
+            srcBizNo: formData.value.srcBizNo,
+            srcBizTitle: formData.value.srcBizTitle,
         },
         payWays: payWaysTable.value || [],
         regs: [],
@@ -534,7 +536,7 @@ const handleSave = async () => {
         try {
             const res = await paymentOffsetApi.savePayOffset(params);
             if (res.code === 200 && res.data) {
-                offsetData.value.id = res.data;
+                formData.value.id = res.data;
                 ElMessage.success("保存成功");
             }
         } catch (error) {
