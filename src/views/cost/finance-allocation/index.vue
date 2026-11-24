@@ -73,6 +73,10 @@ import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api.t
 
 defineOptions({ name: "finance-allocation" });
 
+/**
+ * @name bizType-类型声明 
+ * NCON_CST:非合同请款  NCON_FEE:非合同费用报销  CON_PAY:合同支付
+ */
 interface Props {
   isDialogMode?: boolean; // 是否为弹窗模式
   bizType?: string; // 业务类型，NCON_CST:非合同请款  NCON_FEE:非合同费用报销  CON_PAY:合同支付
@@ -83,7 +87,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   isDialogMode: false, // 页面模式，默认非弹窗
-  bizType: "NCON_CST", // 业务类型  NCON_CST:非合同请款  NCON_FEE:非合同费用报销  CON_PAY:合同支付
+  bizType: "NCON_CST", // 业务类型
   dialogMode: "edit", // 弹窗模式
   bizBillId: undefined,
   bizId: undefined,
@@ -297,11 +301,11 @@ const handleRowChange = (params) => {
     const regPay = toBig(row.regPayAmtSum || 0);
     const newAmt = toBig(newValue || 0);
 
-    if (newAmt.isLessThanOrEqualTo(0)) {
-      ElMessage.warning("分摊金额必须大于 0");
-      refreshRowState(row); // 刷新状态
-      return;
-    }
+    // if (newAmt.isLessThanOrEqualTo(0)) {
+    //   ElMessage.warning("分摊金额必须大于 0");
+    //   refreshRowState(row); // 刷新状态
+    //   return;
+    // }
     if (regPay.isGreaterThan(0) && newAmt.isLessThan(regPay)) {
       ElMessage.warning(
         `分摊金额不能小于已实付 ${regPay.decimalPlaces(2).toString()}`
@@ -426,12 +430,12 @@ const validateDetailRow = (
       };
     }
     // 金额特殊校验：必须大于0
-    if (field.key === "finaSubAmt" && Number(value) <= 0) {
-      return {
-        valid: false,
-        message: "分摊金额必须大于 0",
-      };
-    }
+    // if (field.key === "finaSubAmt" && Number(value) <= 0) {
+    //   return {
+    //     valid: false,
+    //     message: "分摊金额必须大于 0",
+    //   };
+    // }
   }
 
   return { valid: true, message: "" };
@@ -475,10 +479,10 @@ const validateDetails = (data: any[]) => {
       const regAmt = toBig(regPayAmtSum || 0);
       const amt = toBig(finaSubAmt || 0);
 
-      if (amt.isLessThanOrEqualTo(0)) {
-        errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
-        continue;
-      }
+      // if (amt.isLessThanOrEqualTo(0)) {
+      //   errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
+      //   continue;
+      // }
       // 规则4：有实付时，金额不能小于实付
       if (regAmt.isGreaterThan(0) && amt.isLessThan(regAmt)) {
         errors.push(
