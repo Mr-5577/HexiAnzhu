@@ -47,6 +47,7 @@ const toggleExpand = () => { isExpand.value = !isExpand.value; };
 
     .search-form-wrapper {
         max-height: none;
+        padding-top: 2px;
         overflow: hidden;
         transition: max-height 0.3s ease;
 

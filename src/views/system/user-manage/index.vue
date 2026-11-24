@@ -22,6 +22,11 @@
                                 <Refresh />
                             </el-icon> 重置
                         </el-button>
+                        <el-button :loading="syncLoading" @click="handleSync">
+                            <el-icon>
+                                <Refresh />
+                            </el-icon> 人员同步
+                        </el-button>
                     </el-form-item>
                 </el-form>
             </template>
@@ -72,6 +77,7 @@ const queryParams = ref<{ empName?: string; empStatus?: number }>({
     empName: undefined,
     empStatus: undefined,
 });
+const syncLoading = ref(false);
 const submitLoading = ref(false);
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
@@ -188,6 +194,26 @@ const handleReset = () => {
     resetPagination();
     getDataList();
 };
+const handleSync = async () => {
+    try {
+        syncLoading.value = true
+        const res = await userMangeApi.syncUserFromOa()
+        if (res.code === 200) {
+            const data = res.data || {}
+            const userInsert = Number(data?.userInsert) || 0
+            const userUpdate = Number(data?.userUpdate) || 0
+            ElMessage.success(
+                `同步成功：新增用户 ${userInsert} 个，更新用户 ${userUpdate} 个`
+            )
+        } else {
+            ElMessage.error(res.message || res.msg || '同步失败')
+        }
+    } catch (error) {
+        ElMessage.error(error?.message || '同步异常，请稍后重试')
+    } finally {
+        syncLoading.value = false
+    }
+}
 
 onMounted(() => {
     getDataList();

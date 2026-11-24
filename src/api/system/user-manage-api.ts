@@ -93,4 +93,10 @@ export const userMangeApi = {
   }) => {
     return http.post("/auth/user/getMemberDataPowerProjList", data);
   },
+  /**
+   * @name 人员同步
+   */
+  syncUserFromOa: () => {
+    return http.post("/mainData/syncUserFromOa");
+  },
 };
