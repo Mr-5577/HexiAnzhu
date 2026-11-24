@@ -173,6 +173,13 @@ const columns: TableColumnItem[] = [
   { prop: "factReqAmt", label: "实际请款", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "dedAmt", label: "款项调整", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "prodAmt", label: "产值金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  {
+    prop: "invcCount", label: "发票数量", width: 90,
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (row) => {
+      viewInvoice(row);
+    },
+  },
   { prop: "payAmt", label: "应付金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   {
     prop: "invcAmt", label: "收票金额", width: 110, formatter: (val) => formatThousandWithPlaces(val)
@@ -200,13 +207,6 @@ const columns: TableColumnItem[] = [
     },
   },
   { prop: "payInvOweAmt", label: "应付欠票", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
-  {
-    prop: "invcCount", label: "发票数量", width: 90,
-    clickable: true, // 点击单元格触发 onClick 事件
-    onClick: (row) => {
-      viewInvoice(row);
-    },
-  },
 ];
 
 const buildParams = () => {
