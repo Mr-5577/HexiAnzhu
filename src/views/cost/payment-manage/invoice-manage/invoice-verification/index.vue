@@ -85,7 +85,7 @@ import { invoiceManageApi } from "@/api/cost/payment-manage/invoice-manage-api";
 import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { commonApi } from "@/api/cost/common-api";
 import { invoiceStatusEnum, invoiceTypesEnum } from "@/constants/contract-manage/enums";
@@ -204,6 +204,12 @@ const actionList: any[] = [
     type: "primary",
   },
   {
+    key: "invoice-inspect",
+    label: "发票查验",
+    type: "primary",
+    disabled: (row) => !row?.annexId,
+  },
+  {
     key: "pass",
     label: "人工通过",
     type: "primary",
@@ -225,6 +231,7 @@ const handleAction = ({ key, row }: { key: string; row: any }) => {
     reject: handleReject, // 人工驳回
     pass: handlePass, // 人工通过
     'invoice-detail': invoiceDetail, // 发票明细
+    'invoice-inspect': invoiceInspect, // 发票查验
   };
   map[key]?.(row);
 };
@@ -376,6 +383,51 @@ const invoiceDetail = async (row: any) => {
   rowInvId.value = row.invId;
   detailVisible.value = true;
 };
+// 发票查验
+const invoiceInspect = async (row: any) => {
+  if (!row.annexId) {
+    ElMessage.warning("该发票没有附件，无法进行查验");
+    return;
+  }
+  let loadingNotify: any = null
+  try {
+    // 先查验
+    loadingNotify = ElNotification({
+      title: '查验中',
+      message: '正在识别并查验发票，请稍候...',
+      type: 'info',
+      position: 'top-right',
+      duration: 0, // 不自动关闭
+    })
+    const result = await commonApi.recognizeAndCheckInvoice({ annexId: row.annexId });
+    // 先关 loading 通知
+    loadingNotify?.close()
+    loadingNotify = null
+    if (result.code === 200 && result.data) {
+      const { finalData, recognizeData, checkData } = result.data;
+      const params = {
+        conInvId: row.invId, //  合同发票主表ID
+        nconInvId: row.invId, // 非合同发票主表ID
+        finalData: finalData, // 查验结果
+        recognizeData: recognizeData, // 识别结果
+        checkData: checkData, // 校验结果
+      }
+      // 再保存
+      const saveRes = await invoiceManageApi.editInvoice(params)
+      if (saveRes.code === 200) {
+        ElMessage.success('查验成功，发票查验结果已保存')
+        getDataList()
+      }
+    } else {
+      ElMessage.warning(result.message || "查验失败");
+    }
+  } catch (e) {
+    console.error("查验失败", e);
+  } finally {
+    // 兜底关闭 loading，避免异常时通知一直挂着
+    loadingNotify?.close()
+  }
+}
 // 查看附件
 const handleViewAnnex = async (row: any) => {
   if (!row.annexId) return;

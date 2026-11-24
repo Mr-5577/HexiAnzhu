@@ -56,4 +56,16 @@ export const invoiceManageApi = {
   invoiceReject: (data: any) => {
     return http.post("/invoice/manualReject", data);
   },
+  /**
+   * @name 发票查验保存
+   * @param data 保存参数
+   * @param data.conInvId      合同发票主表ID（与 nconInvId 至少传一个）
+   * @param data.nconInvId     非合同发票主表ID（与 conInvId 至少传一个）
+   * @param data.finalData     最终发票数据，来源于 recognizeAndCheckInvoice 的 finalData（必填）
+   * @param data.recognizeData OCR 识别结果 Data 字段，用于保存 ocrRes（可选）
+   * @param data.checkData     查验结果 Data 字段，用于保存 validateRes 并判断查验成功与否（可选）
+   */
+  editInvoice: (data: any) => {
+    return http.post("/system/editInvoice", data);
+  },
 };
