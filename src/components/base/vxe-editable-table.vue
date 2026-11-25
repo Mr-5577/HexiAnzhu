@@ -496,6 +496,39 @@ watch(
 );
 
 /**
+ * 合计行刷新：合并同一轮内的多次数据变化，避免重复计算
+ */
+let footerUpdatePending = false;
+const scheduleFooterUpdate = () => {
+    if (!props.showFooter || footerUpdatePending) return;
+    footerUpdatePending = true;
+    nextTick(() => {
+        footerUpdatePending = false;
+        gridRef.value?.updateFooter?.();
+    });
+};
+
+/**
+ * 仅开启合计时创建深度监听：父组件程序化改写行字段（如按比例分摊应付）也能刷新合计。
+ * 未开启合计的表格不创建该监听，避免深度遍历开销。
+ */
+let stopFooterDeepWatch: (() => void) | undefined;
+watch(
+    () => props.showFooter,
+    (enabled) => {
+        stopFooterDeepWatch?.();
+        stopFooterDeepWatch = undefined;
+        if (!enabled) return;
+        stopFooterDeepWatch = watch(
+            () => internalData.value,
+            scheduleFooterUpdate,
+            { deep: true, flush: "post" },
+        );
+    },
+    { immediate: true },
+);
+
+/**
  * 行配置
  */
 const rowConfig = computed(() => ({
@@ -1362,9 +1395,7 @@ const handleEditClosed = (params: any) => {
         emit("data-change", { row, field, newValue, oldValue });
 
         // 合计行刷新
-        if (props.showFooter) {
-            nextTick(() => gridRef.value?.updateFooter?.());
-        }
+        scheduleFooterUpdate();
     }
 };
 
@@ -1524,15 +1555,10 @@ const validateWithMessage = async (options?: {
     return { valid: true, errMap: null };
 };
 
-// 外部替换数据（数组引用变化）时刷新合计；单元格内编辑的合计刷新由 handleEditClosed 负责
+// 外部替换数据（数组引用变化）时处理树形展开；合计刷新统一由 scheduleFooterUpdate 负责
 watch(
     () => internalData.value,
     (newData, oldData) => {
-        if (props.showFooter) {
-            nextTick(() => {
-                gridRef.value?.updateFooter?.();
-            });
-        }
         // 树形数据 + expandAll：当数据从“空”重新加载为“有数据”时，
         // vxe-grid 不会再次应用 expandAll，需要手动重新展开全部。
         // 注意：仅“空 → 非空”时触发，避免用户手动收起/展开后被勾选变化重置。
@@ -1551,11 +1577,7 @@ watch(
 
 onMounted(() => {
     // 合计行数据更新（若显示合计）
-    if (props.showFooter) {
-        nextTick(() => {
-            gridRef.value?.updateFooter?.();
-        });
-    }
+    scheduleFooterUpdate();
 });
 
 /**

@@ -132,9 +132,10 @@ const subjectOptions = shallowRef([]);
 const orgOptions = shallowRef([]);
 
 /**
- * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态 _canSplit）
- * 来源1：行内余量 finaSubAmt > regPayAmtSum
- * 来源2：金额 == 实付 且 主表还有未分配差额（差额给新行）
+ * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
+ * 规则3：无实付金额（含负数冲账）允许拆分，仅金额为 0 的空行不拆
+ * 规则4：有实付金额时，原行金额必须 > 实付才可拆；
+ *       或金额 == 实付且主表还有未分配差额（差额给新行）
  */
 const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   if (isAccounted.value) return false;
@@ -143,24 +144,29 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   const regPay = toBig(detailRow.regPayAmtSum || 0);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
 
-  // 来源1：行内有余量，分摊金额 < 实付：不合法
-  if (finaAmt.isGreaterThan(regPay)) return true;
-
-  // 来源2：金额 == 实付 且 主表还有未分配差额
-  if (finaAmt.isEqualTo(regPay) && regPay.isGreaterThan(0)) {
-    const mainAmt = toBig(parentRow.payAmt || 0);
-    const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
-    return mainAmt.isGreaterThan(detailTotal);
+  // 规则4：有实付金额
+  if (regPay.isGreaterThan(0)) {
+    // 行内有余量：分摊金额 > 实付，允许拆
+    if (finaAmt.isGreaterThan(regPay)) return true;
+    // 金额 == 实付 且 主表还有未分配差额（差额给新行）
+    if (finaAmt.isEqualTo(regPay)) {
+      const mainAmt = toBig(parentRow.payAmt || 0);
+      const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
+      return mainAmt.isGreaterThan(detailTotal);
+    }
+    return false;
   }
 
-  // 无实付 + 金额为 0：空行不再拆
-  if (finaAmt.isZero()) return false;
-
-  return false;
+  // 规则3：无实付金额 —— 允许拆分（含负数冲账），空行不拆
+  return !finaAmt.isZero();
 };
 // 计算明细行可操作状态
 const calcRowState = (detail: any) => {
   /**
+   * 二维判断模型：
+   * - 已付次数(regPayCount) 只管删除：有已付记录不可删（无论金额是否为 0）
+   * - 已付金额(regPayAmtSum) 只管金额下限与拆分约束
+   *
    * 1、已入账--不允许调整
    * 2、未入账，不拆分行，允许修改科目
    * 3、未入账，如果无实付金额，允许拆分
@@ -171,20 +177,15 @@ const calcRowState = (detail: any) => {
     return {
       _isAccounted: true,
       _canEdit: false,
-      _canSplit: false,
       _canDelete: false,
-      _minAmount: 0,
     };
   }
-  const regPay = toBig(detail.regPayAmtSum || 0); // 已付金额
-  const finaAmt = toBig(detail.finaSubAmt || 0); // 分摊金额
-  const hasPaid = regPay.isGreaterThan(0);
+  const paidCount = Number(detail.regPayCount || 0); // 已付次数
+  const hasPaidRecord = paidCount > 0; // 有已付记录
   return {
     _isAccounted: false,
-    _canEdit: true,                                // 规则2/3/4 都能改科目
-    _canSplit: finaAmt.isGreaterThan(regPay),      // 规则4：有实付时,金额>实付才可拆
-    _canDelete: !hasPaid,                          // 有实付不可删
-    _minAmount: regPay.toNumber(),                 // 金额下限=实付
+    _canEdit: true,               // 规则2/3/4 都能改科目
+    _canDelete: !hasPaidRecord,   // 有已付记录不可删
   };
 };
 
@@ -193,7 +194,7 @@ const refreshRowState = (row: any) => {
   Object.assign(row, calcRowState(row));
 };
 
-// 获取差额样式类（与之前保持一致）
+// 获取差额样式类
 const getDiffClass = (diff: number): string => {
   if (diff === 0) return "diff-zero";
   if (diff > 0) return "diff-positive";
@@ -367,6 +368,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     finaSubId: undefined,
     finaSubAmt: newAmt,
     regPayAmtSum: 0,
+    regPayCount: 0,
     pmWayId: detailRow.pmWayId,
     ...(isConPay
       ? { conBillId: detailRow.conBillId || undefined }
@@ -389,7 +391,7 @@ const handleDeleteDetail = async (parentRow: any, index: number) => {
   }
 
   if (!detail?._canDelete) {
-    ElMessage.warning("已实付的明细不允许删除");
+    ElMessage.warning("已支付的明细不允许删除");
     return;
   }
 
@@ -429,13 +431,13 @@ const validateDetailRow = (
         message: `请填写 "${field.label}"`,
       };
     }
-    // 金额特殊校验：必须大于0
-    // if (field.key === "finaSubAmt" && Number(value) <= 0) {
-    //   return {
-    //     valid: false,
-    //     message: "分摊金额必须大于 0",
-    //   };
-    // }
+    // 金额不能为 0（冲账场景允许负数，故只拦截等于 0 的情况）
+    if (field.key === "finaSubAmt" && Number(value) === 0) {
+      return {
+        valid: false,
+        message: "分摊金额不能为 0",
+      };
+    }
   }
 
   return { valid: true, message: "" };
@@ -522,7 +524,7 @@ const handleSubmit = async () => {
     mainTableData.value?.flatMap((item) => item.finaDs ?? []) ?? [];
 
   const newData = detailList.map((item) => {
-    const { uuid, _canEdit, _canSplit, _canDelete, _isAccounted, _minAmount, _disableSplit, ...rest } = item;
+    const { uuid, _canEdit, _canDelete, _isAccounted, ...rest } = item;
     return {
       ...rest,
       allocStatus: 1, // 分摊状态,0-未分摊 1-已分摊 2-部分分摊
@@ -625,7 +627,7 @@ const processAllocData = (
       // 有数据：使用原有数据，记录补充 uuid
       finaDs = item.finaDs.map((fd: any) => {
         const state = calcRowState(fd);       // ← 用统一函数
-        return { ...fd, uuid: uuidv4(), regPayAmtSum: fd.regPayAmtSum || 0, ...state };
+        return { ...fd, uuid: uuidv4(), regPayAmtSum: fd.regPayAmtSum || 0, regPayCount: fd.regPayCount || 0, ...state };
       });
     } else if (!isView.value) {
       // 没有数据：添加一行默认数据
@@ -640,6 +642,7 @@ const processAllocData = (
         finaSubId: undefined,
         finaSubAmt: item.payAmt || 0,
         regPayAmtSum: 0,
+        regPayCount: 0,
       };
       finaDs = [{ ...defaultRow, ...calcRowState(defaultRow) }];
     }
@@ -765,6 +768,7 @@ onMounted(async () => {
     bizId = props?.bizId
     bizType = props?.bizType
   }
+  console.log("billId", billId, "bizId", bizId, "bizType", bizType);
   await getAllocDetail();
 });
 

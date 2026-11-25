@@ -1,19 +1,23 @@
 import { computed, type ComputedRef, type Ref } from "vue";
-import type { EditableColumn } from "@/components/base/editable-table.vue";
 import type { NavCard } from "@/composables/use-form-layout";
-import {
-  AddProcessSrcEnum,
-  invoiceStatusEnum,
-} from "@/constants/contract-manage/enums";
 import { getEnumLabel, getOptionsLabelById } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
-import { dateUtil } from "@/utils/date-util";
+import { dateUtil, safeFormatDate } from "@/utils/date-util";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 const userStore = useUserStore();
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
-});
+
+/**
+ * 列配置工厂的参数
+ */
+export interface MaterialColumnOptions {
+  /**
+   * 是否处于「手工新增」模式。
+   * true  = 项目未启用材料系统，明细只能由用户手工录入
+   * false = 项目启用了材料系统，明细由「引用接收 / 调差新增」带出
+   */
+  manualMode: Ref<boolean>;
+}
 /** 悬浮定位栏配置 */
 // —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
 export const NAV_CARDS: NavCard[] = [
@@ -24,215 +28,309 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
 
-/** 日期显示：YYYY-MM-DD / YYYY-MM -> YYYY-MM；空值返回 "--" */
-const formatYM = (val: any): string => {
-  if (val === undefined || val === null || val === "") return "--";
-  return String(val).slice(0, 7);
+/** 施工期间禁用：只能选择上月及以前（禁用当月及以后） */
+const disabledBuildPeriod = (time: Date): boolean => {
+  const now = new Date();
+  const firstOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  return time.getTime() >= firstOfThisMonth.getTime();
 };
+// ============================================================
+// 甲供材-主材 列表
+// ============================================================
 
-export const materialColumns: any = computed<EditableColumn[]>(() => [
+/**
+ * 甲供材-主材 · 引用接收模式
+ * 适用：项目已启用材料系统，明细由「引用接收 / 调差新增」从材料系统带出。
+ * 特点：带来源单据号；材料名称、规格、品牌、材质、数量、单位、单价、
+ *       接收产值、罚款、施工期间、产值期间 均为系统回填，只读。
+ */
+const getMainRefColumns = (): any[] => [
   { type: "index", label: "序号", width: 60, editable: false },
-  {
-    prop: "recvBillNo",
-    label: "接收单号",
-    editable: false,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 120,
-  },
-  {
-    prop: "mtName",
-    label: "材料名称",
-    editable: false,
-    width: 120,
-  },
-  {
-    prop: "mtModel",
-    label: "材料规格",
-    editable: false,
-    width: 80,
-  },
-  {
-    prop: "mtBrand",
-    label: "品牌",
-    editable: false,
-    width: 80,
-  },
-  {
-    prop: "mtCz",
-    label: "材质",
-    editable: false,
-    width: 120,
-  },
-  {
-    prop: "recvNum",
-    label: "接收数量",
-    editable: false,
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    precision: 0,
-    width: 100,
-  },
-  {
-    prop: "mtUnit",
-    label: "单位",
-    editable: false,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 60,
-  },
+  { prop: "recvBillNo", label: "接收单号", editable: false, width: 150 },
+  { prop: "mtName", label: "材料名称", editable: false, width: 120 },
+  { prop: "mtModel", label: "材料规格", editable: false, width: 80 },
+  { prop: "mtBrand", label: "品牌", editable: false, width: 80 },
+  { prop: "mtCz", label: "材质", editable: false, width: 120 },
+  { prop: "recvNum", label: "接收数量", editable: false, width: 100 },
+  { prop: "mtUnit", label: "单位", editable: false, width: 100 },
   {
     prop: "recvPrice",
     label: "单价",
     editable: false,
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 120,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "recvProdAmt",
     label: "接收产值",
     editable: false,
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 150,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "fineAmt",
     label: "罚款",
     editable: false,
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 100,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "prodVal",
     label: "本次申报产值",
     editable: true,
     editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
+    min: -1, // 最小值
     width: 140,
-    min: -1,
-    max: 999999999,
-    precision: 2, // 最小 -1、最多两位小数
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [{ field: "prodVal", required: true, message: "请输入产值" }],
   },
   // {
   //   prop: "payRate",
   //   label: "应付比例(%)",
   //   editable: true,
   //   editType: "number",
-  //   precision: 2,
-  //   showOverflowTooltip: false,
-  //   formatType:"d%",
+  //   min: 0,
+  //   digits: 2,
   //   width: 120,
   // },
   {
     prop: "payAmt",
     label: "本次申报应付",
     editable: false, // 按材料到货确认：由卡片应付/产值比例计算，用户不可编辑
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 140,
-    min: -999999999,
-    max: 999999999,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "buildPeriod",
     label: "施工期间",
     editable: false,
-    editType: "input",
-    showOverflowTooltip: false,
     width: 100,
-    formatter: (row: any) => formatYM(row.buildPeriod) || "--",
+    formatter: (val: any) => safeFormatDate(val),
   },
   {
     prop: "prodValPeriod",
     label: "产值期间",
     editable: false,
-    showOverflowTooltip: false,
     width: 100,
-    formatter: (row: any) => formatYM(row.prodValPeriod) || "--",
+    formatter: (val: any) => safeFormatDate(val),
   },
   {
     prop: "payDate",
     label: "计划付款期间",
     editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 100,
-    formatter: (row: any) => row.payDate || "--",
+    editType: "month",
+    width: 120,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "payDate", required: true, message: "请选择付款期间" },
+    ],
   },
   {
     prop: "costProdVal",
     label: "成本复核产值",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
     editType: "number",
-    editable: isSuperAdmin.value ? true : false, // 是否是超管角色
-    // thousandSeparator: true,
+    min: 0, // 最小值
     width: 150,
-    // formatType:"#,##0.00",
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "costPayAmt",
     label: "成本复核应付",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
     editType: "number",
-    editable: isSuperAdmin.value ? true : false, // 是否是超管角色
-    // thousandSeparator: true,
+    min: 0, // 最小值
     width: 150,
-    // formatType:"#,##0.00",
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     label: "操作",
     width: 100,
-    slot: "actions",
+    slots: { default: "actions" },
+    editable: false,
     fixed: "right",
   },
-]);
+];
 
-export const materialMinorColumns = computed<EditableColumn[]>(() => [
+/**
+ * 甲供材-主材 · 手工新增模式
+ * 适用：项目未启用材料系统，无来源单据可引用，明细全部由用户手工录入。
+ * 特点：无「接收单号」列；材料名称、接收数量、单位、单价、接收产值、罚款、
+ *       施工期间、产值期间 均开放给用户填写。
+ */
+const getMainManualColumns = (): any[] => [
   { type: "index", label: "序号", width: 60, editable: false },
   {
-    prop: "recvBillNo",
-    label: "接收单号",
-    editable: false,
+    prop: "mtName",
+    label: "材料名称",
+    editable: true,
     editType: "input",
-    showOverflowTooltip: false,
     width: 120,
+    placeholder: "请输入材料名称",
+    editRules: [{ field: "mtName", required: true, message: "请输入材料名称" }],
   },
   {
-    prop: "mtName",
-    label: "材料类别",
-    editable: false,
-    width: 250,
+    prop: "remark",
+    label: "说明",
+    editable: true,
+    editType: "input",
+    minWidth: 160,
+    placeholder: "请输入说明",
+    editRules: [{ field: "remark", required: true, message: "请输入说明" }],
   },
   {
     prop: "recvProdAmt",
     label: "接收产值",
-    editable: false,
+    editable: true,
     editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
+    min: 0,
+    digits: 2,
     width: 150,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [
+      { field: "recvProdAmt", required: true, message: "请输入接收产值" },
+    ],
+  },
+  {
+    prop: "fineAmt",
+    label: "罚款",
+    editable: true,
+    editType: "number",
+    min: 0,
+    digits: 2,
+    width: 100,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    prop: "prodVal",
+    label: "本次申报产值",
+    editable: true,
+    editType: "number",
+    min: -1, // 最小值
+    width: 140,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [
+      { field: "prodVal", required: true, message: "请输入申报产值" },
+    ],
+  },
+  {
+    prop: "payAmt",
+    label: "本次申报应付",
+    editable: false, // 按材料到货确认：由卡片应付/产值比例分摊，用户不可编辑
+    width: 140,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    prop: "buildPeriod",
+    label: "施工期间",
+    editable: true,
+    editType: "month",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "buildPeriod", required: true, message: "请选择施工期间" },
+    ],
+  },
+  {
+    prop: "prodValPeriod",
+    label: "产值期间",
+    editable: true,
+    editType: "month",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "prodValPeriod", required: true, message: "请选择产值期间" },
+    ],
+  },
+  {
+    prop: "payDate",
+    label: "计划付款期间",
+    editable: true,
+    editType: "month",
+    width: 140,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "payDate", required: true, message: "请选择付款期间" },
+    ],
+  },
+  {
+    prop: "costProdVal",
+    label: "成本复核产值",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
+    editType: "number",
+    min: 0, // 最小值
+    width: 150,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    prop: "costPayAmt",
+    label: "成本复核应付",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
+    editType: "number",
+    min: 0, // 最小值
+    width: 150,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    label: "操作",
+    width: 100,
+    slots: { default: "actions" },
+    editable: false,
+    fixed: "right",
+  },
+];
+
+/**
+ * 生成主材列配置。
+ * manualMode = true（项目未启用材料系统）→ 手工新增模式的列
+ * manualMode = false（项目已启用材料系统）→ 引用接收模式的列
+ */
+export const createMaterialColumns = (
+  options: MaterialColumnOptions,
+): ComputedRef<any[]> => {
+  const { manualMode } = options;
+  return computed(() =>
+    manualMode.value ? getMainManualColumns() : getMainRefColumns(),
+  );
+};
+
+/** 甲供材-主材 列表（兼容旧引用：引用接收模式） */
+export const materialColumns: any = computed(() => getMainRefColumns());
+
+// ============================================================
+// 甲供材-零星 列表
+// ============================================================
+
+/**
+ * 甲供材-零星 · 引用接收模式
+ * 适用：项目已启用材料系统，明细由「引用接收 / 调差新增」从材料系统带出。
+ * 特点：带来源单据号；材料类别、接收产值、施工期间、产值期间 均为系统回填，只读。
+ */
+const getMinorRefColumns = (): any[] => [
+  { type: "index", label: "序号", width: 60, editable: false },
+  { prop: "recvBillNo", label: "接收单号", editable: false, width: 150 },
+  { prop: "mtName", label: "材料类别", editable: false, minWidth: 180 },
+  {
+    prop: "recvProdAmt",
+    label: "接收产值",
+    editable: false,
+    width: 150,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   // {
   //   prop: "fineAmt",
   //   label: "罚款",
   //   editable: false,
-  //   editType: "number",
-  //   thousandSeparator: true,
-  //   showOverflowTooltip: false,
-  //   formatType:"#,##0.00",
   //   width: 120,
   // },
   {
@@ -240,132 +338,248 @@ export const materialMinorColumns = computed<EditableColumn[]>(() => [
     label: "本次申报产值",
     editable: true,
     editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 150,
-    min: -1,
-    max: 999999999,
-    precision: 2, // 最小 -1、最多两位小数
+    min: -1, // 最小值
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [
+      { field: "prodVal", required: true, message: "请输入申报产值" },
+    ],
   },
   // {
   //   prop: "payRate",
   //   label: "合同应付比例(%)",
   //   editable: false,
-  //   editType: "number",
-  //   precision: 2,
-  //   showOverflowTooltip: false,
-  //   formatType:"d%",
   //   width: 120,
   // },
   {
     prop: "payAmt",
     label: "本次申报应付",
     editable: false, // 按材料到货确认：由卡片应付/产值比例计算，用户不可编辑
-    editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    formatType: "#,##0.00",
     width: 150,
-    min: -999999999,
-    max: 999999999,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "buildPeriod",
     label: "施工期间",
     editable: false,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 90,
-    formatter: (row: any) => formatYM(row.buildPeriod) || "--",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
   },
   {
     prop: "prodValPeriod",
     label: "产值期间",
     editable: false,
-    showOverflowTooltip: false,
-    width: 90,
-    formatter: (row: any) => formatYM(row.prodValPeriod) || "--",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
   },
   {
     prop: "payDate",
     label: "计划付款期间",
     editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-    width: 90,
-    formatter: (row: any) => row.payDate || "--",
+    editType: "month",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "payDate", required: true, message: "请选择付款期间" },
+    ],
   },
   {
     prop: "costProdVal",
     label: "成本复核产值",
-    editable: isSuperAdmin.value ? true : false, // 是否是超管角色
+    editable: userStore.isSuperAdmin, // 是否是超管角色
     editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    // formatType:"#,##0.00",
     width: 150,
+    min: 0, // 最小值
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
   {
     prop: "costPayAmt",
     label: "成本复核应付",
-    editable: isSuperAdmin.value ? true : false, // 是否是超管角色
+    editable: userStore.isSuperAdmin, // 是否是超管角色
     editType: "number",
-    // thousandSeparator: true,
-    showOverflowTooltip: false,
-    // formatType:"#,##0.00",
     width: 150,
+    min: 0, // 最小值
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
   },
-  // {
-  //   prop: "remark",
-  //   label: "备注",
-  //   editable: false,
-  //   editType: "input",
-  //   showOverflowTooltip: false,
-  //   width: 150,
-  // },
-  // {
-  //   slot: "annex", // 使用自定义插槽
-  //   label: "接收明细附件",
-  //   width: 180,
-  // },
   {
     label: "操作",
-    width: 140,
-    slot: "actions",
+    width: 100,
+    slots: { default: "actions" },
+    editable: false,
     fixed: "right",
   },
-]);
+];
+
+/**
+ * 甲供材-零星 · 手工新增模式
+ * 适用：项目未启用材料系统，无来源单据可引用，明细全部由用户手工录入。
+ * 特点：无「接收单号」列；材料类别、接收产值、施工期间、产值期间 均开放给用户填写。
+ */
+const getMinorManualColumns = (): any[] => [
+  { type: "index", label: "序号", width: 60, editable: false },
+  {
+    prop: "mtName",
+    label: "材料类别",
+    editable: true,
+    editType: "select",
+    minWidth: 180,
+    options: [
+      { label: "实体零星材料", value: "实体零星材料" },
+      { label: "非实体零星材料", value: "非实体零星材料" },
+    ],
+    placeholder: "请选择材料类别",
+    editRules: [{ field: "mtName", required: true, message: "请选择材料类别" }],
+  },
+  {
+    prop: "remark",
+    label: "说明",
+    editable: true,
+    editType: "input",
+    minWidth: 160,
+    placeholder: "请输入说明",
+    editRules: [{ field: "remark", required: true, message: "请输入说明" }],
+  },
+  {
+    prop: "recvProdAmt",
+    label: "接收产值",
+    editable: true,
+    editType: "number",
+    min: 0,
+    digits: 2,
+    width: 150,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [
+      { field: "recvProdAmt", required: true, message: "请输入接收产值" },
+    ],
+  },
+  {
+    prop: "prodVal",
+    label: "本次申报产值",
+    editable: true,
+    editType: "number",
+    width: 150,
+    min: -1, // 调差场景允许最小 -1
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+    editRules: [
+      { field: "prodVal", required: true, message: "请输入申报产值" },
+    ],
+  },
+  {
+    prop: "payAmt",
+    label: "本次申报应付",
+    editable: false, // 按材料到货确认：由卡片应付/产值比例分摊，用户不可编辑
+    width: 150,
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    prop: "buildPeriod",
+    label: "施工期间",
+    editable: true,
+    editType: "month",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "buildPeriod", required: true, message: "请选择施工期间" },
+    ],
+  },
+  {
+    prop: "prodValPeriod",
+    label: "产值期间",
+    editable: true,
+    editType: "month",
+    width: 130,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "prodValPeriod", required: true, message: "请选择产值期间" },
+    ],
+  },
+  {
+    prop: "payDate",
+    label: "计划付款期间",
+    editable: true,
+    editType: "month",
+    width: 140,
+    formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "payDate", required: true, message: "请选择付款期间" },
+    ],
+  },
+  {
+    prop: "costProdVal",
+    label: "成本复核产值",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
+    editType: "number",
+    width: 150,
+    min: 0, // 最小值
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    prop: "costPayAmt",
+    label: "成本复核应付",
+    editable: userStore.isSuperAdmin, // 是否是超管角色
+    editType: "number",
+    width: 150,
+    min: 0, // 最小值
+    showSummary: true,
+    formatter: (v: any) => formatThousandWithPlaces(v),
+  },
+  {
+    label: "操作",
+    width: 100,
+    slots: { default: "actions" },
+    editable: false,
+    fixed: "right",
+  },
+];
+
+/**
+ * 生成零星列配置。
+ * manualMode = true（项目未启用材料系统）→ 手工新增模式的列
+ * manualMode = false（项目已启用材料系统）→ 引用接收模式的列
+ */
+export const createMaterialMinorColumns = (
+  options: MaterialColumnOptions,
+): ComputedRef<any[]> => {
+  const { manualMode } = options;
+  return computed(() =>
+    manualMode.value ? getMinorManualColumns() : getMinorRefColumns(),
+  );
+};
+
+/** 甲供材-零星 列表（兼容旧引用：引用接收模式） */
+export const materialMinorColumns: any = computed(() => getMinorRefColumns());
 
 //非甲供材
 interface ProdColumnOptions {
   paymentTypeOptions: Ref<any[]>; // 项目选项（响应式）
 }
-
-export const createProdColumns = (options: ProdColumnOptions) => {
+// 非甲供材列表
+export const createProdColumns = (
+  options: ProdColumnOptions,
+): ComputedRef<any[]> => {
   const { paymentTypeOptions } = options;
 
-  return computed<EditableColumn[]>(() => [
+  return computed(() => [
     { type: "index", label: "序号", width: 60, editable: false },
     {
       prop: "payTypeId",
       label: "款项类型",
       editable: false,
-      editType: "select",
-      clearable: false,
-      showOverflowTooltip: false,
-      optionLabelField: "dicLabel",
-      optionValueField: "id",
-      options: paymentTypeOptions.value || [],
-      width: 100,
-      formatter: (row: any) =>
-        getOptionsLabelById(paymentTypeOptions.value, row.payTypeId),
+      width: 110,
+      formatter: (val) => getOptionsLabelById(paymentTypeOptions.value, val),
     },
     {
       prop: "payRate",
       label: "应付比例(%)",
       editable: false,
-      width: 120,
+      width: 130,
       headerTip: {
         icon: "QuestionFilled",
         content:
@@ -378,91 +592,83 @@ export const createProdColumns = (options: ProdColumnOptions) => {
       prop: "isCtrl",
       label: "强控支付",
       editable: false,
-      width: 80,
-      formatter: (row: any) => (row.isCtrl ? "是" : "否"),
+      width: 100,
+      formatter: (val) => (val ? "是" : "否"),
     },
     {
       prop: "payIntvl",
       label: "支付周期(月)",
       editable: false,
-      editType: "number",
-      precision: 0, // 整数
-      showOverflowTooltip: false,
-      width: 90,
+      minWidth: 110,
     },
     {
       prop: "prodVal",
       label: "本次申请产值",
       editable: true,
       editType: "number",
-      // thousandSeparator: true,
-      showOverflowTooltip: false,
-      //formatType:"#,##0.00",
-      width: 120,
+      min: 0, // 最小值
+      showSummary: true,
+      minWidth: 140,
       disabled: (row: any) => !row.hasVal,
+      // disabledTip: "有产值时，不可编辑", // 禁用提示
     },
     {
       prop: "payAmt",
       label: "本次申报应付",
       editable: true,
       editType: "number",
-      //thousandSeparator: true,
-      showOverflowTooltip: false,
-      width: 120,
-      // formatType:"#,##0.00",
+      min: 0, // 最小值
+      showSummary: true,
+      minWidth: 140,
       disabled: (row: any) => row.hasVal && !!row.isCtrl, // 有产值且强控支付时，不可编辑
+      // disabledTip: "有产值且强控支付时，不可编辑", // 禁用提示
     },
     {
       prop: "buildPeriod",
       label: "施工期间",
       editable: true,
-      editType: "input",
-      showOverflowTooltip: false,
-      width: 100,
-      formatter: (row: any) => row.buildPeriod || "--",
+      editType: "month",
+      minWidth: 130,
+      formatter: (val) => safeFormatDate(val),
+      disabledDate: disabledBuildPeriod,
+      editRules: [
+        { field: "buildPeriod", required: true, message: "请选择施工期间" },
+      ],
     },
     {
       prop: "prodValPeriod",
       label: "产值期间",
       editable: false,
       showOverflowTooltip: false,
-      width: 100,
-      formatter: (row: any) => formatYM(row.prodValPeriod) || "--",
+      minWidth: 130,
+      formatter: (val) => safeFormatDate(val) || "--",
     },
     {
       prop: "payDate",
       label: "计划付款期间",
       editable: true,
-      showOverflowTooltip: false,
-      // thousandSeparator: true,
-      width: 100,
-      //formatter: (row: any) => row.payDate || "--",
-      //disabled: (row: any) => !!row.isCtrl,
+      editType: "month",
+      minWidth: 140,
+      disabled: (row: any) => row.isCtrl, // 强控支付时，不可编辑
     },
     {
       prop: "costProdVal",
       label: "成本复核产值",
-      editable: isSuperAdmin.value ? true : false,
-      editType: isSuperAdmin.value ? "number" : "input",
-      // thousandSeparator: true,
-      width: 120,
-      // formatType:"#,##0.00",
+      editable: userStore.isSuperAdmin,
+      editType: "number",
+      min: 0, // 最小值
+      minWidth: 140,
+      showSummary: true,
     },
     {
       prop: "costPayAmt",
       label: "成本复核应付",
-      editable: isSuperAdmin.value ? true : false,
-      editType: isSuperAdmin.value ? "number" : "input",
-      // thousandSeparator: true,
-      width: 120,
-      // formatType:"#,##0.00",
+      editable: userStore.isSuperAdmin,
+      editType: "number",
+      min: 0, // 最小值
+      minWidth: 140,
+      showSummary: true,
     },
-    // {
-    //   label: "操作",
-    //   width: 120,
-    //   slot: "actions",
-    //   fixed: "right",
-    // },
   ]);
 };
 

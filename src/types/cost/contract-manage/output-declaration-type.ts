@@ -174,6 +174,8 @@ export interface ContractBillMaterial extends BaseEntity {
   mtId?: number;
   /** 材料名称 */
   mtName?: string;
+  /** 说明（手工新增模式） */
+  remark?: string;
   /** 材料规格 */
   mtModel?: string;
   /** 品牌 */

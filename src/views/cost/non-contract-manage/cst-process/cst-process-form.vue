@@ -466,8 +466,8 @@ const buildSaveParams = () => {
       taxRate: formData.value.taxRate, // 预估税率(%)，非建安类为 null
       taxAmt: formData.value.taxAmt, // 预估税额（自动计算），非建安类为 null
       remark: formData.value.remark, // 事项说明
-      status: 0,
-      nconBillId: undefined,
+      status: processData.value.status || 0,
+      nconBillId: processData.value.nconBillId || undefined,
       compId: formData.value.compId, // 公司ID
       compName: formData.value.compName, // 公司名称
     },
