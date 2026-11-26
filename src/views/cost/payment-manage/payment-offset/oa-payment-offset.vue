@@ -1,4 +1,4 @@
-<!-- OA 非合同请款-请款冲销 -->
+<!-- OA 请款冲销 -->
 <template>
   <div class="oa-open-page">
     <div v-if="loading" class="page-loading">
@@ -8,7 +8,7 @@
       <span>数据加载中...</span>
     </div>
 
-    <CstPaymentOffsetForm v-if="!loading && businessId" mode="edit" :conId="bizId" :offsetId="businessId" />
+    <PaymentOffsetForm v-if="!loading && businessId" mode="edit" :offsetId="businessId" />
   </div>
 </template>
 
@@ -17,10 +17,10 @@ import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { Loading } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
-import CstPaymentOffsetForm from "./cstpayment-offset-form.vue";
+import PaymentOffsetForm from "./payment-offset-form.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
 
-defineOptions({ name: "oa-cstpayment-offset" });
+defineOptions({ name: "oa-payment-offset-page" });
 
 const route = useRoute();
 const loading = ref(true);

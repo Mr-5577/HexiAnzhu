@@ -4,7 +4,7 @@ import { http } from "@/axios/service";
  * 合同请款冲销 相关接口
  */
 
-export const paymentOffsetApi = {
+export const conPaymentOffsetApi = {
   /** 查询请款冲销列表 */
   getPayOffsetList: (data: any) => {
     return http.post("/con/payOffset/list", data);

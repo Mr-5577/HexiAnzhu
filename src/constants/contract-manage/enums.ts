@@ -221,10 +221,16 @@ export const businessTypeEnum = [
 ];
 /** 冲销类型 */
 export const offsetTypeEnum = [
-  { value: 0, label: "应付及实付冲销" },
-  { value: 1, label: "应付冲销" },
-  { value: 2, label: "实付冲销" },
+  { value: 0, label: "请款及付款冲销" },
+  { value: 1, label: "请款冲销" },
+  { value: 2, label: "付款冲销" },
 ];
+/** 请款冲销-类型 */
+export const payOffsetTypeEnum = [
+  { value: 0, label: "合同类" },
+  { value: 1, label: "立项类" },
+  { value: 2, label: "费用报销" },
+]
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(

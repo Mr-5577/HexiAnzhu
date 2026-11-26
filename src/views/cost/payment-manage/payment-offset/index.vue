@@ -84,7 +84,7 @@ import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { paymentOffsetApi } from "@/api/cost/contract-manage/payment-offset-api";
+import { conPaymentOffsetApi } from "@/api/cost/payment-manage/con-payment-offset-api";
 
 defineOptions({ name: "payment-offset" });
 
@@ -140,7 +140,7 @@ const getDataList = async () => {
             createDateEnd: queryParams.value.time?.[1],
             keyWord: queryParams.value.keyWord,
         };
-        const res = await paymentOffsetApi.getPayOffsetList(params);
+        const res = await conPaymentOffsetApi.getPayOffsetList(params);
         if (res.code === 200) {
             tableData.value = res.data || [];
             total.value = res.data?.length || 0;
@@ -177,9 +177,8 @@ const handleReset = () => {
 // 新增
 const handleAdd = () => {
     router.push({
-        path: "/con/pay-offset/add",
+        path: "/pay/pay-offset/add",
         query: {
-            conId: props.conId, // 合同ID
             t: Date.now(),
         },
     });
@@ -187,9 +186,8 @@ const handleAdd = () => {
 // 编辑
 const handleEdit = ({ id, conId }) => {
     router.push({
-        path: "/con/pay-offset/edit",
+        path: "/pay/pay-offset/edit",
         query: {
-            conId: conId, // 合同ID
             offsetId: id, // 请款冲销ID
         },
     });
@@ -197,9 +195,8 @@ const handleEdit = ({ id, conId }) => {
 // 详情
 const handleDetail = ({ id, conId }) => {
     router.push({
-        path: "/con/pay-offset/detail",
+        path: "/pay/pay-offset/detail",
         query: {
-            conId: conId, // 合同ID
             offsetId: id, // 请款冲销ID
         },
     });
@@ -210,7 +207,7 @@ const handleDelete = (row) => {
         type: "warning",
     })
         .then(async () => {
-            const res = await paymentOffsetApi.delPayOffset(row.id);
+            const res = await conPaymentOffsetApi.delPayOffset(row.id);
             if (res.code === 200) {
                 ElMessage.success("删除成功");
                 resetPagination();

@@ -1,7 +1,7 @@
-<!-- 请款冲销 详情 -->
+<!-- 新增 请款冲销 -->
 <template>
-  <div class="payment-offset-detail-page">
-    <PaymentOffsetForm mode="detail" :offsetId="offsetId" :conId="conId" />
+  <div class="payment-offset-add-page">
+    <PaymentOffsetForm mode="add" />
   </div>
 </template>
 
@@ -9,15 +9,14 @@
 import { useRoute } from "vue-router";
 import PaymentOffsetForm from "./payment-offset-form.vue";
 
-defineOptions({ name: "payment-offset-detail" });
+defineOptions({ name: "payment-offset-add" });
 
 const route = useRoute();
-const offsetId = Number(route.query.offsetId);
 const conId = Number(route.query.conId);
 </script>
 
 <style scoped lang="scss">
-.payment-offset-detail-page {
+.payment-offset-add-page {
   width: 100%;
   height: 100%;
   display: flex;

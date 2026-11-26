@@ -19,6 +19,20 @@
                 <!-- ====== 卡片：请款冲销事项 ====== -->
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <el-row :gutter="24">
+                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                            <el-form-item label="单据类型" prop="status">
+                                <BaseEnumSelect v-model="formData.status" :options="payOffsetTypeEnum" :width="'200px'"
+                                    :clearable="false" />
+                            </el-form-item>
+                        </el-col>
+                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+                            <el-form-item prop="offsetDate" label="所属月份" required>
+                                <el-date-picker v-model="formData.offsetDate" type="month" value-format="YYYY-MM"
+                                    placeholder="请选择所属月份" style="width: 100%" :disabled="isReadonly" />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row :gutter="24">
                         <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
                             <el-form-item prop="srcPaymentId" label="选择冲销请款单" required>
                                 <PickInput v-model="formData.srcBizTitle" placeholder="请选择冲销请款单" :readonly="isReadonly"
@@ -38,12 +52,7 @@
                                     width="100%" />
                             </el-form-item>
                         </el-col>
-                        <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item prop="offsetDate" label="所属月份" required>
-                                <el-date-picker v-model="formData.offsetDate" type="month" value-format="YYYY-MM"
-                                    placeholder="请选择所属月份" style="width: 100%" :disabled="isReadonly" />
-                            </el-form-item>
-                        </el-col>
+
                         <el-col :span="24">
                             <el-form-item prop="offsetReason" label="冲销说明">
                                 <el-input v-model="formData.offsetReason" type="textarea" :rows="3" maxlength="500"
@@ -55,13 +64,6 @@
 
                 <!-- ====== 卡片：冲销明细 ====== -->
                 <FormCard id="card-detail" icon="📋" title="冲销明细" v-model:collapsed="collapsedCards.detail">
-                    <div class="detail-toolbar">
-                        <el-button type="primary" size="small"
-                            v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST)"
-                            @click="handleFinaAlloc">
-                            财务分摊
-                        </el-button>
-                    </div>
                     <vxe-editable-table ref="detailTableRef" v-model="detailTable" :columns="detailColumns"
                         :rowKey="'uuid'" :readonly="isReadonly" :show-footer="true" :pagination="false"
                         :minHeight="'200px'" :maxHeight="'300px'" />
@@ -80,14 +82,10 @@
 
         <!-- ============ 悬浮定位栏 ============ -->
         <FloatNav :items="NAV_CARDS" />
-        <!-- 财务分摊 -->
-        <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible"
-            :bizType="formType.CON_PAY_OFFSET" :bizBillId="billData?.id" :bizId="offsetData?.id"
-            @updateData="loadDetail">
-        </FinanceAllocationDialog>
+
         <!-- 选择可请款冲销列表数据 -->
         <ChoosePayOffsetDialog v-model="payOffsetVisibleDialog" :projId="formData?.projId" :segId="formData?.segId"
-            :conId="props.conId" @select="getSelectData"></ChoosePayOffsetDialog>
+            :offsetType="''" @select="getSelectData"></ChoosePayOffsetDialog>
     </div>
 </template>
 
@@ -109,25 +107,22 @@ import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { buildTree } from "@/utils/tree";
 import PickInput from "@/components/base/base-pick-input.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formType } from "@/types/form/form-types";
-import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import ChoosePayOffsetDialog from "@/components/business/choose-payOffset-dialog.vue";
-import { PERMISSIONS } from "@/constants/permission";
 import { commonApi } from "@/api/cost/common-api";
-import { paymentOffsetApi } from "@/api/cost/contract-manage/payment-offset-api";
+import { conPaymentOffsetApi } from "@/api/cost/payment-manage/con-payment-offset-api";
 import { useGoBack } from "@/composables/use-go-back";
-import { offsetTypeEnum } from "@/constants/contract-manage/enums";
+import { offsetTypeEnum, payOffsetTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "payment-write-off-form" });
 
 interface Props {
     mode?: "add" | "edit" | "detail";
-    conId?: number;
     offsetId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
     mode: "add",
-    conId: undefined,
     offsetId: undefined,
 });
 
@@ -185,7 +180,6 @@ const offsetData = ref({
     offsetReason: "", // 冲抵说明
     offsetDate: "", // 冲抵日期
 })
-const financeAllocVisible = ref(false);
 const payWaysTable = ref([]); // 支付方式（保存底稿，与 payWays 结构一致）
 const annexFileList = ref([]); // 附件列表
 const initFormData = () => ({
@@ -375,7 +369,7 @@ const writeBackToPayWays = () => {
 const getPayOffsetDetail = async (srcPaymentId: number) => {
     if (!srcPaymentId) return;
     try {
-        const res = await paymentOffsetApi.getPayableDetail(srcPaymentId);
+        const res = await conPaymentOffsetApi.getPayableDetail(srcPaymentId);
         if (res.code === 200 && res.data) {
             payWaysTable.value = res.data.payWays || [];       // 保存底稿，结构保持不变
             detailTable.value = flattenToDetailRows(payWaysTable.value); // 明细表可编辑视图
@@ -384,18 +378,11 @@ const getPayOffsetDetail = async (srcPaymentId: number) => {
         console.log(error);
     }
 }
-const handleFinaAlloc = () => {
-    if (!formData.value.segId) {
-        ElMessage.error("请先选择项目");
-        return;
-    }
-    financeAllocVisible.value = true;
-};
 // 获取详情数据
 const loadDetail = async () => {
     if (!props.offsetId) return;
     try {
-        const res = await paymentOffsetApi.getPayOffsetDetail({
+        const res = await conPaymentOffsetApi.getPayOffsetDetail({
             id: props.offsetId,
             isWithFlow: true,
         });
@@ -489,7 +476,6 @@ const buildParams = () => {
             projId: formData.value.projId,
             compId: formData.value.compId,
             compName: formData.value.compName,
-            conId: props.conId,
         },
         offset: {
             id: formData.value.id,
@@ -528,16 +514,18 @@ const validateAll = async () => {
     return true;
 };
 const handleSave = async () => {
+    if (submitLoading.value) return;
     if (!(await validateAll())) return;
     try {
         submitLoading.value = true;
         const params = buildParams();
         console.log("保存参数", params);
         try {
-            const res = await paymentOffsetApi.savePayOffset(params);
+            const res = await conPaymentOffsetApi.savePayOffset(params);
             if (res.code === 200 && res.data) {
                 formData.value.id = res.data;
                 ElMessage.success("保存成功");
+                loadDetail();
             }
         } catch (error) {
         } finally {
@@ -548,12 +536,13 @@ const handleSave = async () => {
     }
 };
 const handleSubmit = async () => {
+    if (submitLoading.value) return;
     if (!(await validateAll())) return;
     try {
         submitLoading.value = true;
         const params = buildParams();
         console.log('提交', params);
-        const res = await paymentOffsetApi.submitPayOffset(params);
+        const res = await conPaymentOffsetApi.submitPayOffset(params);
         if (res.code === 200 && res.data) {
             ElMessage.success("提交成功,已发起审批！");
             const redirectRes = await commonApi.generateRedirectUrl({
@@ -577,7 +566,7 @@ const handleDelete = async () => {
         type: "warning",
     }).then(async () => {
         try {
-            const res = await paymentOffsetApi.delPayOffset(props.offsetId);
+            const res = await conPaymentOffsetApi.delPayOffset(props.offsetId);
             if (res.code === 200) {
                 ElMessage.success("删除成功");
                 goBack();
@@ -594,7 +583,7 @@ const handleCancel = async () => {
         type: "warning",
     }).then(async () => {
         try {
-            const res = await paymentOffsetApi.voidPayOffset(props.offsetId);
+            const res = await conPaymentOffsetApi.voidPayOffset(props.offsetId);
             if (res.code === 200) {
                 ElMessage.success("作废成功");
                 goBack();
@@ -680,11 +669,5 @@ onMounted(async () => {
     :deep(.el-form-item) {
         margin-bottom: 16px;
     }
-}
-
-.detail-toolbar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 10px;
 }
 </style>

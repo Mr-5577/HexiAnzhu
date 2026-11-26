@@ -1,24 +1,28 @@
 <!-- 请款冲销 选择弹窗组件 -->
 <template>
-  <base-modal v-model="dialogVisible" title="选择请款冲销" width="1200px" :confirm-loading="confirmLoading" confirm-text="确定"
+  <base-modal v-model="dialogVisible" title="选择请款单" width="1300px" :confirm-loading="confirmLoading" confirm-text="确定"
     @confirm="handleConfirm" @close="handleClose">
     <div class="payOffset-select-wrapper">
-      <!-- 筛选区域 -->
-      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
-        <el-form-item label="业务板块" prop="segId">
-          <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" disabled />
-        </el-form-item>
-        <el-form-item label="项目名称" prop="projId">
-          <ProjectSelector v-model="queryParams.projId" :width="220" disabled />
-        </el-form-item>
-        <!-- <el-form-item label="关键字" prop="keyWord">
-          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" width="300px" />
-        </el-form-item> -->
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="80px">
+            <el-form-item label="业务板块" prop="segId">
+              <SegSelector v-model="queryParams.segId" :width="200" :isAuth="true" disabled />
+            </el-form-item>
+            <el-form-item label="项目名称" prop="projId">
+              <ProjectSelector v-model="queryParams.projId" :width="200" disabled />
+            </el-form-item>
+            <el-form-item label="单据类型" prop="status">
+              <BaseEnumSelect v-model="queryParams.status" :options="conBillStatusEnum" :width="'200px'" disabled />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、供应商、合同编号、立项单号、创建人" width="578px" />
           <el-button type="primary" @click="handleQuery">查询</el-button>
-          <!-- <el-button @click="handleReset">重置</el-button> -->
-        </el-form-item>
-      </el-form>
+          <el-button @click="handleReset">重置</el-button>
+        </template>
+      </BaseSearchCard>
 
       <!-- 表格区域 -->
       <div class="table-wrapper">
@@ -42,11 +46,13 @@ import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
-import { formatThousandWithPlaces } from "@/utils/big-number";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
-import { paymentOffsetApi } from "@/api/cost/contract-manage/payment-offset-api";
+import { conPaymentOffsetApi } from "@/api/cost/payment-manage/con-payment-offset-api";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 // Props
 interface Props {
@@ -103,12 +109,16 @@ const columns: any = computed(() => {
   let baseColumns: any = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 200 },
-    // { prop: "projName", label: "项目名称", width: 130 },
-    { prop: "bizNo", label: "冲销单号", width: 160 },
-    { prop: "reqDesc", label: "冲销说明", minWidth: 180 },
+    { prop: "bizNo", label: "付款单号", width: 160 },
+    { prop: "ww", label: "合同/立项单号", minWidth: 180 },
+    { prop: "reqAmt", label: "请款金额", minWidth: 180, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "paidAmt", label: "支付金额", minWidth: 180, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "ww", label: "供应商", minWidth: 180 },
+    { prop: "ww", label: "单据类型", width: 140 },
+    { prop: "ww", label: "费用类型", width: 140 },
     { slot: "status", label: "审批状态", width: 90, slots: { default: "status" } },
-    { prop: "createName", label: "创建人", width: 90 },
-    { prop: "createDate", label: "创建日期", width: 120 },
+    { prop: "createName", label: "创建人", width: 100 },
+    { prop: "createDate", label: "创建日期", width: 160 },
   ]
   if (props.selectionMode === "single") {
     baseColumns.unshift({ type: "radio", width: 50, fixed: "left" })
@@ -132,7 +142,7 @@ const getDataList = async () => {
     tableLoading.value = true;
     tableData.value = [];
     const params = {
-      conId: props.conId,
+      conId: undefined,
       projId: queryParams.value.projId,
       segId: queryParams.value.segId,
       status: queryParams.value.status,
@@ -140,7 +150,7 @@ const getDataList = async () => {
       createDateEnd: queryParams.value.time?.[1] || undefined,
       keyWord: queryParams.value.keyWord,
     };
-    const res = await paymentOffsetApi.getPayableList(params);
+    const res = await conPaymentOffsetApi.getPayableList(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = tableData.value?.length || 0;
