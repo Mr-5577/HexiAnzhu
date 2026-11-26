@@ -1362,6 +1362,7 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 // ==================== 保存 ====================
 const handleSave = async () => {
   if (submitLoading.value) return;
+  if (!feePaymentFormRef.value) return;
   try {
     await feePaymentFormRef.value?.validate();
     const valid = await validateData();
@@ -1389,6 +1390,8 @@ const handleSave = async () => {
 
 // ==================== 提交 ====================
 const handleSubmit = async () => {
+  if (submitLoading.value) return;
+  if (!feePaymentFormRef.value) return;
   try {
     await feePaymentFormRef.value?.validate();
     const valid = await validateData();

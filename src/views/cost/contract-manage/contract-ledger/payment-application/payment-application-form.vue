@@ -2173,6 +2173,7 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
+  if (submitLoading.value) return;
   try {
     await formRef.value.validateField(["bizTitle", "projId", "conId", "belongMonth", "finaTypeId", "payTypeId", "isLastPay"]);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {
@@ -2226,8 +2227,9 @@ const handleFormDataSave = async () => {
 };
 
 const handleFormDataSubmit = async () => {
-  submitLoading.value = true;
+  if (submitLoading.value) return;
   try {
+    submitLoading.value = true;
     await formRef.value.validate();
     await getConSumData(formData.value.conId);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {

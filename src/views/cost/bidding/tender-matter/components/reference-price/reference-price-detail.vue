@@ -1,13 +1,8 @@
 <!-- 招标参考价 详情 -->
 <template>
   <div class="reference-price-detail-page">
-    <ReferencePriceForm
-      mode="detail"
-      :billId="billId"
-      :tenderId="tenderId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <ReferencePriceForm mode="detail" :billId="billId" :tenderId="tenderId" @success="handleSuccess"
+      @cancel="handleCancel" />
   </div>
 </template>
 

@@ -429,7 +429,6 @@ const buildParams = () => {
 }
 
 const handleSave = async () => {
-    if (!userStore.isSuperAdmin && isDetail.value) return;
     if (submitLoading.value) return;
     if (!formRef.value) return;
     try {
@@ -452,7 +451,6 @@ const handleSave = async () => {
 }
 // 提交
 const handleSubmit = async () => {
-    if (!userStore.isSuperAdmin && isDetail.value) return;
     if (submitLoading.value) return;
     if (!formRef.value) return;
     try {

@@ -1,12 +1,7 @@
 <!-- 招标需求 详情 -->
 <template>
   <div class="bidding-demand-detail-page">
-    <BiddingDemandForm
-      mode="detail"
-      :billId="billId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <BiddingDemandForm mode="detail" :billId="billId" @success="handleSuccess" @cancel="handleCancel" />
   </div>
 </template>
 

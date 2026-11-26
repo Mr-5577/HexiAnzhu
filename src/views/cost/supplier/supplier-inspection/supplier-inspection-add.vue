@@ -321,6 +321,7 @@ const saveSuppliers = async () => {
 
 // 保存
 const handleSave = async () => {
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
@@ -353,6 +354,7 @@ const handleSave = async () => {
 // 提交表单
 const handleSubmit = async () => {
   console.log("提交表单", formData.value);
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();

@@ -4,83 +4,40 @@
     <div class="form-header">
       <div class="header-title">投标保证金退还登记</div>
       <div class="header-btn">
-        <el-button
-          type="primary"
-          icon="DocumentAdd"
-          :loading="submitLoading"
-          @click="handleSave"
-          :disabled="isDetail || !!billData.status"
-        >
+        <el-button type="primary" icon="DocumentAdd" :loading="submitLoading" @click="handleSave"
+          :disabled="isReadonly">
           保存
         </el-button>
-        <el-button
-          type="success"
-          plain
-          icon="Promotion"
-          :loading="submitLoading"
-          @click="handleSubmit"
-          :disabled="isDetail || !!billData.status"
-        >
+        <el-button type="success" plain icon="Promotion" :loading="submitLoading" @click="handleSubmit"
+          :disabled="isReadonly">
           提交
         </el-button>
-        <el-button
-          type="danger"
-          plain
-          icon="Delete"
-          @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
+        <el-button type="danger" plain icon="Delete" @click="handleDelete" :disabled="isAdd || isReadonly">
           删除
         </el-button>
-        <el-button
-          type="warning"
-          plain
-          icon="Remove"
-          @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status"
-        >
+        <el-button type="warning" plain icon="Remove" @click="handleCancel" :disabled="isAdd || isReadonly">
           作废
         </el-button>
-        <el-button
-          type="info"
-          plain
-          icon="View"
-          @click="handleViewProcess"
-          :disabled="isAdd"
-        >
+        <el-button type="info" plain icon="View" @click="handleViewProcess" :disabled="isAdd">
           查看流程
         </el-button>
       </div>
     </div>
 
     <div class="form-scroll-area">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        class="adapt-form"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
         <!-- 单据信息 -->
         <div class="item-card">
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
               <el-form-item label="标题" prop="bizTitle" required>
-                <el-input
-                  v-model="formData.bizTitle"
-                  clearable
-                  :disabled="isDetail || !!billData.status"
-                  placeholder="标题"
-                />
+                <el-input v-model="formData.bizTitle" clearable :disabled="isReadonly" placeholder="标题" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审批状态" prop="approvalStatus">
-                <el-tag
-                  :type="
-                    getEnumType(purchaseBillStatusEnum, billData?.status || 0)
-                  "
-                >
+                <el-tag :type="getEnumType(purchaseBillStatusEnum, billData?.status || 0)
+                  ">
                   {{
                     getEnumLabel(purchaseBillStatusEnum, billData?.status || 0)
                   }}
@@ -91,38 +48,22 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="部门" prop="deptName">
-                <el-input
-                  v-model="formData.deptName"
-                  disabled
-                  placeholder="部门"
-                />
+                <el-input v-model="formData.deptName" disabled placeholder="部门" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="分部" prop="mguName">
-                <el-input
-                  v-model="formData.mguName"
-                  disabled
-                  placeholder="分部"
-                />
+                <el-input v-model="formData.mguName" disabled placeholder="分部" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="提交人" prop="userName">
-                <el-input
-                  v-model="formData.userName"
-                  disabled
-                  placeholder="提交人"
-                />
+                <el-input v-model="formData.userName" disabled placeholder="提交人" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="提交时间" prop="createDate">
-                <el-input
-                  v-model="formData.createDate"
-                  disabled
-                  placeholder="提交时间"
-                />
+                <el-input v-model="formData.createDate" disabled placeholder="提交时间" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -131,31 +72,19 @@
         <!-- 基本信息 -->
         <div class="item-card">
           <div class="section-title">基本信息</div>
-          <basic-info
-            :data="detailData"
-            :project-options="projectOptions"
-          ></basic-info>
+          <basic-info :data="detailData" :project-options="projectOptions"></basic-info>
         </div>
 
         <!-- 投标保证金退还列表 -->
         <div class="item-card">
           <div class="section-title">投标保证金退还列表</div>
-          <template v-if="isDetail">
-            <base-table
-              :columns="detailColumns"
-              :tableData="tableData"
-              :rowKey="'id'"
-              :height="'200px'"
-              :pagination="false"
-            >
+          <template v-if="isReadonly">
+            <base-table :columns="detailColumns" :tableData="tableData" :rowKey="'id'" :height="'200px'"
+              :pagination="false">
               <!-- 缴纳凭证附件列 -->
               <template #refundAnnexId="{ row }">
                 <div class="annex-cell">
-                  <el-link
-                    type="primary"
-                    :underline="'hover'"
-                    @click="handleViewAnnex(row)"
-                  >
+                  <el-link type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
                     {{ row.refundAnnexName || "" }}
                   </el-link>
                 </div>
@@ -164,26 +93,12 @@
           </template>
           <template v-else>
             <!-- 可编辑表格 -->
-            <editable-table
-              ref="detailtableRef"
-              :row-key="'uuid'"
-              :height="'200px'"
-              v-model="tableData"
-              :columns="dynamicColumns"
-              :pagination="false"
-              :highlight-current-row="false"
-              :show-summary="false"
-              :compactEmpty="true"
-              :on-save="handleTableSave"
-              @editable-cell-click="handleEditableCellClick"
-            >
+            <editable-table ref="detailtableRef" :row-key="'uuid'" :height="'200px'" v-model="tableData"
+              :columns="dynamicColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
+              :compactEmpty="true" :on-save="handleTableSave" @editable-cell-click="handleEditableCellClick">
               <template #actionBar>
                 <div class="actionBar-buttons">
-                  <el-button
-                    type="primary"
-                    size="small"
-                    @click="handleAddRefund"
-                  >
+                  <el-button type="primary" size="small" @click="handleAddRefund">
                     新增
                   </el-button>
                 </div>
@@ -191,12 +106,7 @@
               <!-- 退还凭证附件列 -->
               <template #refundAnnexName="{ row }">
                 <div class="annex-cell">
-                  <el-link
-                    v-if="row.refundAnnexId"
-                    type="primary"
-                    :underline="'hover'"
-                    @click="handleViewAnnex(row)"
-                  >
+                  <el-link v-if="row.refundAnnexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
                     {{ row.refundAnnexName || "查看附件" }}
                   </el-link>
                   <span v-else style="color: #999; font-size: 12px">-</span>
@@ -207,11 +117,7 @@
                   <el-button link type="primary" @click="openUploadForRow(row)">
                     上传凭证
                   </el-button>
-                  <el-button
-                    link
-                    type="danger"
-                    @click="handleDeleteRefund(row)"
-                  >
+                  <el-button link type="danger" @click="handleDeleteRefund(row)">
                     删除
                   </el-button>
                 </div>
@@ -224,64 +130,31 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px">
-            <base-upload
-              v-model:file-list="annexFileList"
-              :limit="9"
-              :multiple="false"
-              :showIcon="true"
-              :showTip="true"
-              :unrestricted="true"
-              :accept="''"
-              button-text="选择文件"
-              size="default"
-              :disabled="isDetail || !!billData.status"
-              @success="handleAnnexSuccess"
-            ></base-upload>
+            <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
     </div>
 
     <!-- 选择供应商弹窗 -->
-    <choose-supplier-dialog
-      ref="supplierDialogRef"
-      v-model="supplierDialogVisible"
-      :supStatus="2"
-      @select="handleSupplierSelect"
-    />
+    <choose-supplier-dialog ref="supplierDialogRef" v-model="supplierDialogVisible" :supStatus="2"
+      @select="handleSupplierSelect" />
 
     <!-- 选择合同弹窗 -->
-    <choose-contract-dialog
-      ref="contractDialogRef"
-      v-model="contractDialogVisible"
-      @select="handleContractSelect"
-    />
+    <choose-contract-dialog ref="contractDialogRef" v-model="contractDialogVisible" @select="handleContractSelect" />
 
     <!-- 选择缴纳明细弹窗 -->
-    <choose-pay-dialog
-      ref="payDialogRef"
-      v-model="payDialogVisible"
-      :tenderId="props.tenderId"
-      @select="handlePaySelect"
-    />
+    <choose-pay-dialog ref="payDialogRef" v-model="payDialogVisible" :tenderId="props.tenderId"
+      @select="handlePaySelect" />
 
     <!-- 隐藏的上传组件 -->
     <Teleport to="body">
       <div style="display: none" @click.stop @mousedown.stop>
-        <base-upload
-          ref="annexUploadRef"
-          key="refundAnnex"
-          v-model:file-list="tempFileList"
-          :limit="1"
-          :multiple="false"
-          :showIcon="true"
-          :showTip="false"
-          :maxSize="20"
-          button-text="选择文件"
-          size="default"
-          button-type="primary"
-          @success="handleUploadSuccess"
-        />
+        <base-upload ref="annexUploadRef" key="refundAnnex" v-model:file-list="tempFileList" :limit="1"
+          :multiple="false" :showIcon="true" :showTip="false" :maxSize="20" button-text="选择文件" size="default"
+          button-type="primary" @success="handleUploadSuccess" />
       </div>
     </Teleport>
   </div>
@@ -344,6 +217,11 @@ const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const annexUploadRef = useTemplateRef("annexUploadRef");
 
@@ -808,7 +686,7 @@ const getBillDetail = async () => {
         };
       });
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 // 返回操作
 const goBack = () => {
@@ -858,7 +736,7 @@ const validateForm = () => {
 
 // 保存
 const handleSave = async () => {
-  if(submitLoading.value) return
+  if (submitLoading.value) return
   // 调用验证
   if (!validateForm()) return;
   try {
@@ -909,7 +787,7 @@ const handleSave = async () => {
 };
 
 const handleSubmit = async () => {
-  if(submitLoading.value) return
+  if (submitLoading.value) return
   // 调用验证
   if (!validateForm()) return;
   try {

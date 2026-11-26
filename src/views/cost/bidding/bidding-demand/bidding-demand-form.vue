@@ -21,14 +21,14 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="需求事项" prop="tenderName" required>
                 <el-input v-model="formData.tenderName" placeholder="请输入需求事项" clearable style="width: 100%"
-                  :disabled="isDetail || !!billData.status" />
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="需求日期" prop="demandDate" required>
                 <el-date-picker v-model="formData.demandDate" type="date" placeholder="请选择需求日期"
                   value-format="YYYY-MM-DD HH:mm:ss" clearable style="width: 100%"
-                  :disabled="isDetail || !!billData.status" />
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -37,7 +37,7 @@
             <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
               <el-form-item label="需求说明" prop="demandRemark">
                 <el-input v-model="formData.demandRemark" type="textarea" placeholder="请输入需求说明" :rows="4"
-                  maxlength="500" show-word-limit style="width: 100%" :disabled="isDetail || !!billData.status" />
+                  maxlength="500" show-word-limit style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -48,7 +48,7 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px">
             <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              button-text="选择文件" size="default" :unrestricted="true" :disabled="isDetail || !!billData.status"
+              button-text="选择文件" size="default" :unrestricted="true" :disabled="isReadonly"
               @success="handleUploadSuccess"></base-upload>
           </el-form-item>
         </div>

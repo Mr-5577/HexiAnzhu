@@ -135,12 +135,6 @@ const menuItems = computed(() => {
       label: "付款申请",
       component: () => import("./payment-application/index.vue"),
     },
-    // {
-    //   index: "paymentOffset",
-    //   icon: markRaw(Icons.Collection),
-    //   label: "请款冲销",
-    //   component: () => import("./payment-offset/index.vue"),
-    // },
     {
       index: "performanceBond",
       icon: markRaw(Icons.Coin),

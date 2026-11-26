@@ -1095,7 +1095,6 @@ export function useContractForm(
   // ---- 提交 ----
   const handleSubmit = async () => {
     if (submitLoading.value) return;
-    if (!userStore.isSuperAdmin && isDetailMode.value) return;
     if (!formRef.value) return;
     try {
       await formRef.value.validate();
@@ -1142,10 +1141,7 @@ export function useContractForm(
   const SAVE_FIELDS = Object.keys(saveContractFormRules());
   const handleSave = async () => {
     if (submitLoading.value) return;
-    if (!userStore.isSuperAdmin) {
-      if (isDetailMode.value) return;
-      if (!formRef.value) return;
-    }
+    if (!formRef.value) return;
     try {
       //await formRef.value.validateField(['bizTitle', 'projId', 'conProperty','conName','conTypeId','supId','priceType','payMethod']);
       await formRef.value.validateField(SAVE_FIELDS);

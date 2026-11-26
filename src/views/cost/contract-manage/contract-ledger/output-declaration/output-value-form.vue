@@ -16,7 +16,7 @@
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
-          <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
+          <el-button type="primary" plain size="small" :disabled="isReadonly" @click="refreshConSumData"
             style="position: absolute; left: 150px; top: 24px;">
             刷新
           </el-button>
@@ -1862,7 +1862,7 @@ const syncProdValPeriod = async () => {
 
 // 保存
 const handleSave = async () => {
-  if (!userStore.isSuperAdmin && isDetail.value) return;
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validateField(["bizTitle", "projId", "conId"]);
@@ -1894,7 +1894,7 @@ const handleSave = async () => {
 
 // 提交
 const handleSubmit = async () => {
-  if (!userStore.isSuperAdmin && isDetail.value) return;
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();

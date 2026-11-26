@@ -1585,7 +1585,8 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 };
 
 const handleSave = async () => {
-  if (submitLoading.value) return
+  if (submitLoading.value) return;
+  if (!paymentFormRef.value) return;
   try {
     // 校验表单
     await paymentFormRef.value.validate();
@@ -1621,6 +1622,8 @@ const handleSave = async () => {
 };
 
 const handleSubmit = async () => {
+  if (submitLoading.value) return;
+  if (!paymentFormRef.value) return;
   try {
     await paymentFormRef.value.validate();
     if (!cstProcessData.value.id) {

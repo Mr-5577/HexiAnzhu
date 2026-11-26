@@ -506,6 +506,7 @@ const handleSave = async () => {
 };
 // 提交
 const handleSubmit = async () => {
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();

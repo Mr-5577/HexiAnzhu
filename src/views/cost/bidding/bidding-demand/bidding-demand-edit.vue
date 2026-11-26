@@ -1,12 +1,7 @@
 <!-- 编辑 招标需求 -->
 <template>
   <div class="bidding-demand-edit-page">
-    <BiddingDemandForm
-      mode="edit"
-      :billId="billId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <BiddingDemandForm mode="edit" :billId="billId" @success="handleSuccess" @cancel="handleCancel" />
   </div>
 </template>
 

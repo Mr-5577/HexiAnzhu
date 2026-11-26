@@ -1,13 +1,8 @@
 <!-- 招标计划 详情 -->
 <template>
   <div class="tender-plan-detail-page">
-    <TenderPlanForm
-      mode="detail"
-      :billId="billId"
-      :tenderId="tenderId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <TenderPlanForm mode="detail" :billId="billId" :tenderId="tenderId" @success="handleSuccess"
+      @cancel="handleCancel" />
   </div>
 </template>
 

@@ -139,7 +139,7 @@
         <!-- 计划列表 -->
         <div class="item-card">
           <div class="section-title">招标明细</div>
-          <template v-if="isDetail">
+          <template v-if="isReadonly">
             <base-table
               :columns="detailColumns"
               :tableData="tableData"

@@ -504,9 +504,6 @@ const buildParams = () => {
 }
 // 保存
 const handleSave = async () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
@@ -529,9 +526,6 @@ const handleSave = async () => {
 }
 // 提交
 const handleSubmit = async () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  };
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {

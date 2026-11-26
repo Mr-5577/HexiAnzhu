@@ -988,10 +988,10 @@ const buildSubmitParams = () => {
 };
 
 const handleFormDataSave = async () => {
-  const params = buildSubmitParams()
-  console.log('保存参数', params)
-  submitLoading.value = true;
+  if (submitLoading.value) return;
+  if (!formRef.value) return;
   try {
+    submitLoading.value = true;
     await formRef.value.validateField(["bizTitle", "addName"]);
 
     const params = buildSubmitParams()
@@ -1010,8 +1010,10 @@ const handleFormDataSave = async () => {
 };
 
 const handleFormDataSubmit = async () => {
-  submitLoading.value = true;
+  if (submitLoading.value) return;
+  if (!formRef.value) return;
   try {
+    submitLoading.value = true;
     await formRef.value.validate();
     // 校验各个明细表
     if (!validatePriceTable()) return;

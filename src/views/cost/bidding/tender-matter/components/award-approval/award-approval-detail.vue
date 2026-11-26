@@ -1,13 +1,8 @@
 <!-- 定标审批 详情 -->
 <template>
   <div class="award-approval-detail-page">
-    <AwardApprovalForm
-      mode="detail"
-      :billId="billId"
-      :tenderId="tenderId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <AwardApprovalForm mode="detail" :billId="billId" :tenderId="tenderId" @success="handleSuccess"
+      @cancel="handleCancel" />
   </div>
 </template>
 

@@ -55,7 +55,7 @@ export const independentRoutes = [
     path: "/oa/bidding/bidding-demand/detail",
     name: "oa-bidding-demand-detail",
     component: () =>
-      import("@/views/cost/bidding/bidding-demand/bidding-demand-detail.vue"),
+      import("@/views/cost/bidding/bidding-demand/bidding-demand-edit.vue"),
     meta: {
       title: "招标需求详情",
       isKeepAlive: false,
@@ -65,7 +65,7 @@ export const independentRoutes = [
     path: "/oa/bidding/tender-plan/detail",
     name: "oa-tender-plan-detail",
     component: () =>
-      import("@/views/cost/bidding/tender-matter/components/tender-plan/tender-plan-detail.vue"),
+      import("@/views/cost/bidding/tender-matter/components/tender-plan/tender-plan-edit.vue"),
     meta: {
       title: "招标审批详情",
       isKeepAlive: false,
@@ -75,7 +75,7 @@ export const independentRoutes = [
     path: "/oa/bidding/reference-price/detail",
     name: "oa-reference-price-detail",
     component: () =>
-      import("@/views/cost/bidding/tender-matter/components/reference-price/reference-price-detail.vue"),
+      import("@/views/cost/bidding/tender-matter/components/reference-price/reference-price-edit.vue"),
     meta: {
       title: "定标参考价详情",
       isKeepAlive: false,
@@ -85,7 +85,7 @@ export const independentRoutes = [
     path: "/oa/bidding/award-approval/detail",
     name: "oa-award-approval-detail",
     component: () =>
-      import("@/views/cost/bidding/tender-matter/components/award-approval/award-approval-detail.vue"),
+      import("@/views/cost/bidding/tender-matter/components/award-approval/award-approval-edit.vue"),
     meta: {
       title: "定标审批详情",
       isKeepAlive: false,
@@ -105,7 +105,7 @@ export const independentRoutes = [
     path: "/oa/bidding/bid-bond-refund/detail",
     name: "oa-bid-bond-refund-detail",
     component: () =>
-      import("@/views/cost/bidding/tender-matter/components/bid-bond-refund/bid-bond-refund-detail.vue"),
+      import("@/views/cost/bidding/tender-matter/components/bid-bond-refund/bid-bond-refund-edit.vue"),
     meta: {
       title: "保证金退还详情",
       isKeepAlive: false,

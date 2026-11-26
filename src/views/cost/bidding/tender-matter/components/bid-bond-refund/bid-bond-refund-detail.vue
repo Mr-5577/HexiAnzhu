@@ -1,13 +1,8 @@
 <!-- 投标保证金退还 详情 -->
 <template>
   <div class="bid-bond-refund-detail-page">
-    <BondRefundForm
-      mode="detail"
-      :billId="billId"
-      :tenderId="tenderId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <BondRefundForm mode="detail" :billId="billId" :tenderId="tenderId" @success="handleSuccess"
+      @cancel="handleCancel" />
   </div>
 </template>
 
