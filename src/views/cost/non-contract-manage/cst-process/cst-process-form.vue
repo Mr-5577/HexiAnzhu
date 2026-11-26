@@ -66,7 +66,7 @@
 
         <!-- 成本分摊  费用类型所属大类为建安类 时显示 -->
         <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)" :visible="isJianAnType"
-          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="'NCON_PROC'"
+          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="formType.NCON_PROC"
           :bizBillId="processData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 相关附件 -->
@@ -107,6 +107,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
+import { formType } from "@/types/form/form-types";
 
 defineOptions({ name: "cst-process-form" });
 
@@ -186,7 +187,7 @@ const billData = ref({
   bizTitle: "",
   bizNo: "",
   status: 0,
-  bizItemCode: "NCON_PROC",
+  bizItemCode: formType.NCON_PROC,
 });
 const processData = ref({
   id: undefined,
@@ -446,7 +447,7 @@ const buildSaveParams = () => {
       ...billData.value,
       id: billData.value.id || undefined,
       bizTitle: formData.value.bizTitle, // 业务标题
-      bizItemCode: "NCON_PROC", // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
+      bizItemCode: formType.NCON_PROC, // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
       segId: formData.value.segId, // 板块ID
       segName: formData.value.segName, // 板块名称
       segNo: formData.value.segNo, // 板块编号
@@ -477,7 +478,7 @@ const buildSaveParams = () => {
     params.cstM = {
       ...cstMData.value,
       projId: formData.value.projId,
-      bizType: "NCON_PROC",
+      bizType: formType.NCON_PROC,
     };
   }
   return params;
@@ -592,7 +593,7 @@ const handleViewProcess = async () => {
 // 生成事项编号
 const generateProcessNo = async () => {
   try {
-    const res = await commonApi.getBillNo({ bizType: 'NCON_PROC' });
+    const res = await commonApi.getBillNo({ bizType: formType.NCON_PROC });
     if (res.code === 200) {
       formData.value.processNo = res.data;
       billData.value.bizNo = res.data;

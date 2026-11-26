@@ -195,7 +195,7 @@
 
         <!-- 发票冲账明细（仅来票冲账展示） -->
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
-          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'NCON_FEE'" card-id="card-invcSplit" />
+          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_FEE" card-id="card-invcSplit" />
 
         <!-- 佣金明细表 -->
         <FormCard ref="brokAnnexCardRef" id="card-brokAnnex" icon="📊" title="佣金明细表"
@@ -231,7 +231,7 @@
 
     <!-- 财务分摊  :dialogMode="isDetail ? 'view' : 'edit'" -->
     <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizBillId="billData?.id"
-      :bizId="paymentData?.id" :bizType="'NCON_FEE'" @updateData="updateData">
+      :bizId="paymentData?.id" :bizType="formType.NCON_FEE" @updateData="updateData">
     </FinanceAllocationDialog>
 
     <!-- 选择报销单弹窗组件 -->
@@ -278,6 +278,7 @@ import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
+import { formType } from "@/types/form/form-types";
 
 defineOptions({ name: "fee-payment-form" });
 
@@ -386,7 +387,7 @@ const billData = ref({
   bizTitle: "",
   bizNo: "",
   status: 0,
-  bizItemCode: "NCON_FEE", // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
+  bizItemCode: formType.NCON_FEE, // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
 });
 const paymentData = ref({
   id: undefined,
@@ -649,7 +650,7 @@ const handleAddDed = () => {
   const newRowData = {
     uuid: uuidv4(),
     id: undefined,
-    srcType: "NCON_FEE",
+    srcType: formType.NCON_FEE,
     nconBillId: undefined,
     dedName: "",
     dedAmt: 0,
@@ -774,7 +775,7 @@ const getAnnexFileList = async (fileList: any) => {
   // ② 识别
   const rows = await invcRecognition(preFiltered, {
     conBillId: formData.value.nconBillId,
-    srcType: "NCON_FEE",
+    srcType: formType.NCON_FEE,
     generateUuid: uuidv4,
   });
   if (!rows) return;
@@ -937,7 +938,7 @@ const addPayWay = () => {
   const newRowData = {
     uuid: uuidv4(),
     id: undefined,
-    srcType: "NCON_FEE",
+    srcType: formType.NCON_FEE,
     nconBillId: undefined,
     // 付款方式，2066：转账  2071：账扣  2112:冲账
     payWayId: isOffsetByInvoice.value ? PAY_WAY_TYPE.OFFSET : undefined, // 请款类型为来票冲账时，支付方式默认为冲账
@@ -1073,7 +1074,7 @@ const buildSaveParams = () => {
     ...billData.value,
     id: billData.value.id || undefined,
     bizTitle: formData.value.bizTitle,
-    bizItemCode: "NCON_FEE", // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
+    bizItemCode: formType.NCON_FEE, // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同建安支付； NCON_FEE-非合同费用支付
     segId: formData.value.segId,
     segName: formData.value.segName,
     segNo: formData.value.segNo,
@@ -1510,7 +1511,7 @@ const visibleNavCards = computed(() => {
 // 生成编号
 const generateFeePayNo = async () => {
   try {
-    const res = await commonApi.getBillNo({ bizType: 'NCON_FEE' });
+    const res = await commonApi.getBillNo({ bizType: formType.NCON_FEE });
     if (res.code === 200) {
       formData.value.bizNo = res.data;
       billData.value.bizNo = res.data;

@@ -16,35 +16,8 @@ export namespace formType {
   export const CON_PRE_SETTLE = "CON_PRE_SETTLE" //合同预结算
   export const CON_LV_RECV = "CON_LV_RECV" //履约保证金收取
   export const CON_LV_REFU = "CON_LV_REFU" //履约保证金退还
-  export const CON_PAY_OFFSET = "CON_PAY_OFFSET" //合同请款冲销
-
-    // /**
-    //  * 合同作废
-    //  */
-    // VOID("CON_VOID", "合同作废"),
-
-    // /**
-    //  * 合同预结算
-    //  */
-    // PRE_SETTLE("CON_PRE_SETTLE", "合同预结算"),
-
-    // /**
-    //  * 合同结算
-    //  */
-    // SETTLE("CON_SETTLE", "合同结算"),
-
-    // /**
-    //  * 合同支付
-    //  */
-    // PAY("CON_PAY", "合同支付"),
-
-    // /**
-    //  * 履约保证金收取
-    //  */
-    // LV_RECV("CON_LV_RECV", "履约保证金收取"),
-
-    // /**
-    //  * 履约保证金退还
-    //  */
-    // LV_REFU("CON_LV_REFU", "履约保证金退还");
+  export const NCON_PROC = "NCON_PROC" //非合同立项
+  export const NCON_CST = "NCON_CST" //非合同请款
+  export const NCON_FEE = "NCON_FEE" //费用报销
+  export const PAY_OFFSET = "PAY_OFFSET" //请款冲销
 }

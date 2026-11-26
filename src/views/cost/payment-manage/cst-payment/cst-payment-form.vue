@@ -253,11 +253,12 @@
 
         <!-- 发票冲账明细（仅来票冲账展示） -->
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
-          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="'NCON_CST'" card-id="card-invcSplit" />
+          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_CST"
+          card-id="card-invcSplit" />
 
         <!-- 成本分摊 费用类型所属大类为建安类 时显示 -->
         <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isJianAnType"
-          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="'NCON_CST'"
+          :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="formType.NCON_CST"
           :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
         <!-- 佣金明细表 -->
@@ -296,7 +297,7 @@
     <invoice-detail-dialog ref="invoiceDetailDialogRef" v-model="dialogVisible" :detailList="detailList" />
 
     <!-- 财务分摊 -->
-    <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="'NCON_CST'"
+    <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible" :bizType="formType.NCON_CST"
       :bizBillId="billData?.id" :bizId="paymentData?.id" @updateData="updateData">
     </FinanceAllocationDialog>
 
@@ -342,6 +343,7 @@ import { PERMISSIONS } from "@/constants/permission.ts";
 import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
+import { formType } from "@/types/form/form-types.ts";
 
 defineOptions({ name: "cst-payment-form" });
 
@@ -1425,7 +1427,7 @@ const buildSaveParams = () => {
     cstM = {
       ...cstMData.value,
       projId: formData.value.projId,
-      bizType: "NCON_CST",
+      bizType: formType.NCON_CST,
     };
   }
 
@@ -1736,7 +1738,7 @@ const initDictData = async () => {
 // 生成编号
 const generateCstPayNo = async () => {
   try {
-    const res = await commonApi.getBillNo({ bizType: 'NCON_CST' });
+    const res = await commonApi.getBillNo({ bizType: formType.NCON_CST });
     if (res.code === 200) {
       formData.value.bizNo = res.data;
       billData.value.bizNo = res.data;
