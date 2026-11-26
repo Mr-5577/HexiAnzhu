@@ -598,8 +598,9 @@
 
           <el-form-item label="相关附件">
             <base-upload v-model:file-list="baseFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="300" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
-              @success="handleUploadSuccess" />
+              :accept="'.pdf,.ofd,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.bmp,.mp3,.mp4,.zip,.rar'"
+              :tipText="'请上传pdf,ofd,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,gif,bmp,mp3,mp4,zip,rar格式附件，最多9个文件，单个文件不超过300MB'"
+              button-text="选择文件" size="default" :disabled="isReadonly" @success="handleUploadSuccess" />
           </el-form-item>
         </FormCard>
 

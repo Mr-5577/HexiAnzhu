@@ -95,8 +95,9 @@
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件" label-width="90px" required>
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
-              @success="handleAnnexSuccess"></base-upload>
+              :accept="'.pdf,.ofd,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.bmp,.mp3,.mp4,.zip,.rar'"
+              :tipText="'请上传pdf,ofd,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,gif,bmp,mp3,mp4,zip,rar格式附件，最多9个文件，单个文件不超过100MB'"
+              button-text="选择文件" size="default" :disabled="isReadonly" @success="handleAnnexSuccess"></base-upload>
           </el-form-item>
         </div>
       </el-form>
