@@ -261,4 +261,14 @@ export const independentRoutes = [
       isKeepAlive: false,
     },
   },
+  {
+    path: "/oa/payment-offset",
+    name: "oa-payment-offset",
+    component: () =>
+      import("@/views/cost/payment-manage/payment-offset/oa-payment-offset.vue"),
+    meta: {
+      title: "请款冲销",
+      isKeepAlive: false,
+    },
+  },
 ];

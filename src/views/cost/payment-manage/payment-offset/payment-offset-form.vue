@@ -19,9 +19,9 @@
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <el-row :gutter="24">
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item label="单据类型" prop="status">
-                                <BaseEnumSelect v-model="formData.status" :options="payOffsetTypeEnum" :width="'200px'"
-                                    :clearable="false" />
+                            <el-form-item label="冲销单据类型" prop="bizType">
+                                <BaseEnumSelect v-model="formData.bizType" :options="payOffsetTypeEnum" :width="'200px'"
+                                    :clearable="false" @change="changeBizType" />
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -45,10 +45,8 @@
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item prop="finaTypeId" label="费用类型">
-                                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
-                                    label-key="finaTypeName" children-key="children" placeholder="" :disabled="true"
-                                    width="100%" />
+                            <el-form-item prop="finaTypeName" label="费用类型">
+                                <el-input v-model="formData.finaTypeName" disabled style="width: 100%" />
                             </el-form-item>
                         </el-col>
 
@@ -84,7 +82,7 @@
 
         <!-- 选择可请款冲销列表数据 -->
         <ChoosePayOffsetDialog v-model="payOffsetVisibleDialog" :projId="formData?.projId" :segId="formData?.segId"
-            :offsetType="''" @select="getSelectData"></ChoosePayOffsetDialog>
+            :bizType="formData.bizType" @select="getSelectData"></ChoosePayOffsetDialog>
     </div>
 </template>
 
@@ -101,18 +99,17 @@ import FormCard from "@/components/base/base-form-card.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { useUserStore } from "@/stores/user-store";
-import { useMenuStore } from "@/stores/menu-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { buildTree } from "@/utils/tree";
 import PickInput from "@/components/base/base-pick-input.vue";
-import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formType } from "@/types/form/form-types";
 import ChoosePayOffsetDialog from "@/components/business/choose-payOffset-dialog.vue";
 import { commonApi } from "@/api/cost/common-api";
-import { conPaymentOffsetApi } from "@/api/cost/payment-manage/con-payment-offset-api";
+import { paymentOffsetApi } from "@/api/cost/payment-manage/payment-offset-api";
 import { useGoBack } from "@/composables/use-go-back";
 import { offsetTypeEnum, payOffsetTypeEnum } from "@/constants/contract-manage/enums";
+import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
+import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
+import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
 
 defineOptions({ name: "payment-write-off-form" });
 
@@ -126,7 +123,6 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const userStore = useUserStore();
-const menuStore = useMenuStore();
 const { goBack } = useGoBack();
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isAdd = computed(() => mode.value === "add");
@@ -167,10 +163,9 @@ const flowListData = ref({
     wfStatus: 0,
     wfTitle: "",
 });
-const paymentData = ref(null)
 const offsetData = ref({
     id: undefined,
-    bizType: formType.CON_PAY_OFFSET,
+    bizType: "",
     status: 0,
     bizBillId: undefined, // 冲销单单据ID
     srcPaymentId: undefined, // 被冲销的请款单主表ID
@@ -184,6 +179,7 @@ const annexFileList = ref([]); // 附件列表
 const initFormData = () => ({
     id: undefined,
     status: 0,
+    bizType: "", // bizType 为来源类型
     bizTitle: "",
     segId: undefined,
     segName: "",
@@ -198,13 +194,13 @@ const initFormData = () => ({
     mguName: userStore.userInfo?.mguName || "",
     // 请款冲销事项
     offsetDate: dayjs().format("YYYY-MM-DD"),          // 所属月份
-    finaTypeId: undefined,       // 费用类型
     bizBillId: undefined, // 冲销单单据ID
     srcPaymentId: undefined,         // 被冲销请款单ID
     srcBillId: undefined,         // 被冲销的请款单据ID
     srcBizTitle: "",             // 被冲销请款单的单据标题
     srcBizNo: "",                // 被冲销请款单的单据编号
     offsetReason: "",         // 冲销说明
+    finaTypeName: undefined,       // 费用类型
 });
 const formData = ref(initFormData());
 const formRef = ref<FormInstance>();
@@ -216,7 +212,6 @@ const formRules = ref({
     srcPaymentId: [{ required: true, message: "请选择冲销请款单", trigger: "change" }],
 });
 
-const feeTypeOptions = ref([])
 const detailTable = ref([]); //  冲销明细
 const detailTableRef = ref<any>(); // 冲销明细表格实例（用于保存前校验）
 // 冲销明细列
@@ -259,9 +254,9 @@ const detailColumns: any[] = [
                     {
                         validator: ({ cellValue, row }: any) => {
                             const amt = toBig(cellValue);
-                            if (!amt.gt(0)) return new Error("冲销付款金额必须大于 0");
+                            if (!amt.gt(0)) return new Error("金额必须大于 0");
                             if (amt.gt(toBig(row.finaSubAmt))) {
-                                return new Error("冲销付款金额不能大于请款/应付金额");
+                                return new Error("不能大于请款/应付金额");
                             }
                             return null;
                         },
@@ -279,29 +274,10 @@ const detailColumns: any[] = [
 const handleFileSuccess = (file: any) => {
     annexFileList.value.push(file);
 };
-// 查询费用类型
-const getPayTypeOptions = async (segId: number) => {
-    if (!segId) return
-    try {
-        const res = await dictionaryApi.getCostTypeListBySegId({ segIdList: [segId] });
-        if (res.code === 200) {
-            feeTypeOptions.value = buildTree(res.data || []);
-        }
-    } catch (error) {
-        console.log(error);
-    }
-};
-const changeProject = (_value: number) => {
-    // 清除费用类型相关信息
-    formData.value.finaTypeId = undefined;
-    feeTypeOptions.value = [];
-    clearOffset();
-
-};
 // 清除相关信息
 const clearOffset = () => {
     // 清除关联的冲销单
-    formData.value.bizBillId = undefined;
+    formData.value.finaTypeName = undefined;
     formData.value.srcPaymentId = undefined;
     formData.value.srcBillId = undefined;
     formData.value.srcBizTitle = "";
@@ -309,7 +285,12 @@ const clearOffset = () => {
     // 清除冲销明细
     payWaysTable.value = [];
     detailTable.value = [];
-
+}
+const changeProject = (_value: number) => {
+    clearOffset();
+};
+const changeBizType = () => {
+    clearOffset();
 }
 const openOffsetDialog = () => {
     // 非超级管理员在详情页不可操作
@@ -318,20 +299,27 @@ const openOffsetDialog = () => {
         ElMessage.warning("请先选择项目！");
         return;
     }
+    if (!formData.value.bizType) {
+        ElMessage.warning("请先选择冲销类型！");
+        return;
+    }
     payOffsetVisibleDialog.value = true;
 };
 // 获取选中的数据
 const getSelectData = async (data) => {
     if (data && data.length > 0) {
         const [firstData] = data
-        formData.value.bizBillId = undefined;
-        formData.value.srcBillId = firstData?.conBillId
+        formData.value.srcBillId = firstData?.srcBillId
         formData.value.srcPaymentId = firstData?.id
         formData.value.srcBizTitle = firstData?.bizTitle
         formData.value.srcBizNo = firstData?.bizNo
-        formData.value.finaTypeId = firstData?.finaTypeId
+        formData.value.finaTypeName = firstData?.finaTypeName
         // 获取冲销明细
-        getPayOffsetDetail(formData.value.srcPaymentId);
+        const params = {
+            id: firstData?.id || undefined,
+            srcType: firstData?.srcType || undefined,
+        }
+        getSrcOffsetDetail(params);
     }
 }
 // 拍平：一行 = 一个 finaDs；展开原字段携带 pmWayId/id 用于回写，unpaidAmt 是计算字段
@@ -341,7 +329,7 @@ const flattenToDetailRows = (payWays: any[] = []) => {
         (item.finaDs || []).forEach((fi: any) => {
             rows.push({
                 ...fi,
-                unpaidAmt: toBig(fi.finaSubAmt).minus(toBig(fi.regPayAmtSum)).toNumber(),
+                unpaidAmt: toBig(fi.finaSubAmt || 0).minus(toBig(fi.regPayAmtSum || 0)).toNumber(),
                 offsetPaidType: fi.offsetPaidType ?? null,
                 offsetAmt: fi.offsetAmt ?? 0,
                 offsetDate: fi.offsetDate ?? dayjs().format("YYYY-MM-DD"),
@@ -363,15 +351,21 @@ const writeBackToPayWays = () => {
         fina.offsetDate = row.offsetDate;
     });
 };
-
+// 来源类型 → 明细数组字段名
+const PAY_WAYS_FIELD_MAP: Record<string, string> = {
+    CON_PAY: "conPayWays",   // 合同请款
+    NCON_CST: "nconPayWays", // 非合同请款
+    NCON_FEE: "nconPayWays", // 费用报销
+};
 // 获取选中的冲销明细数据
-const getPayOffsetDetail = async (srcPaymentId: number) => {
-    if (!srcPaymentId) return;
+const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
     try {
-        const res = await conPaymentOffsetApi.getPayableDetail(srcPaymentId);
+        const res = await paymentOffsetApi.getSrcPayDetail(params);
         if (res.code === 200 && res.data) {
-            payWaysTable.value = res.data.payWays || [];       // 保存底稿，结构保持不变
-            detailTable.value = flattenToDetailRows(payWaysTable.value); // 明细表可编辑视图
+            const field = PAY_WAYS_FIELD_MAP[params.srcType || ""];
+            const payWays = field ? (res.data[field] || []) : [];
+            payWaysTable.value = payWays;       // 保存底稿，结构保持不变
+            detailTable.value = flattenToDetailRows(payWays); // 明细表可编辑视图
         }
     } catch (error) {
         console.log(error);
@@ -381,7 +375,7 @@ const getPayOffsetDetail = async (srcPaymentId: number) => {
 const loadDetail = async () => {
     if (!props.offsetId) return;
     try {
-        const res = await conPaymentOffsetApi.getPayOffsetDetail({
+        const res = await paymentOffsetApi.getPayOffsetDetail({
             id: props.offsetId,
             isWithFlow: true,
         });
@@ -394,15 +388,28 @@ const loadDetail = async () => {
     }
 }
 const backfillData = async (data) => {
-    const { payment, offset, payWays, flowBase, bill, flowList, annexList } = data;
-    billData.value = { ...billData.value, ...bill };
+    const { offset, flowBase, flowList, annexList } = data;
     offsetData.value = { ...offsetData.value, ...offset };
-    paymentData.value = { ...paymentData.value, ...payment };
     flowBaseData.value = { ...flowBaseData.value, ...flowBase };
     flowListData.value = { ...flowListData.value, ...flowList };
-
-    formData.value.status = bill.status;
-    formData.value.bizTitle = bill.bizTitle;
+    // 合同请款用 conBill/conPayWays；非合同请款与费用报销用 nconBill/nconPayWays
+    const isConPay = offset.bizType === "CON_PAY";
+    const isCstPay = offset.bizType === "NCON_CST";
+    const isFeePay = offset.bizType === "NCON_FEE";
+    billData.value = { ...billData.value, ...(isConPay ? data.conBill : data.nconBill) };
+    payWaysTable.value = isConPay ? data.conPayWays || [] : data.nconPayWays || [];
+    detailTable.value = flattenToDetailRows(payWaysTable.value)
+    if (isConPay) {
+        formData.value.finaTypeName = data.conPayment?.finaTypeName;
+    }
+    if (isCstPay) {
+        formData.value.finaTypeName = data.nconCstPayment?.finaTypeName;
+    }
+    if (isFeePay) {
+        formData.value.finaTypeName = data.nconFeePayment?.finaTypeName;
+    }
+    formData.value.status = billData.value.status;
+    formData.value.bizTitle = billData.value.bizTitle;
     formData.value.segId = flowBase.segId;
     formData.value.segName = flowBase.segName;
     formData.value.segNo = flowBase.segNo;
@@ -412,7 +419,7 @@ const backfillData = async (data) => {
     formData.value.deptName = flowBase.deptName;
     formData.value.mguName = flowBase.mguName;
     formData.value.userName = flowBase.userName;
-    formData.value.createDate = bill.createDate || "";
+    formData.value.createDate = offset.createDate || "";
 
     formData.value.id = offset.id;
     formData.value.bizBillId = offset.bizBillId;
@@ -420,11 +427,25 @@ const backfillData = async (data) => {
     formData.value.srcBillId = offset.srcBillId;
     formData.value.offsetReason = offset.offsetReason;
     formData.value.offsetDate = offset.offsetDate;
-
-    payWaysTable.value = payWays || [];
-    detailTable.value = flattenToDetailRows(payWaysTable.value)
+    formData.value.bizType = offset.bizType;
 
     annexFileList.value = annexList || [];
+
+    // 1. 映射表：bizType -> 请求函数
+    const fetchDetailMap: Record<string, (id: number) => Promise<any>> = {
+        CON_PAY: (id) => paymentRequestApi.getPayDetail({ id, isWithFlow: false }), // 合同请款详情
+        NCON_CST: (id) => cstPaymentApi.getCstPaymentDetail({ id, isWithFlow: false }), // 非合同请款详情
+        NCON_FEE: (id) => feePaymentApi.geFeePaymentDetail({ id, isWithFlow: false }), // 费用报销详情
+    };
+    const fetchDetail = fetchDetailMap[offset.bizType];
+    if (fetchDetail) {
+        const res = await fetchDetail(offset.srcPaymentId);
+        if (res.code === 200 && res.data) {
+            const { bill, payment } = res.data;
+            formData.value.srcBizTitle = bill.bizTitle;
+            formData.value.srcBizNo = bill.bizNo;
+        }
+    }
 }
 // 校验失败后：滚动到第一个错误项并聚焦对应控件
 const scrollToField = (el: HTMLElement) => {
@@ -464,45 +485,52 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
 const buildParams = () => {
     // 保存前把明细表编辑值回写到 payWays 结构
     writeBackToPayWays();
+    const bill = {
+        ...billData.value,
+        bizTitle: formData.value.bizTitle,
+        bizItemCode: formType.PAY_OFFSET,
+        segId: formData.value.segId,
+        segName: formData.value.segName,
+        segNo: formData.value.segNo,
+        projId: formData.value.projId,
+        compId: formData.value.compId,
+        compName: formData.value.compName,
+    }
+    const offset = {
+        id: formData.value.id,
+        bizType: formData.value.bizType,
+        status: formData.value.status || 0,
+        bizBillId: formData.value.bizBillId,
+        srcPaymentId: formData.value.srcPaymentId,
+        srcBillId: formData.value.srcBillId,
+        offsetDate: dayjs(formData.value.offsetDate).format("YYYY-MM-DD"),
+        offsetReason: formData.value.offsetReason,
+        srcBizNo: formData.value.srcBizNo,
+        srcBizTitle: formData.value.srcBizTitle,
+    }
+    // 合同请款用 conBill/conPayWays；非合同请款与费用报销用 nconBill/nconPayWays
+    const isConPay = formData.value.bizType === "CON_PAY";
     const params = {
-        bill: {
-            ...billData.value,
-            bizTitle: formData.value.bizTitle,
-            bizItemCode: formType.CON_PAY_OFFSET,
-            segId: formData.value.segId,
-            segName: formData.value.segName,
-            segNo: formData.value.segNo,
-            projId: formData.value.projId,
-            compId: formData.value.compId,
-            compName: formData.value.compName,
-        },
-        offset: {
-            id: formData.value.id,
-            bizType: formType.CON_PAY_OFFSET,
-            status: formData.value.status,
-            bizBillId: formData.value.bizBillId,
-            srcPaymentId: formData.value.srcPaymentId,
-            srcBillId: formData.value.srcBillId,
-            offsetDate: formData.value.offsetDate,
-            offsetReason: formData.value.offsetReason,
-            srcBizNo: formData.value.srcBizNo,
-            srcBizTitle: formData.value.srcBizTitle,
-        },
-        payWays: payWaysTable.value || [],
-        regs: [],
+        ...(isConPay ? { conBill: bill } : { nconBill: bill }),
+        [isConPay ? "conPayWays" : "nconPayWays"]: payWaysTable.value || [],
+        offset: offset,
         annexList: annexFileList.value || [],
+        regs: [],
     }
     return params;
 }
 // 统一校验：表单 + 冲销明细表，全部通过返回 true
 const validateAll = async () => {
-    if (!userStore.isSuperAdmin && isDetail.value) return false;
     if (submitLoading.value) return false;
     if (!formRef.value) return false;
     try {
         await formRef.value.validate();
     } catch (error) {
         focusFirstError(error as Record<string, any>);
+        return false;
+    }
+    if (detailTable.value.length === 0) {
+        ElMessage.error("暂无冲销明细数据！");
         return false;
     }
     const errMap = await detailTableRef.value?.validate?.(true);
@@ -520,13 +548,13 @@ const handleSave = async () => {
         const params = buildParams();
         console.log("保存参数", params);
         try {
-            const res = await conPaymentOffsetApi.savePayOffset(params);
+            const res = await paymentOffsetApi.savePayOffset(params);
             if (res.code === 200 && res.data) {
                 formData.value.id = res.data;
                 ElMessage.success("保存成功");
-                loadDetail();
             }
         } catch (error) {
+            console.error("保存失败:", error);
         } finally {
             submitLoading.value = false;
         }
@@ -541,7 +569,7 @@ const handleSubmit = async () => {
         submitLoading.value = true;
         const params = buildParams();
         console.log('提交', params);
-        const res = await conPaymentOffsetApi.submitPayOffset(params);
+        const res = await paymentOffsetApi.submitPayOffset(params);
         if (res.code === 200 && res.data) {
             ElMessage.success("提交成功,已发起审批！");
             const redirectRes = await commonApi.generateRedirectUrl({
@@ -565,7 +593,7 @@ const handleDelete = async () => {
         type: "warning",
     }).then(async () => {
         try {
-            const res = await conPaymentOffsetApi.delPayOffset(props.offsetId);
+            const res = await paymentOffsetApi.delPayOffset(props.offsetId);
             if (res.code === 200) {
                 ElMessage.success("删除成功");
                 goBack();
@@ -582,7 +610,7 @@ const handleCancel = async () => {
         type: "warning",
     }).then(async () => {
         try {
-            const res = await conPaymentOffsetApi.voidPayOffset(props.offsetId);
+            const res = await paymentOffsetApi.voidPayOffset(props.offsetId);
             if (res.code === 200) {
                 ElMessage.success("作废成功");
                 goBack();
@@ -611,7 +639,7 @@ const handleViewProcess = async () => {
 // 生成单据编号
 const createBillNo = async () => {
     try {
-        const conRes = await commonApi.getBillNo({ bizType: formType.CON_PAY_OFFSET });
+        const conRes = await commonApi.getBillNo({ bizType: formType.PAY_OFFSET });
         if (conRes.code === 200) {
             billData.value.bizNo = conRes.data;
         }
@@ -619,22 +647,14 @@ const createBillNo = async () => {
         console.error("生成合同编号失败:", error);
     }
 };
-watch(
-    () => formData.value.segId,
-    () => {
-        if (formData.value.segId) {
-            getPayTypeOptions(formData.value.segId);
-        }
-    },
-    { immediate: false, deep: true },
-);
+
 onMounted(async () => {
     if (props.mode === "add") {
         await createBillNo();
         formData.value = initFormData();
         formData.value.userName = userStore.userInfo?.empName || "";
         formData.value.createDate = dayjs().format("YYYY-MM-DD");
-        formData.value.offsetDate = dayjs().format("YYYY-MM-DD");
+        formData.value.offsetDate = dayjs().format("YYYY-MM");
     } else {
         await loadDetail();
     }

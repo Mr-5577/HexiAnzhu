@@ -85,6 +85,7 @@ const DEFAULT_ROUTE: Record<string, string> = {
   CON_DED: "/oa/payment-adjust", // 款项调整
   CON_GCHJ: "/oa/engineering-price", // 工程核价
   CON_TSSX: "/oa/special-matter", // 特殊事项
+  PAY_OFFSET: "/oa/payment-offset", // 请款冲销
 };
 
 // 安全获取查询参数
@@ -166,6 +167,7 @@ const resolveBizRoute = async (
     // ========================================
     // subBizCode = FINA 判断（仅 mode 生效）：非合同费用 / 非合同建安支付 / 合同支付
     // ========================================
+    case "PAY_OFFSET":
     case "NCON_FEE":
     case "NCON_CST":
     case "CON_PAY": {

@@ -227,9 +227,9 @@ export const offsetTypeEnum = [
 ];
 /** 请款冲销-类型 */
 export const payOffsetTypeEnum = [
-  { value: 0, label: "合同类" },
-  { value: 1, label: "立项类" },
-  { value: 2, label: "费用报销" },
+  { value: 'CON_PAY', label: "合同请款冲销" },
+  { value: 'NCON_CST', label: "非合同请款冲销" },
+  { value: 'NCON_FEE', label: "费用报销冲销" },
 ]
 
 // 辅助函数：根据value获取label

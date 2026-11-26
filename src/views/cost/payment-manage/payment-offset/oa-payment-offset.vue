@@ -8,7 +8,7 @@
       <span>数据加载中...</span>
     </div>
 
-    <PaymentOffsetForm v-if="!loading && businessId" mode="edit" :offsetId="businessId" />
+    <PaymentOffsetForm v-if="!loading && bizId" mode="edit" :offsetId="bizId" />
   </div>
 </template>
 
@@ -16,39 +16,19 @@
 import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { Loading } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
 import PaymentOffsetForm from "./payment-offset-form.vue";
-import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
 
 defineOptions({ name: "oa-payment-offset-page" });
 
 const route = useRoute();
 const loading = ref(true);
 
+// 单据ID
 const billId = route.query?.billId ? Number(route.query.billId) : undefined;
+// 业务ID
 const bizId = route.query?.bizId ? Number(route.query.bizId) : undefined;
-const businessId = ref<number | undefined>(undefined);
 
-const getSubId = async () => {
-  if (!billId) {
-    loading.value = false;
-    return;
-  }
-  try {
-    loading.value = true;
-    // 合同单据轻量详情：返回业务单据ID
-    const res = await contractLedgerApi.getSubConLiteInfo({ billId });
-    if (res.code === 200 && res.data) {
-      businessId.value = res.data;
-    }
-  } catch {
-    ElMessage.error("加载数据失败，请稍后重试");
-  } finally {
-    loading.value = false;
-  }
-};
-
-onMounted(getSubId);
+onMounted(() => { });
 </script>
 
 <style scoped lang="scss">

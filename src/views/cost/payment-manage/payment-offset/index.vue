@@ -4,19 +4,17 @@
         <BaseSearchCard>
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
-                    <el-form-item label="业务板块" prop="segId">
-                        <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" />
+                    <el-form-item label="业务板块" prop="segIdList">
+                        <SegSelector v-model="queryParams.segIdList" :width="220" :isAuth="true" multiple />
                     </el-form-item>
-
-                    <el-form-item label="项目名称" prop="projId">
-                        <ProjectSelector v-model="queryParams.projId" :width="220" />
+                    <el-form-item label="项目名称" prop="projIdList">
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="queryParams.segIdList" />
                     </el-form-item>
-
-                    <el-form-item label="审批状态" prop="status">
-                        <BaseEnumSelect v-model="queryParams.status" :options="conBillStatusEnum" placeholder="请选择状态"
-                            :width="'220px'" />
+                    <el-form-item label="审批状态" prop="statusList">
+                        <BaseEnumSelect v-model="queryParams.statusList" :options="conBillStatusEnum" multiple
+                            placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="创建日期" prop="time">
                         <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
@@ -84,21 +82,18 @@ import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { conPaymentOffsetApi } from "@/api/cost/payment-manage/con-payment-offset-api";
+import { paymentOffsetApi } from "@/api/cost/payment-manage/payment-offset-api";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 defineOptions({ name: "payment-offset" });
-
-const props = defineProps<{
-    conId: number | null;
-}>();
 
 const router = useRouter();
 const userStore = useUserStore();
 
 const queryParams = ref({
-    segId: undefined,
-    projId: undefined,
-    status: undefined,
+    segIdList: [],
+    projIdList: [],
+    statusList: [],
     time: [],
     keyWord: undefined,
 });
@@ -109,14 +104,15 @@ const total = ref<number>(0);
 const tableData = ref([]);
 
 const columns: TableColumnItem[] = [
-    { type: "index", label: "序号", width: 60, fixed: "left" },
+    { type: "index", label: "序号", width: 60 },
     { prop: "segName", label: "业务板块", width: 90 },
     { prop: "projName", label: "所属项目", width: 150 },
-    { prop: "bizTitle", label: "标题", width: 200 },
-    { prop: "bizNo", label: "冲销单号", width: 200 },
-    { prop: "srcBizNo", label: "原单号", width: 200 },
-    { prop: "offsetReason", label: "冲销说明", width: 200 },
-    { slots: { default: "status" }, label: "审批状态", width: 100 },
+    { prop: "bizTitle", label: "标题", minWidth: 200 },
+    { prop: "bizNo", label: "冲销单号", width: 180 },
+    { prop: "srcBizNo", label: "原单号", width: 180 },
+    { prop: "offsetAmt", label: "冲销金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "offsetReason", label: "冲销说明", width: 180 },
+    { slots: { default: "status" }, label: "审批状态", width: 90 },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 120 },
     { label: "操作", width: 160, slots: { default: "action" }, fixed: "right" },
@@ -133,14 +129,15 @@ const getDataList = async () => {
         tableLoading.value = true;
         tableData.value = [];
         const params = {
-            projId: queryParams.value.projId,
-            segId: queryParams.value.segId,
-            status: queryParams.value.status,
+            projIdList: queryParams.value.projIdList,
+            segIdList: queryParams.value.segIdList,
+            statusList: queryParams.value.statusList,
             createDateStart: queryParams.value.time?.[0],
             createDateEnd: queryParams.value.time?.[1],
             keyWord: queryParams.value.keyWord,
+            // bizType: 'CON_PAY'
         };
-        const res = await conPaymentOffsetApi.getPayOffsetList(params);
+        const res = await paymentOffsetApi.getPayOffsetList(params);
         if (res.code === 200) {
             tableData.value = res.data || [];
             total.value = res.data?.length || 0;
@@ -166,9 +163,9 @@ const resetPagination = () => {
 const handleReset = () => {
     resetPagination();
     queryParams.value = {
-        segId: undefined,
-        projId: undefined,
-        status: undefined,
+        segIdList: [],
+        projIdList: [],
+        statusList: [],
         time: [],
         keyWord: undefined,
     };
@@ -184,7 +181,7 @@ const handleAdd = () => {
     });
 };
 // 编辑
-const handleEdit = ({ id, conId }) => {
+const handleEdit = ({ id }) => {
     router.push({
         path: "/pay/pay-offset/edit",
         query: {
@@ -193,7 +190,7 @@ const handleEdit = ({ id, conId }) => {
     });
 };
 // 详情
-const handleDetail = ({ id, conId }) => {
+const handleDetail = ({ id }) => {
     router.push({
         path: "/pay/pay-offset/detail",
         query: {
@@ -207,7 +204,7 @@ const handleDelete = (row) => {
         type: "warning",
     })
         .then(async () => {
-            const res = await conPaymentOffsetApi.delPayOffset(row.id);
+            const res = await paymentOffsetApi.delPayOffset(row.id);
             if (res.code === 200) {
                 ElMessage.success("删除成功");
                 resetPagination();
@@ -218,19 +215,7 @@ const handleDelete = (row) => {
             console.log("err", err);
         });
 };
-// 监听合同ID变化，自动刷新列表
-// watch(
-//   () => props.conId,
-//   async (val) => {
-//     if (val) {
-//       getDataList();
-//     } else {
-//       tableData.value = [];
-//     }
-//   },
-//   { immediate: true },
-// );
-onMounted(async () => {
+onMounted(() => {
     getDataList();
 });
 </script>
