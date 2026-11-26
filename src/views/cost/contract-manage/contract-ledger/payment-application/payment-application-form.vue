@@ -2,12 +2,11 @@
 <template>
   <div class="payment-application-form">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'付款申请'" :contract-no="formData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'付款申请'" :contract-no="formData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"

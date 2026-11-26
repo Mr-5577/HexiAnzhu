@@ -1,12 +1,11 @@
 <!-- 产值申报 审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'产值申报'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" @archiving="handleArchiving">
+    <BillHeader :title="'产值申报'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"

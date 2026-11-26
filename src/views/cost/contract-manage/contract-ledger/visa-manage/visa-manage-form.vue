@@ -2,12 +2,11 @@
 <template>
   <div class="basic-form-content">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'签证审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'签证审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
@@ -188,7 +187,7 @@
         <FormCard id="card-annex" icon="📎" title="相关附件" v-model:collapsed="collapsedCards.annex">
           <el-form-item label="相关附件">
             <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-             :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadSuccess" />
           </el-form-item>
         </FormCard>
@@ -910,8 +909,11 @@ defineExpose({
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .basic-form-content {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

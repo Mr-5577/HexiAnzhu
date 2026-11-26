@@ -1,12 +1,11 @@
 <!-- 工程核价 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'工程核价审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'工程核价审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
@@ -86,8 +85,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审减金额" prop="costingCutAmt" required>
-                <el-input-number v-model="formData.costingCutAmt" :precision="2" :controls="false"
-                  placeholder="" disabled style="width: 100%">
+                <el-input-number v-model="formData.costingCutAmt" :precision="2" :controls="false" placeholder=""
+                  disabled style="width: 100%">
                   <template #suffix>
                     <span style="pointer-events: auto; cursor: help;">
                       <el-tooltip effect="dark" content="成本审减金额 = 成本审核金额 - 申报金额" placement="top">
@@ -639,8 +638,11 @@ onMounted(() => {
 
 <style scoped lang="scss">
 @use "mixins" as *;
+
 .basic-form-content {
-  height: 100%; flex: 1; min-height: 0;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;

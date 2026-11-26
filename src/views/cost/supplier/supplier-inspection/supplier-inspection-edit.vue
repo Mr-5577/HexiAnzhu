@@ -1,15 +1,15 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'供应商入库审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="!!billData.status" :submit-disabled="!!billData.status"
-      :delete-disabled="!!billData.status" :void-disabled="!!billData.status" :view-disabled="false" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+    <BillHeader :title="'供应商入库审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly"
+      :void-disabled="isReadonly" :view-disabled="false" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="!!billData?.status"
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
           @project-change="changeProject" />
 
         <div class="item-card">
@@ -136,6 +136,8 @@ const flowListData = ref({
 }); // 流程ID数据
 const suppliersData = ref(null); // 关联的供应商数据
 const submitLoading = ref(false);
+// 超管始终可编辑；普通用户按单据状态判断（0=草稿可编辑）
+const isReadonly = computed(() => (userStore.isSuperAdmin ? false : !!billData.value.status));
 const formRef = ref<FormInstance>();
 const tempFileList = ref([]);
 const currentUploadRow = ref(null);

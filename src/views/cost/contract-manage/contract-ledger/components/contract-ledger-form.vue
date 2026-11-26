@@ -2,12 +2,11 @@
 <template>
   <div class="contract-basic-form">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'合同审批'" :contract-no="formData.conSysNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAddMode" :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode"
-      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'合同审批'" :contract-no="formData.conSysNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAddMode"
+      :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <!-- ============ 表单滚动区 ============ -->
     <div class="form-scroll-area">
@@ -181,7 +180,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false"
+                  placeholder="请选择" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">

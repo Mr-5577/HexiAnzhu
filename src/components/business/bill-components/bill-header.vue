@@ -31,33 +31,29 @@
         <el-button type="primary" @click="handleArchiving" v-if="archivingDisabeld">
           归档
         </el-button>
-        <!-- 保存按钮 -->
-        <el-button class="btn-save" type="primary" icon="DocumentAdd" :loading="buttonLoading"
-          :disabled="userStore.isSuperAdmin ? false : saveDisabled" @click="handleSave">
+        <!-- 写操作按钮：保存 / 提交 / 删除 / 作废，禁用状态完全由使用方传入 -->
+        <el-button class="btn-save" type="primary" icon="DocumentAdd" :loading="buttonLoading" :disabled="saveDisabled"
+          @click="handleSave">
           保存
         </el-button>
 
-        <!-- 提交按钮 -->
         <el-button class="btn-submit" type="success" plain icon="Promotion" :loading="buttonLoading"
-          :disabled="userStore.isSuperAdmin ? false : submitDisabled" @click="handleSubmit">
+          :disabled="submitDisabled" @click="handleSubmit">
           提交
         </el-button>
 
-        <!-- 删除按钮 -->
-        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading"
-          :disabled="userStore.isSuperAdmin ? false : deleteDisabled" @click="handleDelete">
+        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading" :disabled="deleteDisabled"
+          @click="handleDelete">
           删除
         </el-button>
 
-        <!-- 作废按钮 -->
-        <el-button class="btn-void" type="warning" plain icon="Remove" :loading="buttonLoading"
-          :disabled="userStore.isSuperAdmin ? false : voidDisabled" @click="handleVoid">
+        <el-button class="btn-void" type="warning" plain icon="Remove" :loading="buttonLoading" :disabled="voidDisabled"
+          @click="handleVoid">
           作废
         </el-button>
 
-        <!-- 查看流程 -->
-        <el-button class="btn-flow" type="info" plain icon="View" :loading="buttonLoading" :disabled="viewDisabled"
-          @click="handleViewFlow">
+        <!-- 查看流程：只读操作，不绑 loading -->
+        <el-button class="btn-flow" type="info" plain icon="View" :disabled="viewDisabled" @click="handleViewFlow">
           查看流程
         </el-button>
 
@@ -71,7 +67,7 @@
 <script setup lang="ts">
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { getEnumItem, getEnumLabel } from "@/utils/enum";
-import { computed, onMounted } from "vue";
+import { computed } from "vue";
 import { useUserStore } from "@/stores/user-store";
 import { getEnvironmentName } from "@/utils/config";
 
@@ -92,7 +88,7 @@ export interface ContractHeaderProps {
   buttonLoading?: boolean;
   /** 保存按钮禁用状态 */
   saveDisabled?: boolean;
-  /** 提交按钮加载状态 */
+  /** 提交按钮禁用状态 */
   submitDisabled?: boolean;
   /** 删除按钮禁用状态 */
   deleteDisabled?: boolean;
@@ -162,9 +158,6 @@ const handleSubmit = () => emit("submit");
 const handleDelete = () => emit("delete");
 const handleVoid = () => emit("void");
 const handleViewFlow = () => emit("viewFlow");
-onMounted(() => {
-  // console.log("bill-header mounted", userStore.isSuperAdmin)
-})
 </script>
 
 <style scoped lang="scss">
@@ -265,17 +258,6 @@ onMounted(() => {
 
       .dot {
         background: #e6a23c;
-      }
-    }
-
-    // 默认 fallback
-    &.status-default {
-      background: #f4f4f5;
-      color: #909399;
-      border: 1px solid #e9e9eb;
-
-      .dot {
-        background: #909399;
       }
     }
   }

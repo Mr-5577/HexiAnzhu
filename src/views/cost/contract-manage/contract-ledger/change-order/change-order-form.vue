@@ -2,12 +2,11 @@
 <template>
   <div class="basic-form-content">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'变更申请'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'变更申请'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
@@ -138,8 +137,9 @@
       </el-form>
 
       <!-- 分摊详情弹窗 -->
-      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible" :bizBillId="currentRowAlloc?.cstM?.bizBillId || currentRowAlloc?.conBillId"
-        :bizType="formType.CON_CHANGE" :bizKeyId="currentRowAlloc?.cstM?.bizKeyId || currentRowAlloc?.changeId" @select="getData" />
+      <CostAllocDialog v-if="dialogVisible" v-model="dialogVisible"
+        :bizBillId="currentRowAlloc?.cstM?.bizBillId || currentRowAlloc?.conBillId" :bizType="formType.CON_CHANGE"
+        :bizKeyId="currentRowAlloc?.cstM?.bizKeyId || currentRowAlloc?.changeId" @select="getData" />
     </div>
 
     <!-- ============ 选择合同 弹窗 ============ -->

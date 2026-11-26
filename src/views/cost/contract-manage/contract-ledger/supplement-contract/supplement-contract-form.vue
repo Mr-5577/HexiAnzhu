@@ -1,12 +1,11 @@
 <template>
   <div class="supplement-contract-form">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'补充合同审批'" :contract-no="formData.addSysNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleFormDataSave" @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'补充合同审批'" :contract-no="formData.addSysNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :validate-on-rule-change="false" :model="formData"
         :rules="formRules" label-width="130px" class="adapt-form">

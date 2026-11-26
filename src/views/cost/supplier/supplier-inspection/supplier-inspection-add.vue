@@ -1,11 +1,10 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="0" :show-status="true" :button-loading="submitLoading"
-      :save-disabled="false" :submit-disabled="false" :delete-disabled="true" :void-disabled="true"
-      :view-disabled="true" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess">
+    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="0" :button-loading="submitLoading" :save-disabled="false"
+      :submit-disabled="false" :delete-disabled="true" :void-disabled="true" :view-disabled="true" @save="handleSave"
+      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">

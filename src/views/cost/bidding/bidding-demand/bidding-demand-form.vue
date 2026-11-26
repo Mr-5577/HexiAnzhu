@@ -1,12 +1,11 @@
 <!-- 招标需求 信息 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'招标需求审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isReadonly || isAdd" :void-disabled="isReadonly || isAdd" :view-disabled="isAdd"
-      @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'招标需求审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
@@ -27,8 +26,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="需求日期" prop="demandDate" required>
                 <el-date-picker v-model="formData.demandDate" type="date" placeholder="请选择需求日期"
-                  value-format="YYYY-MM-DD HH:mm:ss" clearable style="width: 100%"
-                  :disabled="isReadonly" />
+                  value-format="YYYY-MM-DD HH:mm:ss" clearable style="width: 100%" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -450,7 +448,7 @@ const initData = async () => {
   tempFileList.value = [];
   formData.value.userName = userStore.userInfo?.empName || "";
   formData.value.createDate = dateUtil().format("YYYY-MM-DD HH:mm:ss");
-  if(props.projId) {
+  if (props.projId) {
     formData.value.projId = props.projId;
     billInfoRef.value?.handleProjectChange(props.projId);
   }
