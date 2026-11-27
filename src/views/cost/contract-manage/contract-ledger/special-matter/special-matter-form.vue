@@ -281,7 +281,7 @@ const handleMainConSelect = async (data) => {
 // 获取主合同信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
-  if (inConId === formData.value.conId) return;
+  // if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -466,6 +466,9 @@ const handleSave = async () => {
   // 校验表单
   try {
     await formRef.value.validate();
+    // 更新合同信息
+    await getConMainData(formData.value.conId, true);
+    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await specialMatterApi.saveSpecial(params);
@@ -485,9 +488,11 @@ const handleSave = async () => {
 const handleSubmit = async () => {
   if (submitLoading.value) return;
   if (!formRef.value) return;
-  // 校验表单
   try {
     await formRef.value.validate();
+    // 更新合同信息
+    await getConMainData(formData.value.conId, true);
+    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await specialMatterApi.submitSpecial(params);

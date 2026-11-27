@@ -723,7 +723,7 @@ const handleMainConSelect = async (data) => {
 // 获取主合同信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
-  if (inConId === formData.value.conId) return;
+  // if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -1085,6 +1085,8 @@ const handleSave = async () => {
       ElMessage.error("请上传结算申报文件");
       return;
     }
+    await getConMainData(formData.value.conId, true);
+    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.saveSettle(params);
@@ -1111,6 +1113,8 @@ const handleSubmit = async () => {
       ElMessage.error("请上传结算申报文件");
       return;
     }
+    await getConMainData(formData.value.conId, true);
+    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.submitSettle(params);

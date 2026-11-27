@@ -24,8 +24,7 @@
                     </el-form-item>
 
                     <el-form-item label="产品业态" prop="prodIds">
-
-                        <BaseEnumSelect v-model="queryParams.prodIds" :options="productOptions" multiple
+                        <BaseEnumSelect v-model="queryParams.prodIds" :options="productOptions" multiple :labelKey="'prodName'" :valueKey="'id'"
                             placeholder="请选择产品业态" :width="'220px'" />
                     </el-form-item>
 

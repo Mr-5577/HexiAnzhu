@@ -281,7 +281,7 @@ const handleMainConSelect = (data) => {
 // 获取主合同信息，并根据 isSelect 决定是否回填项目信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
-  if (inConId === formData.value.conId) return;
+  // if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -450,6 +450,7 @@ const handleSubmit = async () => {
   try {
     // 校验表单
     await formRef.value.validate();
+    await getConMainData(formData.value.conId, false);
     submitLoading.value = true;
     const params = buildParams();
     const res = await paymentAdjustApi.submitDed(params);

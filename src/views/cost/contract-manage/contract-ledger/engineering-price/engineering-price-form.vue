@@ -375,7 +375,7 @@ const handleMainConSelect = (data) => {
 // 获取主合同信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
-  if (inConId === formData.value.conId) return;
+  // if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -529,6 +529,7 @@ const handleSubmit = async () => {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
+    await getConMainData(formData.value.conId, false)
     submitLoading.value = true;
     const params = buildParams();
     const res = await engineeringPriceApi.submitAuditPrice(params);
