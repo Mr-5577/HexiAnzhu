@@ -34,7 +34,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import AddEditPreSettleDialog from "./add-edit-pre-settle-dialog.vue";
 import { contractPreSettleApi } from "@/api/cost/contract-manage/contract-preSettlement-api.ts";
@@ -117,20 +118,17 @@ const handleEdit = async (row: ContractPreSettle) => {
 };
 
 // 删除
-const handleDelete = ({ id }: { id: number }) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await contractPreSettleApi.delPreSettle({ id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async ({ id }: { id: number }) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => contractPreSettleApi.delPreSettle({ id }),
+    onSuccess: () => {
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 onMounted(() => {

@@ -268,10 +268,10 @@
 import { ref, computed, onMounted, useTemplateRef, nextTick } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
@@ -919,44 +919,36 @@ const handleSubmit = async () => {
   }
 };
 // 删除
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.delBill({
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.delBill({
         billId: billData.value.id,
         bizItemCode: "ZB_BZJ", // 招标保证金
-      });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 // 作废
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.voidBill({
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.voidBill({
         billId: billData.value.id,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 // 查看流程

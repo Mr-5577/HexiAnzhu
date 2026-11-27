@@ -655,7 +655,8 @@ const emit = defineEmits<{
 // ============================================================
 // 第三方 / UI 框架
 // ============================================================
-import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
+import { ElMessage, ElNotification } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { ref, watch, onMounted, computed, nextTick } from "vue";
 import { v4 as uuidv4 } from "uuid";
 
@@ -2269,38 +2270,28 @@ const handleFormDataSubmit = async () => {
 };
 
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await paymentRequestApi.voidPay({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => paymentRequestApi.voidPay({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await paymentRequestApi.delPay({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => paymentRequestApi.delPay({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 

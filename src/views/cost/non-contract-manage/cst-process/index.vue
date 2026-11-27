@@ -76,7 +76,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { useRouter } from "vue-router";
@@ -217,19 +218,17 @@ const handleDetail = ({ id }) => {
   });
 };
 // 删除
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除这条数据吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await cstProcessApi.delCstProcess({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        resetPagination();
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: `确定删除这条数据吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => cstProcessApi.delCstProcess({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 // 获取人员树形数据
 const getEmpTreeData = async () => {

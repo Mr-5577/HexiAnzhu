@@ -45,7 +45,8 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { BidBondRecvBill } from "@/types/cost/bidding/bidding-management-type";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums";
@@ -121,19 +122,20 @@ const handleEdit = (row) => {
   });
 };
 // 删除
-const handleDelete = (row) => {
-  ElMessageBox.confirm("确定删除该数据？", "提示", { type: "warning" })
-    .then(async () => {
-      const res = await biddingManageApi.delBill({
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: "确定删除该数据？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.delBill({
         billId: row.id,
         bizItemCode: "ZB_BZJ",
-      });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getTableList();
-      }
-    })
-    .catch(() => {});
+      }),
+    onSuccess: () => {
+      getTableList();
+    },
+  });
 };
 const handleDetail = (row) => {
   // 跳转到详情页面，把当前点击的数据作为参数传递过去

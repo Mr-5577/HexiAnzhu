@@ -72,7 +72,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
@@ -197,22 +198,19 @@ const handleDetail = ({ id }) => {
         },
     });
 };
-const handleDelete = (row) => {
+const handleDelete = async (row) => {
     if (!row.id) return;
-    ElMessageBox.confirm(`确定删除这条数据吗？`, "提示", {
-        type: "warning",
-    })
-        .then(async () => {
-            const res = await paymentOffsetApi.delPayOffset(row.id);
-            if (res.code === 200) {
-                ElMessage.success("删除成功");
-                resetPagination();
-                getDataList();
-            }
-        })
-        .catch((err) => {
-            console.log("err", err);
-        });
+    await confirmAction({
+      message: `确定删除这条数据吗？`,
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () => paymentOffsetApi.delPayOffset(row.id),
+      onSuccess: () => {
+        resetPagination();
+        getDataList();
+      },
+      onException: (error) => console.log("err", error),
+    });
 };
 onMounted(() => {
     getDataList();

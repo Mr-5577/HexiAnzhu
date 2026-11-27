@@ -82,7 +82,8 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { ContractVisa } from "@/types/cost/contract-manage/visa-management-type.ts";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api.ts";
@@ -186,21 +187,18 @@ const handlePaginationChange = (params: any) => {
   currentPage.value = params.currentPage;
   pageSize.value = params.pageSize;
 };
-const handleDelete = (row) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await visaManagementApi.delVisa({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          resetPagination();
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => visaManagementApi.delVisa({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 刷新按钮
 const handleRefresh = async () => {

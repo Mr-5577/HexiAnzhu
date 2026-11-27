@@ -87,7 +87,6 @@
 import { ref, computed, watch, nextTick, onMounted, useTemplateRef } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
@@ -101,6 +100,7 @@ import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { dateUtil } from "@/utils/date-util";
 import { buildTree } from "@/utils/tree";
 import { toBig, roundToTwo } from "@/utils/big-number";
+import { confirmAction } from "@/utils/confirm-action";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
@@ -530,40 +530,24 @@ const handleSubmit = async () => {
 };
 // 删除
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await cstProcessApi.delCstProcess({ id: props.cstProcessId });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false, // 保持原逻辑：业务失败不弹提示，仅异常时打印日志
+    action: () => cstProcessApi.delCstProcess({ id: props.cstProcessId }),
+    onSuccess: () => goBack(),
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 // 作废
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await cstProcessApi.voidCstProcess({
-        id: props.cstProcessId,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => cstProcessApi.voidCstProcess({ id: props.cstProcessId }),
+    onSuccess: () => goBack(),
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 // 查看流程

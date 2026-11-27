@@ -59,10 +59,10 @@
 import { ref, computed, onMounted, useTemplateRef, watch } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
@@ -308,49 +308,37 @@ const handleSubmit = async () => {
 };
 
 // 删除
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await biddingManageApi.delDemand({
-          billId: billData.value.id,
-        });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.delDemand({
+        billId: billData.value.id,
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 // 作废
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await biddingManageApi.voidDemand({
-          billId: billData.value.id,
-        });
-        if (res.code === 200) {
-          ElMessage.success("作废成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("作废失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.voidDemand({
+        billId: billData.value.id,
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
+  });
 };
 // 返回操作
 const goBack = () => {

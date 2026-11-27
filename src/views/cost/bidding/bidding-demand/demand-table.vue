@@ -62,7 +62,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api.ts";
@@ -218,16 +219,16 @@ const handleDetail = (row) => {
   });
 };
 
-const handleDelete = ({ bidBillId }) => {
-  ElMessageBox.confirm("确定删除该招标需求吗？", "提示", { type: "warning" })
-    .then(async () => {
-      const res = await biddingManageApi.delDemand({ billId: bidBillId });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async ({ bidBillId }) => {
+  await confirmAction({
+    message: "确定删除该招标需求吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => biddingManageApi.delDemand({ billId: bidBillId }),
+    onSuccess: () => {
+      getDataList();
+    },
+  });
 };
 
 // 获取人员树形数据(包含离职)

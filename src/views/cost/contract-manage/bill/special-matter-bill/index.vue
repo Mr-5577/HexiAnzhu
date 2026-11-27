@@ -86,7 +86,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { specialMatterApi } from "@/api/cost/contract-manage/special-matter-api.ts";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
@@ -190,21 +191,18 @@ const handlePaginationChange = (params: any) => {
     pageSize.value = params.pageSize;
     getDataList();
 };
-const handleDelete = ({ id }) => {
-    ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-        .then(async () => {
-            try {
-                const res = await specialMatterApi.delSpecial(id);
-                if (res.code === 200) {
-                    ElMessage.success("删除成功");
-                    resetPagination();
-                    getDataList();
-                }
-            } catch (error) {
-                console.error("删除失败:", error);
-            }
-        })
-        .catch(() => { });
+const handleDelete = async ({ id }) => {
+    await confirmAction({
+      message: "确定删除该数据吗？",
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () => specialMatterApi.delSpecial(id),
+      onSuccess: () => {
+        resetPagination();
+        getDataList();
+      },
+      onException: (error) => console.error("删除失败:", error),
+    });
 };
 const resetPagination = () => {
     currentPage.value = 1;
