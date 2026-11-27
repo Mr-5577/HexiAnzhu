@@ -135,7 +135,6 @@ const getDataList = async () => {
             createDateStart: queryParams.value.time?.[0],
             createDateEnd: queryParams.value.time?.[1],
             keyWord: queryParams.value.keyWord,
-            // bizType: 'CON_PAY'
         };
         const res = await paymentOffsetApi.getPayOffsetList(params);
         if (res.code === 200) {

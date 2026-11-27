@@ -2,23 +2,35 @@
   <div class="summary-card-wrapper" v-if="list.length">
     <div v-for="(item, index) in list" :key="item.subId ?? item.id ?? index" class="summary-card-item"
       :class="getThemeClass(index)" @click="emit('cardClick', item, index)">
-      <!-- 图标 -->
-      <div class="item-icon">
-        <el-icon>
-          <component :is="getIcon(index)" />
-        </el-icon>
-      </div>
-
       <!-- 内容 -->
       <div class="item-content">
         <div class="item-header">
-          <span class="item-label" :title="item.subName">{{ item.subName }}</span>
+          <div class="item-title">
+            <el-icon class="item-icon">
+              <component :is="getIcon(index)" />
+            </el-icon>
+            <span class="item-label" :title="item.displayName">{{ item.displayName }}</span>
+          </div>
           <span v-if="showSubCode && item.subCode" class="item-code">{{ item.subCode }}</span>
         </div>
 
-        <div class="item-value-wrapper">
-          <div class="item-value">含税：{{ formatThousandWithPlaces(item.costAmt, deci) }}</div>
-          <div class="item-value">不含税：{{ formatThousandWithPlaces(item.costExclAmt, deci) }}</div>
+        <!-- 含税 / 不含税目标、已发生与进度条 -->
+        <div class="progress-wrapper">
+          <div v-for="p in getProgressList(item)" :key="p.label" class="progress-row">
+            <div class="progress-line">
+              <span class="progress-label">{{ p.label }}目标：</span>
+              <span class="progress-value">{{ formatThousandWithPlaces(p.target, deci) }}</span>
+              <span class="progress-label">{{ p.label }}已发生：</span>
+              <span class="progress-value">{{ formatThousandWithPlaces(p.actual, deci) }}</span>
+            </div>
+            <div class="progress-bar-line">
+              <el-progress :percentage="p.progress.percent" :show-text="false" :stroke-width="6"
+                :color="p.progress.over ? '#e08a4a' : p.color" />
+              <span class="progress-percent" :class="{ 'is-over': p.progress.over }">
+                {{ p.progress.text }}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -26,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { BigNumber, formatThousandWithPlaces } from '@/utils/big-number'
+import { BigNumber, formatPercent, formatThousandWithPlaces } from '@/utils/big-number'
 import {
   Money,
   Location,
@@ -74,6 +86,22 @@ const emit = defineEmits<{
 }>()
 
 const deci = computed(() => (props.unit === '万元' ? 4 : 2))
+
+// ---------- 进度计算：已发生 ÷ 目标 ----------
+const calcProgress = (target: any, actual: any) => {
+  const targetNum = new BigNumber(target || 0)
+  const actualNum = new BigNumber(actual || 0)
+  const rawPercent = targetNum.isGreaterThan(0)
+    ? actualNum.dividedBy(targetNum).times(100).toNumber()
+    : 0
+  return {
+    // 进度条封顶 100%，超过部分只体现在文字上
+    percent: Math.min(Math.max(rawPercent, 0), 100),
+    text: rawPercent === 0 ? '0%' : formatPercent(rawPercent, false),
+    over: rawPercent > 100,
+  }
+}
+
 // ---------- 列表过滤（只展示顶级科目，过滤空项）----------
 const list = computed<CostItem[]>(() => {
   const items = (props.data || []).filter((item) => item && item.subName)
@@ -83,13 +111,43 @@ const list = computed<CostItem[]>(() => {
     (acc, cur) => {
       acc.costAmt = new BigNumber(acc.costAmt).plus(cur.costAmt || 0).toNumber()
       acc.costExclAmt = new BigNumber(acc.costExclAmt).plus(cur.costExclAmt || 0).toNumber()
+      acc.dynAmt = new BigNumber(acc.dynAmt).plus(cur.dynAmt || 0).toNumber()
+      acc.dynExclAmt = new BigNumber(acc.dynExclAmt).plus(cur.dynExclAmt || 0).toNumber()
       return acc
     },
-    { subName: '合计', costAmt: 0, costExclAmt: 0, subId: '__total__' } as CostItem
+    { subName: '合计', costAmt: 0, costExclAmt: 0, dynAmt: 0, dynExclAmt: 0, subId: '__total__' } as CostItem
   )
+  // 每张卡片都挂上进度数据（含税 / 不含税口径一致），仅展示名称加"合计"后缀
+  const withProgress = (item: CostItem, displayName: string): CostItem => ({
+    ...item,
+    displayName,
+    taxProgress: calcProgress(item.costAmt, item.dynAmt),
+    exclProgress: calcProgress(item.costExclAmt, item.dynExclAmt),
+  })
 
-  return [total, ...items]
+  return [
+    withProgress(total, '目标合计'),
+    ...items.map((item) => withProgress(item, `${item.subName}合计`)),
+  ]
 })
+
+// ---------- 卡片内两组进度配置 ----------
+const getProgressList = (item: CostItem) => [
+  {
+    label: '含税',
+    target: item.costAmt,
+    actual: item.dynAmt,
+    progress: item.taxProgress,
+    color: '#14a098',
+  },
+  {
+    label: '不含税',
+    target: item.costExclAmt,
+    actual: item.dynExclAmt,
+    progress: item.exclProgress,
+    color: '#6c8cf5',
+  },
+]
 
 // ---------- 主题 / 图标循环 ----------
 const THEME_CLASSES = [
@@ -110,8 +168,8 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
 // 统计卡片容器
 // ========================================
 .summary-card-wrapper {
-  display: flex;
-  flex-wrap: wrap; // 动态科目数量较多时自动换行
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); // 宽屏四张一行，窄屏自动换行
   align-items: stretch;
   gap: 12px;
   margin-bottom: 10px;
@@ -121,39 +179,37 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
 // 卡片基础样式
 // ========================================
 .summary-card-item {
-  flex: 1 1 260px; // 最小 260px，多卡片自动换行
+  position: relative;
   min-width: 0;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  border: 1px solid #e9eef5;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
   overflow: hidden;
   cursor: pointer;
   transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
 
-  &:hover {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
-    border-color: #e2e8f0;
+  // 左侧主题色装饰条
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--card-accent, #14a098);
+    border-radius: 10px 0 0 10px;
   }
 
-  .item-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    .el-icon {
-      font-size: 18px;
-    }
+  &:hover {
+    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.06);
+    transform: translateY(-1px);
+    border-color: #dbe4f2;
   }
 
   .item-content {
@@ -168,11 +224,24 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
       justify-content: space-between;
       gap: 8px;
 
+      .item-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+
+        .item-icon {
+          flex: none;
+          font-size: 16px;
+        }
+      }
+
       .item-label {
+        min-width: 0;
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 600;
         letter-spacing: 0.2px;
-        color: #6a6f7a;
+        color: #334155;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -182,42 +251,86 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
         flex: none;
         padding: 1px 6px;
         font-size: 11px;
-        color: #909399;
-        background: #f5f7fa;
+        color: #64748b;
+        background: #f1f5f9;
         border-radius: 4px;
       }
     }
 
-    .item-value-wrapper {
+    // 四张卡片统一：目标金额 + 已发生金额 + 进度条
+    .progress-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       margin-top: 4px;
       min-width: 0;
 
-      // 两个金额：含税为主，不含税为辅
-      .item-value {
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
-        line-height: 1.25;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .progress-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
         min-width: 0;
 
-        // 含税：主数据，加大加粗
-        &:first-child {
-          font-size: 15px;
-          font-weight: 500;
+        .progress-line {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          min-width: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          font-size: 12px;
+          font-variant-numeric: tabular-nums;
+
+          .progress-label {
+            flex: none;
+            color: #7c8a9e;
+          }
+
+          .progress-value {
+            flex: 1 1 0;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 600;
+            color: #1f2d3d;
+          }
         }
 
-        // 不含税：次要数据，缩小减淡
-        &:last-child {
-          font-size: 14px;
-          font-weight: 400;
-          color: #51658f;
+        .progress-bar-line {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
+          padding-right: 2px;
+
+          :deep(.el-progress) {
+            flex: 1;
+            min-width: 0;
+
+            .el-progress-bar__outer {
+              background-color: #eef2f7;
+              border-radius: 999px;
+            }
+
+            .el-progress-bar__inner {
+              border-radius: 999px;
+            }
+          }
+
+          .progress-percent {
+            flex: none;
+            width: 42px;
+            text-align: right;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+
+            &.is-over {
+              color: #e08a4a;
+              font-weight: 600;
+            }
+          }
         }
       }
     }
@@ -227,79 +340,48 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
 // ========================================
 // 主题配色（按索引循环）
 // ========================================
-// 0. 主色（实心蓝）
+// 0. 主色（青绿）
 .theme-total {
+  --card-accent: #14a098;
+
   .item-icon {
-    background: #4f6ef7;
-
-    .el-icon {
-      color: #ffffff;
-    }
-  }
-
-  // 只给含税金额着色，不含税保持默认浅灰
-  .item-content .item-value-wrapper .item-value:first-child {
-    color: #0f172a;
+    color: #14a098;
   }
 }
 
 // 1. 浅蓝
 .theme-blue {
+  --card-accent: #6c8cf5;
+
   .item-icon {
-    background: #eef3fe;
-
-    .el-icon {
-      color: #4a7cf7;
-    }
-  }
-
-  .item-content .item-value-wrapper .item-value:first-child {
-    color: #1e3a6f;
+    color: #6c8cf5;
   }
 }
 
 // 2. 浅绿
 .theme-green {
+  --card-accent: #35b58a;
+
   .item-icon {
-    background: #e8f8f0;
-
-    .el-icon {
-      color: #34b07a;
-    }
-  }
-
-  .item-content .item-value-wrapper .item-value:first-child {
-    color: #1a6e4a;
+    color: #35b58a;
   }
 }
 
 // 3. 浅橙
 .theme-orange {
+  --card-accent: #e0a267;
+
   .item-icon {
-    background: #fcf3e7;
-
-    .el-icon {
-      color: #d4872a;
-    }
-  }
-
-  .item-content .item-value-wrapper .item-value:first-child {
-    color: #b87333;
+    color: #e0a267;
   }
 }
 
 // 4. 浅紫
 .theme-purple {
+  --card-accent: #9b8cea;
+
   .item-icon {
-    background: #f0edfe;
-
-    .el-icon {
-      color: #7c5cf0;
-    }
-  }
-
-  .item-content .item-value-wrapper .item-value:first-child {
-    color: #4a3a9a;
+    color: #9b8cea;
   }
 }
 
@@ -312,26 +394,15 @@ const getIcon = (index: number) => ICONS[index % ICONS.length]
   }
 
   .summary-card-item {
-    padding: 10px 12px;
+    padding: 8px 10px;
     gap: 8px;
 
     .item-icon {
-      width: 34px;
-      height: 34px;
-
-      .el-icon {
-        font-size: 16px;
-      }
+      font-size: 15px;
     }
 
-    .item-content .item-value-wrapper {
-      .item-value:first-child {
-        font-size: 14px;
-      }
-
-      .item-value:last-child {
-        font-size: 12px;
-      }
+    .item-content .progress-wrapper .progress-line {
+      font-size: 11px;
     }
   }
 }

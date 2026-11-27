@@ -561,7 +561,7 @@ onMounted(async () => {
     flex: 1;
     padding: 15px 16px;
     box-sizing: border-box;
-    background: #f5f7fa;
+    background: #f6f8fb;
     overflow-y: auto;
 
     .content-placeholder {
@@ -569,10 +569,11 @@ onMounted(async () => {
         flex-direction: column;
         flex: 1;
         background: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        border: 1px solid #e9eef5;
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
         overflow: hidden;
-        padding: 12px 12px;
+        padding: 10px 12px;
 
         .status-dot {
             display: inline-block;
@@ -588,16 +589,31 @@ onMounted(async () => {
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
-        margin-bottom: 12px;
-        background: #fafbfc;
+        margin-bottom: 10px;
+        padding: 6px 10px;
+        background: #ffffff;
+        border: 1px solid #e9eef5;
+        border-radius: 8px;
         position: relative;
 
         .control-label {
+            display: inline-flex;
+            align-items: center;
             font-size: 14px;
-            font-weight: 500;
-            color: #4a5568;
+            font-weight: 600;
+            color: #334155;
             white-space: nowrap;
             user-select: none;
+
+            &::before {
+                content: '';
+                display: inline-block;
+                width: 3px;
+                height: 14px;
+                margin-right: 8px;
+                border-radius: 2px;
+                background: #14a098;
+            }
         }
 
         .level-btn-group {
@@ -615,8 +631,8 @@ onMounted(async () => {
 
             .unit-label {
                 font-size: 14px;
-                font-weight: 500;
-                color: #4a5568;
+                font-weight: 600;
+                color: #334155;
                 user-select: none;
             }
 
