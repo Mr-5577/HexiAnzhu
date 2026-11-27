@@ -1211,6 +1211,31 @@ const convertColumn = (col: EditableColumn): any => {
         };
     }
 
+    // ===== select 静态 options 值 → label 自动映射（只读态显示用）=====
+    // 编辑态由 ElSelect 编辑器接管显示 label，formatter 不影响编辑器内的数据（始终存 value）
+    if (
+        col.editType === "select" &&
+        Array.isArray(col.options) &&
+        !col.formatter &&       // 用户自定义 formatter 优先
+        !baseCol.formatter      // 已由 dict 映射时不覆盖
+    ) {
+        // 复用 getOptions，兼容纯字符串数组 / 自定义字段名；用 String 作键兼容数字与字符串值
+        const labelMap = new Map<string, any>();
+        getOptions(col).forEach((o) => {
+            const key = String(o.value);
+            if (!labelMap.has(key)) labelMap.set(key, o.label);
+        });
+        baseCol.formatter = (params: any) => {
+            const raw = params.cellValue;
+            if (raw === null || raw === undefined || raw === "") return ""; // 0 是合法枚举值
+            // 多选：逐项映射后拼接
+            if (col.multiple && Array.isArray(raw)) {
+                return raw.map((v) => labelMap.get(String(v)) ?? v).join("、");
+            }
+            return labelMap.get(String(raw)) ?? raw;
+        };
+    }
+
     // ===== 自定义格式化 =====
     if (col.formatter) {
         baseCol.formatter = (params: any) =>

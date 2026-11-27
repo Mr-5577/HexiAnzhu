@@ -28,7 +28,9 @@ const billId = route.query?.billId ? Number(route.query.billId) : undefined;
 // 业务ID
 const bizId = route.query?.bizId ? Number(route.query.bizId) : undefined;
 
-onMounted(() => { });
+onMounted(() => {
+  console.log("route.query", route.query);
+});
 </script>
 
 <style scoped lang="scss">
