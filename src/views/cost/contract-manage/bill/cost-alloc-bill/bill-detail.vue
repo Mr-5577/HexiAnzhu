@@ -88,7 +88,7 @@
 
         <!-- 成本分摊弹窗 -->
         <CostAllocDialog v-model="costAllocVisible" :bizBillId="currentData?.bizBillId" :bizType="currentData.bizType"
-            :dialogMode="'edit'" @select="getDataList" />
+            :dialogMode="'edit'" :bizKeyId="currentData.bizKeyId" @select="getDataList" />
     </div>
 </template>
 
@@ -157,6 +157,7 @@ const costAllocVisible = ref(false);
 const currentData = ref({
     bizType: '',
     bizBillId: undefined,
+    bizKeyId: 0,
 });
 
 // 业务板块选项
@@ -261,9 +262,9 @@ const handleExport = async () => {
 };
 // 成本分摊
 const handleAlloc = (row: any) => {
-    const { bizType, bizBillId } = row;
+    const { bizType, bizBillId, bizKeyId } = row;
     if (!bizType || !bizBillId) return
-    currentData.value = { bizType, bizBillId };
+    currentData.value = { bizType, bizBillId, bizKeyId };
     costAllocVisible.value = true;
 };
 

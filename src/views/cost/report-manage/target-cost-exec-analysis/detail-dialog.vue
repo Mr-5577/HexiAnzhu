@@ -28,7 +28,7 @@
 
         <!-- 成本分摊弹窗 -->
         <CostAllocDialog v-model="CostAllocDialogVisible" :bizBillId="currentData?.bizBillId"
-            :bizType="currentData.bizType" :dialogMode="'edit'" />
+            :bizType="currentData.bizType" :bizKeyId="currentData.bizKeyId" :dialogMode="'edit'" />
     </base-modal>
 </template>
 
@@ -68,6 +68,7 @@ const vxeTableRef = ref();
 const currentData = ref({
     bizType: '',
     bizBillId: undefined,
+    bizKeyId: 0,
 });
 // 成本分摊弹窗
 const CostAllocDialogVisible = ref(false);
@@ -100,12 +101,12 @@ const tableColumns: any = [
 ];
 
 const openCostAlloc = (row) => {
-    const { bizType, billId } = row
+    const { bizType, billId, bizKeyId } = row
     if (!bizType || !billId) {
         ElMessage.error("单据类型或单据ID不存在");
         return;
     }
-    currentData.value = { bizType: bizType, bizBillId: billId }
+    currentData.value = { bizType: bizType, bizBillId: billId, bizKeyId: bizKeyId }
     // NCON_PROC:非合同立项  NCON_CST:非合同请款  CON_MAIN:主合同  CON_ADD:补充合同  CON_BG:合同变更  CON_QZ:合同签证  CON_PROD:合同产值
     switch (bizType) {
         case 'NCON_PROC':

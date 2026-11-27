@@ -181,12 +181,14 @@ interface Props {
   isDialogMode?: boolean; // 是否为弹窗模式
   dialogMode?: string;
   bizBillId?: number;
+  bizKeyId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
   bizType: "",
   isDialogMode: false, // 页面模式，默认非弹窗模式
   dialogMode: "", // 弹窗模式， view  edit
   bizBillId: undefined,
+  bizKeyId: 0,
 });
 
 const emit = defineEmits<{
@@ -1791,7 +1793,7 @@ onMounted(async () => {
   if (isDialogMode.value) {
     billId = props.bizBillId;
     bizType = props.bizType;
-    bizKeyId = 0;
+    bizKeyId = props.bizType == 'CON_BG' ? props.bizKeyId : 0; // 变更单据特殊处理，其他合同类单据为0
     await loadAllocationData();
   } else {
     // OA打开
