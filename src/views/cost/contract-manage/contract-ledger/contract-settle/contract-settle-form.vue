@@ -345,6 +345,8 @@ import { paymentAdjustApi } from "@/api/cost/contract-manage/payment-adjust-api"
 import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
 import { normalizeCode } from "@/utils/common";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "contract-settle-form" });
 
@@ -1120,16 +1122,8 @@ const handleSubmit = async () => {
     const res = await contractSettleApi.submitSettle(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
     focusFirstError(error as Record<string, any>);
@@ -1172,20 +1166,13 @@ const handleCancel = async () => {
   });
 }
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 }
 // 获取合同分类列表
 const getConTypeList = async () => {

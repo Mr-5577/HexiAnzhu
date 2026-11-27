@@ -9,7 +9,6 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { commonApi } from "@/api/cost/common-api";
 import { manageunitApi } from "@/api/cost/master-data/management-unit-api";
 import { buildTree } from "@/utils/tree";
 import { useDict } from "@/composables/use-dict";
@@ -45,6 +44,7 @@ import { requiredRule } from "@/utils/form-rule-validate.ts";
 import { formType } from "@/types/form/form-types.ts";
 import { normalizeCode } from "@/utils/common.ts";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { useOaApproval } from "@/composables/use-oa-approval";
 
 export type { ContractFormProps, ContractFormEmits, ContractFormData };
 
@@ -58,6 +58,7 @@ export function useContractForm(
   const mdStore = useMDStore();
   const tagsStore = useTagsStore();
   const { goBack } = useGoBack();
+  const { openApproval } = useOaApproval();
 
   // ---- 模式 ----
   const mode = ref<"add" | "edit" | "detail">(props.mode ?? "add");
@@ -1118,18 +1119,9 @@ export function useContractForm(
       if (res.code === 200) {
         ElMessage.success("提交成功,已发起审批！");
         // 生成OA审批页面重定向地址
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: res.data,
-        });
+        await openApproval(res.data, { delay: 800, rethrow: true });
         // 提交成功后，关闭当前页面，跳转到单据列表页面
         goBack();
-
-        if (redirectRes.code === 200 && redirectRes.data) {
-          // 打开OA审批页面
-          setTimeout(() => {
-            window.open(redirectRes.data, "_blank");
-          }, 800);
-        }
       }
     } catch (error) {
       focusFirstError(error as Record<string, any>);
@@ -1204,20 +1196,13 @@ export function useContractForm(
   };
 
   const handleViewProcess = async () => {
-    if (flowListData.value && flowListData.value?.wfFlowId) {
-      try {
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: flowListData.value.wfFlowId,
-        });
-        if (redirectRes.code === 200 && redirectRes.data) {
-          window.open(redirectRes.data, "_blank");
-        }
-      } catch (error) {
-        console.error("查看流程失败:", error);
-      }
-    } else {
+    if (!flowListData.value?.wfFlowId) {
       ElMessage.warning("暂无流程信息");
+      return;
     }
+    await openApproval(flowListData.value.wfFlowId, {
+      errorLabel: "查看流程失败",
+    });
   };
 
   // ---- 重置表单 ----

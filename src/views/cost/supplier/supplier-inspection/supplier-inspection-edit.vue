@@ -72,6 +72,8 @@ import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "supplier-inspection-edit" });
 
@@ -322,18 +324,10 @@ const handleSubmit = async () => {
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: submitRes.data,
-      });
+      await openApproval(submitRes.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       tagsStore.closeTagByPath("/supplier/inspection/edit");
       router.go(-1); // 返回上个页面
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
@@ -389,20 +383,13 @@ const handleCancel = () => {
 // 查看流程
 const handleViewProcess = async () => {
   console.log("查看流程");
-  if (!flowListData.value.wfFlowId) {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程数据");
     return;
   }
-  // 生成OA审批页面重定向地址
-  try {
-    const redirectRes = await commonApi.generateRedirectUrl({
-      oaRequestId: flowListData.value.wfFlowId,
-    });
-    if (redirectRes.code === 200 && redirectRes.data) {
-      // 打开OA审批页面
-      window.open(redirectRes.data, "_blank");
-    }
-  } catch (error) { }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 // 查看附件 - 在新标签页打开
 const handleViewAnnex = async (row: any) => {

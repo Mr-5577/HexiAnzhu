@@ -344,6 +344,8 @@ import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types.ts";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "cst-payment-form" });
 
@@ -1647,15 +1649,8 @@ const handleSubmit = async () => {
       const res = await cstPaymentApi.submitCstPayment(params);
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功,已发起审批！");
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: res.data,
-        });
+        await openApproval(res.data, { delay: 800, rethrow: true });
         goBack();
-        if (redirectRes.code === 200 && redirectRes.data) {
-          setTimeout(() => {
-            window.open(redirectRes.data, "_blank");
-          }, 800);
-        }
       }
     } catch (error) {
     } finally {
@@ -1706,20 +1701,13 @@ const handleCancel = async () => {
 };
 
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 const handleFileSuccess = (file: any) => {

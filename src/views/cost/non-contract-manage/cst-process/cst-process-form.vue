@@ -107,6 +107,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
+import { useOaApproval } from "@/composables/use-oa-approval";
 import { formType } from "@/types/form/form-types";
 
 defineOptions({ name: "cst-process-form" });
@@ -131,6 +132,7 @@ const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
+const { openApproval } = useOaApproval();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
@@ -516,19 +518,10 @@ const handleSubmit = async () => {
     const submitRes = await cstProcessApi.submitCstProcess(params);
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,已发起审批！");
-      // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: submitRes.data,
-      });
+      // 生成OA审批页面重定向地址并延迟打开（等待当前页面返回）
+      await openApproval(submitRes.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
@@ -575,20 +568,13 @@ const handleCancel = async () => {
 };
 // 查看流程
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 // 生成事项编号
 const generateProcessNo = async () => {

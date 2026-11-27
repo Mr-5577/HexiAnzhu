@@ -74,6 +74,8 @@ import { useTagsStore } from "@/stores/tags-store";
 import { dateUtil } from "@/utils/date-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "bidding-demand-form" });
 
@@ -294,18 +296,9 @@ const handleSubmit = async () => {
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
     console.error("提交失败:", error);
@@ -373,18 +366,12 @@ const goBack = () => {
 // 查看流程
 const handleViewProcess = async () => {
   console.log("查看流程", flowListData.value);
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
+  if (!flowListData.value?.wfFlowId) {
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 // 加载详情（编辑/详情模式）

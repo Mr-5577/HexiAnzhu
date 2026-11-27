@@ -440,6 +440,8 @@ import { PERMISSIONS } from "@/constants/permission.ts";
 import * as XLSX from 'xlsx';
 import dayjs from "dayjs";
 import { useGoBack } from "@/composables/use-go-back";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "output-value-approval-form" });
 
@@ -1900,13 +1902,8 @@ const handleSubmit = async () => {
     const res = await outputDeclarationApi.submitProdVal(params);
     if (res.code === 200) {
       ElMessage.success("提交成功，已发起审批！");
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: res.data });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       goBack();
-      if (redirectRes.code === 200 && redirectRes.data) {
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
     emit("success", formData);
   } catch (error) {
@@ -1954,18 +1951,13 @@ const handleCancel = () => {
 };
 
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: flowListData.value.wfFlowId });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 const handleArchiving = async () => {

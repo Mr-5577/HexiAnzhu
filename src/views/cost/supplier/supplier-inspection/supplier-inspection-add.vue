@@ -88,6 +88,8 @@ import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "supplier-inspection-add" });
 
@@ -387,18 +389,10 @@ const handleSubmit = async () => {
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,审批已发起！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: submitRes.data,
-      });
+      await openApproval(submitRes.data, { delay: 800, rethrow: true });
       // 提交成功后关闭指定的tab页，回到列表页面
       tagsStore.closeTagByPath("/supplier/inspection/add"); // 关闭供应商入库审批
       router.go(-1); // 返回上一页
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
