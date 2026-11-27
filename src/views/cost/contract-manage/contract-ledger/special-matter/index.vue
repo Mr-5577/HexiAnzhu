@@ -103,8 +103,8 @@ const tableColumns: TableColumnItem[] = [
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "projName", label: "项目名称", width: 150 },
   { prop: "bizTitle", label: "标题", minWidth: 150 },
-  { prop: "bizNo", label: "单号", minWidth: 150 },
-  { prop: "conSysNo", label: "合同编号", width: 150 },
+  { prop: "bizNo", label: "单号", minWidth: 200 },
+  { prop: "conSysNo", label: "合同编号", width: 200 },
 
   { slots: { default: "status" }, label: "审批状态", width: 120 },
   { prop: "createName", label: "创建人", width: 120 },

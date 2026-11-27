@@ -162,7 +162,7 @@ const columns: TableColumnItem[] = [
   { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
   { prop: "compName", label: "甲方公司", width: 180, fixed: "left" },
   { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
-  { prop: "itemNo", label: "合同/事项编号", width: 180, fixed: "left" },
+  { prop: "itemNo", label: "合同/事项编号", width: 220, fixed: "left" },
   {
     prop: "itemAmt", label: "合同/事项金额", width: 120, formatter: (val) => formatThousandWithPlaces(val)
   },

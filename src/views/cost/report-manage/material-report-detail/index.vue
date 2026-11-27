@@ -137,7 +137,7 @@ const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
-    { prop: "recvNo", label: "接收单号", width: 150, fixed: "left" },
+    { prop: "recvNo", label: "接收单号", width: 180, fixed: "left" },
     {
         label: "接收产值",
         children: [
@@ -145,7 +145,7 @@ const columns: TableColumnItem[] = [
             // { prop: "projName", label: "项目名称", width: 150 },
             // { prop: "recvNo", label: "接收单号", width: 150 },
             { prop: "recvDate", label: "接收日期", width: 110 },
-            { prop: "conSysNo", label: "合同编号", width: 150 },
+            { prop: "conSysNo", label: "合同编号", width: 200 },
             { prop: "conName", label: "合同名称", width: 200 },
             { prop: "supName", label: "供应商", width: 160 },
             { prop: "materialType", label: "材料类型", width: 90 },
@@ -174,7 +174,7 @@ const columns: TableColumnItem[] = [
         label: "产值申报",
         children: [
             {
-                prop: "prodBillNo", label: "产值单号", width: 150,
+                prop: "prodBillNo", label: "产值单号", width: 200,
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     handleCellEventClick(data)

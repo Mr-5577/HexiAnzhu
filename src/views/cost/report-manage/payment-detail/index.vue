@@ -175,7 +175,7 @@ const exportLoading = ref(false);
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     {
-        prop: "reqNo", label: "请款单号", width: 150, fixed: "left",
+        prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
         onClick: (data) => {
             handleViewPayDetail(data)
@@ -212,7 +212,7 @@ const columns: TableColumnItem[] = [
     { prop: "payCompName", label: "支付公司", width: 150 },
     { prop: "bankName", label: "收款方开户行", width: 150 },
     { prop: "accountName", label: "收款方账户名", width: 150 },
-    { prop: "bankAccount", label: "收款方账号", width: 150 },
+    { prop: "bankAccount", label: "收款方账号", width: 200 },
     { prop: "status", label: "审批状态", width: 100, slots: { default: "status" } },
     { prop: "archDate", label: "归档日期", width: 150 },
 ];

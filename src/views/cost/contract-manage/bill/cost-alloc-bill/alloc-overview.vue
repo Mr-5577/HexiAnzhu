@@ -70,7 +70,7 @@
                         单据明细
                     </el-button>
                     <el-button type="primary" link :disabled="row.leaveCnt == 0" @click="handleConAlloc(row)">
-                        合同分摊
+                        批量分摊
                     </el-button>
                 </template>
             </vxe-editable-table>

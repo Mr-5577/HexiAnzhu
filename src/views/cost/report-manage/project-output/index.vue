@@ -242,7 +242,7 @@ const columns: any = computed(() => {
         { type: "index", label: "序号", width: 60, fixed: "left" },
         { prop: "supName", label: "供应商", width: 150, fixed: "left" },
         { prop: "conName", label: "合同名称", width: 180, fixed: "left" },
-        { prop: "conSysNo", label: "合同编号", width: 150 },
+        { prop: "conSysNo", label: "合同编号", width: 200 },
         { prop: "taxRate", label: "税率", width: 80, formatter: (value) => value ? `${value}%` : '-' },
         {
             prop: "conAmt",

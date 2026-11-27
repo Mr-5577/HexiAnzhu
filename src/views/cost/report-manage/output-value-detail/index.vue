@@ -153,7 +153,7 @@ const columns: any = computed(() => {
     return [
         { type: "index", label: "序号", width: 60 },
         {
-            prop: 'prodBillNo', label: '产值单据号', minWidth: 140,
+            prop: 'prodBillNo', label: '产值单据号', minWidth: 200,
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
                 handleCellEventClick(data)
@@ -162,7 +162,7 @@ const columns: any = computed(() => {
         { prop: 'bizTitle', label: '标题', minWidth: 150 },
         { prop: 'projName', label: '项目', minWidth: 120 },
         { prop: 'segName', label: '板块', width: 90 },
-        { prop: 'conSysNo', label: '合同编号', minWidth: 130 },
+        { prop: 'conSysNo', label: '合同编号', minWidth: 200 },
         { prop: 'conName', label: '合同名称', minWidth: 150 },
         { prop: 'supName', label: '供应商名称', minWidth: 150 },
         { prop: 'conTypeName', label: '合同分类', minWidth: 120 },

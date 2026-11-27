@@ -160,20 +160,15 @@ const tableColumns: TableColumnItem[] = [
     { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
     {
-        prop: "changeNo", label: "变更单号", minWidth: 150, fixed: "left",
+        prop: "changeNo", label: "变更单号", minWidth: 200, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
         onClick: (data) => {
             handleViewChangeDetail(data)
         },
     },
-    // { prop: "conSysNo", label: "合同编号", width: 180, fixed: "left" },
-    // { prop: "conName", label: "合同名称", width: 180 },
-    // { prop: "conTypeName", label: "合同分类", width: 150 },
-    // { prop: "supName", label: "供应商名称", width: 180 },
     { slots: { default: "changeType" }, label: "变更类型", width: 90 },
     { prop: "changeName", label: "变更名称", width: 300 },
     { prop: "changeAmt", label: "单据变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
-    // { prop: "estChangeAmt", label: "预估变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "changeReasonDesc", label: "变更原因", width: 150 },
     { prop: "busiDate", label: "变更发生日期", width: 120 },
     { prop: "needVisaName", label: "是否需签证", width: 90 },

@@ -279,7 +279,7 @@ const statistics = ref({
 const columns: any = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
   {
-    prop: "reqNo", label: "请款单号", width: 150, fixed: "left",
+    prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleViewPayDetail(data)
@@ -293,7 +293,7 @@ const columns: any = [
   { prop: "applyUser", label: "申请人", width: 90 },
   { prop: "applyDate", label: "申请日期", width: 100 },
   {
-    prop: "itemNo", label: "合同/事项编号", width: 150,
+    prop: "itemNo", label: "合同/事项编号", width: 200,
     clickable: true,
     onClick: (data) => {
       handleViewPayDetail(data)

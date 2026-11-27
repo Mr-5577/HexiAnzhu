@@ -57,8 +57,4 @@ export const paymentOffsetApi = {
   saveConPayOffsetFlow: (data: { id: number; allowEdit?: boolean }) => {
     return http.formPost("/pay/offset/savePayOffsetFlow", data);
   },
-  /** 请款冲销流程回调 */
-  flowCallbackPayOffset: () => {
-    return http.formPost("/pay/offset/flowCallbackPayOffset");
-  },
 };

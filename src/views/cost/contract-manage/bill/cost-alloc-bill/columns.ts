@@ -221,13 +221,13 @@ export const conAllocColumns: any = [
     formatter: (v) => formatThousandWithPlaces(v),
   },
   {
-    prop: "allocatedAmt",
+    prop: "allocAmt",
     label: "已分摊金额",
     minWidth: 120,
     formatter: (v) => formatThousandWithPlaces(v),
   },
   {
-    prop: "waitAllocAmt",
+    prop: "leaveAmt",
     label: "待分摊金额",
     minWidth: 120,
     formatter: (v) => formatThousandWithPlaces(v),

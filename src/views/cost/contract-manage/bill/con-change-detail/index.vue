@@ -155,12 +155,12 @@ const tableColumns: any[] = [
         children: [
             { prop: "segName", label: "业务板块", width: 100 },
             { prop: "projName", label: "项目名称", width: 160 },
-            { prop: "conSysNo", label: "合同编号", width: 180 },
+            { prop: "conSysNo", label: "合同编号", width: 200 },
             { prop: "conTypeName", label: "合同分类", width: 150 },
             { prop: "conName", label: "合同名称", width: 180 },
             { prop: "supName", label: "供应商名称", width: 180 },
             {
-                prop: "changeNo", label: "变更单号", width: 160,
+                prop: "changeNo", label: "变更单号", width: 200,
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     viewChangeDetail(data)

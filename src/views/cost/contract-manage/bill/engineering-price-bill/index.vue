@@ -135,8 +135,8 @@ const tableColumns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
-    { prop: "bizNo", label: "单号", minWidth: 150, fixed: "left" },
-    { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+    { prop: "bizNo", label: "单号", minWidth: 200, fixed: "left" },
+    { prop: "conSysNo", label: "合同编号", width: 200, fixed: "left" },
 
     { prop: "applyAmt", label: "申报金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "applyDesc", label: "申报说明", minWidth: 150 },

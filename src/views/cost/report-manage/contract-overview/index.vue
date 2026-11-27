@@ -153,7 +153,7 @@ const columns: any = [
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     { prop: "conName", label: "合同名称", width: 150, fixed: "left" },
     {
-        prop: "conSysNo", label: "合同编号", width: 150, fixed: "left",
+        prop: "conSysNo", label: "合同编号", width: 220, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
         onClick: (data) => {
             handleViewCon(data)

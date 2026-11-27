@@ -168,7 +168,7 @@ const columns: TableColumnItem[] = [
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "projName", label: "项目名称", width: 150 },
   { prop: "conTypeName", label: "合同分类", width: 150 },
-  { prop: "conSysNo", label: "合同编号", minWidth: 150 },
+  { prop: "conSysNo", label: "合同编号", minWidth: 200 },
   { prop: "conName", label: "合同名称", width: 250 },
   { slots: { default: "conProperty" }, label: "合同类型", width: 90 },
   { prop: "companyName", label: "签约公司", minWidth: 200 },

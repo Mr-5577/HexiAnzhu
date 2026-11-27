@@ -123,7 +123,7 @@ const columns: TableColumnItem[] = [
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "bizTitle", label: "标题", width: 200 },
   { prop: "projName", label: "项目名称", width: 140 },
-  { prop: "processNo", label: "单据编号", width: 140 },
+  { prop: "processNo", label: "单据编号", width: 220 },
   { prop: "finaTypeName", label: "费用类型", width: 140 },
   { prop: "processName", label: "事项名称", width: 160 },
   { prop: "processAmt", label: "事项计划金额", width: 140, formatter: (val) => formatThousandWithPlaces(val) },

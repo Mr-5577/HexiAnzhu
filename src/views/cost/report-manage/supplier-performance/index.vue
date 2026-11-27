@@ -180,12 +180,12 @@ const tableColumns: any = computed(() => {
     return [
         { type: "index", title: "序号", width: 60, fixed: "left" },
         { prop: 'supName', label: '供应商', minWidth: 200, align: 'left', fixed: "left", treeNode: true },
-        { prop: 'uscCardNo', label: '社会信用代码', width: 160, fixed: "left" },
+        { prop: 'uscCardNo', label: '社会信用代码', width: 180, fixed: "left" },
         { prop: 'projName', label: '项目', minWidth: 180, fixed: "left" },
         {
             label: '合同基本信息',
             children: [
-                { prop: 'conSysNo', label: '合同编号', minWidth: 180 },
+                { prop: 'conSysNo', label: '合同编号', minWidth: 200 },
                 { prop: 'conName', label: '合同名称', minWidth: 240 },
                 { prop: 'conProperty', label: '合同类型', minWidth: 90 },
                 { prop: 'conTypeName', label: '合同分类', minWidth: 90 },
