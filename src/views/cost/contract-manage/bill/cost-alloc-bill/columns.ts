@@ -12,7 +12,7 @@ export const createAllocOverviewColumns = (
   { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
   { prop: "projName", label: "项目名称", minWidth: 120, fixed: "left" },
   { prop: "rowTypeName", label: "事项类别", width: 110, fixed: "left" },
-  { prop: "itemNo", label: "合同/事项编号", minWidth: 150, fixed: "left" },
+  { prop: "itemNo", label: "合同/事项编号", minWidth: 200, fixed: "left" },
   {
     label: "合同/事项基本信息",
     children: [
@@ -132,7 +132,7 @@ export const billDetailColumns: any = [
       { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
       { prop: "projName", label: "项目名称", minWidth: 120, fixed: "left" },
       { prop: "bizTypeName", label: "单据类型", width: 110, fixed: "left" },
-      { prop: "billNo", label: "单据编号", minWidth: 160, fixed: "left" },
+      { prop: "billNo", label: "单据编号", minWidth: 210, fixed: "left" },
       { prop: "billTitle", label: "单据标题", minWidth: 200 },
     ],
   },
@@ -180,7 +180,7 @@ export const billDetailColumns: any = [
     label: "单据所属业务合同/事项",
     children: [
       { prop: "itemName", label: "合同/事项名称", minWidth: 180 },
-      { prop: "itemNo", label: "合同/事项编号", minWidth: 160 },
+      { prop: "itemNo", label: "合同/事项编号", minWidth: 210 },
       { prop: "supName", label: "供应商名称", minWidth: 180 },
       { prop: "proProfName", label: "生产专业", width: 100 },
       { prop: "finaTypeName", label: "合同/事项费用分类", minWidth: 150 },
@@ -211,7 +211,7 @@ export const conAllocColumns: any = [
   { type: "checkbox", width: 50 },
   { type: "index", label: "序号", width: 50 },
   { prop: "bizTypeName", label: "单据类型", width: 110 },
-  { prop: "billNo", label: "单据编号", minWidth: 160 },
+  { prop: "billNo", label: "单据编号", minWidth: 200 },
   { prop: "billTitle", label: "单据标题", minWidth: 180 },
   { prop: "allocStatusName", label: "分摊状态", width: 100 },
   {
