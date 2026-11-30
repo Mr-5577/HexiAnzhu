@@ -73,7 +73,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import type {
   DictItem,
@@ -182,22 +183,16 @@ const handleEdit = (row: DictItem) => {
 
 // 删除
 const handleDelete = async (row: DictItem) => {
-  ElMessageBox.confirm(`确定删除字典"${row.dicLabel}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await dictionaryApi.delDictD({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDictItemData();
-        emit("delete", row.id);
-      } else {
-        ElMessage.error(res.msg || "删除失败");
-      }
-    })
-    .catch(() => {});
+  await confirmAction({
+    message: `确定删除字典"${row.dicLabel}"吗？`,
+    action: () => dictionaryApi.delDictD({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getDictItemData();
+      emit("delete", row.id);
+    },
+  });
 };
 
 // 切换状态

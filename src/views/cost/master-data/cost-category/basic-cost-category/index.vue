@@ -54,7 +54,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api.ts";
 import type {
   CostCategoryBase,
@@ -63,6 +63,7 @@ import type {
 import AddEditBasicCategoryDialog from "./add-edit-basic-category-dialog.vue";
 import { buildTree } from "@/utils/tree";
 import { ctrlModeEnum } from "@/constants/master-data/enums.ts";
+import { confirmAction } from "@/utils/confirm-action.ts";
 
 defineOptions({ name: "basic-cost-category" });
 
@@ -179,21 +180,15 @@ const handleDelete = async (row: CostCategoryBaseNode) => {
     ElMessage.warning("请先删除子级科目");
     return;
   }
-  ElMessageBox.confirm(`确定删除科目"${row.subName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await costCategoryApi.delCostSubjectBase({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getBasicCostSubjectBaseList();
-      } else {
-        ElMessage.error(res.msg || "删除失败");
-      }
-    })
-    .catch(() => void 0);
+  await confirmAction({
+    message: `确定删除科目"${row.subName}"吗？`,
+    action: () => costCategoryApi.delCostSubjectBase({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getBasicCostSubjectBaseList();
+    },
+  });
 };
 // 启用/禁用
 const handleEnabledChange = async (row: CostCategoryBaseNode) => {

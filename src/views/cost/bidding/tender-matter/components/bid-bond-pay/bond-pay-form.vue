@@ -634,17 +634,6 @@ const handleAddPay = () => {
 
 const handleDeletePay = (row: any) => {
   tableData.value = tableData.value.filter((item) => item.uuid !== row.uuid);
-  // ElMessageBox.confirm(`确定要删除该行数据吗？`, "提示", {
-  //   confirmButtonText: "确定",
-  //   cancelButtonText: "取消",
-  //   type: "warning",
-  // })
-  //   .then(() => {
-  //     tableData.value = tableData.value.filter(
-  //       (item) => item.uuid !== row.uuid,
-  //     );
-  //   })
-  //   .catch(() => {});
 };
 
 const getProjectOptions = async () => {

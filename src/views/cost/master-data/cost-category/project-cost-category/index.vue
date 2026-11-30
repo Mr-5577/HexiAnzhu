@@ -47,12 +47,13 @@
 <script setup lang="ts">
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api.ts";
 import AddEditProjectCategoryDialog from "./add-edit-project-category-dialog.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { ctrlModeEnum } from "@/constants/master-data/enums.ts";
 import { buildSubjectTree, buildTree, convertToTree } from "@/utils/tree.ts";
+import { confirmAction } from "@/utils/confirm-action.ts";
 
 defineOptions({ name: "project-cost-category" });
 
@@ -217,28 +218,20 @@ const handleAdd = () => {
  * 删除
  */
 const handleDelete = async (row) => {
-  console.log(row);
-  await ElMessageBox.confirm(`确定删除"${row.subName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  });
-
-  try {
-    const params = {
-      projId: queryParams.value.projId,
-      subId: row.id,
-    };
-    const res = await costCategoryApi.delCostSubjectProj(params);
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
-      getProjectProductList();
-    } else {
-      ElMessage.error(res.msg || "删除失败");
-    }
-  } catch (error) {
-    console.error("删除失败:", error);
+  const projId = queryParams.value.projId;
+  if (!projId) {
+    ElMessage.error("请先选择项目");
+    return;
   }
+  await confirmAction({
+    message: `确定删除"${row.subName}"吗？`,
+    action: () => costCategoryApi.delCostSubjectProj({ projId, subId: row.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getProjectProductList();
+    },
+  });
 };
 
 /**

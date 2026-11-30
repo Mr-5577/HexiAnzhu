@@ -56,7 +56,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { ElMessage, ElMessageBox, formatter, type FormInstance } from "element-plus";
+import { type FormInstance } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { ElImageViewer } from "element-plus";
 import { dateUtil } from "@/utils/date-util";
 import { v4 as uuidv4 } from "uuid";
@@ -167,24 +168,20 @@ const handleEdit = async (row) => {
   editDialogVisible.value = true;
 };
 // 删除
-const handleDelete = (row) => {
+const handleDelete = async (row) => {
   if (!row.id) return;
-  ElMessageBox.confirm(`确定删除这条登记明细吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await payRegisterApi.delPayRegister({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        // 更新当前登记列表数据
-        getDetailList();
-        // 更新主列表数据
-        emit("success");
-        // 关闭弹窗
-        // handleClose();
-      }
-    })
-    .catch(() => { });
+  await confirmAction({
+    message: `确定删除这条登记明细吗？`,
+    action: () => payRegisterApi.delPayRegister({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => {
+      // 更新当前登记列表数据
+      getDetailList();
+      // 更新主列表数据
+      emit("success");
+    },
+  });
 };
 const handleSuccess = () => {
   // 更新当前登记列表数据

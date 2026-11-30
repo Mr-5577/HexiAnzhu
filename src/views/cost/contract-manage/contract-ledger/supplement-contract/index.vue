@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
@@ -202,21 +202,17 @@ const handleEdit = (row: SupplementContract) => {
   });
 };
 
-const handleDelete = (row: SupplementContract) => {
-  ElMessageBox.confirm(`确定删除"${row.addName}"数据吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplementContractApi.delSupplementContract(row.id);
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          resetPagination();
-          getDataList();
-        }
-      } catch (error) { }
-    })
-    .catch(() => { });
+const handleDelete = async (row: SupplementContract) => {
+  await confirmAction({
+    message: `确定删除"${row.addName}"数据吗？`,
+    action: () => supplementContractApi.delSupplementContract(row.id),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 // 详情
 const handleDetail = (row: SupplementContract) => {

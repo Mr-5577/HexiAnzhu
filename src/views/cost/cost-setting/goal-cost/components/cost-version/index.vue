@@ -265,7 +265,7 @@ const handleCancel = async (row: HCstProjectCostM) => {
         id: row.id,
       });
       if (res.code === 200) {
-        ElMessage.success("提交成功");
+        ElMessage.success("作废成功");
         getDataList();
       }
     } catch (error) {

@@ -51,7 +51,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Plus } from "@element-plus/icons-vue";
 import RoleEditDialog from "./role-edit-dialog.vue";
 import { userMangeApi } from "@/api/system/user-manage-api";
@@ -129,36 +130,24 @@ const handleEdit = async (row: any) => {
 
 // 删除
 const handleDelete = async (row: any) => {
-    try {
-        await ElMessageBox.confirm(
-            `确定要删除角色【${row.roleName}】吗？删除后该员工将失去此角色权限。`,
-            "删除确认",
-            {
-                type: "warning",
-                confirmButtonText: "确定删除",
-                cancelButtonText: "取消",
-            }
-        );
-    } catch {
-        return;
-    }
-
-    try {
-        const res: any = await userMangeApi.delMemberRole({
-            id: row.id,
-            roleId: row.roleId,
-            userId: props.currentRow.mdUserId,
-        });
-        if (res.code === 200) {
-            ElMessage.success("删除成功");
+    await confirmAction({
+        title: "删除确认",
+        confirmButtonText: "确定删除",
+        message: `确定要删除角色【${row.roleName}】吗？删除后该员工将失去此角色权限。`,
+        action: () =>
+            userMangeApi.delMemberRole({
+                id: row.id,
+                roleId: row.roleId,
+                userId: props.currentRow.mdUserId,
+            }),
+        successMessage: "删除成功",
+        errorMessage: (res: any) => res.message || res.msg || "删除失败",
+        exceptionMessage: "删除失败",
+        onSuccess: () => {
             emit("success");
             loadRoles();
-        } else {
-            ElMessage.error(res.message || res.msg || "删除失败");
-        }
-    } catch {
-        ElMessage.error("删除失败");
-    }
+        },
+    });
 };
 const handleSuccess = () => {
     emit("success");

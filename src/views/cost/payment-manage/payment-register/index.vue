@@ -128,7 +128,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import BatchRegisterDialog from "./batch-register-dialog.vue";
 import SingleRegisterDialog from "./single-register-dialog.vue";
@@ -475,32 +476,23 @@ const handleView = async (row) => {
  * @param row 当前行数据
  * @param status 1:确认入账 0:撤回入账
  */
-const handleConfirm = (row: any, status: 0 | 1) => {
+const handleConfirm = async (row: any, status: 0 | 1) => {
   const isEntry = status === 1;
   const actionText = isEntry ? "入账" : "撤回入账";
 
-  ElMessageBox.confirm(`确认${actionText}吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const params = {
-          bizType: row.bizType,
-          bizBillId: row.bizBillId,
-          status: status,
-        };
-        const res = await payRegisterApi.savePayConfirm(params);
-        if (res.code === 200) {
-          ElMessage.success("操作成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error(`${actionText}失败`, error);
-      }
-    })
-    .catch(() => { });
+  await confirmAction({
+    message: `确认${actionText}吗？`,
+    action: () =>
+      payRegisterApi.savePayConfirm({
+        bizType: row.bizType,
+        bizBillId: row.bizBillId,
+        status: status,
+      }),
+    successMessage: "操作成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+    onException: (error) => console.error(`${actionText}失败`, error),
+  });
 };
 // 入账
 const handleEntry = (row: any) => handleConfirm(row, 1);

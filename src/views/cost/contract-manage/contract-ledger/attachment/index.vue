@@ -63,7 +63,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Message, Refresh, Upload } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api.ts";
@@ -134,20 +134,15 @@ const getDataList = async () => {
   }
 };
 
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除“${row.annexName || ''}”附件吗？`, "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await attachmentApi.delAnnex({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: `确定删除“${row.annexName || ''}”附件吗？`,
+    action: () => attachmentApi.delAnnex({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 刷新按钮
 const handleRefresh = async () => {

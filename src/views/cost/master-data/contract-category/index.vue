@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type {
   ContractType,
@@ -60,6 +60,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
 import { buildTree } from "@/utils/tree";
 import { getEnumLabel } from "@/utils/enum.ts";
 import { busiSpecIdEnum, purLeadDeptEnum } from "@/constants/master-data/enums.ts";
+import { confirmAction } from "@/utils/confirm-action.ts";
 
 defineOptions({ name: "contract-type" });
 
@@ -181,21 +182,15 @@ const handleDelete = async (row: ContractTypeTreeNode) => {
     ElMessage.warning("请先删除所有子分类");
     return;
   }
-  ElMessageBox.confirm(`确定删除分类"${row.conTypeName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await conTypeApi.delConType({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      } else {
-        ElMessage.error(res.msg || "删除失败");
-      }
-    })
-    .catch(() => { });
+  await confirmAction({
+    message: `确定删除分类"${row.conTypeName}"吗？`,
+    action: () => conTypeApi.delConType({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getDataList();
+    },
+  });
 };
 
 // 启用/禁用
