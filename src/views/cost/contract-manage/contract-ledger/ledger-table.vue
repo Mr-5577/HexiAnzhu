@@ -123,6 +123,7 @@ import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import BaseInput from "@/components/base/base-input.vue";
+import { confirmAction } from "@/utils/confirm-action";
 
 defineOptions({ name: "contract-ledger-table" });
 
@@ -304,18 +305,17 @@ const handleBookDetail = (row: HConMain) => {
   });
 };
 
-const handleDelete = (row: HConMain) => {
-  ElMessageBox.confirm(`确定删除“${row.conName}”合同吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await contractLedgerApi.delContractLedger({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: HConMain) => {
+  await confirmAction({
+    message: `确定删除“${row.conName}”合同吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => contractLedgerApi.delContractLedger({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 
 // 获取项目列表

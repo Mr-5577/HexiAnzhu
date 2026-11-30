@@ -175,16 +175,7 @@ const handleDelete = async (row: any) => {
 const handleSuccess = () => {
   getDataList();
 };
-// 人员树形结构数据
-const empTreeData = ref([]);
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  // 离职人员也允许被授权（其历史单据需要被授权人看到），故拉取时带上离职人员
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  if (res.code === 200) {
-    empTreeData.value = markPowerTargetNames(res.data || [], "orgName", "（离职）");
-  }
-};
+
 watch(
   () => props.roleId,
   (val) => {

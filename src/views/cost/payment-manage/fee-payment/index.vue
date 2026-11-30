@@ -78,13 +78,11 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
-import { roleApi } from "@/api/system/role-api";
 import { useUserStore } from "@/stores/user-store";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -118,8 +116,6 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-// 人员树形结构数据
-const empTreeData = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -237,15 +233,8 @@ const handleDelete = async (row) => {
     },
   });
 };
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  if (res.code === 200) {
-    empTreeData.value = res.data || [];
-  }
-};
+
 onMounted(async () => {
-  // await Promise.all([getEmpTreeData()]);
   getDataList();
 });
 </script>
