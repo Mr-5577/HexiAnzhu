@@ -7,38 +7,19 @@
       </el-button>
       <el-button type="primary" @click="handleAdd"> 新增 </el-button>
     </div>
-    <base-table
-      :columns="mainColumns"
-      :tableData="tableData"
-      :rowKey="'id'"
-      :pagination="false"
-      :loading="tableLoading"
-      :show-toolbar="false"
-    >
+    <base-table :columns="mainColumns" :tableData="tableData" :rowKey="'id'" :pagination="false" :loading="tableLoading"
+      :show-toolbar="false">
       <template #status="{ row }">
-        <el-tag
-          size="small"
-          :type="getEnumType(purchaseBillStatusEnum, row?.status || 0)"
-        >
+        <el-tag size="small" :type="getEnumType(purchaseBillStatusEnum, row?.status || 0)">
           {{ getEnumLabel(purchaseBillStatusEnum, row?.status || 0) }}
         </el-tag>
       </template>
 
       <template #actions="{ row }">
-        <el-button
-          type="primary"
-          link
-          @click="handleEdit(row)"
-          :disabled="row.status != 0"
-        >
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 || !canOperate(row)">
           编辑
         </el-button>
-        <el-button
-          type="danger"
-          link
-          @click="handleDelete(row)"
-          :disabled="row.status != 0"
-        >
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0 || !canOperate(row)">
           删除
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -54,11 +35,11 @@ import { ref, onMounted } from "vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { BidAwardBill } from "@/types/cost/bidding/bidding-management-type";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "award-approval" });
 
@@ -70,6 +51,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const router = useRouter();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 // 主表列配置
 const mainColumns: TableColumnItem[] = [

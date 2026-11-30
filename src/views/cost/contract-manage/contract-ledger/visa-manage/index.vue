@@ -65,14 +65,14 @@
 
       <template #action="{ row }">
         <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="row.status !== 0 || !canOperate(row)">
           编辑
         </el-button>
         <el-button type="primary" link class="row-link" @click="handleDetail(row)">
           详情
         </el-button>
         <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="row.status !== 0 || !canOperate(row)">
           删除
         </el-button>
       </template>
@@ -88,7 +88,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { ContractVisa } from "@/types/cost/contract-manage/visa-management-type.ts";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api.ts";
 import { useRouter } from "vue-router";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { AddTypeEnum, VisaTypeEnum } from "@/constants/contract-manage/enums";
@@ -119,7 +119,7 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const tableData = ref<ContractVisa[]>([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },

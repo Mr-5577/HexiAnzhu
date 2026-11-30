@@ -54,14 +54,14 @@
 
           <template #action="{ row }">
             <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-              :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+              :disabled="row.status !== 0 || !canOperate(row)">
               编辑
             </el-button>
             <el-button type="primary" link class="row-link" @click="handleDetail(row)">
               详情
             </el-button>
             <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-              :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+              :disabled="row.status !== 0 || !canOperate(row)">
               删除
             </el-button>
           </template>
@@ -82,6 +82,7 @@ import { ContractDed } from "@/types/cost/contract-manage/payment-adjust-type.ts
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { DedUsedStatusEnum } from "@/constants/contract-manage/enums";
@@ -96,6 +97,8 @@ const props = defineProps<{
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   conId: props.conId,

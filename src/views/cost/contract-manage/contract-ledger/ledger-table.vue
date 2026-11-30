@@ -80,7 +80,7 @@
       <template #action="{ row }">
         <!-- 外部常驻按钮 -->
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="row.conStatus !== 0 || !canOperate(row)">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -91,7 +91,7 @@
           台账详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="row.conStatus !== 0 || !canOperate(row)">
           删除
         </el-button>
       </template>
@@ -117,7 +117,7 @@ import {
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums.ts"
 import { HConMain } from "@/types/cost/contract-manage/contract-ledger-type";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -142,7 +142,7 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 // 是否选中项目
 const isSelectedProject = computed(() => {
   return props.selectedData?.dataType === 1;

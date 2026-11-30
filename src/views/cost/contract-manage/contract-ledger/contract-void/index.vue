@@ -50,14 +50,15 @@
         </template>
         <template #action="{ row }">
           <el-button type="primary" link @click="handleEdit(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId">
+            :disabled="row.status !== 0 || !canOperate(row)">
             编辑
           </el-button>
-          <el-button type="danger" link @click="handleDelete(row)">
+          <el-button type="danger" link @click="handleDelete(row)"
+            :disabled="row.status !== 0 || !canOperate(row)">
             删除
           </el-button>
           <el-button type="primary" link @click="handleDetail(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore?.userInfo.mdUserId"> 详情 </el-button>
+            :disabled="row.status !== 0 || !canOperate(row)"> 详情 </el-button>
         </template>
       </vxe-editable-table>
     </template>
@@ -72,7 +73,7 @@ import { useRouter } from "vue-router";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { contractVoidApi } from "@/api/cost/contract-manage/contract-void-api";
@@ -96,7 +97,7 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const tableColumns = [
   { type: "index", label: "序号", width: 60 },

@@ -69,8 +69,8 @@ export const useUserStore = defineStore(
     const setRoleList = (data: any) => {
       roleList.value = data;
     };
-    //  reset 方法
-    const reset = () => {
+    //  resetUserStore 方法
+    const resetUserStore = () => {
       userInfo.value = null;
       token.value = "";
       isFullScreen.value = false;
@@ -100,7 +100,7 @@ export const useUserStore = defineStore(
       setQueryFast,
       setEmpNo,
       setRoleList,
-      reset,
+      resetUserStore,
     };
   },
   {

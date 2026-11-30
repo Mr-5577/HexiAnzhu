@@ -73,14 +73,14 @@
                 </template>
                 <template #action="{ row }">
                     <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         编辑
                     </el-button>
                     <el-button type="primary" link class="row-link" @click="handleDetail(row)">
                         详情
                     </el-button>
                     <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         删除
                     </el-button>
                 </template>
@@ -100,7 +100,7 @@ import { reportStatusEnum } from "@/views/cost/report-manage/utils/common.ts";
 import { ElMessage } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { formatThousandWithPlaces } from "@/utils/big-number.ts";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { useRouter } from "vue-router";
 import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlement-api";
 import { busiSpecIdEnum } from "@/constants/master-data/enums";
@@ -111,7 +111,7 @@ import BaseInput from "@/components/base/base-input.vue";
 defineOptions({ name: "contract-settle-bill" });
 
 const router = useRouter();
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     segIdList: [],

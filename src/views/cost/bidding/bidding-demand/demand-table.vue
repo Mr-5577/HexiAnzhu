@@ -46,10 +46,10 @@
       </template>
 
       <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0">
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 || !canOperate(row)">
           编辑
         </el-button>
-        <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0">
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0 || !canOperate(row)">
           删除
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -71,6 +71,7 @@ import { approvalStatusEnum } from "@/constants/bidding/enums.ts";
 import { roleApi } from "@/api/system/role-api.ts";
 import { dateUtil } from "@/utils/date-util";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "demand-table" });
 
@@ -86,6 +87,8 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);

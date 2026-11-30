@@ -79,14 +79,14 @@
         </template>
         <template #action="{ row }">
           <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="row.status !== 0 || !canOperate(row)">
             编辑
           </el-button>
           <el-button type="primary" link class="row-link" @click="handleDetail(row)">
             详情
           </el-button>
           <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="row.status !== 0 || !canOperate(row)">
             删除
           </el-button>
         </template>
@@ -104,7 +104,7 @@ import { useRouter } from "vue-router";
 import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType, getOptionsTypeById, getOptionsLabelById } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
@@ -131,7 +131,7 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 const paymentTypeOptions = ref<any[]>([]);
 
 

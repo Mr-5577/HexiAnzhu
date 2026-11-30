@@ -67,14 +67,14 @@
 
                 <template #action="{ row }">
                     <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         编辑
                     </el-button>
                     <el-button type="primary" link class="row-link" @click="handleDetail(row)">
                         详情
                     </el-button>
                     <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         删除
                     </el-button>
                 </template>
@@ -92,7 +92,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { specialMatterApi } from "@/api/cost/contract-manage/special-matter-api.ts";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
@@ -104,7 +104,7 @@ defineOptions({ name: "special-matter" });
 
 const route = useRoute();
 const router = useRouter();
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     conId: undefined,

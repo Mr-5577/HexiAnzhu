@@ -57,12 +57,10 @@
           </el-tag>
         </template>
         <template #action="{ row }">
-          <el-button type="primary" link @click="handleEdit(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+          <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 || !canOperate(row)">
             编辑
           </el-button>
-          <el-button type="danger" link @click="handleDelete(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+          <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0 || !canOperate(row)">
             删除
           </el-button>
           <el-button type="primary" link @click="handleDetail(row)">
@@ -90,11 +88,14 @@ import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "cst-payment" });
 
 const router = useRouter();
 const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   segId: undefined,

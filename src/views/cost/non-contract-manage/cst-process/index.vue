@@ -58,11 +58,11 @@
 
         <template #action="{ row }">
           <el-button type="primary" link @click="handleEdit(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="row.status != 0 || !canOperate(row)">
             编辑
           </el-button>
           <el-button type="danger" link @click="handleDelete(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="row.status != 0 || !canOperate(row)">
             删除
           </el-button>
           <el-button type="primary" link @click="handleDetail(row)">
@@ -80,8 +80,8 @@ import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { useRouter } from "vue-router";
-import { useUserStore } from "@/stores/user-store";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -93,7 +93,8 @@ import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 defineOptions({ name: "cst-process" });
 
 const router = useRouter();
-const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   projId: undefined,

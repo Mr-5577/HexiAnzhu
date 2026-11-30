@@ -53,11 +53,11 @@
                 </template>
                 <template #action="{ row }">
                     <el-button type="primary" link @click="handleEdit(row)"
-                        :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status != 0 || !canOperate(row)">
                         编辑
                     </el-button>
                     <el-button type="danger" link @click="handleDelete(row)"
-                        :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status != 0 || !canOperate(row)">
                         删除
                     </el-button>
                     <el-button type="primary" link @click="handleDetail(row)">
@@ -72,7 +72,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
@@ -85,11 +84,14 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { paymentOffsetApi } from "@/api/cost/payment-manage/payment-offset-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "payment-offset" });
 
 const router = useRouter();
 const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     segIdList: [],
@@ -201,15 +203,15 @@ const handleDetail = ({ id }) => {
 const handleDelete = async (row) => {
     if (!row.id) return;
     await confirmAction({
-      message: `确定删除这条数据吗？`,
-      successMessage: "删除成功",
-      errorMessage: false,
-      action: () => paymentOffsetApi.delPayOffset(row.id),
-      onSuccess: () => {
-        resetPagination();
-        getDataList();
-      },
-      onException: (error) => console.log("err", error),
+        message: `确定删除这条数据吗？`,
+        successMessage: "删除成功",
+        errorMessage: false,
+        action: () => paymentOffsetApi.delPayOffset(row.id),
+        onSuccess: () => {
+            resetPagination();
+            getDataList();
+        },
+        onException: (error) => console.log("err", error),
     });
 };
 onMounted(() => {

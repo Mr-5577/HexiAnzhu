@@ -94,6 +94,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { userProxyApi } from "@/api/system/user-proxy-api.ts";
 import ChooseProxyBillDialog from "./choose-proxyBill-dialog.vue";
 import EmpCascader from "@/components/business/emp-cascader.vue";
+import { useAuthUserStore } from "@/stores/auth-user-store";
 
 const props = defineProps<{
     modelValue: boolean;
@@ -106,6 +107,8 @@ const emit = defineEmits<{
 }>();
 // Element Plus 要求 default-time 必须是 Date 对象，日期部分会被忽略，只取时分秒
 const defaultEndTime = new Date(2000, 1, 1, 23, 59, 59)
+
+const authUserStore = useAuthUserStore();
 
 const dialogVisible = ref(props.modelValue);
 const formRef = ref<FormInstance>();
@@ -217,21 +220,21 @@ const handleSubmit = async () => {
             return;
         }
     }
-    console.log("submit", formData.value);
     try {
         submitLoading.value = true;
         // scope=1（全部单据）时不能传 bills，后端会直接报错
-        const submitBills = billTable.value?.map((b) => ({ bizType: b.bizType, billId: b.billId, id: b.id || undefined}));
+        const submitBills = billTable.value?.map((b) => ({ bizType: b.bizType, billId: b.billId, id: b.id || undefined }));
         const params = {
             ...formData.value,
             bills: formData.value.proxyScope === 1 ? [] : submitBills,
         }
-        console.log('params', params);
         const interfaceApi = isEditMode.value ? userProxyApi.editUserProxy : userProxyApi.addUserProxy;
         const res = await interfaceApi(params);
         if (res.code == 200) {
             ElMessage.success(dialogTitle.value + "成功");
             dialogVisible.value = false;
+            // 保存成功后，重新加载被代理人列表
+            authUserStore.ensureLoaded(); // 加载可编辑人员列表（代理关系）
             emit("success");
         }
     } finally {

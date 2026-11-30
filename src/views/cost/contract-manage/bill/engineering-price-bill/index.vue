@@ -67,14 +67,14 @@
 
                 <template #action="{ row }">
                     <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         编辑
                     </el-button>
                     <el-button type="primary" link class="row-link" @click="handleDetail(row)">
                         详情
                     </el-button>
                     <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         删除
                     </el-button>
                 </template>
@@ -93,7 +93,7 @@ import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-pric
 import { EngineeringPrice } from "@/types/cost/contract-manage/engineering-price-type.ts";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
@@ -106,7 +106,7 @@ defineOptions({ name: "engineering-price" });
 
 const route = useRoute();
 const router = useRouter();
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     conId: undefined,

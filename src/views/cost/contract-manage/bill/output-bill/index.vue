@@ -78,14 +78,14 @@
 
                 <template #action="{ row }">
                     <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         编辑
                     </el-button>
                     <el-button type="primary" link class="row-link" @click="handleDetail(row)">
                         详情
                     </el-button>
                     <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="row.status !== 0 || !canOperate(row)">
                         删除
                     </el-button>
                 </template>
@@ -102,7 +102,7 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
@@ -123,7 +123,7 @@ const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const exportLoading = ref(false);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     conId: undefined,
