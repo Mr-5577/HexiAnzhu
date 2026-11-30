@@ -1,5 +1,20 @@
 import { http } from "@/axios/service";
 
+interface BillItem {
+  bizType: string;
+  billId: number;
+}
+interface AgentSaveParams {
+  id?: number;
+  principalId: number;
+  agentId: number;
+  isEnable: boolean;
+  proxyScope: number; // 1=全部单据；2=指定单据
+  beginTime?: string | null;
+  endTime?: string | null;
+  remark?: string;
+  bills?: BillItem[];
+}
 /**
  * @description 人员代理接口
  */
@@ -23,20 +38,33 @@ export const userProxyApi = {
   },
   /**
    * @name 当前用户的代理关系(asAgent=我代理谁，asPrincipal=谁代理我，仅生效中)
+   * @returns {asAgent: [], asPrincipal: []}
    */
   getMyProxyInfo: () => {
     return http.post("/emp/userProxy/getMyProxy");
   },
   /**
+   * @name 按人员查询其名下全部单据（可按板块/项目/创建人/创建时间/关键词筛选）
+   * @param data.createId 创建人id，与被代理人principalId同口径
+   * @param data.segId 板块id
+   * @param data.projId 项目id
+   * @param data.keyWord 关键词
+   * @param data.createDateStart 创建时间开始
+   * @param data.createDateEnd 创建时间结束
+   */
+  getEmpBillList: (data: any) => {
+    return http.post("/emp/getEmpBillList", data);
+  },
+  /**
    * @name 新增代理定义,scope=1全部单据,scope=2指定单据需附,bills明细
    */
-  addUserProxy: (data: any) => {
+  addUserProxy: (data: AgentSaveParams) => {
     return http.post("/emp/userProxy/add", data);
   },
   /**
    * @name 编辑代理定义,scope2→1自动清空明细
    */
-  editUserProxy: (data: any) => {
+  editUserProxy: (data: AgentSaveParams) => {
     return http.post("/emp/userProxy/edit", data);
   },
   /**

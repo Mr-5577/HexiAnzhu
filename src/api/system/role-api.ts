@@ -45,11 +45,21 @@ export const roleApi = {
   },
   /**
    * @name 获取人员列表（树形结构）
+   * @param data.empId 人员id
    * @param data.empName 人员名称
    * @param data.isIncludeLeave 是否包含离职人员
    */
   getEmpTree: (data: MemberSearch) => {
     return http.post("/emp/getEmpTree", data);
+  },
+  /**
+   * @name 获取人员列表（扁平结构）
+   * @param data.empId 人员id
+   * @param data.empName 人员名称
+   * @param data.isIncludeLeave 是否包含离职人员
+   */
+  getEmpList: (data: MemberSearch) => {
+    return http.post("/emp/getEmpList", data);
   },
 
   // 获取角色对应的菜单权限
@@ -134,5 +144,11 @@ export const roleApi = {
    */
   editRoleDataPowerConTypeList: (data: any) => {
     return http.post("/auth/editRoleDataPowerConTypeList", data);
+  },
+  /**
+   * @name 获取本人可编辑人员ID列表
+   */
+  getAuthUserList: () => {
+    return http.post("/auth/getAuthUserList");
   },
 };

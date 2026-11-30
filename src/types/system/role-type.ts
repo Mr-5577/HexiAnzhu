@@ -29,7 +29,8 @@ export interface RoleSearchForm {
 }
 
 export interface MemberSearch {
-  empName: string;
+  empId?: number;
+  empName?: string;
   isIncludeLeave?: boolean;
 }
 
