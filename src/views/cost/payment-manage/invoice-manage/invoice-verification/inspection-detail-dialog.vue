@@ -36,15 +36,15 @@
         <div class="header-info">
           <div class="info-row">
             <span class="label">票据类型：</span>
-            <span class="value">{{ finalData?.InvoiceCategoryName || '--' }}</span>
+            <span class="value">{{ ocrRes?.InvoiceCategoryName || '--' }}</span>
           </div>
           <div class="info-row">
             <span class="label">查验结果：</span>
-            <span class="value" :class="validateClass">{{ finalData?.InvoiceValidateName || '--' }}</span>
+            <span class="value" :class="validateClass">{{ validateRes?.InvoiceValidateName || '--' }}</span>
           </div>
           <div class="info-row">
             <span class="label">结果描述：</span>
-            <span class="value">{{ finalData?.ValidateMsg || finalData?.ValidateMessage || '--' }}</span>
+            <span class="value">{{ validateRes?.ValidateMsg || validateRes?.ValidateMessage || '--' }}</span>
           </div>
           <div class="info-row">
             <span class="label">人工核验：</span>
@@ -146,37 +146,37 @@
             <div class="col">
               <div class="item">
                 <span class="label">发票代码</span>
-                <span class="value">{{ checkInfo.invoiceCode }}</span>
+                <span class="value">{{ validateInfo.invoiceCode }}</span>
               </div>
               <div class="item">
                 <span class="label">发票号码</span>
-                <span class="value">{{ checkInfo.invoiceNumber }}</span>
+                <span class="value">{{ validateInfo.invoiceNumber }}</span>
               </div>
               <div class="item">
                 <span class="label">开票日期</span>
-                <span class="value">{{ checkInfo.invoiceDate }}</span>
+                <span class="value">{{ validateInfo.invoiceDate }}</span>
               </div>
               <div class="item">
                 <span class="label">校验码</span>
-                <span class="value">{{ checkInfo.checkCode }}</span>
+                <span class="value">{{ validateInfo.checkCode }}</span>
               </div>
             </div>
             <div class="col">
               <div class="item">
                 <span class="label">发票金额</span>
-                <span class="value">{{ checkInfo.amount }}</span>
+                <span class="value">{{ validateInfo.amount }}</span>
               </div>
               <div class="item">
                 <span class="label">大写金额</span>
-                <span class="value">{{ checkInfo.amountCn }}</span>
+                <span class="value">{{ validateInfo.amountCn }}</span>
               </div>
               <div class="item">
                 <span class="label">发票税额</span>
-                <span class="value">{{ checkInfo.taxPrice }}</span>
+                <span class="value">{{ validateInfo.taxPrice }}</span>
               </div>
               <div class="item">
                 <span class="label">不含税金额</span>
-                <span class="value">{{ checkInfo.totalPrice }}</span>
+                <span class="value">{{ validateInfo.totalPrice }}</span>
               </div>
             </div>
           </div>
@@ -184,38 +184,38 @@
           <div class="panel-list">
             <div class="item">
               <span class="label">受票方名称</span>
-              <span class="value">{{ checkInfo.buyerCompany }}</span>
+              <span class="value">{{ validateInfo.buyerCompany }}</span>
             </div>
             <div class="item">
               <span class="label">受票方税号</span>
-              <span class="value">{{ checkInfo.buyerTaxCode }}</span>
+              <span class="value">{{ validateInfo.buyerTaxCode }}</span>
             </div>
             <div class="item">
               <span class="label">受票方地址、电话</span>
-              <span class="value">{{ checkInfo.buyerContact }}</span>
+              <span class="value">{{ validateInfo.buyerContact }}</span>
             </div>
             <div class="item">
               <span class="label">受票方开户行、账号</span>
-              <span class="value">{{ checkInfo.buyerBankAccount }}</span>
+              <span class="value">{{ validateInfo.buyerBankAccount }}</span>
             </div>
           </div>
 
           <div class="panel-list">
             <div class="item">
               <span class="label">销售方名称</span>
-              <span class="value">{{ checkInfo.sellerCompany }}</span>
+              <span class="value">{{ validateInfo.sellerCompany }}</span>
             </div>
             <div class="item">
               <span class="label">销售方税号</span>
-              <span class="value">{{ checkInfo.sellerTaxCode }}</span>
+              <span class="value">{{ validateInfo.sellerTaxCode }}</span>
             </div>
             <div class="item">
               <span class="label">销售方地址、电话</span>
-              <span class="value">{{ checkInfo.sellerContact }}</span>
+              <span class="value">{{ validateInfo.sellerContact }}</span>
             </div>
             <div class="item">
               <span class="label">销售方开户行、账号</span>
-              <span class="value">{{ checkInfo.sellerBankAccount }}</span>
+              <span class="value">{{ validateInfo.sellerBankAccount }}</span>
             </div>
           </div>
         </div>
@@ -233,11 +233,13 @@ import { commonApi } from "@/api/cost/common-api";
 interface Props {
   modelValue: boolean;
   annexId?: number | undefined;
+  verifyData?: any;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   annexId: undefined,
+  verifyData: () => ({}),
 });
 
 const emit = defineEmits<{
@@ -256,16 +258,16 @@ const loading = ref(false);
 const invcData = ref<any>(null);
 
 // ----------------- 数据提取与映射 -----------------
-const finalData = computed(() => invcData.value?.finalData || {});
-const recognizeData = computed(() => invcData.value?.recognizeData || {});
+const validateRes = computed(() => invcData.value?.validateRes || {});
+const ocrRes = computed(() => invcData.value?.ocrRes || {});
 
 // 图片和 PDF 地址
-const picture = computed(() => recognizeData.value?.Picture || "");
-const fileUrl = computed(() => recognizeData.value?.FileUrl || "");
+const picture = computed(() => ocrRes.value?.Picture || "");
+const fileUrl = computed(() => ocrRes.value?.FileUrl || "");
 
 // 查验结果颜色控制
 const validateClass = computed(() => {
-  const valid = finalData.value?.InvoiceValidate;
+  const valid = validateRes.value?.InvoiceValidate;
   return valid === 1 ? "text-success" : "text-danger";
 });
 
@@ -295,8 +297,8 @@ const formatData = (data: any) => {
   };
 };
 // OCR 信息
-const ocrInfo = computed(() => formatData(recognizeData.value));
-const checkInfo = computed(() => formatData(finalData.value));
+const ocrInfo = computed(() => formatData(ocrRes.value));
+const validateInfo = computed(() => formatData(validateRes.value));
 
 // 点击预览原件
 const handlePreviewFile = () => {
@@ -309,296 +311,26 @@ const handlePreviewFile = () => {
   }
 };
 
-// 查验
+// 获取查验详情
 const handleInspect = async () => {
-  // const info = {
-  //   "code": 200,
-  //   "message": "success",
-  //   "data": {
-  //     "finalData": {
-  //       "Id": "6aea10db30b14e18a6794a75f82c2b86",
-  //       "Amount": 1702.0,
-  //       "InvoiceCode": "",
-  //       "InvoiceDate": "2026-09-24",
-  //       "InvoiceNumber": "26512000004252893946",
-  //       "InvoiceValidate": 1,
-  //       "InvoiceValidateName": "真发票",
-  //       "ValidateMsg": "发票信息与国家税务机关电子信息一致",
-  //       "ValidateCode": 0,
-  //       "ValidateMessage": "发票信息与国家税务机关电子信息一致",
-  //       "Additional": [],
-  //       "AvailableAmount": 1702.0,
-  //       "BankAccount": "中国银行重庆红旗河沟支行 6217853200013502065",
-  //       "BuyerBankAccount": "",
-  //       "BuyerCompany": "内江喜顺奥特莱斯商业管理有限公司",
-  //       "BuyerContact": "",
-  //       "BuyerTaxCode": "91511000MACW46AA1U",
-  //       "CADevelopmentFund": 0.0,
-  //       "Contact": "四川省内江市东兴区西林街道汉安大道西段889号1栋1单元3楼13号 18883956045",
-  //       "Currency": "CNY",
-  //       "CurrencyName": "人民币(CNY)",
-  //       "DeductibleTaxAmount": 0.0,
-  //       "DeductibleTaxRate": 0.0,
-  //       "DeductionStatus": 0,
-  //       "Drawer": "邱云华",
-  //       "FileUrl": "",
-  //       "FuelPrice": 0.0,
-  //       "FullChargeTypeName": "无费用类型",
-  //       "HadDetailedList": false,
-  //       "InvoiceCategoryCode": "32",
-  //       "InvoiceCategoryName": "电子发票（普通发票）",
-  //       "InvoiceComment": "",
-  //       "InvoiceCompany": "内江市东兴区郭记香巴渝柴火鸡餐饮店（个体工商户）",
-  //       "InvoiceCount": 1,
-  //       "InvoiceFileIdentity": 2,
-  //       "InvoiceProducts": [
-  //         {
-  //           "Amount": 1685.15,
-  //           "Code": "3070401000000000000",
-  //           "MeasureUnit": "",
-  //           "Name": "*生产生活服务*餐饮服务",
-  //           "Price": 0.0,
-  //           "Qty": 0.0,
-  //           "SerialNumber": 0,
-  //           "SpecModel": "",
-  //           "TaxPrice": 16.85,
-  //           "TaxPriceText": "16.85",
-  //           "TaxRate": 0.01,
-  //           "TaxRateText": "1%"
-  //         }
-  //       ],
-  //       "InvoiceProperty": 0,
-  //       "InvoicePropertyName": "发票管理",
-  //       "InvoiceSource": 0,
-  //       "InvoiceStatus": 0,
-  //       "InvoiceType": "-1",
-  //       "InvoiceTypeName": "",
-  //       "InvoiceUniqueId": "c07780829ede3c60b87ab505b93e8f94",
-  //       "IsProxy": false,
-  //       "Itinerarys": [],
-  //       "NoDeductibleCanReissue": false,
-  //       "OfdUrl": "",
-  //       "Passengers": [],
-  //       "Picture": "",
-  //       "PostingStatus": 0,
-  //       "PostingTime": "0001-01-01 00:00:00",
-  //       "PostStatus": 0,
-  //       "RecordDate": "0001-01-01 00:00:00",
-  //       "ReimburseAmount": 1702.0,
-  //       "SellerAddress": "四川省内江市东兴区西林街道汉安大道西段889号1栋1单元3楼13号",
-  //       "SellerBankingAccount": "6217853200013502065",
-  //       "SellerBankName": "中国银行重庆红旗河沟支行",
-  //       "SellerTelephone": "18883956045",
-  //       "Status": 0,
-  //       "StatusName": "未报销",
-  //       "TaxpayerCode": "92511011MADLDR2N5J",
-  //       "Taxrate": 0.01,
-  //       "TicketPrice": 0.0,
-  //       "TotalAmount": 0.0,
-  //       "TotalPrice": 1685.15,
-  //       "TotalTaxPrice": 16.85,
-  //       "UploadTime": "0001-01-01 00:00:00",
-  //       "ValidateErrorCode": 0,
-  //       "VoucherDate": "0001-01-01 00:00:00"
-  //     },
-  //     "recognizeData": {
-  //       "Id": "31bbbb4bb99545c0abd7aa6aca685b39",
-  //       "Amount": 1702.0,
-  //       "InvoiceCheckCode": "",
-  //       "InvoiceCode": "",
-  //       "InvoiceDate": "2026-09-24",
-  //       "InvoiceNumber": "26512000004252893946",
-  //       "InvoiceValidate": 6,
-  //       "InvoiceValidateName": "未查验",
-  //       "ValidateMsg": "发票还没查验",
-  //       "ValidateCode": -1,
-  //       "ValidateMessage": "发票还没查验",
-  //       "Additional": [],
-  //       "AvailableAmount": 1702.0,
-  //       "BankAccount": "",
-  //       "BuyContent": "*生产生活服务*餐饮服务",
-  //       "BuyerBankAccount": "",
-  //       "BuyerBankingAccount": "",
-  //       "BuyerBankName": "",
-  //       "BuyerCompany": "内江喜顺奥特莱斯商业管理有限公司",
-  //       "BuyerContact": "",
-  //       "BuyerTaxCode": "91511000MACW46AA1U",
-  //       "CADevelopmentFund": 0.0,
-  //       "Contact": "",
-  //       "Currency": "CNY",
-  //       "CurrencyName": "人民币(CNY)",
-  //       "DeductibleTaxAmount": 0.0,
-  //       "DeductibleTaxRate": 0.0,
-  //       "DeductionStatus": 0,
-  //       "Drawer": "邱云华",
-  //       "FileUrl": "https://mypsb.cn/api/Files/Temp/20261019/Invoices/253/6160360d08244b19b568e95826bce381.pdf",
-  //       "FuelPrice": 0.0,
-  //       "FullChargeTypeName": "差-餐饮费",
-  //       "HadDetailedList": false,
-  //       "InvoiceCategoryCode": "32",
-  //       "InvoiceCategoryName": "电子发票（普通发票）",
-  //       "InvoiceComment": "",
-  //       "InvoiceCompany": "内江市东兴区郭记香巴渝柴火鸡餐饮店（个体工商户）",
-  //       "InvoiceCount": 1,
-  //       "InvoiceFileIdentity": 1,
-  //       "InvoiceProducts": [
-  //         {
-  //           "Amount": 1685.15,
-  //           "BrankNumber": "",
-  //           "BuildingLocation": "",
-  //           "BuildingName": "",
-  //           "CarType": "",
-  //           "Code": "",
-  //           "MeasureUnit": "",
-  //           "Name": "*生产生活服务*餐饮服务",
-  //           "PassDateEnd": "",
-  //           "PassDateStart": "",
-  //           "Price": 0.0,
-  //           "Qty": 0.0,
-  //           "SerialNumber": 0,
-  //           "SpecModel": "服务",
-  //           "TaxPrice": 16.85,
-  //           "TaxPriceText": "16.85",
-  //           "TaxRate": 0.01,
-  //           "TaxRateText": "1%"
-  //         }
-  //       ],
-  //       "InvoiceProperty": 1,
-  //       "InvoicePropertyName": "单位发票",
-  //       "InvoiceSource": 0,
-  //       "InvoiceStatus": 0,
-  //       "InvoiceType": "1",
-  //       "InvoiceTypeName": "餐饮费",
-  //       "InvoiceUniqueId": "c07780829ede3c60b87ab505b93e8f94",
-  //       "IsProxy": false,
-  //       "Itinerarys": [],
-  //       "NoDeductibleCanReissue": false,
-  //       "OfdUrl": "",
-  //       "Picture": "https://mypsb.cn/api/Files/Temp/20261019/Invoices/253/6160360d08244b19b568e95826bce381.png",
-  //       "PostingStatus": 0,
-  //       "PostingTime": "0001-01-01 00:00:00",
-  //       "PostStatus": 0,
-  //       "RecordDate": "2026-10-19 18:26:05",
-  //       "ReimburseAmount": 1702.0,
-  //       "Status": 0,
-  //       "StatusName": "未报销",
-  //       "TaxpayerCode": "92511011MADLDR2N5J",
-  //       "Taxrate": 0.01,
-  //       "TicketPrice": 0.0,
-  //       "TotalAmount": 0.0,
-  //       "TotalPrice": 1685.15,
-  //       "TotalTaxPrice": 16.85,
-  //       "UploadTime": "0001-01-01 00:00:00",
-  //       "ValidateErrorCode": -1,
-  //       "VoucherDate": "0001-01-01 00:00:00"
-  //     },
-  //     "checkData": {
-  //       "Id": "6aea10db30b14e18a6794a75f82c2b86",
-  //       "Amount": 1702.0,
-  //       "InvoiceCode": "",
-  //       "InvoiceDate": "2026-09-24",
-  //       "InvoiceNumber": "26512000004252893946",
-  //       "InvoiceValidate": 1,
-  //       "InvoiceValidateName": "真发票",
-  //       "ValidateMsg": "发票信息与国家税务机关电子信息一致",
-  //       "ValidateCode": 0,
-  //       "ValidateMessage": "发票信息与国家税务机关电子信息一致",
-  //       "Additional": [],
-  //       "AvailableAmount": 1702.0,
-  //       "BankAccount": "中国银行重庆红旗河沟支行 6217853200013502065",
-  //       "BuyerBankAccount": "",
-  //       "BuyerCompany": "内江喜顺奥特莱斯商业管理有限公司",
-  //       "BuyerContact": "",
-  //       "BuyerTaxCode": "91511000MACW46AA1U",
-  //       "CADevelopmentFund": 0.0,
-  //       "Contact": "四川省内江市东兴区西林街道汉安大道西段889号1栋1单元3楼13号 18883956045",
-  //       "Currency": "CNY",
-  //       "CurrencyName": "人民币(CNY)",
-  //       "DeductibleTaxAmount": 0.0,
-  //       "DeductibleTaxRate": 0.0,
-  //       "DeductionStatus": 0,
-  //       "Drawer": "邱云华",
-  //       "FileUrl": "",
-  //       "FuelPrice": 0.0,
-  //       "FullChargeTypeName": "无费用类型",
-  //       "HadDetailedList": false,
-  //       "InvoiceCategoryCode": "32",
-  //       "InvoiceCategoryName": "电子发票（普通发票）",
-  //       "InvoiceComment": "",
-  //       "InvoiceCompany": "内江市东兴区郭记香巴渝柴火鸡餐饮店（个体工商户）",
-  //       "InvoiceCount": 1,
-  //       "InvoiceFileIdentity": 2,
-  //       "InvoiceProducts": [
-  //         {
-  //           "Amount": 1685.15,
-  //           "Code": "3070401000000000000",
-  //           "MeasureUnit": "",
-  //           "Name": "*生产生活服务*餐饮服务",
-  //           "Price": 0.0,
-  //           "Qty": 0.0,
-  //           "SerialNumber": 0,
-  //           "SpecModel": "",
-  //           "TaxPrice": 16.85,
-  //           "TaxPriceText": "16.85",
-  //           "TaxRate": 0.01,
-  //           "TaxRateText": "1%"
-  //         }
-  //       ],
-  //       "InvoiceProperty": 0,
-  //       "InvoicePropertyName": "发票管理",
-  //       "InvoiceSource": 0,
-  //       "InvoiceStatus": 0,
-  //       "InvoiceType": "-1",
-  //       "InvoiceTypeName": "",
-  //       "InvoiceUniqueId": "c07780829ede3c60b87ab505b93e8f94",
-  //       "IsProxy": false,
-  //       "Itinerarys": [],
-  //       "NoDeductibleCanReissue": false,
-  //       "OfdUrl": "",
-  //       "Passengers": [],
-  //       "Picture": "",
-  //       "PostingStatus": 0,
-  //       "PostingTime": "0001-01-01 00:00:00",
-  //       "PostStatus": 0,
-  //       "RecordDate": "0001-01-01 00:00:00",
-  //       "ReimburseAmount": 1702.0,
-  //       "SellerAddress": "四川省内江市东兴区西林街道汉安大道西段889号1栋1单元3楼13号",
-  //       "SellerBankingAccount": "6217853200013502065",
-  //       "SellerBankName": "中国银行重庆红旗河沟支行",
-  //       "SellerTelephone": "18883956045",
-  //       "Status": 0,
-  //       "StatusName": "未报销",
-  //       "TaxpayerCode": "92511011MADLDR2N5J",
-  //       "Taxrate": 0.01,
-  //       "TicketPrice": 0.0,
-  //       "TotalAmount": 0.0,
-  //       "TotalPrice": 1685.15,
-  //       "TotalTaxPrice": 16.85,
-  //       "UploadTime": "0001-01-01 00:00:00",
-  //       "ValidateErrorCode": 0,
-  //       "VoucherDate": "0001-01-01 00:00:00"
-  //     },
-  //     "isRepeat": true
-  //   }
-  // };
-  // invcData.value = info.data
-  // return
-  if (!props.annexId) {
-    ElMessage.warning("暂无发票！");
-    return;
-  }
   try {
     loading.value = true;
-    const result = await commonApi.recognizeAndCheckInvoice({ annexId: props.annexId });
+    const result = await commonApi.getInvoiceOcrRes(props.verifyData);
     if (result.code === 200 && result.data) {
-      invcData.value = result.data;
+      const ocrRes = result.data.ocrRes ? JSON.parse(result.data.ocrRes) : {};
+      const validateRes = result.data.validateRes ? JSON.parse(result.data.validateRes) : {};
+      console.log("ocrRes", ocrRes);
+      console.log("validateRes", validateRes);
+      invcData.value = {
+        ocrRes,
+        validateRes,
+      }
       emit("success");
     } else {
       ElMessage.warning(result.message || "查验失败");
     }
   } catch (e) {
     console.error("查验失败", e);
-    ElMessage.error("查验异常，请稍后重试");
   } finally {
     loading.value = false;
   }
@@ -611,13 +343,10 @@ const handleClose = () => {
 
 // 监听显示状态
 watch(
-  () => [props.modelValue, props.annexId] as const,
-  ([val], old) => {
+  () => [props.modelValue] as const,
+  ([val]) => {
     if (!val) return;
-    const [oldVal, oldAnnexId] = old ?? [false, undefined];
-    if (!oldVal || oldAnnexId !== props.annexId) {
-      handleInspect();
-    }
+    handleInspect();
   },
   { immediate: true },
 );

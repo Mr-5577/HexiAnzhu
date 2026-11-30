@@ -67,14 +67,14 @@
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #action="{ row }">
-          <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
+          <TableActions :row="row" :actions="actionList" :max-visible="3" @action="handleAction" />
         </template>
       </vxe-editable-table>
     </div>
     <!-- 发票明细 -->
     <InvoiceDetailDialog v-model="detailVisible" :invId="rowInvId" />
     <!-- 查验详情 -->
-    <InspectionDetailDialog v-model="verifyDetailVisible" :annexId="verifyAnnexId" />
+    <InspectionDetailDialog v-model="verifyDetailVisible" :verifyData="verifyData" />
   </div>
 </template>
 
@@ -127,7 +127,10 @@ const tableData = ref<any[]>([]);
 const detailVisible = ref(false);
 const rowInvId = ref(undefined);
 const verifyDetailVisible = ref(false);
-const verifyAnnexId = ref(undefined);
+const verifyData = ref({
+  bizCode: undefined,
+  invMid: undefined,
+});
 
 // 是否有定位参数
 const hasLocate = computed(
@@ -176,7 +179,7 @@ const columns: TableColumnItem[] = [
       handleViewAnnex(row);
     },
   },
-  { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
+  { label: "操作", width: 300, slots: { default: "action" }, fixed: "right" },
 ];
 // 允许“人工通过”的发票状态：待查验(0)、待人工审核(2)、人工拒绝(4)
 const PASS_ALLOWED_STATUS = [0, 2, 4];
@@ -196,7 +199,6 @@ const actionList: any[] = [
     key: "verify-detail",
     label: "查验详情",
     type: "primary",
-    disabled: (row) => !row?.annexId,
   },
   {
     key: "invoice-detail",
@@ -207,7 +209,7 @@ const actionList: any[] = [
     key: "invoice-inspect",
     label: "发票查验",
     type: "primary",
-    disabled: (row) => !row?.annexId,
+    disabled: (row) => !row?.annexId || row?.invStatus == 1,
   },
   {
     key: "pass",
@@ -337,11 +339,10 @@ const handleExport = async () => {
 }
 // 核查详情
 const verifyDetail = (row: any) => {
-  if (!row.annexId) {
-    ElMessage.warning("该发票没有附件，无法查看查验详情");
-    return;
+  verifyData.value = {
+    invMid: row.invId,
+    bizCode: row.srcType,
   }
-  verifyAnnexId.value = row.annexId;
   verifyDetailVisible.value = true;
 };
 
