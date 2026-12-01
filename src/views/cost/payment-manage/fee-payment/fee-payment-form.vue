@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
 
     <div class="form-scroll-area">
@@ -281,6 +281,7 @@ import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "fee-payment-form" });
@@ -1070,6 +1071,17 @@ const backfillData = async (data) => {
 
   annexBrokFileList.value = annexBrokList || []
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.NCON_FEE,
+  billData,
+  formData,
+  bizIdSource: paymentData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 // ==================== 构建保存参数 ====================
 const buildSaveParams = () => {

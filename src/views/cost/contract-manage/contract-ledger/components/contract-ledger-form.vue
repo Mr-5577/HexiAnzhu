@@ -6,7 +6,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAddMode"
       :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <!-- ============ 表单滚动区 ============ -->
     <div class="form-scroll-area">
@@ -381,6 +381,7 @@ const {
   handleDelete,
   handleCancel,
   handleViewProcess,
+  handleArchiving,
   resetForm,
   initData,
   // 价款

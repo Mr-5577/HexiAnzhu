@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="134px" class="adapt-form">
@@ -347,6 +347,7 @@ import { contractSettleApi } from "@/api/cost/contract-manage/contract-settlemen
 import { normalizeCode } from "@/utils/common";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "contract-settle-form" });
@@ -1007,6 +1008,16 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
     scrollToField(el);
   }
 };
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_SETTLE,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 // 构建参数
 const buildParams = () => {
   let params: any = {

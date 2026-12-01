@@ -442,6 +442,7 @@ import * as XLSX from 'xlsx';
 import dayjs from "dayjs";
 import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "output-value-approval-form" });
@@ -1951,29 +1952,15 @@ const handleViewProcess = async () => {
   });
 };
 
-const handleArchiving = async () => {
-  if (isAdd.value) {
-    ElMessage.warning("请先保存再归档！");
-    return;
-  }
-  try {
-    const params = {
-      bizItemCode: formType.CON_PROD,
-      bizNo: billData.value.bizNo,
-      segId: formData.value.segId,
-      deptId: flowBaseData.value.deptId,
-      projId: formData.value.projId,
-      bizId: formData.value.id,
-      wfTitle: billData.value.bizTitle,
-    }
-    const res = await contractLedgerApi.oaWorkflowCallBackTest(params);
-    if (res.code === 200) {
-      ElMessage.success("归档成功！");
-    }
-  } catch (error) {
-    console.error("归档失败:", error);
-  }
-}
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_PROD,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 // ============================================================
 // 16. 附件上传回调

@@ -6,7 +6,8 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
-      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess"
+      @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
@@ -222,11 +223,9 @@ import { useRouter, useRoute } from "vue-router";
 import FormCard from "@/components/base/base-form-card.vue";
 import { useUserStore } from "@/stores/user-store";
 import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.vue";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
-import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { allocStatusEnum, allocWarnEnum, VisaTypeEnum } from "@/constants/contract-manage/enums";
 import { useDict } from "@/composables/use-dict";
@@ -240,13 +239,14 @@ import { useTagsStore } from "@/stores/tags-store";
 import PickInput from "@/components/base/base-pick-input.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api.ts";
 import { requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
-import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
@@ -687,6 +687,16 @@ const loadDetail = async () => {
     console.error("加载签证详情失败:", error);
   }
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_VISA,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 // ==================== 提交参数构建 ====================
 const buildSubmitParams = () => {

@@ -5,7 +5,8 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
-      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess"
+      @archiving="handleArchiving" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :validate-on-rule-change="false" :model="formData"
         :rules="formRules" label-width="130px" class="adapt-form">
@@ -278,7 +279,6 @@ import { v4 as uuidv4 } from "uuid";
 
 // 工具 / 常量 / 类型
 import { dateUtil, getDaysDiff } from "@/utils/date-util";
-import { dictMapping } from "@/utils/dict-mapping";
 import { buildTree } from "@/utils/tree";
 import { formType } from '@/types/form/form-types.ts'
 import {
@@ -297,7 +297,6 @@ import { manageunitApi } from "@/api/cost/master-data/management-unit-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { supplementContractApi } from "@/api/cost/contract-manage/supplement-contract-api";
 import { roleApi } from "@/api/system/role-api.ts";
-import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
 
 // 组合式函数 / 状态仓库
 import { useUserStore } from "@/stores/user-store";
@@ -323,12 +322,14 @@ import { normalizeCode } from "@/utils/common.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useGoBack } from "@/composables/use-go-back";
 import MainConFiles from "@/components/business/main-con-files.vue";
 import StampTaxCard from "@/components/business/stamp-tax-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 // ===================== Props / Emits =====================
@@ -1326,6 +1327,16 @@ const getSelectCostAlloc = (data: any) => {
   cstMData.value.allocWarn = data.allocWarn;
   cstMData.value.allocDs = data?.allocDs || [];
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_ADD,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: getSupplementContractDetail,
+});
 
 // ===================== 初始化 / 生命周期 =====================
 // 初始化

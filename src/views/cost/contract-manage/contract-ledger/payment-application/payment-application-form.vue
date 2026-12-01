@@ -6,7 +6,8 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
-      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess"
+      @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
@@ -665,11 +666,11 @@ import { v4 as uuidv4 } from "uuid";
 // ============================================================
 import FormCard from "@/components/base/base-form-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
-import EditableTable from "@/components/base/editable-table.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import InvoiceDetailDialog from "@/components/business/invoice-detail-dialog.vue";
+import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import UnlockPayableDialog from "@/components/business/unlock-payable-dialog.vue";
 
@@ -723,6 +724,7 @@ import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 // ============================================================
@@ -2089,6 +2091,16 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
     focusable?.focus({ preventScroll: true });
   });
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_PAY,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 const buildSubmitParams = () => {
   // 非建安类时，隐藏的 5 个字段提交置 0，避免带脏数据入库

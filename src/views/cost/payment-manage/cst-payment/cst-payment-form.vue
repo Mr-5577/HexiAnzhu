@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
 
     <div class="form-scroll-area">
@@ -346,6 +346,7 @@ import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types.ts";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "cst-payment-form" });
@@ -455,7 +456,7 @@ const billData = ref({
   bizTitle: "",
   bizNo: "",
   status: 0,
-  bizItemCode: "NCON_CST", // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同非合同请款； NCON_FEE-非合同费用支付
+  bizItemCode: formType.NCON_CST, // 业务类型编码, NCON_PROC-非合同立项；NCON_CST-非合同非合同请款； NCON_FEE-非合同费用支付
 });
 const paymentData = ref({
   id: undefined,
@@ -831,7 +832,7 @@ const handleAddDed = () => {
   const newRowData = {
     uuid: uuidv4(),
     id: undefined,
-    srcType: "NCON_CST",
+    srcType: formType.NCON_CST,
     nconBillId: undefined,
     dedName: "",
     dedAmt: 0,
@@ -957,7 +958,7 @@ const getAnnexFileList = async (fileList: any) => {
   // ② 识别
   const rows = await invcRecognition(preFiltered, {
     conBillId: formData.value.nconBillId,
-    srcType: "NCON_CST",
+    srcType: formType.NCON_CST,
     generateUuid: uuidv4,
   });
   if (!rows) return;
@@ -1150,7 +1151,7 @@ const addPayWay = () => {
   const newRowData = {
     uuid: uuidv4(),
     id: undefined,
-    srcType: "NCON_CST",
+    srcType: formType.NCON_CST,
     nconBillId: undefined,
     // 付款方式  2066:转账  2071:账扣  2112:冲账
     payWayId: isOffsetByInvoice.value ? PAY_WAY_TYPE.OFFSET : undefined, // 请款类型为来票冲账时，支付方式默认为冲账
@@ -1305,12 +1306,23 @@ const backfillData = async (data) => {
   }
 };
 
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.NCON_CST,
+  billData,
+  formData,
+  bizIdSource: paymentData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 const buildSaveParams = () => {
   let bill = {
     ...billData.value,
     id: billData.value.id || undefined,
     bizTitle: formData.value.bizTitle,
-    bizItemCode: "NCON_CST",
+    bizItemCode: formType.NCON_CST,
     segId: formData.value.segId,
     segName: formData.value.segName,
     segNo: formData.value.segNo,

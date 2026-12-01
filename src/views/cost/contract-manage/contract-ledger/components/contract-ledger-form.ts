@@ -21,6 +21,7 @@ import { useMDStore } from "@/stores/md-store.ts";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import { useTagsStore } from "@/stores/tags-store";
 import { useGoBack } from "@/composables/use-go-back";
+import { useBillArchive } from "@/composables/use-bill-archive";
 
 // 拆分模块
 import type {
@@ -1253,6 +1254,16 @@ export function useContractForm(
     cstMData.value.allocDs = data?.allocDs || [];
   };
 
+  // ---- 归档（测试环境超管专用）----
+  const { handleArchiving } = useBillArchive({
+    bizItemCode: formType.CON_MAIN,
+    billData,
+    formData,
+    flowBaseData,
+    isAdd: isAddMode,
+    onSuccess: loadContractDetail,
+  });
+
   onMounted(() => {
     initData();
   });
@@ -1272,6 +1283,7 @@ export function useContractForm(
     handleDelete,
     handleCancel,
     handleViewProcess,
+    handleArchiving,
     resetForm,
     initData,
     // 价款

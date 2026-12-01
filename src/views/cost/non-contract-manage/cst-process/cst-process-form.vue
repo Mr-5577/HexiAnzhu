@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
 
     <div class="form-scroll-area">
@@ -108,6 +108,7 @@ import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 import { formType } from "@/types/form/form-types";
 
 defineOptions({ name: "cst-process-form" });
@@ -443,6 +444,17 @@ const loadDetail = async () => {
     isBackfilling.value = false;
   }
 };
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.NCON_PROC,
+  billData,
+  formData,
+  bizIdSource: processData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 const buildSaveParams = () => {
   let params = {
     bill: {

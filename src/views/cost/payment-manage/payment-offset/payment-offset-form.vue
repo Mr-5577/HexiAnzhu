@@ -6,7 +6,7 @@
             :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
             :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
             :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-            @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+            @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
         <div class="form-scroll-area">
             <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
@@ -112,6 +112,7 @@ import { paymentRequestApi } from "@/api/cost/contract-manage/payment-applicatio
 import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "payment-write-off-form" });
@@ -485,6 +486,16 @@ const focusFirstError = (invalidFields?: Record<string, any>) => {
         scrollToField(el);
     }
 };
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+    bizItemCode: formType.PAY_OFFSET,
+    billData,
+    formData,
+    flowBaseData,
+    isAdd,
+    onSuccess: loadDetail,
+});
+
 const buildParams = () => {
     // 保存前把明细表编辑值回写到 payWays 结构
     writeBackToPayWays();

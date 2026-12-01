@@ -115,8 +115,8 @@ const columns: any = computed(() => {
   let baseColumns: any = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 200 },
-    { prop: "bizNo", label: "付款单号", width: 160 },
-    { prop: "conSysNo", label: "合同/立项单号", minWidth: 180 },
+    { prop: "bizNo", label: "付款单号", width: 200 },
+    { prop: "conSysNo", label: "合同/立项单号", minWidth: 200 },
     { prop: "reqAmt", label: "请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "paidAmt", label: "支付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "supName", label: "供应商", minWidth: 180 },

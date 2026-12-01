@@ -42,8 +42,8 @@
           提交
         </el-button>
 
-        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading" :disabled="deleteDisabled"
-          @click="handleDelete">
+        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading"
+          :disabled="deleteDisabled" @click="handleDelete">
           删除
         </el-button>
 
