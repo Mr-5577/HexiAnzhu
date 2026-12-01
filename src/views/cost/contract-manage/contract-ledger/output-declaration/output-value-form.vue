@@ -168,24 +168,6 @@
                   placeholder="请输入申报说明" :disabled="isDetail" />
               </el-form-item>
             </el-col>
-            <!-- <el-col :xs="24" :sm="24" :md="24" :lg="24" :xl="24">
-              <el-form-item label="申报附件">
-                <base-upload
-                  v-model:file-list="declaraFileList"
-                  :limit="9"
-                  :multiple="false"
-                  :showIcon="true"
-                  :showTip="true"
-                  :unrestricted="true"
-                  :accept="''"
-                  :maxSize="300"
-                  button-text="选择文件"
-                  size="default"
-                  :disabled="isReadonly"
-                  @success="declaraFileSuccess"
-                />
-              </el-form-item>
-            </el-col> -->
           </el-row>
         </FormCard>
 
@@ -225,9 +207,9 @@
                 </template>
                 <el-upload :before-upload="importMaterial" accept=".xlsx,.xls" :show-file-list="false"
                   style="margin: 0 12px;">
-                  <el-button size="small" type="primary" :disabled="isReadonly">导入并更新</el-button>
+                  <el-button size="small" type="primary" :disabled="materialOperateDisabled">导入并更新</el-button>
                 </el-upload>
-                <el-button type="primary" size="small" :disabled="isReadonly" @click="exportMaterial">
+                <el-button type="primary" size="small" :disabled="materialOperateDisabled" @click="exportMaterial">
                   导出
                 </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="clearMaterialTable">
@@ -273,9 +255,10 @@
                 </template>
                 <el-upload :before-upload="importMaterialMinor" accept=".xlsx,.xls" :show-file-list="false"
                   style="margin: 0 12px;">
-                  <el-button size="small" type="primary" :disabled="isReadonly">导入并更新</el-button>
+                  <el-button size="small" type="primary" :disabled="materialMinorOperateDisabled">导入并更新</el-button>
                 </el-upload>
-                <el-button type="primary" size="small" :disabled="isReadonly" @click="exportMaterialMinor">
+                <el-button type="primary" size="small" :disabled="materialMinorOperateDisabled"
+                  @click="exportMaterialMinor">
                   导出
                 </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="clearMaterialTableMinor">
@@ -511,7 +494,6 @@ const manualMode = computed(
 );
 
 // 选项 / 附件
-const declaraFileList = ref([]);
 const annexFileList = ref([]);
 
 // 表单初始值
@@ -945,6 +927,18 @@ const clearMaterialTable = () => {
 const clearMaterialTableMinor = () => {
   materialMinorTable.value = [];
 };
+
+// ---- 导入/导出 可用性 ----
+// 引用新增模式（已接材料系统）：明细有数据才允许导入/导出，否则置灰
+// 手工新增模式（未接材料系统）：空表也允许导出空白模板供用户填写，导入逻辑保持原样
+const hasMaterialData = computed(() => materialTable.value.length > 0);
+const hasMaterialMinorData = computed(() => materialMinorTable.value.length > 0);
+const materialOperateDisabled = computed(
+  () => isReadonly.value || (!manualMode.value && !hasMaterialData.value)
+);
+const materialMinorOperateDisabled = computed(
+  () => isReadonly.value || (!manualMode.value && !hasMaterialMinorData.value)
+);
 
 // ============================================================
 // 12. 主表字段联动（watch）
@@ -2013,9 +2007,6 @@ const { handleArchiving } = useBillArchive({
 // ============================================================
 // 16. 附件上传回调
 // ============================================================
-const declaraFileSuccess = (file: any) => {
-  declaraFileList.value.push(file);
-};
 const handleFileSuccess = (file: any) => {
   annexFileList.value.push(file);
 };
@@ -2184,14 +2175,20 @@ const compareAndFill = (tableList, importList, manual = false) => {
 
   return newData;
 };
+// 手工新增模式下明细为空时导出空白模板的表头（列顺序与有数据导出时保持一致）
+const MAIN_MATERIAL_TEMPLATE_HEADERS = ['id', '材料名称', '说明', '接收产值', '罚款', '本次申报产值', '本次申报应付', '施工期间', '产值期间', '计划付款期间', '成本复核产值', '成本复核应付'];
+const MINOR_MATERIAL_TEMPLATE_HEADERS = ['id', '材料类别', '说明', '接收产值', '本次申报产值', '本次申报应付', '施工期间', '产值期间', '计划付款期间', '成本复核产值', '成本复核应付'];
+
 // 甲供材-主材 导出
 const exportMaterial = async () => {
   console.log("导出", materialTable.value);
-  if (!materialTable.value || materialTable.value.length === 0) {
+  const isEmpty = !materialTable.value || materialTable.value.length === 0;
+  // 引用新增模式：明细为空时按钮已置灰，此处仅作兜底拦截
+  if (isEmpty && !manualMode.value) {
     ElMessage.warning("没有数据可以导出");
     return;
   }
-  const exportData = materialTable.value.map(item => ({
+  const exportData = isEmpty ? [] : materialTable.value.map(item => ({
     'id': item.id,          // 导出唯一标识,导入时需要通过这个唯一值ID进行数据回填
     // 手工新增模式下不展示接收单号，导出模板同步去掉该列
     ...(manualMode.value ? {} : { '接收单号': item.recvBillNo }),
@@ -2217,9 +2214,13 @@ const exportMaterial = async () => {
     '成本复核应付': item.costPayAmt,
   }));
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(exportData);
+  // 明细为空（手工新增模式）：导出仅含表头的空白模板，用户填写后通过「导入并更新」回填
+  const ws = exportData.length
+    ? XLSX.utils.json_to_sheet(exportData)
+    : XLSX.utils.aoa_to_sheet([MAIN_MATERIAL_TEMPLATE_HEADERS]);
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  XLSX.writeFile(wb, `产值明细(甲供材-主材).xlsx`);
+  XLSX.writeFile(wb, `产值明细(甲供材-主材)${isEmpty ? '模板' : ''}.xlsx`);
+  if (isEmpty) ElMessage.success("已导出空白模板，填写后可通过「导入并更新」回填");
 }
 // 甲供材-零星 单元格编辑
 const handleMaterialMinorChange = (data: any) => {
@@ -2244,11 +2245,13 @@ const handleMaterialMinorChange = (data: any) => {
 // 甲供材-零星 导出
 const exportMaterialMinor = async () => {
   console.log("导出", materialMinorTable.value);
-  if (!materialMinorTable.value || materialMinorTable.value.length === 0) {
+  const isEmpty = !materialMinorTable.value || materialMinorTable.value.length === 0;
+  // 引用新增模式：明细为空时按钮已置灰，此处仅作兜底拦截
+  if (isEmpty && !manualMode.value) {
     ElMessage.warning("没有数据可以导出");
     return;
   }
-  const exportData = materialMinorTable.value.map(item => ({
+  const exportData = isEmpty ? [] : materialMinorTable.value.map(item => ({
     'id': item.id,          // 导出唯一标识,导入时需要通过这个唯一值ID进行数据回填
     // 手工新增模式下不展示接收单号，导出模板同步去掉该列
     ...(manualMode.value ? {} : { '接收单号': item.recvBillNo }),
@@ -2264,9 +2267,13 @@ const exportMaterialMinor = async () => {
     '成本复核应付': item.costPayAmt,
   }));
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(exportData);
+  // 明细为空（手工新增模式）：导出仅含表头的空白模板，用户填写后通过「导入并更新」回填
+  const ws = exportData.length
+    ? XLSX.utils.json_to_sheet(exportData)
+    : XLSX.utils.aoa_to_sheet([MINOR_MATERIAL_TEMPLATE_HEADERS]);
   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  XLSX.writeFile(wb, `产值明细(甲供材-零星).xlsx`);
+  XLSX.writeFile(wb, `产值明细(甲供材-零星)${isEmpty ? '模板' : ''}.xlsx`);
+  if (isEmpty) ElMessage.success("已导出空白模板，填写后可通过「导入并更新」回填");
 }
 // 甲供材-零星 导入
 const importMaterialMinor = (file) => {
