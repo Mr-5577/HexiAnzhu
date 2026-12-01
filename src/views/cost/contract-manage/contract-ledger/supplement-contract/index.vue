@@ -56,14 +56,14 @@
       </template>
       <template #actions="{ row }">
         <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || !canOperate(row)">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link class="row-link" @click="handleDetail(row)">
           详情
         </el-button>
         <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || !canOperate(row)">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           删除
         </el-button>
       </template>

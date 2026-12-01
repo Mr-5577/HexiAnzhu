@@ -23,6 +23,23 @@ interface UserInfo {
   sort: number; // 排序号
   userName: string; // 用户名
 }
+/** 角色 */
+export interface RoleItem {
+  id: number;
+  /** 角色名称 */
+  roleName: string;
+  /** 角色描述 */
+  roleDesc?: string;
+  /** 是否内置角色（内置角色不可删除） */
+  isInner?: boolean;
+  /** 是否超管角色，由后端返回 */
+  isSuper?: boolean;
+  /** 是否启用 */
+  isEnable?: boolean;
+  /** 是否已删除 */
+  isDel?: boolean;
+  [key: string]: any;
+}
 
 export const useUserStore = defineStore(
   "user-store",
@@ -33,12 +50,8 @@ export const useUserStore = defineStore(
     const stateTag = ref<string>("");
     const isQueryFast = ref<boolean>(true); // 请求是否加速,初始值需要和大屏头部的加速字段值保持一致
     const empNo = ref(""); // 员工工号
-    const roleList = ref<any[]>([]); // 角色列表
-
-    /** 是否是超管 */
-    const isSuperAdmin = computed(() =>
-      (roleList.value ?? []).some((role) => role.isSuper),
-    );
+    const roleList = ref<RoleItem[]>([]); // 角色列表
+    const isSuperAdmin = ref<boolean>(false); // 是否是超管
 
     const setUserInfo = (info: UserInfo) => {
       userInfo.value = info;
@@ -66,8 +79,10 @@ export const useUserStore = defineStore(
     const setEmpNo = (num: string) => {
       empNo.value = num;
     };
-    const setRoleList = (data: any) => {
-      roleList.value = data;
+    const setRoleList = (data: RoleItem[]) => {
+      roleList.value = data || [];
+      // 判断当前用户是否是超管
+      isSuperAdmin.value = (roleList.value ?? []).some((role) => role.isSuper);
     };
     //  resetUserStore 方法
     const resetUserStore = () => {
@@ -78,6 +93,7 @@ export const useUserStore = defineStore(
       isQueryFast.value = true;
       empNo.value = "";
       roleList.value = [];
+      isSuperAdmin.value = false;
     };
 
     return {

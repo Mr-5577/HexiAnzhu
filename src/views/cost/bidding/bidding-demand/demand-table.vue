@@ -46,10 +46,10 @@
       </template>
 
       <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 || !canOperate(row)">
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
           编辑
         </el-button>
-        <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0 || !canOperate(row)">
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
           删除
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">

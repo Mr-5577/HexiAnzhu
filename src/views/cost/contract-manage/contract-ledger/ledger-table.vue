@@ -80,7 +80,7 @@
       <template #action="{ row }">
         <!-- 外部常驻按钮 -->
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || !canOperate(row)">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -91,7 +91,7 @@
           台账详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || !canOperate(row)">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           删除
         </el-button>
       </template>
