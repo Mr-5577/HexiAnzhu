@@ -19,9 +19,9 @@
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <el-row :gutter="24">
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-                            <el-form-item label="冲销单据类型" prop="bizType">
-                                <BaseEnumSelect v-model="formData.bizType" :options="payOffsetTypeEnum" :width="'200px'"
-                                    :clearable="false" @change="changeBizType" />
+                            <el-form-item label="冲销单据类型" prop="bizType" required>
+                                <BaseEnumSelect v-model="formData.bizType" :options="payOffsetTypeEnum" :width="'100%'"
+                                    :clearable="false" :filterable="false" @change="changeBizType" />
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -212,6 +212,7 @@ const formRules = ref({
     bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
     projId: [{ required: true, message: "请选择项目", trigger: "change" }],
     compId: [{ required: true, message: "请选择公司", trigger: "change" }],
+    bizType: [{ required: true, message: "请选择冲销类型", trigger: "change" }],
     offsetDate: [{ required: true, message: "请选择所属月份", trigger: "change" }],
     srcPaymentId: [{ required: true, message: "请选择冲销请款单", trigger: "change" }],
 });
@@ -228,7 +229,7 @@ const detailColumns: any[] = [
             { prop: "finaOrgName", label: "所属组织", minWidth: 150, editable: false },
             { prop: "finaSubName", label: "科目名称", minWidth: 150, editable: false },
             {
-                prop: "finaSubAmt", label: "请款/应付金额", minWidth: 150, editable: false,
+                prop: "finaSubAmt", label: "请款金额", minWidth: 150, editable: false,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
@@ -236,7 +237,7 @@ const detailColumns: any[] = [
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                // 计算字段，未付金额 = 请款/应付金额 - 已付金额
+                // 计算字段，未付金额 = 请款金额 - 已付金额
                 prop: "unpaidAmt", label: "未付金额", minWidth: 150, editable: false,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
@@ -246,21 +247,21 @@ const detailColumns: any[] = [
         label: "冲销信息",
         children: [
             {
-                prop: "offsetPaidType", label: "冲销类型", minWidth: 150, editable: true, editType: "select",
+                prop: "offsetPaidType", label: "冲销类型", minWidth: 150, editable: true, editType: "select", filterable: false,
                 optionLabelField: "label", optionValueField: "value", options: offsetTypeEnum,
                 editRules: [{ required: true, message: "请选择冲销类型" }],
             },
             {
-                prop: "offsetAmt", label: "冲销付款金额", minWidth: 150, editable: true, editType: "number",
+                prop: "offsetAmt", label: "冲销金额", minWidth: 150, editable: true, editType: "number",
                 min: 0, showSummary: true, formatter: (val: any) => formatThousandWithPlaces(val),
                 editRules: [
-                    { required: true, message: "请输入冲销付款金额" },
+                    { required: true, message: "请输入冲销金额" },
                     {
                         validator: ({ cellValue, row }: any) => {
                             const amt = toBig(cellValue);
                             if (!amt.gt(0)) return new Error("金额必须大于 0");
                             if (amt.gt(toBig(row.finaSubAmt))) {
-                                return new Error("不能大于请款/应付金额");
+                                return new Error("不能大于请款金额");
                             }
                             return null;
                         },
@@ -595,35 +596,35 @@ const handleSubmit = async () => {
 };
 const handleDelete = async () => {
     await confirmAction({
-      message: "确定要删除吗？",
-      successMessage: "删除成功",
-      errorMessage: false,
-      action: () => paymentOffsetApi.delPayOffset(props.offsetId),
-      onSuccess: () => {
-        goBack();
-      },
-      onException: (error) => console.error("删除失败:", error),
+        message: "确定要删除吗？",
+        successMessage: "删除成功",
+        errorMessage: false,
+        action: () => paymentOffsetApi.delPayOffset(props.offsetId),
+        onSuccess: () => {
+            goBack();
+        },
+        onException: (error) => console.error("删除失败:", error),
     });
 };
 const handleCancel = async () => {
     await confirmAction({
-      message: "确定要作废吗？",
-      successMessage: "作废成功",
-      errorMessage: false,
-      action: () => paymentOffsetApi.voidPayOffset(props.offsetId),
-      onSuccess: () => {
-        goBack();
-      },
-      onException: (error) => console.error("删除失败:", error),
+        message: "确定要作废吗？",
+        successMessage: "作废成功",
+        errorMessage: false,
+        action: () => paymentOffsetApi.voidPayOffset(props.offsetId),
+        onSuccess: () => {
+            goBack();
+        },
+        onException: (error) => console.error("删除失败:", error),
     });
 };
 const handleViewProcess = async () => {
     if (!flowListData.value?.wfFlowId) {
-      ElMessage.warning("暂无流程信息");
-      return;
+        ElMessage.warning("暂无流程信息");
+        return;
     }
     await openApproval(flowListData.value.wfFlowId, {
-      errorLabel: "查看流程失败",
+        errorLabel: "查看流程失败",
     });
 };
 // 生成单据编号

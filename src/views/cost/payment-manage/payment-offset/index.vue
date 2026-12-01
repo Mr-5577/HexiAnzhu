@@ -15,8 +15,8 @@
                         <BaseEnumSelect v-model="queryParams.statusList" :options="conBillStatusEnum" multiple
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="创建日期" prop="time">
-                        <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至"
+                    <el-form-item label="创建日期" prop="createDate">
+                        <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
@@ -97,7 +97,7 @@ const queryParams = ref({
     segIdList: [],
     projIdList: [],
     statusList: [],
-    time: [],
+    createDate: [],
     keyWord: undefined,
 });
 const tableLoading = ref(false);
@@ -117,7 +117,7 @@ const columns: TableColumnItem[] = [
     { prop: "offsetReason", label: "冲销说明", width: 180 },
     { slots: { default: "status" }, label: "审批状态", width: 90 },
     { prop: "createName", label: "创建人", width: 100 },
-    { prop: "createDate", label: "创建日期", width: 120 },
+    { prop: "createDate", label: "创建日期", width: 150 },
     { label: "操作", width: 160, slots: { default: "action" }, fixed: "right" },
 ];
 // 手动分页
@@ -135,8 +135,8 @@ const getDataList = async () => {
             projIdList: queryParams.value.projIdList,
             segIdList: queryParams.value.segIdList,
             statusList: queryParams.value.statusList,
-            createDateStart: queryParams.value.time?.[0],
-            createDateEnd: queryParams.value.time?.[1],
+            createDateStart: queryParams.value.createDate?.[0],
+            createDateEnd: queryParams.value.createDate?.[1],
             keyWord: queryParams.value.keyWord,
         };
         const res = await paymentOffsetApi.getPayOffsetList(params);
@@ -168,7 +168,7 @@ const handleReset = () => {
         segIdList: [],
         projIdList: [],
         statusList: [],
-        time: [],
+        createDate: [],
         keyWord: undefined,
     };
     getDataList();

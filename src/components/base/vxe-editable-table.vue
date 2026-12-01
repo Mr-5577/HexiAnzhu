@@ -206,6 +206,8 @@ export interface EditableColumn {
     optionValueField?: string;
     /** 是否多选（仅 select 类型有效） */
     multiple?: boolean;
+    /** 是否可过滤（仅 select 类型有效） */
+    filterable?: boolean;
     /** 数字间隔 */
     step?: number;
     /** 数字输入类型：'number' | 'integer' | 'float'，默认 'float' */
@@ -875,8 +877,8 @@ const getEditRender = (col: EditableColumn): any => {
                 options: getOptions(col),
                 props: {
                     ...commonProps,
-                    multiple: col.multiple || false,
-                    filterable: true,
+                    multiple: col.multiple ?? false,
+                    filterable: col.filterable ?? true,
                 },
             };
         }
