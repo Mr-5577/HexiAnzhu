@@ -111,7 +111,7 @@ const route = useRoute();
 const selectedTab = ref<string>("roleInfo");
 
 // 当前用户是否是超管，这个由角色来定义，不随前端更改而变化
-const currentIsSuperAdmin = computed(() => userStore.roleList.some((role) => role.isSuper));
+const currentIsSuperAdmin = computed(() => userStore.roleList?.some((role) => role?.isSuper));
 
 // 是否开启超管模式，这个是前端的超管状态，由超管用户自己控制，此状态仅作为前端的权限控制依据，不会影响后端的权限判断
 const isSuperAdmin = computed({

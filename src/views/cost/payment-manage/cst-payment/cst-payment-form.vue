@@ -69,29 +69,21 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="费用类型" prop="finaTypeId" required>
-                <el-cascader v-model="formData.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'finaTypeName',
-                  children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable disabled />
+                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
+                  label-key="finaTypeName" placeholder="请选择" :width="'100%'" :disabled="true" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款类型" prop="reqType" required>
-                <el-select v-model="formData.reqType" placeholder="请选择" style="width: 100%" :disabled="isReadonly"
-                  @change="changeReqType">
-                  <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.reqType" :options="ReqTypeEnum" placeholder="请选择请款类型" :width="'100%'"
+                  :clearable="false" :disabled="isReadonly" @change="changeReqType" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <!-- 请款类型为来票冲账时 置灰不可编辑 -->
               <el-form-item label="是否最后一笔" prop="isLastRec" required>
-                <el-select v-model="formData.isLastRec" placeholder="请选择" style="width: 100%" :disabled="isReadonly || formData.reqType == 1
-                  ">
+                <el-select v-model="formData.isLastRec" style="width: 100%"
+                  :disabled="isReadonly || formData.reqType == 1">
                   <el-option label="是" :value="1" />
                   <el-option label="否" :value="0" />
                 </el-select>
@@ -345,6 +337,8 @@ import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types.ts";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();

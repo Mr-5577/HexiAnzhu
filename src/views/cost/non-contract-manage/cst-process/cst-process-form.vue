@@ -30,14 +30,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="费用类型" prop="finaTypeId" required>
-                <el-cascader v-model="formData.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'finaTypeName',
-                  children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
+                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
+                  label-key="finaTypeName" placeholder="请选择费用类型" :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <!-- 预估税率、预估税额：仅费用类型所属大类为建安类时显示 -->
@@ -107,6 +101,7 @@ import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
 import { formType } from "@/types/form/form-types";

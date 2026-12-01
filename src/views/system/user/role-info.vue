@@ -14,7 +14,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useUserStore } from "@/stores/user-store";
-import { userApi } from '@/api/system/user-api';
 
 const userStore = useUserStore();
 
@@ -31,17 +30,6 @@ const getColor = (role: any) => {
     if (role.isSuper) return '#F56C6C';
     return colors[role.id % colors.length];
 };
-// 后期角色列表
-// const getRoleList = async () => {
-//     try {
-//         const res = await userApi.getMyRoleList();
-//         if (res.code === 200) {
-//             console.log(res.data,'用户角色');
-//         }
-//     } catch (error) {
-
-//     }
-// };
 
 onMounted(() => {
 });

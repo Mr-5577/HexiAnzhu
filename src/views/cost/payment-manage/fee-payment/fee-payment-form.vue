@@ -26,23 +26,15 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="费用类型" prop="finaTypeId" required>
-                <el-cascader v-model="formData.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'finaTypeName',
-                  children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
+                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
+                  label-key="finaTypeName" placeholder="请选择费用类型" :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款类型" prop="reqType" required>
-                <el-select v-model="formData.reqType" placeholder="请选择" style="width: 100%" :disabled="isReadonly"
-                  @change="changeReqType">
-                  <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.reqType" :options="ReqTypeEnum" placeholder="请选择请款类型" :width="'100%'"
+                  :clearable="false" :disabled="isReadonly" @change="changeReqType" />
               </el-form-item>
             </el-col>
 
@@ -195,7 +187,8 @@
 
         <!-- 发票冲账明细（仅来票冲账展示） -->
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
-          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_FEE" card-id="card-invcSplit" />
+          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_FEE"
+          card-id="card-invcSplit" />
 
         <!-- 佣金明细表 -->
         <FormCard ref="brokAnnexCardRef" id="card-brokAnnex" icon="📊" title="佣金明细表"
@@ -280,6 +273,8 @@ import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
 const { openApproval } = useOaApproval();
