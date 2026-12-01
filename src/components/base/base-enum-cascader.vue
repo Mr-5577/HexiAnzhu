@@ -1,14 +1,14 @@
 <!-- ============ EnumCascader 通用级联选择 ============ -->
 <!-- 统一封装基于树形数据的 el-cascader，支持单选/多选、自定义键名 -->
 <template>
-  <el-cascader :model-value="modelValue" :options="options" :placeholder="placeholder" :disabled="disabled"
-    :clearable="clearable" :filterable="filterable" :collapse-tags="collapseTags"
+  <el-cascader ref="cascaderRef" :model-value="modelValue" :options="options" :placeholder="placeholder"
+    :disabled="disabled" :clearable="clearable" :filterable="filterable" :collapse-tags="collapseTags"
     :collapse-tags-tooltip="collapseTagsTooltip" :max-collapse-tags="maxCollapseTags" :show-all-levels="showAllLevels"
     :props="cascaderProps" :style="wrapperStyle" @update:model-value="handleChange" />
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 interface Option {
   [key: string]: any;
@@ -45,6 +45,13 @@ interface Props {
   expandTrigger?: "click" | "hover";
   /** 是否禁用父节点选择（多选/checkStrictly 下可用） */
   checkOnClickNode?: boolean;
+  /**
+   * 自定义叶子节点判定，返回 true 表示该节点为叶子（不可再展开）
+   * 节点没有 children 字段、或 children 为空时，el-cascader 默认已视为叶子，
+   * 只有在「数据结构无法用 children 判断」时才需要传，例如按业务字段判断：
+   * :leaf="(data) => data.dataType === 0"
+   */
+  leaf?: (data: Option) => boolean;
 
   /** ===== 多选标签折叠 ===== */
   /** 是否折叠标签（多选） */
@@ -95,6 +102,9 @@ const handleChange = (val: any) => {
   emit("change", val);
 };
 
+/** 内部 el-cascader 实例，通过 defineExpose 暴露给调用方 */
+const cascaderRef = ref();
+
 /** 拼装 el-cascader 的 props 配置 */
 const cascaderProps = computed(() => ({
   value: props.valueKey,
@@ -107,10 +117,14 @@ const cascaderProps = computed(() => ({
   ...(props.checkOnClickNode !== undefined
     ? { checkOnClickNode: props.checkOnClickNode }
     : {}),
+  ...(props.leaf ? { leaf: props.leaf } : {}),
 }));
 
 /** 宽度样式计算 */
 const wrapperStyle = computed(() => ({
   width: typeof props.width === "number" ? `${props.width}px` : props.width,
 }));
+
+// 对外暴露内部实例，便于调用方获取 el-cascader 的能力（focus / blur / togglePopperVisible / getCheckedNodes 等）
+defineExpose({ cascaderRef });
 </script>

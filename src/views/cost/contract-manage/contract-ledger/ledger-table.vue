@@ -9,10 +9,8 @@
               clearable filterable />
           </el-form-item>
           <el-form-item label="合同状态" prop="conStatus">
-            <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable multiple collapse-tags
-              style="width: 220px">
-              <el-option v-for="item in ConStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.conStatus" :options="ConStatusEnum" multiple placeholder="请选择合同状态"
+              :width="'220px'" />
           </el-form-item>
           <el-form-item label="产值确认方式" prop="payMethod">
             <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"

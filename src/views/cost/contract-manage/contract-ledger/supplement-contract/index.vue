@@ -18,10 +18,9 @@
         <el-form-item label="补充合同名称" prop="addName">
           <el-input v-model="queryParams.addName" placeholder="请输入名称" clearable style="width: 300px" />
         </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.conStatus" placeholder="请选择审批状态" style="width: 100px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+        <el-form-item label="审批状态" prop="conStatus">
+          <BaseEnumSelect v-model="queryParams.conStatus" :options="approvalStatusEnum" placeholder="请选择状态"
+            :width="'220px'" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
@@ -83,6 +82,7 @@ import { SupplementContract } from "@/types/cost/contract-manage/supplement-cont
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { AddTypeEnum } from "@/constants/contract-manage/enums";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "supplement-contract" });
