@@ -64,7 +64,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  bizType: string | undefined; // 请款冲销类型（来源单据类型）
+  srcBizType: string | undefined; // 请款冲销类型（来源单据类型）
   projId: number | undefined; // 项目ID
   segId: number | undefined; // 板块ID
   conId?: number | undefined; // 合同ID
@@ -73,7 +73,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
-  bizType: undefined,
+  srcBizType: undefined,
   projId: undefined,
   segId: undefined,
   conId: undefined,
@@ -81,7 +81,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // 当前冲销类型名称（只读展示）
 const currentOffsetTypeName = computed(
-  () => payOffsetTypeEnum.find((item) => item.value === props.bizType)?.label || "",
+  () => payOffsetTypeEnum.find((item) => item.value === props.srcBizType)?.label || "",
 );
 
 // Emits
@@ -110,7 +110,7 @@ const total = ref<number>(0);
 
 // 查询参数
 const queryParams = ref({
-  srcTypes: props.bizType ? [props.bizType] : undefined,
+  srcTypes: props.srcBizType ? [props.srcBizType] : undefined,
   conId: props.conId ?? undefined,
   segId: props.segId ?? undefined,
   projId: props.projId ?? undefined,
@@ -187,7 +187,7 @@ const handleQuery = () => {
 // 重置
 const handleReset = () => {
   queryParams.value = {
-    srcTypes: props.bizType ? [props.bizType] : undefined,
+    srcTypes: props.srcBizType ? [props.srcBizType] : undefined,
     conId: props.conId ?? undefined,
     segId: props.segId ?? undefined,
     projId: props.projId ?? undefined,
