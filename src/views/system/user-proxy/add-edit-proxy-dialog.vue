@@ -179,10 +179,10 @@ const normalizeBill = (bill: any, row?: any) => ({
     subProxyId: bill.subProxyId || row?.id || undefined,
     bizType: bill.bizType,
     billId: bill.billId,
-    billNo: bill.billNo || bill.bizNo || "",
-    bizTitle: bill.bizTitle || bill.title || "",
-    segId: bill.segId ?? row?.principalSegId,
-    segName: bill.segName || row?.principalSegName || "",
+    billNo: bill.billNo || "",
+    bizTitle: bill.bizTitle || "",
+    segId: bill.segId || '',
+    segName: bill.segName || "",
     projId: bill.projId,
     projName: bill.projName || "",
 });
@@ -235,7 +235,7 @@ const fetchUserAccounts = async (userId: any): Promise<any[]> => {
     }
 };
 
-// 选择被代理人（手动切换人员时丢弃已保存明细，按账号重新生成）
+// 选择被代理人（手动切换人员时丢弃已保存明细）
 const changePrincipal = async (id: any, preserveSaved = false) => {
     if (!preserveSaved) savedSubRows.value = [];
     principalSegData.value = [];
@@ -266,19 +266,19 @@ const handleBillSelect = (data: any[]) => {
     const row = currentSubRow.value;
     if (!row || !data?.length) return;
     const matched = data.filter(
-        (bill) => !bill.segId || !row.principalSegId || String(bill.segId) === String(row.principalSegId)
+        (item) => !item.segId || !row.principalSegId || String(item.segId) === String(row.principalSegId)
     );
     if (!matched.length) {
         ElMessage.warning("所选单据与当前板块不一致，未添加");
         return;
     }
     const existIds = new Set((row.bills || []).map((item) => item.billId));
-    const newBills = matched.filter((bill) => bill.billId != null && !existIds.has(bill.billId));
+    const newBills = matched.filter((item) => item.billId != null && !existIds.has(item.billId));
     if (!newBills.length) {
         ElMessage.info("所选单据均已存在，未新增");
         return;
     }
-    row.bills = [...(row.bills || []), ...newBills.map((bill) => normalizeBill(bill, row))];
+    row.bills = [...(row.bills || []), ...newBills.map((item) => normalizeBill(item, row))];
     syncRowBills(row);
     ElMessage.success(`已添加 ${newBills.length} 条单据`);
 };
@@ -300,7 +300,7 @@ const viewAgentBill = (row) => {
 const handleAgentBillSuccess = (data) => {
     const row = currentSubRow.value;
     if (!row) return;
-    row.bills = (data || []).map((bill) => normalizeBill(bill, row));
+    row.bills = (data || []).map((item) => normalizeBill(item, row));
     syncRowBills(row);
 };
 // 关闭弹窗
@@ -319,20 +319,20 @@ const buildSubmitParams = () => {
             id: row.id || undefined,
             proxyId: formData.value.id || row.proxyId || undefined,
             principalId: row.principalId, // 被代理人账号id
-            agentId: row.agentId, // 代理人账号id
             principalName: row.principalName,
             principalSegId: row.principalSegId,
             principalSegName: row.principalSegName,
+            agentId: row.agentId, // 代理人账号id
             agentName: row.agentName,
             agentSegId: row.agentSegId,
             agentSegName: row.agentSegName,
             proxyScope,
             billCount: bills.length,
+            bills: proxyScope === 2 ? bills.map((item) => normalizeBill(item, row)) : [],
             beginTime, // 子行未单独维护，沿用主表
             endTime,
             isEnable,
             remark,
-            bills: proxyScope === 2 ? bills.map((bill) => normalizeBill(bill, row)) : [],
         };
     });
     return { userProxy, subList };
