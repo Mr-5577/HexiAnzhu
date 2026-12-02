@@ -66,6 +66,10 @@ export const userApi = {
   getOtherLogin: () => {
     return http.post(`/auth/getOtherLogin`);
   },
+  // 获取用户的所有账号信息
+  getUserAllAccount: (data: { userId: number }) => {
+    return http.post(`/auth/getUserAllAccount`, data);
+  },
   // 获取当前用户的角色列表
   getMyRoleList: () => {
     return http.post(`/auth/getMyRoleList`);

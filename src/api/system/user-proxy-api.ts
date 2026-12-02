@@ -9,7 +9,6 @@ interface AgentSaveParams {
   principalId: number;
   agentId: number;
   isEnable: boolean;
-  proxyScope: number; // 1=全部单据；2=指定单据
   beginTime?: string | null;
   endTime?: string | null;
   remark?: string;
@@ -24,17 +23,6 @@ export const userProxyApi = {
    */
   getProxyList: (data: any) => {
     return http.post("/emp/userProxy/getList", data);
-  },
-  /**
-   * @name 代理明细单据列表
-   * @param data.proxyId 代理定义id
-   */
-  getBillListById: (data: {
-    proxyId: number;
-    pageNum?: number;
-    pageSize?: number;
-  }) => {
-    return http.post("/emp/userProxy/getBillList", data);
   },
   /**
    * @name 当前用户的代理关系(asAgent=我代理谁，asPrincipal=谁代理我，仅生效中)
@@ -74,15 +62,15 @@ export const userProxyApi = {
     return http.post(`/emp/userProxy/del?id=${id}`);
   },
   /**
-   * @name 追加代理明细单据（同一定义内已存在的自动跳过）
+   * @name 保存代理定义（主定义+账号交叉行+每行单据明细，整包全量替换；id为空即新增）
    */
-  appendProxyBills: (data: any) => {
-    return http.post("/emp/userProxy/appendBills", data);
+  saveUserProxy: (data: any) => {
+    return http.post("/emp/userProxy/save", data);
   },
   /**
-   * @name 移除代理明细单据，按proxyId+bizType+billId精确匹配
+   * @name 代理定义详情（主定义 + 账号交叉行 + 每行完整单据明细，含双方姓名与板块）
    */
-  removeProxyBills: (data: any) => {
-    return http.post("/emp/userProxy/removeBills", data);
+  getUserProxyInfo: (data: { proxyId: number }) => {
+    return http.post("/emp/userProxy/getInfo", data);
   },
 };

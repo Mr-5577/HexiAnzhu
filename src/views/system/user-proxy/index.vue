@@ -60,9 +60,9 @@
         </div>
 
         <!-- 新增/编辑代理 -->
-        <AddEditProxyDialog v-model="dialogVisible" :edit-data="currentEditData" @success="handleDialogSuccess" />
-        <!-- 单据详情 -->
-        <BillDetailDialog v-model="billDetailDialogVisible" :proxy-id="currentEditData?.id" />
+        <AddEditProxyDialog v-model="dialogVisible" :proxy-id="currentEditId" @success="handleDialogSuccess" />
+        <!-- 账号代理列表（点数量列打开） -->
+        <AccountProxyDialog v-model="accountProxyDialogVisible" :proxy-id="currentEditId" />
     </div>
 </template>
 
@@ -77,8 +77,8 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { userProxyApi } from "@/api/system/user-proxy-api.ts";
 import AddEditProxyDialog from "./add-edit-proxy-dialog.vue";
-import BillDetailDialog from "./bill-detail-dialog.vue";
-import { isEnableEnum, proxyScopeEnum } from "./enums.ts";
+import AccountProxyDialog from "./account-proxy-dialog.vue";
+import { isEnableEnum } from "./enums.ts";
 import { confirmAction } from "@/utils/confirm-action.ts";
 import EmpCascader from "@/components/business/emp-cascader.vue";
 
@@ -101,25 +101,24 @@ const total = ref<number>(0);
 const tableData = ref([]);
 // 新增/编辑弹窗
 const dialogVisible = ref(false);
-const billDetailDialogVisible = ref(false);
-const currentEditData = ref<any>(null);
+const accountProxyDialogVisible = ref(false);
+const currentEditId = ref<number | null>(null);
 
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "principalName", label: "被代理人", width: 120 },
     { prop: "agentName", label: "代理人", width: 120 },
-    { prop: "proxyScope", label: "代理范围", width: 120, formatter: (val) => getEnumLabel(proxyScopeEnum, val) },
     {
         prop: "billCount", label: "指定单据数量", width: 120, clickable: true, // 点击单元格触发 onClick 事件
         onClick: (data) => {
             handleCellEventClick(data)
         },
     },
-    { prop: "beginTime", label: "开始时间", width: 160 },
-    { prop: "endTime", label: "结束时间", width: 160 },
-    { slots: { default: "isEnable" }, label: "是否启用", width: 100 },
+    { prop: "beginTime", label: "开始时间", width: 180 },
+    { prop: "endTime", label: "结束时间", width: 180 },
+    { slots: { default: "isEnable" }, label: "是否启用", width: 120 },
     { prop: "remark", label: "备注", minWidth: 200 },
-    { prop: "createDate", label: "创建日期", width: 160 },
+    { prop: "createDate", label: "创建日期", width: 180 },
     { label: "操作", width: 160, slots: { default: "action" }, fixed: "right" },
 ];
 // 手动分页
@@ -173,12 +172,12 @@ const handleReset = () => {
 };
 // 新增
 const handleAdd = () => {
-    currentEditData.value = null;
+    currentEditId.value = null;
     dialogVisible.value = true;
 };
-// 编辑
+// 编辑（只传 id，弹窗内按 id 拉详情回显）
 const handleEdit = async (row) => {
-    currentEditData.value = row;
+    currentEditId.value = row.id ?? null;
     dialogVisible.value = true;
 };
 // 新增/编辑成功，刷新列表
@@ -199,11 +198,11 @@ const handleDelete = async ({ id }) => {
         },
     });
 };
+// 点击数量列：打开账号代理列表
 const handleCellEventClick = (data) => {
-    if (data.billCount > 0) {
-        currentEditData.value = data;
-        billDetailDialogVisible.value = true;
-    }
+    if (!data?.id) return;
+    currentEditId.value = data.id;
+    accountProxyDialogVisible.value = true;
 }
 onMounted(async () => {
     getDataList();

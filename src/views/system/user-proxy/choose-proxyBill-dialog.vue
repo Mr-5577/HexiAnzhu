@@ -7,10 +7,10 @@
                 <template #form>
                     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
                         <el-form-item label="业务板块" prop="segId">
-                            <SegSelector v-model="queryParams.segId" :width="'200px'" clearable />
+                            <SegSelector v-model="queryParams.segId" :width="'220px'" :disabled="!!segId" clearable />
                         </el-form-item>
                         <el-form-item label="所属项目" prop="projId">
-                            <ProjectSelector v-model="queryParams.projId" :width="'200px'" :link-seg="true"
+                            <ProjectSelector v-model="queryParams.projId" :width="'220px'" :link-seg="true"
                                 :seg-ids="queryParams.segId ? [queryParams.segId] : []" clearable />
                         </el-form-item>
                         <el-form-item label="创建日期" prop="createDate">
@@ -18,10 +18,21 @@
                                 value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                                 style="width: 220px" />
                         </el-form-item>
+                        <el-form-item label="单据类型" prop="bizTypes">
+                            <BaseEnumSelect v-model="queryParams.bizTypes" :options="allBizTypeEnum" multiple
+                                placeholder="请选择单据类型" :width="'220px'" />
+                        </el-form-item>
+                        <el-form-item label="合同分类" prop="conTypeIds">
+                            <ConTypeSelector v-model="queryParams.conTypeIds" placeholder="请选择合同分类" :width="'220px'"
+                                :multiple="true" clearable filterable :link-seg="true" :seg-ids="queryParams.segId" />
+                        </el-form-item>
+                        <el-form-item label="费用类型" prop="finaTypeIds">
+                            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
+                        </el-form-item>
                     </el-form>
                 </template>
                 <template #actions>
-                    <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单据编号" width="576px" />
+                    <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、单据编号" width="616px" />
                     <el-button type="primary" @click="handleQuery">查询</el-button>
                     <el-button @click="handleReset">重置</el-button>
                 </template>
@@ -30,7 +41,7 @@
             <!-- 表格区域：纯展示，只用 vxe-editable-table -->
             <div class="table-wrapper">
                 <vxe-editable-table ref="tableRef" v-model="tableData" :columns="columns" row-key="billId"
-                    :height="'450px'" :loading="tableLoading" :readonly="true" :pagination="true" :total="total"
+                    :height="'420px'" :loading="tableLoading" :readonly="true" :pagination="true" :total="total"
                     :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange"
                     @selection-change="handleSelectionChange" />
             </div>
@@ -41,12 +52,15 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
-import type { TableColumnItem } from "@/components/base/base-table.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { userProxyApi } from "@/api/system/user-proxy-api.ts";
+import { allBizTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "proxy-bill-select" });
 
@@ -54,12 +68,14 @@ defineOptions({ name: "proxy-bill-select" });
 interface Props {
     modelValue: boolean;
     principalId?: number | string | null; // 被代理人ID，作为接口 createId 传入
+    segId?: number | string | null; // 业务板块ID，传入后锁定板块，只能选该板块单据
     selectionMode?: "single" | "multiple"; // 选择模式：单选 / 多选
 }
 
 const props = withDefaults(defineProps<Props>(), {
     modelValue: false,
     principalId: null,
+    segId: null,
     selectionMode: "multiple",
 });
 
@@ -81,7 +97,6 @@ const tableData = ref<any[]>([]);
 const selectedRows = ref<any[]>([]);
 // 表格ref
 const tableRef = ref();
-const queryRef = ref();
 
 // 分页
 const currentPage = ref<number>(1);
@@ -92,10 +107,18 @@ const total = ref<number>(0);
 const queryParams = ref({
     segId: undefined as number | string | undefined,
     projId: undefined as number | string | undefined,
+    conTypeIds: [] as number[],
+    finaTypeIds: [] as number[],
+    bizTypes: [] as number[],
     keyWord: undefined as string | undefined,
     createDate: [] as string[],
 });
-
+const feeTypeSegIds = computed<number[]>(() => {
+    const segId = queryParams.value.segId;
+    if (segId === undefined || segId === null || segId === "") return [];
+    const id = Number(segId);
+    return Number.isNaN(id) ? [] : [id];
+});
 // 表格列（按选择模式追加选择列）
 const columns = computed(() => {
     const baseColumns: any[] = [
@@ -103,7 +126,7 @@ const columns = computed(() => {
         { prop: "segName", label: "业务板块", width: 100 },
         { prop: "projName", label: "项目名称", width: 150 },
         { prop: "bizTitle", label: "标题", minWidth: 180 },
-        { prop: "bizNo", label: "单据编号", width: 200 },
+        { prop: "billNo", label: "单据编号", width: 210 },
         { prop: "createName", label: "创建人", width: 100 },
         { prop: "createDate", label: "创建日期", width: 150 },
     ];
@@ -136,7 +159,12 @@ const getDataList = async () => {
         };
         const res = await userProxyApi.getEmpBillList(params);
         if (res.code == 200) {
-            tableData.value = res.data?.records || [];
+            const records = res.data?.records || [];
+            // 单据列表接口返回 bizNo，代理详情/保存接口统一用 billNo，这里在数据入口归一
+            tableData.value = records.map((item: any) => ({
+                ...item,
+                billNo: item.billNo || item.bizNo || "",
+            }));
             total.value = res.data?.total || 0;
         }
     } catch (error) {
@@ -159,11 +187,14 @@ const handleQuery = () => {
     getDataList();
 };
 
-// 重置
+// 重置（锁定板块时保留板块，避免清空后跨板块查询）
 const handleReset = () => {
     queryParams.value = {
-        segId: undefined,
+        segId: props.segId ?? undefined,
         projId: undefined,
+        conTypeIds: [],
+        finaTypeIds: [],
+        bizTypes: [],
         keyWord: undefined,
         createDate: [],
     };

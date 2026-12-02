@@ -213,10 +213,47 @@ export const offsetTypeEnum = [
 ];
 /** 请款冲销-类型 */
 export const payOffsetTypeEnum = [
-  { value: 'CON_PAY', label: "合同请款冲销" },
-  { value: 'NCON_CST', label: "非合同请款冲销" },
-  { value: 'NCON_FEE', label: "费用报销冲销" },
-]
+  { value: "CON_PAY", label: "合同请款冲销" },
+  { value: "NCON_CST", label: "非合同请款冲销" },
+  { value: "NCON_FEE", label: "费用报销冲销" },
+];
+
+/** 成本管理-全部业务类型枚举 */
+export const allBizTypeEnum = [
+  // ---------- 合同类 ----------
+  { label: "合同", value: "CON_MAIN" },
+  { label: "补充合同", value: "CON_ADD" },
+  { label: "合同变更", value: "CON_BG" },
+  { label: "合同签证", value: "CON_QZ" },
+  { label: "合同产值", value: "CON_PROD" },
+  { label: "合同预结算", value: "CON_PRE_SETTLE" },
+  { label: "合同结算", value: "CON_SETTLE" },
+  { label: "合同支付", value: "CON_PAY" },
+  { label: "合同特殊事项", value: "CON_TSSX" },
+  { label: "合同工程核价", value: "CON_GCHJ" },
+  { label: "合同奖罚", value: "CON_DED" },
+  { label: "合同作废", value: "CON_VOID" },
+  { label: "履约保证金收取", value: "CON_LV_RECV" },
+  { label: "履约保证金退还", value: "CON_LV_REFU" },
+  // ---------- 非合同类 ----------
+  { label: "非合同立项", value: "NCON_PROC" },
+  { label: "非合同请款", value: "NCON_CST" },
+  { label: "费用报销", value: "NCON_FEE" },
+  // ---------- 支付类 ----------
+  { label: "请款冲销", value: "PAY_OFFSET" },
+  // ---------- 招投标类 ----------
+  { label: "招标事项", value: "ZB_TND" },
+  { label: "招标需求", value: "ZB_XQ" },
+  { label: "招标计划", value: "ZB_JH" },
+  { label: "招标参考", value: "ZB_CK" },
+  { label: "定标审批", value: "ZB_DB" },
+  { label: "招标保证金", value: "ZB_BZJ" },
+  { label: "招标保证金退还", value: "ZB_BZJTH" },
+  // ---------- 供应商类 ----------
+  { label: "供应商入库", value: "SUP_RK" },
+  // ---------- 目标成本类 ----------
+  { label: "目标成本版本", value: "CST_COST_M" },
+];
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(
