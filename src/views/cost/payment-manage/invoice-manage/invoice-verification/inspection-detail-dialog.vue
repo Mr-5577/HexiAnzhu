@@ -43,7 +43,7 @@
             <span class="value" :class="validateClass">{{ validateRes?.InvoiceValidateName || '--' }}</span>
           </div>
           <div class="info-row">
-            <span class="label">结果描述：</span>
+            <span class="label">查验描述：</span>
             <span class="value">{{ validateRes?.ValidateMsg || validateRes?.ValidateMessage || '--' }}</span>
           </div>
           <div class="info-row">
