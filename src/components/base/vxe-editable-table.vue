@@ -1365,6 +1365,38 @@ const EDIT_SNAPSHOT_KEY = Symbol("__edit_snapshot__");
 const normalizeEmpty = (v: any) => (v === null || v === undefined ? "" : v);
 
 /**
+ * 下拉 / 级联编辑器进入编辑后自动展开面板
+ * 背景：filterable 的 el-select 聚焦不会展开、el-cascader 聚焦也不展开，
+ * 导致用户第一次点击只是进入编辑态，还要再点一次才能看到选项。
+ * 这里在编辑器渲染完成后补一次点击，让首次点击即可展开。
+ */
+const autoOpenEditorPicker = (row: any, column: any) => {
+    const col = findColumnByField(props.columns, column.field);
+    if (!col || (col.editType !== "select" && col.editType !== "cascader")) return;
+    if (col.editable === false || resolveDisabled(col, row)) return;
+    nextTick(() => {
+        // 再等一帧，确保编辑器已完成挂载
+        requestAnimationFrame(() => {
+            const cell = (gridRef.value as any)?.getCellElement?.(row, column) as HTMLElement | null;
+            if (!cell) return;
+            const trigger = cell.querySelector(
+                ".el-select__wrapper, .el-cascader, .el-input__wrapper",
+            ) as HTMLElement | null;
+            if (!trigger) return;
+            // 已展开时不重复触发，避免"刚展开又被点关"
+            const expanded =
+                trigger.getAttribute("aria-expanded") === "true" ||
+                !!trigger.querySelector('input[aria-expanded="true"]');
+            if (expanded) return;
+            // 模拟一次鼠标点击，触发展开（不改变已有焦点）
+            trigger.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+            trigger.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+            trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        });
+    });
+};
+
+/**
  * 单元格进入编辑状态：记录旧值
  */
 const handleEditActived = ({ row, column }: any) => {
@@ -1380,6 +1412,9 @@ const handleEditActived = ({ row, column }: any) => {
         value !== null && typeof value === "object"
             ? JSON.parse(JSON.stringify(value))
             : value;
+
+    // 下拉 / 级联：进入编辑后自动展开，避免需要点击两次
+    autoOpenEditorPicker(row, column);
 };
 
 /**
