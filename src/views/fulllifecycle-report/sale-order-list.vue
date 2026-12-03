@@ -40,18 +40,18 @@
         <template #actions>
           <el-button type="primary" @click="handleQuery" :loading="listLoading">搜索</el-button>
           <el-button @click="resetQuery" :loading="listLoading">重置</el-button>
-          <!-- <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
-            :disabled="!menuStore.hasExactPermission(PERMISSIONS.OUTPUT_DETAIL_EXPORT)">
-            <el-icon>
-              <Download />
-            </el-icon>
-            导出
-          </el-button> -->
-        </template>
-      </BaseSearchCard>
-      <KpiRow :kpis="kpis" @kpi-click="onKpiClick" />
-      <div class="dim-note">💡 <b>交易维度说明：</b>本分析以"交易"为核心对象展开——同一套房源退房后再售，计为<b>两笔独立交易</b>。</div>
-      <!-- <FilterBar @toast="showToast" /> -->
+          <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+              :disabled="true">
+              <el-icon>
+                  <Download />
+              </el-icon>
+              导出
+          </el-button>
+      </template>
+    </BaseSearchCard>
+    <KpiRow :kpis="kpis" @kpi-click="onKpiClick" />
+    <div class="dim-note">💡 <b>交易维度说明：</b>本分析以"交易"为核心对象展开——同一套房源退房后再售，计为<b>两笔独立交易</b>。</div>
+    <!-- <FilterBar @toast="showToast" /> -->
 
       <!-- 过滤条件提示条（点 KPI"未回款"卡触发） -->
       <div v-if="listFilter === 'outstd'" class="dim-note">
@@ -197,7 +197,7 @@ const getParams = () => {
     ...queryParams.value,
     saleBeginDate: saleStart,
     saleEndDate: saleEnd,
-    signBeginDate: signStart,
+    signBeginDate:signStart,
     signEndDate: signEnd,
     saleStatus: [],
     isShowTel: menuStore.hasExactPermission(PERMISSIONS.ROOM_LEDGER_SHOW_TEL), // 控制电话是否显示
