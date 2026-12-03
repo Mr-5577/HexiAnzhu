@@ -61,7 +61,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
@@ -117,34 +118,20 @@ const handleOperateSuccess = () => {
 
 // 重置密码（二次确认 + 调接口）
 const handleResetPwd = async (row: any) => {
-    try {
-        await ElMessageBox.confirm(
-            `确认将员工【${row.empName}】的密码重置为身份证后 6 位吗？`,
-            "重置密码",
-            {
-                type: "warning",
-                confirmButtonText: "确定重置",
-                cancelButtonText: "取消",
-            }
-        );
-    } catch {
-        return; // 用户取消
-    }
-
-    try {
-        const res: any = await userMangeApi.resetUserPsw({
-            userId: row.mdUserId,
-            empName: row.empName,
-            empStatus: row.empStatus,
-        } as any);
-        if (res.code === 200) {
-            ElMessage.success("重置成功，初始密码为身份证后 6 位");
-        } else {
-            ElMessage.error(res.message || res.msg || "重置失败");
-        }
-    } catch {
-        ElMessage.error("重置失败");
-    }
+    await confirmAction({
+        title: "重置密码",
+        confirmButtonText: "确定重置",
+        message: `确认将员工【${row.empName}】的密码重置为身份证后 6 位吗？`,
+        action: () =>
+            userMangeApi.resetUserPsw({
+                userId: row.mdUserId,
+                empName: row.empName,
+                empStatus: row.empStatus,
+            } as any),
+        successMessage: "重置成功，初始密码为身份证后 6 位",
+        errorMessage: (res: any) => res.message || res.msg || "重置失败",
+        exceptionMessage: "重置失败",
+    });
 };
 
 // ====== 列表 ======

@@ -33,6 +33,7 @@ import TagsView from "./tags-view.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { useTagsStore } from "@/stores/tags-store";
 import { useUserStore } from "@/stores/user-store";
+import { useAuthUserStore } from "@/stores/auth-user-store";
 import { getSidebarMenuByModule, extractModules } from "@/utils/menu-util";
 import { userApi } from "@/api/system/user-api";
 
@@ -41,6 +42,7 @@ const router = useRouter();
 const menuStore = useMenuStore();
 const tagsStore = useTagsStore();
 const userStore = useUserStore();
+const authUserStore = useAuthUserStore();
 
 const { visitedViews } = storeToRefs(tagsStore);
 
@@ -203,6 +205,8 @@ onMounted(() => {
     }
     getUserInfo();
     getRoleList();
+    // 加载可编辑人员列表（代理关系），供列表页按钮权限判断使用
+    authUserStore.ensureLoaded();
   }
 });
 </script>

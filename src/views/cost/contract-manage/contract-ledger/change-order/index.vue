@@ -69,14 +69,14 @@
 
       <template #action="{ row }">
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
           详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { allowStatus: [0] })">
           删除
         </el-button>
       </template>
@@ -86,14 +86,15 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api.ts";
 import { useRouter } from "vue-router";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums.ts";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -126,7 +127,7 @@ const total = ref<number>(0);
 const tableData = ref([]);
 
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
@@ -249,21 +250,18 @@ const handleDetail = async (row) => {
 };
 
 // 删除
-const handleDelete = (row) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await changeOrderApi.delChangeCon({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          resetPagination();
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => changeOrderApi.delChangeCon({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 初始化数据字典数据
 const initDictData = async () => {

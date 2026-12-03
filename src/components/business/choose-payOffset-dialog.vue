@@ -15,10 +15,14 @@
             <el-form-item label="冲销类型">
               <el-input :model-value="currentOffsetTypeName" disabled style="width: 200px" />
             </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
           </el-form>
         </template>
         <template #actions>
-          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、供应商、合同编号、立项单号、创建人" width="578px" />
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、供应商、合同/立项单号、创建人" width="578px" />
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </template>
@@ -30,6 +34,9 @@
           :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
           :current-page="currentPage" @pagination-change="handlePaginationChange"
           @selection-change="handleSelectionChange">
+          <template #conProcNo="{ row }">
+            {{ getNoByType(row) }}
+          </template>
           <template #status="{ row }">
             <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.status || 0)">
               {{ getEnumLabel(conBillStatusEnum, row?.status || 0) }}
@@ -57,7 +64,7 @@ import { formatThousandWithPlaces } from "@/utils/big-number";
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
-  bizType: string | undefined; // 请款冲销类型（来源单据类型）
+  srcBizType: string | undefined; // 请款冲销类型（来源单据类型）
   projId: number | undefined; // 项目ID
   segId: number | undefined; // 板块ID
   conId?: number | undefined; // 合同ID
@@ -66,7 +73,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
-  bizType: undefined,
+  srcBizType: undefined,
   projId: undefined,
   segId: undefined,
   conId: undefined,
@@ -74,7 +81,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 // 当前冲销类型名称（只读展示）
 const currentOffsetTypeName = computed(
-  () => payOffsetTypeEnum.find((item) => item.value === props.bizType)?.label || "",
+  () => payOffsetTypeEnum.find((item) => item.value === props.srcBizType)?.label || "",
 );
 
 // Emits
@@ -103,11 +110,12 @@ const total = ref<number>(0);
 
 // 查询参数
 const queryParams = ref({
-  srcTypes: props.bizType ? [props.bizType] : undefined,
+  srcTypes: props.srcBizType ? [props.srcBizType] : undefined,
   conId: props.conId ?? undefined,
   segId: props.segId ?? undefined,
   projId: props.projId ?? undefined,
   keyWord: "" as string,
+  createDate: [] as string[],
 });
 
 // 表格列
@@ -115,14 +123,14 @@ const columns: any = computed(() => {
   let baseColumns: any = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 200 },
-    { prop: "bizNo", label: "付款单号", width: 160 },
-    { prop: "conSysNo", label: "合同/立项单号", minWidth: 180 },
+    { prop: "bizNo", label: "付款单号", width: 200 },
+    { label: "合同/立项单号", minWidth: 220, slots: { default: "conProcNo" } },
     { prop: "reqAmt", label: "请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "paidAmt", label: "支付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-    { prop: "supName", label: "供应商", minWidth: 180 },
+    { prop: "accountName", label: "收款方", minWidth: 180 },
     { prop: "srcTypeName", label: "单据类型", width: 120 },
     { prop: "finaTypeName", label: "费用类型", width: 140 },
-    { slot: "status", label: "审批状态", width: 90, slots: { default: "status" } },
+    { label: "审批状态", width: 90, slots: { default: "status" } },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 160 },
   ]
@@ -145,6 +153,8 @@ const getDataList = async () => {
       conId: queryParams.value.conId,
       projId: queryParams.value.projId,
       segId: queryParams.value.segId,
+      createDateStart: queryParams.value.createDate?.[0] || undefined,
+      createDateEnd: queryParams.value.createDate?.[1] || undefined,
       keyWord: queryParams.value.keyWord,
       pageNum: currentPage.value,
       pageSize: pageSize.value,
@@ -177,10 +187,11 @@ const handleQuery = () => {
 // 重置
 const handleReset = () => {
   queryParams.value = {
-    srcTypes: props.bizType ? [props.bizType] : undefined,
+    srcTypes: props.srcBizType ? [props.srcBizType] : undefined,
     conId: props.conId ?? undefined,
     segId: props.segId ?? undefined,
     projId: props.projId ?? undefined,
+    createDate: [],
     keyWord: "",
   };
   currentPage.value = 1;
@@ -212,7 +223,17 @@ const handleConfirm = () => {
   confirmLoading.value = false;
   handleClose();
 };
-
+const getNoByType = (row: any) => {
+  if (!row) return "";
+  switch (row.srcType) {
+    case "NCON_CST":
+      return row.processNo || "";
+    case "CON_PAY":
+      return row.conSysNo || "";
+    default:
+      return "";
+  }
+};
 // 关闭弹窗
 const handleClose = () => {
   dialogVisible.value = false;

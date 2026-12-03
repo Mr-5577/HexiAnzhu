@@ -35,7 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: undefined,
   options: () => [],
   placeholder: "请选择",
-  disabled: undefined,
+  disabled: false,
   multiple: false,
   clearable: true,
   filterable: true,

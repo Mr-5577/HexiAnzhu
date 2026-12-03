@@ -28,7 +28,8 @@
       </div>
       <div class="header-actions">
         <!-- 超级管理员归档按钮 -->
-        <el-button type="primary" @click="handleArchiving" v-if="archivingDisabeld">
+        <el-button type="warning" icon="FolderOpened" @click="handleArchiving" :disabled="viewDisabled"
+          v-if="archivingDisabeld">
           归档
         </el-button>
         <!-- 写操作按钮：保存 / 提交 / 删除 / 作废，禁用状态完全由使用方传入 -->
@@ -42,8 +43,8 @@
           提交
         </el-button>
 
-        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading" :disabled="deleteDisabled"
-          @click="handleDelete">
+        <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading"
+          :disabled="deleteDisabled" @click="handleDelete">
           删除
         </el-button>
 

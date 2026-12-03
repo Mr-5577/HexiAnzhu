@@ -39,6 +39,7 @@ export function formatToDate(
   date?: dayjs.ConfigType,
   format = DATE_FORMAT,
 ): string {
+  if (date === null || date === undefined || date === "") return "";
   return dayjs(date).format(format);
 }
 

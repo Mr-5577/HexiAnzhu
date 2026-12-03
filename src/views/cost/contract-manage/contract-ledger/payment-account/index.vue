@@ -57,7 +57,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Refresh } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { ContractBankAccount } from "@/types/cost/contract-manage/payment-account-type";
@@ -127,22 +127,15 @@ const handleEdit = async (row: ContractBankAccount) => {
   dialogVisible.value = true;
 };
 // 删除
-const handleDelete = (row: ContractBankAccount) => {
-  ElMessageBox.confirm(`确定删除"${row.bankName}"账户吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await paymentAccountApi.delSupBank({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: ContractBankAccount) => {
+  await confirmAction({
+    message: `确定删除"${row.bankName}"账户吗？`,
+    action: () => paymentAccountApi.delSupBank({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 onMounted(() => {

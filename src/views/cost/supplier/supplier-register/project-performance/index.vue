@@ -43,7 +43,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { SupplierPerf } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditPerformanceDialog from "./add-edit-performance-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
@@ -130,24 +130,15 @@ const handleModalSuccess = () => {
 };
 
 // 删除
-const handleDelete = (row: SupplierPerf) => {
-  ElMessageBox.confirm(`确定要删除"${row.projName}"的业绩吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delPerf({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          handleRefresh();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: SupplierPerf) => {
+  await confirmAction({
+    message: `确定要删除"${row.projName}"的业绩吗？`,
+    action: () => supplierApi.delPerf({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => handleRefresh(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 
 // watch(

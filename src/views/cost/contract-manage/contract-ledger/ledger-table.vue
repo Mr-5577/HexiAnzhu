@@ -9,10 +9,8 @@
               clearable filterable />
           </el-form-item>
           <el-form-item label="合同状态" prop="conStatus">
-            <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable multiple collapse-tags
-              style="width: 220px">
-              <el-option v-for="item in ConStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.conStatus" :options="ConStatusEnum" multiple placeholder="请选择合同状态"
+              :width="'220px'" />
           </el-form-item>
           <el-form-item label="产值确认方式" prop="payMethod">
             <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
@@ -80,7 +78,7 @@
       <template #action="{ row }">
         <!-- 外部常驻按钮 -->
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -91,7 +89,7 @@
           台账详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           删除
         </el-button>
       </template>
@@ -117,12 +115,13 @@ import {
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums.ts"
 import { HConMain } from "@/types/cost/contract-manage/contract-ledger-type";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
 import BaseInput from "@/components/base/base-input.vue";
+import { confirmAction } from "@/utils/confirm-action";
 
 defineOptions({ name: "contract-ledger-table" });
 
@@ -141,7 +140,7 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 // 是否选中项目
 const isSelectedProject = computed(() => {
   return props.selectedData?.dataType === 1;
@@ -304,18 +303,17 @@ const handleBookDetail = (row: HConMain) => {
   });
 };
 
-const handleDelete = (row: HConMain) => {
-  ElMessageBox.confirm(`确定删除“${row.conName}”合同吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await contractLedgerApi.delContractLedger({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: HConMain) => {
+  await confirmAction({
+    message: `确定删除“${row.conName}”合同吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => contractLedgerApi.delContractLedger({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 
 // 获取项目列表

@@ -14,9 +14,8 @@
             <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="[queryParams.segId]" width="220px" />
           </el-form-item>
           <el-form-item label="审批状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 220px">
-              <el-option v-for="item in conBillStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.status" :options="conBillStatusEnum" placeholder="请选择状态"
+              :width="'220px'" />
           </el-form-item>
 
           <el-form-item label="创建日期" prop="time">
@@ -57,12 +56,10 @@
         </template>
 
         <template #action="{ row }">
-          <el-button type="primary" link @click="handleEdit(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+          <el-button type="primary" link @click="handleEdit(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
             编辑
           </el-button>
-          <el-button type="danger" link @click="handleDelete(row)"
-            :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+          <el-button type="danger" link @click="handleDelete(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
             删除
           </el-button>
           <el-button type="primary" link @click="handleDetail(row)">
@@ -76,25 +73,26 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { useRouter } from "vue-router";
-import { useUserStore } from "@/stores/user-store";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
-import { roleApi } from "@/api/system/role-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import SegSelector from "@/components/business/seg-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 defineOptions({ name: "cst-process" });
 
 const router = useRouter();
-const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   projId: undefined,
@@ -115,8 +113,6 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-// 人员树形结构数据
-const empTreeData = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -217,31 +213,20 @@ const handleDetail = ({ id }) => {
   });
 };
 // 删除
-const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定删除这条数据吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await cstProcessApi.delCstProcess({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        resetPagination();
-        getDataList();
-      }
-    })
-    .catch(() => { });
-};
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  // console.log("获取人员列表", res);
-  if (res.code === 200) {
-    empTreeData.value = res.data || [];
-  }
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: `确定删除这条数据吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => cstProcessApi.delCstProcess({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 
 onMounted(async () => {
-  // await Promise.all([getEmpTreeData()]);
   getDataList();
 });
 </script>

@@ -65,6 +65,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type { HCstProjectCostM } from "@/types/cost/cost-setting/goal-cost-type.ts";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api.ts";
@@ -196,24 +197,17 @@ const handleEdit = (row: HCstProjectCostM) => {
 
 // 删除
 const handleDelete = async (row: HCstProjectCostM) => {
-  try {
-    await ElMessageBox.confirm(`确定删除版本"${row.versionNo}"吗？`, "提示", {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
-
-    const res = await goalCostApi.delProjectCostM({ id: row.id });
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
+  await confirmAction({
+    message: `确定删除版本"${row.versionNo}"吗？`,
+    confirmButtonText: "确认",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => goalCostApi.delProjectCostM({ id: row.id }),
+    onSuccess: () => {
       getDataList();
-    }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("删除失败:", error);
-      ElMessage.error("删除失败");
-    }
-  }
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 提交审批
 const handleApprove = async (row: HCstProjectCostM) => {
@@ -271,7 +265,7 @@ const handleCancel = async (row: HCstProjectCostM) => {
         id: row.id,
       });
       if (res.code === 200) {
-        ElMessage.success("提交成功");
+        ElMessage.success("作废成功");
         getDataList();
       }
     } catch (error) {

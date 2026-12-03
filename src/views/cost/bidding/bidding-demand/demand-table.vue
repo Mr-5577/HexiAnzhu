@@ -46,10 +46,10 @@
       </template>
 
       <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0">
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
           编辑
         </el-button>
-        <el-button type="danger" link @click="handleDelete(row)" :disabled="row.status != 0">
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="!canOperate(row, { allowStatus: [0] })">
           删除
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -62,7 +62,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api.ts";
@@ -70,6 +71,7 @@ import { approvalStatusEnum } from "@/constants/bidding/enums.ts";
 import { roleApi } from "@/api/system/role-api.ts";
 import { dateUtil } from "@/utils/date-util";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "demand-table" });
 
@@ -85,6 +87,8 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const tableLoading = ref(false);
 const currentPage = ref<number>(1);
@@ -218,16 +222,16 @@ const handleDetail = (row) => {
   });
 };
 
-const handleDelete = ({ bidBillId }) => {
-  ElMessageBox.confirm("确定删除该招标需求吗？", "提示", { type: "warning" })
-    .then(async () => {
-      const res = await biddingManageApi.delDemand({ billId: bidBillId });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async ({ bidBillId }) => {
+  await confirmAction({
+    message: "确定删除该招标需求吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => biddingManageApi.delDemand({ billId: bidBillId }),
+    onSuccess: () => {
+      getDataList();
+    },
+  });
 };
 
 // 获取人员树形数据(包含离职)

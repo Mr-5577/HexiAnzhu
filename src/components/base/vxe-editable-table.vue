@@ -74,7 +74,7 @@ import {
 } from "vue";
 import { Refresh, Edit } from "@element-plus/icons-vue";
 import type { VxeGridInstance, VxeGridProps } from "vxe-table";
-import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
+import { BigNumber, formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
 
 // ===================== 类型定义 =====================
@@ -206,6 +206,8 @@ export interface EditableColumn {
     optionValueField?: string;
     /** 是否多选（仅 select 类型有效） */
     multiple?: boolean;
+    /** 是否可过滤（仅 select 类型有效） */
+    filterable?: boolean;
     /** 数字间隔 */
     step?: number;
     /** 数字输入类型：'number' | 'integer' | 'float'，默认 'float' */
@@ -245,15 +247,6 @@ export interface EditableColumn {
     showSummary?: boolean;
     /** 汇总合计保留的小数位数 */
     decimalPlaces?: number;
-    /** 合计配置（高级用法，可指定类型和自定义函数） */
-    summary?: {
-        /** 合计类型：sum | avg | count | custom */
-        type: "sum" | "avg" | "count" | "custom";
-        /** 自定义合计函数，当 type 为 custom 时使用 */
-        customFunc?: (values: any[]) => any;
-        /** 合计值的格式化器 */
-        formatter?: (value: any) => string;
-    };
 }
 
 /**
@@ -508,6 +501,15 @@ const scheduleFooterUpdate = () => {
     });
 };
 
+// 切换为只读时关闭进行中的编辑，避免编辑器残留
+watch(
+    () => props.readonly,
+    (readonly) => {
+        if (readonly) (gridRef.value as any)?.clearEdit?.();
+    },
+    { flush: "post" },
+);
+
 /**
  * 仅开启合计时创建深度监听：父组件程序化改写行字段（如按比例分摊应付）也能刷新合计。
  * 未开启合计的表格不创建该监听，避免深度遍历开销。
@@ -637,6 +639,20 @@ const cellClassName = ({ row, column }: any): string => {
     return "";
 };
 /**
+ * 是否存在需要禁用态样式的列。
+ * 没有 disabled 配置时不挂 cellClassName，省掉每个单元格一次回调。
+ */
+const hasDisabledColumn = computed(() => {
+    const walk = (cols: EditableColumn[]): boolean =>
+        cols.some(
+            (c) =>
+                typeof c.disabled === "function" ||
+                c.disabled === true ||
+                (!!c.children?.length && walk(c.children)),
+        );
+    return walk(props.columns);
+});
+/**
  * 编辑配置
  */
 const editConfig: any = computed(() => {
@@ -731,7 +747,7 @@ const computedHeight = computed(() => {
 const gridOptions = computed<VxeGridProps>(() => ({
     border: props.border,
     // 禁用（被 locked）的单元格加样式类，做"点击前可见"的视觉提示
-    cellClassName: cellClassName as any,
+    cellClassName: hasDisabledColumn.value ? (cellClassName as any) : undefined,
     stripe: props.stripe,
     showOverflow: true, // 全局开启内容溢出显示 tooltip
     showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
@@ -875,8 +891,8 @@ const getEditRender = (col: EditableColumn): any => {
                 options: getOptions(col),
                 props: {
                     ...commonProps,
-                    multiple: col.multiple || false,
-                    filterable: true,
+                    multiple: col.multiple ?? false,
+                    filterable: col.filterable ?? true,
                 },
             };
         }
@@ -1242,9 +1258,14 @@ const convertColumn = (col: EditableColumn): any => {
             col.formatter!(params.cellValue, params.row);
     }
 
-    // 添加点击样式
+    // 添加点击样式：仅当单元格有内容时才加类，避免空单元格也出现下划线与手型光标
     if (col.clickable) {
-        baseCol.className = "clickable-cell";
+        baseCol.className = (params: any) => {
+            if (!col.prop) return "clickable-cell";
+            const raw = (params.row || {})[col.prop];
+            const text = typeof col.formatter === "function" ? col.formatter(raw, params.row) : raw;
+            return text === null || text === undefined || text === "" ? "" : "clickable-cell";
+        };
     }
 
     return baseCol;
@@ -1262,7 +1283,10 @@ const computedColumns = computed(() => {
 /**
  * 递归获取所有叶子列（用于合计计算）
  */
+const leafColumnsCache = new WeakMap<EditableColumn[], EditableColumn[]>();
 const getAllLeafColumns = (cols: EditableColumn[]): EditableColumn[] => {
+    const cached = leafColumnsCache.get(cols);
+    if (cached) return cached;
     let leaves: EditableColumn[] = [];
     cols.forEach((col) => {
         if (col.children?.length) {
@@ -1271,15 +1295,15 @@ const getAllLeafColumns = (cols: EditableColumn[]): EditableColumn[] => {
             leaves.push(col);
         }
     });
+    leafColumnsCache.set(cols, leaves);
     return leaves;
 };
 
 /**
- * 默认合计方法（加强版）
+ * 默认合计方法
  *
- * 支持两种配置方式：
- * 1. 简写：`showSummary: true` → 对数值列求和
- * 2. 高级：`summary: { type: 'sum' | 'avg' | 'count' | 'custom', customFunc?, formatter? }`
+ * 仅对配置了 `showSummary: true` 的叶子列求和，并按 `decimalPlaces` 格式化。
+ * 如需 avg / count / 自定义算法，请通过组件的 `footerMethod` 接管。
  *
  * 注意：合计行仅对叶子列（没有 children 的列）生效，多级表头会自动展平。
  */
@@ -1301,66 +1325,63 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
             return "合计";
         }
 
-        // 检查是否有合计配置（优先使用 summary 对象，其次使用 showSummary 布尔）
-        const hasSummary = !!(col.summary || col.showSummary);
-        if (!hasSummary) return "";
+        // 未开启合计的列留空
+        if (!col.showSummary) return "";
 
-        // 提取数值
-        // 使用 BigNumber 提取数值（避免精度丢失）
-        const bnValues = calcData
-            .map((row) => toBig(row[col.prop] ?? 0))
-            .filter((bn) => bn.isFinite() && !bn.isNaN());
-
-        let result: BigNumber;
-
-        // 如果配置了 summary 对象，按类型计算
-        if (col.summary) {
-            switch (col.summary.type) {
-                case "sum":
-                    result = bigSum(bnValues);
-                    break;
-                case "avg":
-                    result = bnValues.length
-                        ? bigSum(bnValues).dividedBy(bnValues.length)
-                        : new BigNumber(0);
-                    break;
-                case "count":
-                    result = new BigNumber(bnValues.length);
-                    break;
-                case "custom":
-                    // 自定义函数需要返回 BigNumber 或可转换的值
-                    const customResult = col.summary.customFunc?.(bnValues.map((bn) => bn.toNumber())) ?? 0;
-                    result = toBig(customResult);
-                    break;
-                default:
-                    result = new BigNumber(0);
-            }
-            // 如果有自定义格式化器，使用它
-            if (col.summary.formatter) {
-                return col.summary.formatter(result.toNumber());
-            }
-        } else if (col.showSummary) {
-            // 简写模式：只求和
-            result = bigSum(bnValues);
-        } else {
-            return "";
+        // 单次遍历累加，避免每列 map + filter 产生中间数组
+        let sum = new BigNumber(0);
+        for (const row of calcData) {
+            const bn = toBig(row[col.prop] ?? 0);
+            if (!bn.isFinite() || bn.isNaN()) continue;
+            sum = sum.plus(bn);
         }
 
-        // 默认格式化：千分位 + 两位小数（若为整数则保留两位小数）
-        // 如果希望不同格式，请在列配置中使用 summary.formatter 覆盖
-        return formatThousandWithPlaces(result.toNumber(), col.decimalPlaces || 2);
+        // 统一格式化：千分位 + decimalPlaces（默认 2 位）
+        return formatThousandWithPlaces(sum.toNumber(), col.decimalPlaces || 2);
     });
 
     return [sumRow]; // 返回二维数组，支持多行合计
 };
 
 
-// 编辑快照直接挂在行对象上（Symbol 不可枚举，不影响 JSON/遍历）
-const EDIT_SNAPSHOT_KEY = Symbol("__edit_snapshot__");
+// 编辑快照：以行对象为 key 的 WeakMap，避免污染业务数据、避免多实例共享同一快照
+const editSnapshotMap = new WeakMap<any, Record<string, any>>();
 /**
  * 空值归一化：null / undefined → ''，避免同一"空"值因类型不同被判为变更
  */
 const normalizeEmpty = (v: any) => (v === null || v === undefined ? "" : v);
+
+/**
+ * 下拉 / 级联编辑器进入编辑后自动展开面板
+ * 背景：filterable 的 el-select 聚焦不会展开、el-cascader 聚焦也不展开，
+ * 导致用户第一次点击只是进入编辑态，还要再点一次才能看到选项。
+ * 这里在编辑器渲染完成后补一次点击，让首次点击即可展开。
+ */
+const autoOpenEditorPicker = (row: any, column: any) => {
+    const col = findColumnByField(props.columns, column.field);
+    if (!col || (col.editType !== "select" && col.editType !== "cascader")) return;
+    if (col.editable === false || resolveDisabled(col, row)) return;
+    nextTick(() => {
+        // 再等一帧，确保编辑器已完成挂载
+        requestAnimationFrame(() => {
+            const cell = (gridRef.value as any)?.getCellElement?.(row, column) as HTMLElement | null;
+            if (!cell) return;
+            const trigger = cell.querySelector(
+                ".el-select__wrapper, .el-cascader, .el-input__wrapper",
+            ) as HTMLElement | null;
+            if (!trigger) return;
+            // 已展开时不重复触发，避免"刚展开又被点关"
+            const expanded =
+                trigger.getAttribute("aria-expanded") === "true" ||
+                !!trigger.querySelector('input[aria-expanded="true"]');
+            if (expanded) return;
+            // 模拟一次鼠标点击，触发展开（不改变已有焦点）
+            trigger.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+            trigger.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+            trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        });
+    });
+};
 
 /**
  * 单元格进入编辑状态：记录旧值
@@ -1369,15 +1390,20 @@ const handleEditActived = ({ row, column }: any) => {
     if (!column?.field) return;
     const value = row[column.field];
 
-    // 惰性创建快照对象
-    if (!(row as any)[EDIT_SNAPSHOT_KEY]) {
-        (row as any)[EDIT_SNAPSHOT_KEY] = Object.create(null);
+    // 惰性创建快照对象（WeakMap 隔离到当前表格实例）
+    let snapshot = editSnapshotMap.get(row);
+    if (!snapshot) {
+        snapshot = Object.create(null);
+        editSnapshotMap.set(row, snapshot);
     }
 
-    (row as any)[EDIT_SNAPSHOT_KEY][column.field] =
+    snapshot[column.field] =
         value !== null && typeof value === "object"
             ? JSON.parse(JSON.stringify(value))
             : value;
+
+    // 下拉 / 级联：进入编辑后自动展开，避免需要点击两次
+    autoOpenEditorPicker(row, column);
 };
 
 /**
@@ -1389,14 +1415,14 @@ const handleEditClosed = (params: any) => {
     if (!column?.field) return;
 
     const field = column.field;
-    const snapshot = (row as any)[EDIT_SNAPSHOT_KEY];
+    const snapshot = editSnapshotMap.get(row);
     const oldValue = snapshot ? snapshot[field] : undefined;
 
     // 清掉当前字段的快照；没有待处理字段时整块释放
     if (snapshot) {
         delete snapshot[field];
         if (Object.keys(snapshot).length === 0) {
-            delete (row as any)[EDIT_SNAPSHOT_KEY];
+            editSnapshotMap.delete(row);
         }
     }
 

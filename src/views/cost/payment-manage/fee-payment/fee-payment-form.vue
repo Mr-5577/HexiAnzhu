@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
 
     <div class="form-scroll-area">
@@ -26,23 +26,15 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="费用类型" prop="finaTypeId" required>
-                <el-cascader v-model="formData.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'finaTypeName',
-                  children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
+                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
+                  label-key="finaTypeName" placeholder="请选择费用类型" :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="请款类型" prop="reqType" required>
-                <el-select v-model="formData.reqType" placeholder="请选择" style="width: 100%" :disabled="isReadonly"
-                  @change="changeReqType">
-                  <el-option v-for="item in ReqTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.reqType" :options="ReqTypeEnum" placeholder="请选择请款类型" :width="'100%'"
+                  :clearable="false" :disabled="isReadonly" @change="changeReqType" />
               </el-form-item>
             </el-col>
 
@@ -195,7 +187,8 @@
 
         <!-- 发票冲账明细（仅来票冲账展示） -->
         <invoice-split-card ref="invcSplitRef" v-model="invcSplitTable" v-if="isOffsetByInvoice"
-          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_FEE" card-id="card-invcSplit" />
+          :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_FEE"
+          card-id="card-invcSplit" />
 
         <!-- 佣金明细表 -->
         <FormCard ref="brokAnnexCardRef" id="card-brokAnnex" icon="📊" title="佣金明细表"
@@ -245,7 +238,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed, useTemplateRef, watch, nextTick } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
@@ -279,6 +273,11 @@ import { useGoBack } from "@/composables/use-go-back";
 import { invcRecognitionRefresh, useInvoiceRecognition } from "@/composables/use-Invc-verif";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import { formType } from "@/types/form/form-types";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "fee-payment-form" });
 
@@ -1068,6 +1067,17 @@ const backfillData = async (data) => {
   annexBrokFileList.value = annexBrokList || []
 };
 
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.NCON_FEE,
+  billData,
+  formData,
+  bizIdSource: paymentData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 // ==================== 构建保存参数 ====================
 const buildSaveParams = () => {
   const bill = {
@@ -1406,16 +1416,8 @@ const handleSubmit = async () => {
       const res = await feePaymentApi.submitFeePayment(params);
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功,已发起审批！");
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: res.data,
-        });
+        await openApproval(res.data, { delay: 800, rethrow: true });
         goBack();
-
-        if (redirectRes.code === 200 && redirectRes.data) {
-          setTimeout(() => {
-            window.open(redirectRes.data, "_blank");
-          }, 800);
-        }
       }
     } finally {
       submitLoading.value = false;
@@ -1428,60 +1430,44 @@ const handleSubmit = async () => {
 
 // ==================== 删除 ====================
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await feePaymentApi.delFeePayment({ id: props.feePaymentId });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => feePaymentApi.delFeePayment({ id: props.feePaymentId }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 
 // ==================== 作废 ====================
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await feePaymentApi.voidFeePayment({
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () =>
+      feePaymentApi.voidFeePayment({
         id: props.feePaymentId,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 
 // ==================== 查看流程 ====================
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 const handleFileSuccess = (file: any) => {

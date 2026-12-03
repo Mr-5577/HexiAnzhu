@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
@@ -167,7 +167,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, useTemplateRef } from "vue";
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from "element-plus";
+import { ElMessage, type FormInstance, type FormRules } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-price-api";
@@ -182,6 +183,9 @@ import { commonApi } from "@/api/cost/common-api";
 import { formType } from "@/types/form/form-types";
 import { useGoBack } from "@/composables/use-go-back";
 import { toBig } from "@/utils/big-number";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "engineering-price-form" });
 
@@ -466,6 +470,16 @@ const loadDetail = async () => {
   }
 };
 
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_GCHJ,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 // 构建参数
 const buildParams = () => {
   const params = {
@@ -535,16 +549,8 @@ const handleSubmit = async () => {
     const res = await engineeringPriceApi.submitAuditPrice(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
     console.error("表单验证失败:", error);
@@ -553,54 +559,37 @@ const handleSubmit = async () => {
   }
 };
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await engineeringPriceApi.delAuditPrice(auditPriceId.value);
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => engineeringPriceApi.delAuditPrice(auditPriceId.value),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 }
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await engineeringPriceApi.voidAuditPrice(auditPriceId.value);
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => engineeringPriceApi.voidAuditPrice(auditPriceId.value),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 }
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 }
 
 // 生成单据编号

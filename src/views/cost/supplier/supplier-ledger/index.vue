@@ -101,7 +101,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Search, Folder } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
 import { buildTree } from "@/utils/tree";
@@ -308,24 +309,15 @@ const handleEdit = (row: Supplier) => {
     query: { mode: "edit", supplierId: row.id },
   });
 };
-const handleDelete = (row: Supplier) => {
-  ElMessageBox.confirm(`确定要删除供应商"${row.supName}"吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delSupplier({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getSupplierTypeList();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: Supplier) => {
+  await confirmAction({
+    message: `确定要删除供应商"${row.supName}"吗？`,
+    action: () => supplierApi.delSupplier({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getSupplierTypeList(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 const handleViewDetail = (row: Supplier) => {
   router.push({

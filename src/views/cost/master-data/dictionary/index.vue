@@ -122,7 +122,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import DictItemTable from "./dict-item-table.vue";
 import AddEditGroupDialog from "./add-edit-group-dialog.vue";
@@ -229,29 +230,19 @@ const handleDelGroup = async (data: DictGroupTreeNode) => {
     ElMessage.warning("请先删除子分组");
     return;
   }
-  try {
-    ElMessageBox.confirm(`确定删除分组"${data.groupName}"吗？`, "提示", {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    })
-      .then(async () => {
-        const res = await dictionaryApi.delDictM({ id: data.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDictGroupData();
-          // 如果删除的是当前选中的字典组则清除选中状态
-          if (selectedGroupId.value === data.id) {
-            selectedGroupId.value = null;
-          }
-        } else {
-          ElMessage.error(res.msg || "删除失败");
-        }
-      })
-      .catch(() => {});
-  } catch (error) {
-    console.error("删除失败:", error);
-  }
+  await confirmAction({
+    message: `确定删除分组"${data.groupName}"吗？`,
+    action: () => dictionaryApi.delDictM({ id: data.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getDictGroupData();
+      // 如果删除的是当前选中的字典组则清除选中状态
+      if (selectedGroupId.value === data.id) {
+        selectedGroupId.value = null;
+      }
+    },
+  });
 };
 
 // 切换分组状态

@@ -100,6 +100,8 @@ watch(
 );
 
 const handlePick = () => {
+  // 如果只读或禁用，则不触发选择事件
+  if (props.readonly || props.disabled || formDisabled.value) return;
   emit("pick");
 };
 

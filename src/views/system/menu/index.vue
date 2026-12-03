@@ -123,7 +123,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Delete, EditPen, Plus, Sort } from "@element-plus/icons-vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 
 import AddEditMenu from "./add-edit-menu.vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
@@ -210,20 +210,15 @@ const handleAddEditMenu = (menu: MenuItem, type: string) => {
   }
   modalVisible.value = true;
 };
-const handleDelete = (menu: MenuItem) => {
-  ElMessageBox.confirm(`是否确认删除名称为"${menu.title}"的数据项？`, "删除", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await menuApi.delMenu({ ...menu, isDel: true });
-      if (res.code === 200) {
-        ElMessage.success("删除成功！");
-        getDataList();
-      }
-    })
-    .catch(() => {});
+const handleDelete = async (menu: MenuItem) => {
+  await confirmAction({
+    message: `是否确认删除名称为"${menu.title}"的数据项？`,
+    title: "删除",
+    action: () => menuApi.delMenu({ ...menu, isDel: true }),
+    successMessage: "删除成功！",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+  });
 };
 const handleSubmit = (form: MenuForm) => {
   console.log("提交的表单数据:", form);

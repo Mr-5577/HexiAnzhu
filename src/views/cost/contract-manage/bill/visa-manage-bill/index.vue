@@ -75,14 +75,14 @@
 
                 <template #action="{ row }">
                     <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="!canOperate(row, { allowStatus: [0] })">
                         编辑
                     </el-button>
                     <el-button type="primary" link class="row-link" @click="handleDetail(row)">
                         详情
                     </el-button>
                     <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-                        :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="!canOperate(row, { allowStatus: [0] })">
                         删除
                     </el-button>
                 </template>
@@ -93,12 +93,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
@@ -120,7 +121,7 @@ const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const exportLoading = ref(false);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     conId: undefined,
@@ -266,21 +267,18 @@ const handleDetail = ({ id }) => {
 };
 
 // 删除
-const handleDelete = ({ id }) => {
-    ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-        .then(async () => {
-            try {
-                const res = await visaManagementApi.delVisa({ id: id });
-                if (res.code === 200) {
-                    ElMessage.success("删除成功");
-                    resetPagination();
-                    getDataList();
-                }
-            } catch (error) {
-                console.error("删除失败:", error);
-            }
-        })
-        .catch(() => { });
+const handleDelete = async ({ id }) => {
+    await confirmAction({
+      message: "确定删除该数据吗？",
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () => visaManagementApi.delVisa({ id: id }),
+      onSuccess: () => {
+        resetPagination();
+        getDataList();
+      },
+      onException: (error) => console.error("删除失败:", error),
+    });
 };
 onMounted(() => {
     getDataList();

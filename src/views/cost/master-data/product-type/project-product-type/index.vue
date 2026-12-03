@@ -45,7 +45,8 @@
 <script setup lang="ts">
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { productTypeApi } from "@/api/cost/master-data/product-type-api.ts";
 import type { ProductProjDetail } from "@/types/cost/master-data/product-type.ts";
 import AddEditProjectTypeDialog from "./add-edit-project-type-dialog.vue";
@@ -196,26 +197,18 @@ const handleEnabledChange = async (row: ProductProjDetail) => {
  * 删除
  */
 const handleDelete = async (row: ProductProjDetail) => {
-  await ElMessageBox.confirm(`确定移除产品"${row.prodName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
+  await confirmAction({
+    message: `确定移除产品"${row.prodName}"吗？`,
+    action: () =>
+      productTypeApi.delProductProj({
+        projId: queryParams.value.projId,
+        prodId: row.id,
+      }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => getProjectProductList(),
+    onException: (error) => console.error("删除失败:", error),
   });
-
-  try {
-    const res = await productTypeApi.delProductProj({
-      projId: queryParams.value.projId,
-      prodId: row.id,
-    });
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
-      getProjectProductList();
-    } else {
-      ElMessage.error(res.msg || "删除失败");
-    }
-  } catch (error) {
-    console.error("删除失败:", error);
-  }
 };
 
 /**

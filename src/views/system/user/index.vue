@@ -78,6 +78,12 @@
             <el-tab-pane label="登录令牌" name="userKey">
               <UserKey />
             </el-tab-pane>
+            <el-tab-pane label="超管模式" name="superAdmin" v-if="currentIsSuperAdmin">
+              <el-alert class="tip" type="warning" :closable="false" title=""
+                description="此处的超管模式仅用于前端控制，不会影响后端权限判断" />
+              <el-switch v-model="isSuperAdmin" active-text="启用超管模式" inactive-text="禁用超管模式"
+                style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949" />
+            </el-tab-pane>
           </el-tabs>
         </el-card>
       </el-col>
@@ -103,6 +109,15 @@ defineOptions({ name: "user" });
 
 const route = useRoute();
 const selectedTab = ref<string>("roleInfo");
+
+// 当前用户是否是超管，这个由角色来定义，不随前端更改而变化
+const currentIsSuperAdmin = computed(() => userStore.roleList?.some((role) => role?.isSuper));
+
+// 是否开启超管模式，这个是前端的超管状态，由超管用户自己控制，此状态仅作为前端的权限控制依据，不会影响后端的权限判断
+const isSuperAdmin = computed({
+  get: () => userStore.isSuperAdmin,
+  set: (value: boolean) => { userStore.isSuperAdmin = value },
+});
 
 onMounted(() => {
   const activeTab = route.params?.activeTab as string;

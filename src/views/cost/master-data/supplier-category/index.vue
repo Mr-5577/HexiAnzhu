@@ -49,7 +49,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type {
   SupplierType,
@@ -154,19 +155,13 @@ const handleDelete = async (row: SupplierTypeTreeNode) => {
     ElMessage.warning("请先删除所有子分类");
     return;
   }
-  ElMessageBox.confirm(`确定删除分类"${row.supTypeName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await supTypeApi.delSupType({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+  await confirmAction({
+    message: `确定删除分类"${row.supTypeName}"吗？`,
+    action: () => supTypeApi.delSupType({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+  });
 };
 
 // 启用/禁用

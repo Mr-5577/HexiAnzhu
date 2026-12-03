@@ -6,7 +6,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAddMode"
       :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <!-- ============ 表单滚动区 ============ -->
     <div class="form-scroll-area">
@@ -109,14 +109,9 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="甲方签约公司" prop="companyId" required>
-                <el-cascader v-model="formData.companyId" :options="companyOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'compName',
-                  children: 'children',
-                }" placeholder="请选择签约公司" style="width: 100%" clearable @change="changeCompany" />
+                <BaseEnumSelect v-model="formData.companyId" :options="companyOptions" :valueKey="'id'"
+                  :labelKey="'compName'" placeholder="请选择签约公司" :disabled="isReadonly" :width="'100%'"
+                  @change="changeCompany" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -134,16 +129,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="甲方经办人" prop="agentId" required>
-                <el-cascader ref="projCascaderRef" v-model="formData.agentId" :options="empTreeOptions"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'click',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'orgId',
-                    label: 'orgName',
-                    children: 'children',
-                    leaf: (data) => data.dataType === 0,
-                  }" placeholder="请选择经办人" style="width: 100%" clearable filterable />
+                <BaseEnumCascader v-model="formData.agentId" :options="empTreeOptions" value-key="orgId"
+                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -381,6 +368,7 @@ const {
   handleDelete,
   handleCancel,
   handleViewProcess,
+  handleArchiving,
   resetForm,
   initData,
   // 价款

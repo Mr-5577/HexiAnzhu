@@ -150,4 +150,12 @@ export const commonApi = {
   getFileStream: (params: { annexId: number }) => {
     return http.getFileBlob("/system/downloadAnnex", params);
   },
+  /**
+   * @name 查询发票识别结果（OCR识别结果+validate查验返回结果）
+   * @param data.bizCode - 业务编码
+   * @param data.invMid - 发票主表ID
+   */
+  getInvoiceOcrRes: (data: { bizCode: string; invMid: number }) => {
+    return http.post("/system/getInvoiceOcrRes", data);
+  },
 };

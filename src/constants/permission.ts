@@ -66,6 +66,7 @@ export const PERMISSIONS = {
   PAY_LEDGER_REG: "payment-ledger:register", // 付款台账-登记
   PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-入账
   PAY_LEDGER_REVOKE: "payment-ledger:revoke", // 付款台账-入账撤回
+  INVOICE_MANAGE_VERIFY: "invoice-manage:verify", // 发票管理-发票查验
   INVOICE_MANAGE_PASS: "invoice-manage:pass", // 发票管理-人工通过
   INVOICE_MANAGE_REJECT: "invoice-manage:reject", // 发票管理-人工驳回
 

@@ -35,7 +35,8 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api.ts";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
@@ -114,45 +115,34 @@ const batchDelete = async () => {
     ElMessage.warning("请至少选择一条数据进行删除！");
     return;
   }
-  ElMessageBox.confirm(
-    `确定删除选中的 ${dataList.length} 条数据吗？`,
-    "批量删除",
-    {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    }
-  )
-    .then(async () => {
-      const deleteData = dataList.map((item) => ({
-        id: item.id,
-        isDel: true,
-      }));
-      const params = {
+  await confirmAction({
+    title: "批量删除",
+    message: `确定删除选中的 ${dataList.length} 条数据吗？`,
+    action: () =>
+      roleApi.editRoleDataPowerUserList({
         roleId: props.roleId,
         isSuper: props.isSuper,
-        listUser: deleteData,
-      };
-      const res = await roleApi.editRoleDataPowerUserList(params);
-      if (res.code === 200) {
-        ElMessage.success("删除成功！");
-        // 清空选择
-        selectionData.value = [];
-        // 重新获取列表
-        getDataList();
-      }
-    })
-    .catch(() => { });
+        listUser: dataList.map((item) => ({
+          id: item.id,
+          isDel: true,
+        })),
+      }),
+    successMessage: "删除成功！",
+    errorMessage: false,
+    onSuccess: () => {
+      // 清空选择
+      selectionData.value = [];
+      // 重新获取列表
+      getDataList();
+    },
+  });
 };
 
 const handleDelete = async (row: any) => {
-  ElMessageBox.confirm("确定要删除选中的数据吗?", "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const params = {
+  await confirmAction({
+    message: "确定要删除选中的数据吗?",
+    action: () =>
+      roleApi.editRoleDataPowerUserList({
         isSuper: true,
         roleId: row.roleId,
         listUser: [
@@ -162,29 +152,16 @@ const handleDelete = async (row: any) => {
             isDel: true,
           },
         ],
-      };
-      const res = await roleApi.editRoleDataPowerUserList(params);
-      if (res.code === 200) {
-        ElMessage.success("删除成功！");
-        // 重新获取列表
-        getDataList();
-      }
-    })
-    .catch(() => { });
+      }),
+    successMessage: "删除成功！",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+  });
 };
 const handleSuccess = () => {
   getDataList();
 };
-// 人员树形结构数据
-const empTreeData = ref([]);
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  // 离职人员也允许被授权（其历史单据需要被授权人看到），故拉取时带上离职人员
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: true });
-  if (res.code === 200) {
-    empTreeData.value = markPowerTargetNames(res.data || [], "orgName", "（离职）");
-  }
-};
+
 watch(
   () => props.roleId,
   (val) => {

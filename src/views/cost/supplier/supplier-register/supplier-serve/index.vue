@@ -37,7 +37,8 @@
 <script setup lang="ts">
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, watch, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { SupplierSegment } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditServiceDialog from "./add-edit-service-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
@@ -137,24 +138,17 @@ const handleModalSuccess = async () => {
 };
 
 // 删除
-const handleDelete = (row: SupplierSegment) => {
-  ElMessageBox.confirm(`确定要删除该服务类别吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delSeg({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getSupplierServeData();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: SupplierSegment) => {
+  await confirmAction({
+    message: `确定要删除该服务类别吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => supplierApi.delSeg({ id: row.id }),
+    onSuccess: () => {
+      getSupplierServeData();
+    },
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 /**
  * 获取服务类别列表

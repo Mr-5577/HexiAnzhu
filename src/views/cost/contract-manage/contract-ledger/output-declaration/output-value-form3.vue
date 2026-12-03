@@ -394,7 +394,8 @@
 // 1. 依赖与类型导入
 // ============================================================
 import { ref, computed, onMounted, watch, nextTick, useTemplateRef } from "vue";
-import { ElMessage, ElMessageBox, type FormInstance } from "element-plus";
+import { ElMessage, type FormInstance } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
@@ -431,6 +432,9 @@ import { PERMISSIONS } from "@/constants/permission.ts";
 import * as XLSX from 'xlsx';
 import dayjs from "dayjs";
 import { useGoBack } from "@/composables/use-go-back";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "output-value-approval-form" });
 
@@ -1809,13 +1813,8 @@ const handleSubmit = async () => {
     const res = await outputDeclarationApi.submitProdVal(params);
     if (res.code === 200) {
       ElMessage.success("提交成功，已发起审批！");
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: res.data });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       goBack();
-      if (redirectRes.code === 200 && redirectRes.data) {
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
     emit("success", formData);
   } catch (error) {
@@ -1826,80 +1825,51 @@ const handleSubmit = async () => {
   }
 };
 
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await outputDeclarationApi.delProdVal({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => outputDeclarationApi.delProdVal({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await outputDeclarationApi.voidProdVal({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => outputDeclarationApi.voidProdVal({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: flowListData.value.wfFlowId });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
-  }
-};
-
-const handleArchiving = async () => {
-  if (isAdd.value) {
-    ElMessage.warning("请先保存再归档！");
     return;
   }
-  try {
-    const params = {
-      bizItemCode: formType.CON_PROD,
-      bizNo: billData.value.bizNo,
-      segId: formData.value.segId,
-      deptId: flowBaseData.value.deptId,
-      projId: formData.value.projId,
-      bizId: formData.value.id,
-      wfTitle: billData.value.bizTitle,
-    }
-    const res = await contractLedgerApi.oaWorkflowCallBackTest(params);
-    if (res.code === 200) {
-      ElMessage.success("归档成功！");
-    }
-  } catch (error) {
-    console.error("归档失败:", error);
-  }
-}
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
+};
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_PROD,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 // ============================================================
 // 16. 附件上传回调

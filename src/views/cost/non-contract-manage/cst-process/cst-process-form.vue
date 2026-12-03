@@ -5,7 +5,7 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
-      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
 
     <div class="form-scroll-area">
@@ -30,14 +30,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="费用类型" prop="finaTypeId" required>
-                <el-cascader v-model="formData.finaTypeId" :options="feeTypeOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'finaTypeName',
-                  children: 'children',
-                }" placeholder="请选择费用类型" style="width: 100%" filterable :disabled="isReadonly" />
+                <BaseEnumCascader v-model="formData.finaTypeId" :options="feeTypeOptions" value-key="id"
+                  label-key="finaTypeName" placeholder="请选择费用类型" :width="'100%'" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <!-- 预估税率、预估税额：仅费用类型所属大类为建安类时显示 -->
@@ -87,7 +81,6 @@
 import { ref, computed, watch, nextTick, onMounted, useTemplateRef } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
@@ -101,12 +94,16 @@ import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api";
 import { dateUtil } from "@/utils/date-util";
 import { buildTree } from "@/utils/tree";
 import { toBig, roundToTwo } from "@/utils/big-number";
+import { confirmAction } from "@/utils/confirm-action";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
 import { useGoBack } from "@/composables/use-go-back";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
 import { formType } from "@/types/form/form-types";
 
 defineOptions({ name: "cst-process-form" });
@@ -131,6 +128,7 @@ const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
+const { openApproval } = useOaApproval();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
@@ -441,6 +439,17 @@ const loadDetail = async () => {
     isBackfilling.value = false;
   }
 };
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.NCON_PROC,
+  billData,
+  formData,
+  bizIdSource: processData,
+  flowBaseData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
 const buildSaveParams = () => {
   let params = {
     bill: {
@@ -516,19 +525,10 @@ const handleSubmit = async () => {
     const submitRes = await cstProcessApi.submitCstProcess(params);
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,已发起审批！");
-      // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: submitRes.data,
-      });
+      // 生成OA审批页面重定向地址并延迟打开（等待当前页面返回）
+      await openApproval(submitRes.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
@@ -537,58 +537,35 @@ const handleSubmit = async () => {
 };
 // 删除
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await cstProcessApi.delCstProcess({ id: props.cstProcessId });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false, // 保持原逻辑：业务失败不弹提示，仅异常时打印日志
+    action: () => cstProcessApi.delCstProcess({ id: props.cstProcessId }),
+    onSuccess: () => goBack(),
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 // 作废
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await cstProcessApi.voidCstProcess({
-        id: props.cstProcessId,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => cstProcessApi.voidCstProcess({ id: props.cstProcessId }),
+    onSuccess: () => goBack(),
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 // 查看流程
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 // 生成事项编号
 const generateProcessNo = async () => {

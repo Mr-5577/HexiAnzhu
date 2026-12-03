@@ -46,14 +46,14 @@
 
         <template #action="{ row }">
           <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="!canOperate(row, { allowStatus: [0] })">
             编辑
           </el-button>
           <el-button type="primary" link class="row-link" @click="handleDetail(row)">
             详情
           </el-button>
           <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-            :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+            :disabled="!canOperate(row, { allowStatus: [0] })">
             删除
           </el-button>
         </template>
@@ -65,13 +65,14 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-price-api.ts";
 import { EngineeringPrice } from "@/types/cost/contract-manage/engineering-price-type.ts";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
@@ -85,7 +86,7 @@ const props = defineProps<{
 
 const route = useRoute();
 const router = useRouter();
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   conId: props.conId,
@@ -160,21 +161,18 @@ const handlePaginationChange = (params: any) => {
   pageSize.value = params.pageSize;
 };
 
-const handleDelete = (row: EngineeringPrice) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await engineeringPriceApi.delAuditPrice(row.id);
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          resetPagination();
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: EngineeringPrice) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => engineeringPriceApi.delAuditPrice(row.id),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 const resetPagination = () => {

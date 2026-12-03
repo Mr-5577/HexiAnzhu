@@ -68,7 +68,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { perfBondApi } from "@/api/cost/contract-manage/performance-bond-api";
@@ -191,17 +190,6 @@ const handleEdit = (row: any) => {
 
 // 删除
 const handleDelete = (row: any) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        ElMessage.success("删除成功");
-        resetPagination();
-        getDataList();
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
 };
 
 onMounted(() => {

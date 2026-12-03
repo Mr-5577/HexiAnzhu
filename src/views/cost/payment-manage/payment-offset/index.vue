@@ -15,8 +15,8 @@
                         <BaseEnumSelect v-model="queryParams.statusList" :options="conBillStatusEnum" multiple
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
-                    <el-form-item label="创建日期" prop="time">
-                        <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至"
+                    <el-form-item label="创建日期" prop="createDate">
+                        <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
@@ -53,11 +53,11 @@
                 </template>
                 <template #action="{ row }">
                     <el-button type="primary" link @click="handleEdit(row)"
-                        :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="!canOperate(row, { allowStatus: [0] })">
                         编辑
                     </el-button>
                     <el-button type="danger" link @click="handleDelete(row)"
-                        :disabled="row.status != 0 || row.createId !== userStore.userInfo.mdUserId">
+                        :disabled="!canOperate(row, { allowStatus: [0] })">
                         删除
                     </el-button>
                     <el-button type="primary" link @click="handleDetail(row)">
@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
@@ -84,17 +84,20 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { paymentOffsetApi } from "@/api/cost/payment-manage/payment-offset-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "payment-offset" });
 
 const router = useRouter();
 const userStore = useUserStore();
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
     segIdList: [],
     projIdList: [],
     statusList: [],
-    time: [],
+    createDate: [],
     keyWord: undefined,
 });
 const tableLoading = ref(false);
@@ -114,7 +117,7 @@ const columns: TableColumnItem[] = [
     { prop: "offsetReason", label: "冲销说明", width: 180 },
     { slots: { default: "status" }, label: "审批状态", width: 90 },
     { prop: "createName", label: "创建人", width: 100 },
-    { prop: "createDate", label: "创建日期", width: 120 },
+    { prop: "createDate", label: "创建日期", width: 150 },
     { label: "操作", width: 160, slots: { default: "action" }, fixed: "right" },
 ];
 // 手动分页
@@ -132,8 +135,8 @@ const getDataList = async () => {
             projIdList: queryParams.value.projIdList,
             segIdList: queryParams.value.segIdList,
             statusList: queryParams.value.statusList,
-            createDateStart: queryParams.value.time?.[0],
-            createDateEnd: queryParams.value.time?.[1],
+            createDateStart: queryParams.value.createDate?.[0],
+            createDateEnd: queryParams.value.createDate?.[1],
             keyWord: queryParams.value.keyWord,
         };
         const res = await paymentOffsetApi.getPayOffsetList(params);
@@ -165,7 +168,7 @@ const handleReset = () => {
         segIdList: [],
         projIdList: [],
         statusList: [],
-        time: [],
+        createDate: [],
         keyWord: undefined,
     };
     getDataList();
@@ -197,22 +200,19 @@ const handleDetail = ({ id }) => {
         },
     });
 };
-const handleDelete = (row) => {
+const handleDelete = async (row) => {
     if (!row.id) return;
-    ElMessageBox.confirm(`确定删除这条数据吗？`, "提示", {
-        type: "warning",
-    })
-        .then(async () => {
-            const res = await paymentOffsetApi.delPayOffset(row.id);
-            if (res.code === 200) {
-                ElMessage.success("删除成功");
-                resetPagination();
-                getDataList();
-            }
-        })
-        .catch((err) => {
-            console.log("err", err);
-        });
+    await confirmAction({
+        message: `确定删除这条数据吗？`,
+        successMessage: "删除成功",
+        errorMessage: false,
+        action: () => paymentOffsetApi.delPayOffset(row.id),
+        onSuccess: () => {
+            resetPagination();
+            getDataList();
+        },
+        onException: (error) => console.log("err", error),
+    });
 };
 onMounted(() => {
     getDataList();

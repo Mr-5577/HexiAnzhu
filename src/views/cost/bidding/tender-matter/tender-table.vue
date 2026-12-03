@@ -66,7 +66,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import AddEditTenderDialog from "./add-edit-tender-dialog.vue";
@@ -213,16 +214,16 @@ const handleDetail = (row: BidTender) => {
   });
 };
 
-const handleDelete = (row: BidTender) => {
-  ElMessageBox.confirm("确定删除该招标事项吗？", "提示", { type: "warning" })
-    .then(async () => {
-      const res = await biddingManageApi.delTender({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: BidTender) => {
+  await confirmAction({
+    message: "确定删除该招标事项吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => biddingManageApi.delTender({ id: row.id }),
+    onSuccess: () => {
+      getDataList();
+    },
+  });
 };
 
 const handleDialogSuccess = () => {

@@ -68,7 +68,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import AddEditUnitDialog from "./add-edit-unit-dialog.vue";
 import { manageunitApi } from "@/api/cost/master-data/management-unit-api.ts";
@@ -166,19 +167,13 @@ const handleDelete = async (row: ManageUnitTreeNode) => {
     ElMessage.warning("请先删除所有子分类");
     return;
   }
-  ElMessageBox.confirm(`确定删除“${row.mguName}”吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await manageunitApi.delManageunit({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => {});
+  await confirmAction({
+    message: `确定删除“${row.mguName}”吗？`,
+    action: () => manageunitApi.delManageunit({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+  });
 };
 
 // 分页变化

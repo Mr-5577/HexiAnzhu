@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { SupplierAnnex } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditAnnexDialog from "./add-edit-annex-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
@@ -132,24 +132,15 @@ const handleModalSuccess = () => {
 };
 
 // 删除
-const handleDelete = (row: SupplierAnnex) => {
-  ElMessageBox.confirm(`确定要删除资质"${row.annexName}"吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delAnnex({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          handleRefresh();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: SupplierAnnex) => {
+  await confirmAction({
+    message: `确定要删除资质"${row.annexName}"吗？`,
+    action: () => supplierApi.delAnnex({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => handleRefresh(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 
 // watch(

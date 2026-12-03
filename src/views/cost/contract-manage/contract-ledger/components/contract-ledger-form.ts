@@ -1,7 +1,8 @@
 // ============ 合同台账表单 Composable（重构版） ============
 // 业务逻辑层，整合拆分后的 useFormLayout / useOptionsLoader / useTableEditor / createContractFormRules
 import { ref, computed, watch, onMounted, nextTick } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
@@ -9,7 +10,6 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { commonApi } from "@/api/cost/common-api";
 import { manageunitApi } from "@/api/cost/master-data/management-unit-api";
 import { buildTree } from "@/utils/tree";
 import { useDict } from "@/composables/use-dict";
@@ -21,6 +21,7 @@ import { useMDStore } from "@/stores/md-store.ts";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import { useTagsStore } from "@/stores/tags-store";
 import { useGoBack } from "@/composables/use-go-back";
+import { useBillArchive } from "@/composables/use-bill-archive";
 
 // 拆分模块
 import type {
@@ -45,6 +46,7 @@ import { requiredRule } from "@/utils/form-rule-validate.ts";
 import { formType } from "@/types/form/form-types.ts";
 import { normalizeCode } from "@/utils/common.ts";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { useOaApproval } from "@/composables/use-oa-approval";
 
 export type { ContractFormProps, ContractFormEmits, ContractFormData };
 
@@ -58,6 +60,7 @@ export function useContractForm(
   const mdStore = useMDStore();
   const tagsStore = useTagsStore();
   const { goBack } = useGoBack();
+  const { openApproval } = useOaApproval();
 
   // ---- 模式 ----
   const mode = ref<"add" | "edit" | "detail">(props.mode ?? "add");
@@ -1118,18 +1121,9 @@ export function useContractForm(
       if (res.code === 200) {
         ElMessage.success("提交成功,已发起审批！");
         // 生成OA审批页面重定向地址
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: res.data,
-        });
+        await openApproval(res.data, { delay: 800, rethrow: true });
         // 提交成功后，关闭当前页面，跳转到单据列表页面
         goBack();
-
-        if (redirectRes.code === 200 && redirectRes.data) {
-          // 打开OA审批页面
-          setTimeout(() => {
-            window.open(redirectRes.data, "_blank");
-          }, 800);
-        }
       }
     } catch (error) {
       focusFirstError(error as Record<string, any>);
@@ -1164,60 +1158,45 @@ export function useContractForm(
 
   // 删除
   const handleDelete = async () => {
-    ElMessageBox.confirm("确定要删除吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    }).then(async () => {
-      try {
-        const res = await contractLedgerApi.delContractLedger({
+    await confirmAction({
+      message: "确定要删除吗？",
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () =>
+        contractLedgerApi.delContractLedger({
           id: formData.value.id,
-        });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
+        }),
+      onSuccess: () => {
+        goBack();
+      },
+      onException: (error) => console.error("删除失败:", error),
     });
   };
   // 作废
   const handleCancel = async () => {
-    ElMessageBox.confirm("确定要作废吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    }).then(async () => {
-      try {
-        const res = await contractLedgerApi.voidContractLedger(
+    await confirmAction({
+      message: "确定要作废吗？",
+      successMessage: "作废成功",
+      errorMessage: false,
+      action: () =>
+        contractLedgerApi.voidContractLedger(
           formData.value.id,
-        );
-        if (res.code === 200) {
-          ElMessage.success("作废成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("作废失败:", error);
-      }
+        ),
+      onSuccess: () => {
+        goBack();
+      },
+      onException: (error) => console.error("作废失败:", error),
     });
   };
 
   const handleViewProcess = async () => {
-    if (flowListData.value && flowListData.value?.wfFlowId) {
-      try {
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: flowListData.value.wfFlowId,
-        });
-        if (redirectRes.code === 200 && redirectRes.data) {
-          window.open(redirectRes.data, "_blank");
-        }
-      } catch (error) {
-        console.error("查看流程失败:", error);
-      }
-    } else {
+    if (!flowListData.value?.wfFlowId) {
       ElMessage.warning("暂无流程信息");
+      return;
     }
+    await openApproval(flowListData.value.wfFlowId, {
+      errorLabel: "查看流程失败",
+    });
   };
 
   // ---- 重置表单 ----
@@ -1275,6 +1254,16 @@ export function useContractForm(
     cstMData.value.allocDs = data?.allocDs || [];
   };
 
+  // ---- 归档（测试环境超管专用）----
+  const { handleArchiving } = useBillArchive({
+    bizItemCode: formType.CON_MAIN,
+    billData,
+    formData,
+    flowBaseData,
+    isAdd: isAddMode,
+    onSuccess: loadContractDetail,
+  });
+
   onMounted(() => {
     initData();
   });
@@ -1294,6 +1283,7 @@ export function useContractForm(
     handleDelete,
     handleCancel,
     handleViewProcess,
+    handleArchiving,
     resetForm,
     initData,
     // 价款

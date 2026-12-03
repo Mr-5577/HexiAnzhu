@@ -5,7 +5,8 @@
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
       :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
-      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess"
+      @archiving="handleArchiving" />
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :validate-on-rule-change="false" :model="formData"
         :rules="formRules" label-width="130px" class="adapt-form">
@@ -270,15 +271,14 @@
 // 框架 / 第三方
 import {
   ElMessage,
-  ElMessageBox,
 } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { v4 as uuidv4 } from "uuid";
 
 // 工具 / 常量 / 类型
 import { dateUtil, getDaysDiff } from "@/utils/date-util";
-import { dictMapping } from "@/utils/dict-mapping";
 import { buildTree } from "@/utils/tree";
 import { formType } from '@/types/form/form-types.ts'
 import {
@@ -293,12 +293,10 @@ import {
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { commonApi } from "@/api/cost/common-api";
 import { manageunitApi } from "@/api/cost/master-data/management-unit-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { supplementContractApi } from "@/api/cost/contract-manage/supplement-contract-api";
 import { roleApi } from "@/api/system/role-api.ts";
-import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
 
 // 组合式函数 / 状态仓库
 import { useUserStore } from "@/stores/user-store";
@@ -324,11 +322,15 @@ import { normalizeCode } from "@/utils/common.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useGoBack } from "@/composables/use-go-back";
 import MainConFiles from "@/components/business/main-con-files.vue";
 import StampTaxCard from "@/components/business/stamp-tax-card.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
 // ===================== Props / Emits =====================
 const props = defineProps<{
@@ -857,55 +859,38 @@ const handleMainConSelect = (data) => {
 };
 
 const handleCancel = async () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await supplementContractApi.voidSupplementContract(formData.value.id,);
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => supplementContractApi.voidSupplementContract(formData.value.id,),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 const handleDelete = async () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await supplementContractApi.delSupplementContract(formData.value.id);
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => supplementContractApi.delSupplementContract(formData.value.id),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 
@@ -1033,18 +1018,9 @@ const handleFormDataSubmit = async () => {
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
     focusFirstError(error as Record<string, any>);
@@ -1351,6 +1327,16 @@ const getSelectCostAlloc = (data: any) => {
   cstMData.value.allocWarn = data.allocWarn;
   cstMData.value.allocDs = data?.allocDs || [];
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_ADD,
+  billData,
+  formData,
+  flowBaseData,
+  isAdd,
+  onSuccess: getSupplementContractDetail,
+});
 
 // ===================== 初始化 / 生命周期 =====================
 // 初始化

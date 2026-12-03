@@ -67,14 +67,14 @@
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #action="{ row }">
-          <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
+          <TableActions :row="row" :actions="actionList" :max-visible="3" @action="handleAction" />
         </template>
       </vxe-editable-table>
     </div>
     <!-- 发票明细 -->
     <InvoiceDetailDialog v-model="detailVisible" :invId="rowInvId" />
     <!-- 查验详情 -->
-    <InspectionDetailDialog v-model="verifyDetailVisible" :annexId="verifyAnnexId" />
+    <InspectionDetailDialog v-model="verifyDetailVisible" :verifyData="verifyData" />
   </div>
 </template>
 
@@ -127,7 +127,10 @@ const tableData = ref<any[]>([]);
 const detailVisible = ref(false);
 const rowInvId = ref(undefined);
 const verifyDetailVisible = ref(false);
-const verifyAnnexId = ref(undefined);
+const verifyData = ref({
+  bizCode: undefined,
+  invMid: undefined,
+});
 
 // 是否有定位参数
 const hasLocate = computed(
@@ -157,9 +160,9 @@ const columns: TableColumnItem[] = [
   { prop: "itemNo", label: "合同/事项编号", width: 220, fixed: "left" },
   { prop: "invNo", label: "发票号", width: 200 },
   { prop: "invStatusName", label: "发票状态", width: 100 },
-  { prop: "isValidName", label: "查验真假", width: 90 },
+  { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   { prop: "isRepeatName", label: "是否重复", width: 90 },
-  { prop: "validateMsg", label: "查验结果", width: 150 },
+  { prop: "validateMsg", label: "查验描述", width: 150 },
   { prop: "invDate", label: "开票日期", width: 120 },
   { prop: "invcAmt", label: "发票总金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "notTaxAmt", label: "不含税金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
@@ -176,7 +179,7 @@ const columns: TableColumnItem[] = [
       handleViewAnnex(row);
     },
   },
-  { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
+  { label: "操作", width: 300, slots: { default: "action" }, fixed: "right" },
 ];
 // 允许“人工通过”的发票状态：待查验(0)、待人工审核(2)、人工拒绝(4)
 const PASS_ALLOWED_STATUS = [0, 2, 4];
@@ -190,13 +193,19 @@ const hasPassPermission = computed(() =>
 const hasRejectPermission = computed(() =>
   menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_REJECT),
 );
+// 发票查验权限
+const hasVerifyPermission = computed(() =>
+  menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_VERIFY),
+);
 /** 操作项配置 */
 const actionList: any[] = [
   {
-    key: "verify-detail",
-    label: "查验详情",
+    key: "invoice-inspect",
+    label: "发票查验",
     type: "primary",
-    disabled: (row) => !row?.annexId,
+    // 有查验权限 且 有附件 且 状态不为 合格发票(1) 才可点
+    disabled: (row) =>
+      !hasVerifyPermission.value || !row?.annexId || row?.invStatus == 1,
   },
   {
     key: "invoice-detail",
@@ -204,10 +213,9 @@ const actionList: any[] = [
     type: "primary",
   },
   {
-    key: "invoice-inspect",
-    label: "发票查验",
+    key: "verify-detail",
+    label: "查验详情",
     type: "primary",
-    disabled: (row) => !row?.annexId,
   },
   {
     key: "pass",
@@ -337,11 +345,10 @@ const handleExport = async () => {
 }
 // 核查详情
 const verifyDetail = (row: any) => {
-  if (!row.annexId) {
-    ElMessage.warning("该发票没有附件，无法查看查验详情");
-    return;
+  verifyData.value = {
+    invMid: row.invId,
+    bizCode: row.srcType,
   }
-  verifyAnnexId.value = row.annexId;
   verifyDetailVisible.value = true;
 };
 
