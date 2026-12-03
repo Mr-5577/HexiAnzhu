@@ -16,6 +16,11 @@
 
         <!-- ====== 卡片2：主合同信息 ====== -->
         <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.main">
+          <template #header-action>
+            <el-button type="primary" plain size="small" @click.stop="refreshMainConData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="主合同名称" prop="mainConId">
@@ -857,7 +862,11 @@ const handleMainConSelect = (data) => {
     getConMainData(newData[0].id);
   }
 };
-
+const refreshMainConData = async () => {
+  if (formData.value.mainConId) {
+    await getConMainData(formData.value.mainConId);
+  }
+};
 const handleCancel = async () => {
   await confirmAction({
     message: "确定要作废吗？",
@@ -999,6 +1008,7 @@ const handleFormDataSubmit = async () => {
   try {
     submitLoading.value = true;
     await formRef.value.validate();
+    await refreshMainConData();
     // 校验各个明细表
     if (!validatePriceTable()) return;
     if (!validateProcessTable()) return;
@@ -1044,7 +1054,7 @@ const getEmpTreeData = async () => {
 // 获取主合同信息
 const getConMainData = async (inConId) => {
   if (!inConId) return;
-  if (inConId === formData.value.mainConId) return;
+  // if (inConId === formData.value.mainConId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -1081,7 +1091,7 @@ const getConMainData = async (inConId) => {
       formData.value.bldNames = conMain.bldNames;
 
       if (formData.value.supId) {
-        getSupplierContactAndBank(formData.value.supId)
+        await getSupplierContactAndBank(formData.value.supId)
       }
     }
   } catch (error) {
@@ -1089,9 +1099,9 @@ const getConMainData = async (inConId) => {
   }
 };
 
-const getSupplierContactAndBank = (supId) => {
+const getSupplierContactAndBank = async(supId) => {
   //获取供应商联系人
-  supplierApi.getDefContactList(supId).then((res) => {
+  await supplierApi.getDefContactList(supId).then((res) => {
     if (res.code === 200) {
       formData.value.supCmanName = res.data?.contactPerson || "";
       formData.value.supCmanJob = res.data?.jobTitle || "";
