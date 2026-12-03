@@ -142,12 +142,7 @@ const accountProxyColumns = computed<TableColumnItem[]>(() => [
     },
     {
         prop: "billCount", label: "代理单数", minWidth: 90, editable: false,
-        // 单数唯一来源是 bills；全部单据时不显示数量
-        formatter: (_val: any, row: any) => {
-            // 全部单据时不显示数量，避免误导用户以为可以点开查看
-            if (Number(row?.proxyScope) === 1) return "";
-            return Array.isArray(row?.bills) ? row.bills.length : 0;
-        },
+        formatter: (_val: any, row: any) => row?.billCount ?? "",
         clickable: true,
         onClick: (row) => {
             viewAgentBill(row)
@@ -206,12 +201,6 @@ const normalizeBill = (bill: any, row?: any) => ({
     projName: bill.projName || "",
 });
 
-/** 单据数量统一以 bills 为准 */
-const syncRowBills = (row: any) => {
-    if (!Array.isArray(row.bills)) row.bills = [];
-    row.billCount = row.bills.length;
-};
-
 /** 账号代理详情顶部提示 */
 const accountProxyTip = computed(() => {
     if (!formData.value.principalId || !formData.value.agentId) {
@@ -235,14 +224,12 @@ const accountProxyTip = computed(() => {
 
 const handleProxyChange = (params: any) => {
     const { field, row, newValue } = params;
+    // 代理范围变更后，更新单数与明细
     if (field === 'proxyScope') {
-        row.proxyScope = Number(newValue);
-        // 切回「全部单据」时清空该行已选单据，避免残留脏数据
-        if (row.proxyScope === 1) {
-            row.bills = [];
-            syncRowBills(row);
-        }
+        row.bills = [];
+        row.billCount = row.proxyScope === 1 ? null : 0;
     }
+    // 代理人变更
     if (field === 'agentId') {
         // 变更代理人：回填该账号所属板块；本行单据作废，需重新勾选
         const account = (agentSegData.value as any[]).find(
@@ -253,7 +240,7 @@ const handleProxyChange = (params: any) => {
         row.agentSegId = account?.segId ?? "";
         row.agentSegName = account?.segName || "";
         row.bills = [];
-        syncRowBills(row);
+        row.billCount = row.proxyScope === 1 ? null : 0;
     }
 }
 // 删除代理行
@@ -316,7 +303,7 @@ const handleBillSelect = (data: any[]) => {
         return;
     }
     row.bills = [...(row.bills || []), ...newBills.map((item) => normalizeBill(item, row))];
-    syncRowBills(row);
+    row.billCount = row.bills.length;
     ElMessage.success(`已添加 ${newBills.length} 条单据`);
 };
 
@@ -328,6 +315,10 @@ const viewAgentBill = (row) => {
     }
     // 全部单据无需查看明细
     if (Number(row.proxyScope) === 1) return;
+    if(!row.bills?.length) {
+        ElMessage.warning("暂无代理单据!");
+        return;
+    }
     currentSubRow.value = row;
     agentBillTable.value = row?.bills || [];
     agentBillDialogVisible.value = true;
@@ -338,7 +329,7 @@ const handleAgentBillSuccess = (data) => {
     const row = currentSubRow.value;
     if (!row) return;
     row.bills = (data || []).map((item) => normalizeBill(item, row));
-    syncRowBills(row);
+    row.billCount = row.bills.length;
 };
 // 关闭弹窗
 const handleClose = () => {
@@ -515,7 +506,7 @@ const buildAccountProxyRows = () => {
         const saved = savedMap.get(String(segId));
         const defaultAgent = agentMap.get(segId);
         const bills = Array.isArray(saved?.bills) ? saved.bills : [];
-        return {
+        const row: any = {
             uuid: uuidv4(),
             id: saved?.id, // 已保存的账号行id，编辑态回传后端
             proxyId: saved?.proxyId ?? formData.value.id,
@@ -529,9 +520,11 @@ const buildAccountProxyRows = () => {
             agentSegId: saved?.agentSegId ?? defaultAgent?.segId ?? "",
             agentSegName: saved?.agentSegName || defaultAgent?.segName || "",
             proxyScope: saved ? Number(saved.proxyScope) || 1 : 1, // 1=全部单据；2=指定单据
-            billCount: bills.length,
-            bills,
         };
+        // 回显：全部单据不显示单数（null），指定单据显示已保存条数
+        row.bills = bills;
+        row.billCount = row.proxyScope === 1 ? null : bills.length;
+        return row;
     });
 };
 
