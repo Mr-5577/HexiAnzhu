@@ -193,12 +193,19 @@ const hasPassPermission = computed(() =>
 const hasRejectPermission = computed(() =>
   menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_REJECT),
 );
+// 发票查验权限
+const hasVerifyPermission = computed(() =>
+  menuStore.hasExactPermission(PERMISSIONS.INVOICE_MANAGE_VERIFY),
+);
 /** 操作项配置 */
 const actionList: any[] = [
   {
-    key: "verify-detail",
-    label: "查验详情",
+    key: "invoice-inspect",
+    label: "发票查验",
     type: "primary",
+    // 有查验权限 且 有附件 且 状态不为 合格发票(1) 才可点
+    disabled: (row) =>
+      !hasVerifyPermission.value || !row?.annexId || row?.invStatus == 1,
   },
   {
     key: "invoice-detail",
@@ -206,10 +213,9 @@ const actionList: any[] = [
     type: "primary",
   },
   {
-    key: "invoice-inspect",
-    label: "发票查验",
+    key: "verify-detail",
+    label: "查验详情",
     type: "primary",
-    disabled: (row) => !row?.annexId || row?.invStatus == 1,
   },
   {
     key: "pass",
