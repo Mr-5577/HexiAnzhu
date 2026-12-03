@@ -113,13 +113,28 @@ const accountProxyRows = ref([]); // 账号代理详情（按板块匹配双方�
 const agentBillDialogVisible = ref(false); // 代理单据列表弹窗显示状态
 const agentBillTable = ref([]); // 代理单据列表数据
 
-/** 账号代理详情列 */
-const accountProxyColumns: TableColumnItem[] = [
+/** 代理人下拉选项：该代理人的全部板块账号，label 带板块便于区分同名账号 */
+const agentAccountOptions = computed(() =>
+    (agentSegData.value as any[]).map((item) => ({
+        label: `${item.userName}(${item.segName})`,
+        value: item.userId,
+    }))
+);
+
+/** 账号代理详情列：代理人可编辑，改选后回填其所属板块 */
+const accountProxyColumns = computed<TableColumnItem[]>(() => [
     { type: "index", label: "序号", width: 55, fixed: "left" },
     { prop: "principalSegName", label: "被代理人板块", minWidth: 110, editable: false },
     { prop: "principalName", label: "被代理人", minWidth: 120, editable: false },
     { prop: "agentSegName", label: "代理人板块", minWidth: 100, editable: false },
-    { prop: "agentName", label: "代理人", minWidth: 120, editable: false },
+    {
+        prop: "agentId", label: "代理人", minWidth: 120, editable: true, editType: "select", filterable: true,
+        optionLabelField: "label", optionValueField: "value", options: agentAccountOptions.value,
+        placeholder: "请选择代理人",
+        // 只读态只显示账号名，板块由左侧列单独展示
+        formatter: (_val: any, row: any) => row?.agentName || "",
+        editRules: [{ required: true, message: "请选择代理人" }],
+    },
     {
         prop: "proxyScope", label: "代理范围", minWidth: 110, editable: true, editType: "select", filterable: false,
         optionLabelField: "label", optionValueField: "value", options: proxyScopeEnum, placeholder: "请选择代理范围",
@@ -127,15 +142,19 @@ const accountProxyColumns: TableColumnItem[] = [
     },
     {
         prop: "billCount", label: "代理单数", minWidth: 90, editable: false,
-        // 单数唯一来源是 bills，避免多处手动维护导致不一致
-        formatter: (_val: any, row: any) => (Array.isArray(row?.bills) ? row.bills.length : 0),
+        // 单数唯一来源是 bills；全部单据时不显示数量
+        formatter: (_val: any, row: any) => {
+            // 全部单据时不显示数量，避免误导用户以为可以点开查看
+            if (Number(row?.proxyScope) === 1) return "";
+            return Array.isArray(row?.bills) ? row.bills.length : 0;
+        },
         clickable: true,
         onClick: (row) => {
             viewAgentBill(row)
         },
     },
     { slots: { default: "proxyAction" }, label: "操作", width: 140, fixed: "right", editable: false },
-];
+]);
 
 const isEditMode = computed(() => !!props.proxyId);
 const dialogTitle = computed(() => (isEditMode.value ? "编辑代理" : "新增代理"));
@@ -196,16 +215,22 @@ const syncRowBills = (row: any) => {
 /** 账号代理详情顶部提示 */
 const accountProxyTip = computed(() => {
     if (!formData.value.principalId || !formData.value.agentId) {
-        return "请先选择被代理人和代理人，按板块自动匹配双方账号";
+        return "请先选择被代理人和代理人，默认按同名板块匹配代理人账号";
+    }
+    if (!principalSegData.value.length) {
+        return "被代理人暂无板块账号，请确认是否已开通板块账号";
+    }
+    if (!agentSegData.value.length) {
+        return "代理人暂无板块账号，无法匹配，请更换代理人";
     }
     if (!accountProxyRows.value.length) {
-        return "所选人员在业务板块上无可用账号，请确认是否已开通板块账号";
+        return "未生成可代理的板块，请确认双方账号";
     }
-    const pending = accountProxyRows.value.filter((row) => !row.principalId || !row.agentId).length;
-    if (pending) {
-        return `共匹配 ${accountProxyRows.value.length} 个板块，其中 ${pending} 个板块缺少账号，需补建后才能保存`;
+    const noAgent = accountProxyRows.value.filter((row) => !row.agentId).length;
+    if (noAgent) {
+        return `共 ${accountProxyRows.value.length} 个板块，其中 ${noAgent} 个板块没有同名板块的代理人账号，请手动选择代理人`;
     }
-    return `共匹配 ${accountProxyRows.value.length} 个板块，可为每个板块单独设置代理范围`;
+    return `共 ${accountProxyRows.value.length} 个板块，代理人可按需调整为其他板块的账号`;
 });
 
 const handleProxyChange = (params: any) => {
@@ -218,12 +243,24 @@ const handleProxyChange = (params: any) => {
             syncRowBills(row);
         }
     }
+    if (field === 'agentId') {
+        // 变更代理人：回填该账号所属板块；本行单据作废，需重新勾选
+        const account = (agentSegData.value as any[]).find(
+            (item) => String(item.userId) === String(newValue)
+        );
+        row.agentId = account?.userId;
+        row.agentName = account?.userName || "";
+        row.agentSegId = account?.segId ?? "";
+        row.agentSegName = account?.segName || "";
+        row.bills = [];
+        syncRowBills(row);
+    }
 }
 // 删除代理行
 const handleRemoveProxyRow = (row: any) => {
     accountProxyRows.value = accountProxyRows.value.filter((item) => item.uuid !== row.uuid);
 };
-// 获取某个用户的全部账号
+// 获取用户的全部账号
 const fetchUserAccounts = async (userId: any): Promise<any[]> => {
     if (!userId) return [];
     try {
@@ -347,14 +384,21 @@ const handleSubmit = async () => {
     }
 
     if (!accountProxyRows.value.length) {
-        ElMessage.warning("未匹配到可代理的板块，请先确认双方账号");
+        ElMessage.warning("未生成可代理的板块，请先确认被代理人是否已开通板块账号");
         return;
     }
-    // 缺账号的板块无法建立代理关系，必须先补建
-    const missingRows = accountProxyRows.value.filter((row) => !row.principalId || !row.agentId);
-    if (missingRows.length) {
-        const names = missingRows.map((row) => row.principalSegName || row.agentSegName).filter(Boolean).join("、");
-        ElMessage.warning(`${names}板块缺少账号，需补建后才能保存`);
+    // 被代理人账号缺失的行无法建立代理关系
+    const noPrincipalRows = accountProxyRows.value.filter((row) => !row.principalId);
+    if (noPrincipalRows.length) {
+        const names = noPrincipalRows.map((row) => row.principalSegName).filter(Boolean).join("、");
+        ElMessage.warning(`${names}板块未匹配到被代理人账号，需先补建后才能保存`);
+        return;
+    }
+    // 代理人可单独调整，但每一行都必须有代理人
+    const noAgentRows = accountProxyRows.value.filter((row) => !row.agentId);
+    if (noAgentRows.length) {
+        const names = noAgentRows.map((row) => row.principalSegName).filter(Boolean).join("、");
+        ElMessage.warning(`请为以下板块选择代理人：${names}`);
         return;
     }
     // 指定单据的行至少要有一条单据
@@ -362,8 +406,8 @@ const handleSubmit = async () => {
         (row) => Number(row.proxyScope) === 2 && !(row.bills || []).length
     );
     if (emptyRows.length) {
-        const names = emptyRows.map((row) => row.principalSegName).filter(Boolean).join("、");
-        ElMessage.warning(`代理范围为「指定单据」时需至少选择一条单据：${names}`);
+        // const names = emptyRows.map((row) => row.principalSegName).filter(Boolean).join("、");
+        ElMessage.warning(`代理范围为「指定单据」时需至少选择一条单据！`);
         return;
     }
     // 编辑态未取到已保存明细时明确告知，避免无声覆盖
@@ -418,7 +462,9 @@ const initData = async () => {
     if (!loaded) {
         ElMessage.error("获取代理详情失败，请关闭后重试");
     }
+    // 缓存已保存明细，避免被后续的板块匹配覆盖
     savedSubRows.value = subList;
+    // 编辑态回显主表数据，新增态按默认值初始化
     formData.value = {
         id: userProxy?.id ?? props.proxyId ?? undefined,
         principalId: userProxy?.principalId ?? undefined,
@@ -432,44 +478,42 @@ const initData = async () => {
     if (formData.value.agentId) await changeAgent(formData.value.agentId, true);
 }
 /**
- * 按板块匹配双方账号，生成账号代理详情行
- * 板块取双方并集：某一方在该板块没有账号时保留该行，避免用户看不到漏配的板块
- * 编辑态会按被代理人板块把已保存的范围与单据回填回来
+ * 生成账号代理详情行
+ * 行只按被代理人板块生成（代理人独有板块不出行），代理人默认取同名板块的账号，可被管理员改选
+ * 编辑态按被代理人板块回填已保存的代理人、范围与单据
  */
 const buildAccountProxyRows = () => {
-    // 双方账号都没取到、也没有已保存明细时，才清空
-    const hasAccounts = principalSegData.value.length > 0 && agentSegData.value.length > 0;
-    if (!hasAccounts && !savedSubRows.value.length) {
+    // 行只按被代理人板块生成；代理人账号仅用于默认匹配与下拉数据源
+    // 双方账号都未就绪时不建行，避免出现空下拉；编辑态有已保存明细则直接回显
+    const ready = principalSegData.value.length > 0 && agentSegData.value.length > 0;
+    if (!ready && !savedSubRows.value.length) {
         accountProxyRows.value = [];
         return;
     }
     const principalMap: Map<number, any> = new Map();
     (principalSegData.value as any[]).forEach((item) => principalMap.set(item.segId, item));
+    // 同名板块的代理人账号：仅作为该行的默认值
     const agentMap: Map<number, any> = new Map();
     (agentSegData.value as any[]).forEach((item) => agentMap.set(item.segId, item));
 
-    // 已保存明细按板块索引，优先用被代理人板块，缺号行退回代理人板块
+    // 已保存明细按被代理人板块索引
     const savedMap: Map<string, any> = new Map();
     (savedSubRows.value as any[]).forEach((item) => {
-        const key = item.principalSegId || item.agentSegId;
+        const key = item.principalSegId ?? item.agentSegId;
         if (key !== null && key !== undefined && key !== "") {
             savedMap.set(String(key), item);
         }
     });
     const savedSegIds = (savedSubRows.value as any[])
-        .map((item) => Number(item.principalSegId || item.agentSegId))
+        .map((item) => Number(item.principalSegId ?? item.agentSegId))
         .filter((id) => !Number.isNaN(id));
 
-    // 板块取账号并集 + 已保存板块，保证已配置过的板块不会因为账号变动而消失
-    const segIds = Array.from(new Set<number>([
-        ...principalMap.keys(),
-        ...agentMap.keys(),
-        ...savedSegIds,
-    ]));
+    // 板块只取被代理人账号 + 已保存板块，代理人独有板块不出行
+    const segIds = Array.from(new Set<number>([...principalMap.keys(), ...savedSegIds]));
     accountProxyRows.value = segIds.map((segId) => {
         const principal = principalMap.get(segId);
-        const agent = agentMap.get(segId);
         const saved = savedMap.get(String(segId));
+        const defaultAgent = agentMap.get(segId);
         const bills = Array.isArray(saved?.bills) ? saved.bills : [];
         return {
             uuid: uuidv4(),
@@ -477,12 +521,13 @@ const buildAccountProxyRows = () => {
             proxyId: saved?.proxyId ?? formData.value.id,
             principalSegId: principal?.segId ?? saved?.principalSegId ?? "",
             principalSegName: principal?.segName || saved?.principalSegName || "",
-            agentSegId: agent?.segId ?? saved?.agentSegId ?? "",
-            agentSegName: agent?.segName || saved?.agentSegName || "",
             principalId: principal?.userId ?? saved?.principalId,
             principalName: principal?.userName || saved?.principalName || "",
-            agentId: agent?.userId ?? saved?.agentId,
-            agentName: agent?.userName || saved?.agentName || "",
+            // 编辑态保留已保存的代理人；新增/换人时按同名板块默认，没有则留空等用户选
+            agentId: saved?.agentId ?? defaultAgent?.userId,
+            agentName: saved?.agentName || defaultAgent?.userName || "",
+            agentSegId: saved?.agentSegId ?? defaultAgent?.segId ?? "",
+            agentSegName: saved?.agentSegName || defaultAgent?.segName || "",
             proxyScope: saved ? Number(saved.proxyScope) || 1 : 1, // 1=全部单据；2=指定单据
             billCount: bills.length,
             bills,
