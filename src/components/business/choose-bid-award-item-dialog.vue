@@ -1,84 +1,39 @@
-<!-- 供应商选择弹窗组件 -->
+<!-- 定标事项选择弹窗组件 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    title="选择定标事项明细"
-    width="1400px"
-    :confirm-loading="confirmLoading"
-    :confirm-text="'确定'"
-    @confirm="handleConfirm"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" title="选择定标事项明细" width="1400px" :confirm-loading="confirmLoading"
+    :confirm-text="'确定'" @confirm="handleConfirm" @close="handleClose">
     <div class="supplier-select-wrapper">
       <!-- 筛选区域 -->
-      <el-form
-        :model="queryParams"
-        ref="queryRef"
-        :inline="true"
-        size="default"
-      >
+      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default">
         <el-form-item label="所属项目" prop="projName" required>
-          <projectSelector
-            v-model="queryParams.projId"
-            :show-all-levels="false"
-            placeholder="请选择项目"
-            style="width: 100%"
-            filterable
-            disabled
-          />
+          <projectSelector v-model="queryParams.projId" :show-all-levels="false" placeholder="请选择项目" style="width: 100%"
+            filterable disabled />
         </el-form-item>
         <el-form-item label="招标明细事项" prop="tenderItemName">
-          <el-input
-            v-model="queryParams.tenderItemName"
-            placeholder="请输入招标明细事项"
-            clearable
-            style="width: 200px"
-          />
+          <el-input v-model="queryParams.tenderItemName" placeholder="请输入招标明细事项" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item label="供应商名称" prop="supName">
-          <el-input
-            v-model="queryParams.supName"
-            placeholder="请输入供应商名称"
-            clearable
-            style="width: 200px"
-          />
+          <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item label="合同分类" prop="conTypeId">
-          <conTypeSelector
-            v-model="queryParams.conTypeId"
-            placeholder="请选择供应商类别"
-            clearable
-            style="width: 200px"
-          />
+          <conTypeSelector v-model="queryParams.conTypeId" placeholder="请选择供应商类别" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleQuery">查询</el-button>
           <!-- <el-button @click="handleReset">重置</el-button> -->
         </el-form-item>
       </el-form>
-
-      <base-table
-        ref="tableRef"
-        :row-key="'awardId'"
-        :columns="tableColumns"
-        :table-data="tableData"
-        :loading="tableLoading"
-        :total="total"
-        :current-page="currentPage"
-        :page-size="pageSize"
-        :height="'400px'"
-        :highlight-current-row="true"
-        :selectionMode="props.selectionMode"
-        @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange"
-      >
-      </base-table>
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'awardId'"
+        :height="'400px'" :loading="tableLoading" :readonly="true" :pagination="true" :total="total"
+        :page-size="pageSize" :current-page="currentPage" :selectionMode="props.selectionMode"
+        @pagination-change="handlePaginationChange" @selection-change="handleSelectionChange">
+      </vxe-editable-table>
     </div>
   </base-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import projectSelector from "@/components/business/project-selector.vue";
@@ -86,20 +41,21 @@ import conTypeSelector from "@/components/business/con-type-selector.vue";
 import type {
   Supplier,
 } from "@/types/cost/supplier/supplier-ledger-type";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 // Props
 interface Props {
   modelValue: boolean;
   selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
   projId: number | null;
-  wfStatus? :number,
+  wfStatus?: number,
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   selectionMode: "single",
-  projId : null,
-  wfStatus :null,
+  projId: null,
+  wfStatus: null,
 });
 
 // Emits
@@ -124,60 +80,35 @@ const currentPage = ref(1);
 const pageSize = ref(20);
 // 选中行数据
 const selectedRows = ref<Supplier[]>([]);
-// 表格ref
-const tableRef = ref();
 
 // 查询参数
 const queryParams = ref({
   tenderItemName: "",
   supName: "",
   conTypeId: null,
-  projId:props.projId,
-  wfStatus:props.wfStatus,
+  projId: props.projId,
+  wfStatus: props.wfStatus,
 });
 
 // 表格列配置
-const tableColumns = [
-  { type: "selection", width: 50, fixed: "left" },
-  { type: "index", label: "序号", width: 60, fixed: "left" },
-  {
-    label: "项目名称",
-    prop: "projName",
-    width: 130,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "招标事项",
-    prop: "tenderName",
-    width: 250,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "招标明细事项",
-    prop: "tenderItemName",
-    width: 250,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "供应商名称",
-    prop: "supName",
-    width: 250,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "合同类别",
-    prop: "conTypeName",
-    width: 180,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "定标金额",
-    prop: "bidAmount",
-    width: 120,
-    formatType:"#,##0.00",
-    showOverflowTooltip: true,
-  },
-];
+const tableColumns: any = computed(() => {
+  let baseColumns: any = [
+    { type: "index", label: "序号", width: 60, fixed: "left" },
+    { label: "项目名称", prop: "projName", width: 130, },
+    { label: "招标事项", prop: "tenderName", width: 250 },
+    { label: "招标明细事项", prop: "tenderItemName", minWidth: 250 },
+    { label: "供应商名称", prop: "supName", width: 250 },
+    { label: "合同类别", prop: "conTypeName", width: 180 },
+    { label: "定标金额", prop: "bidAmount", width: 130, formatter: (val) => formatThousandWithPlaces(val) },
+  ]
+  if (props.selectionMode === "single") {
+    baseColumns.unshift({ type: "radio", width: 50, fixed: "left" })
+  }
+  if (props.selectionMode === "multiple") {
+    baseColumns.unshift({ type: "checkbox", width: 50, fixed: "left" })
+  }
+  return baseColumns
+})
 
 // 监听modelValue
 watch(
@@ -187,7 +118,7 @@ watch(
     if (val) {
       // 打开弹窗时重置状态并加载数据
       resetState();
-      queryParams.value.projId=props.projId;
+      queryParams.value.projId = props.projId;
       handleQuery();
     }
   },
@@ -206,18 +137,12 @@ const resetState = () => {
     tenderItemName: "",
     supName: "",
     conTypeId: null,
-    projId:props.projId,
-    wfStatus:props.wfStatus,
+    projId: props.projId,
+    wfStatus: props.wfStatus,
   };
-  // 清除表格高亮
-  setTimeout(() => {
-    if (tableRef.value) {
-      tableRef.value.clearCurrentRow();
-    }
-  }, 0);
 };
 
-// 查询供应商列表
+// 查询列表
 const getAwardList = async () => {
   try {
     tableLoading.value = true;
@@ -230,7 +155,6 @@ const getAwardList = async () => {
     }
   } catch (error) {
     console.error("加载定标明细列表失败:", error);
-    ElMessage.error("加载定标明细列表失败");
   } finally {
     tableLoading.value = false;
   }
@@ -248,16 +172,16 @@ const handleReset = () => {
     tenderItemName: "",
     supName: "",
     conTypeId: null,
-    projId:props.projId,
-    wfStatus:props.wfStatus,
+    projId: props.projId,
+    wfStatus: props.wfStatus,
   };
   handleQuery();
 };
 
-// 分页改变
-const handlePaginationChange = (page: number, size: number) => {
-  currentPage.value = page;
-  pageSize.value = size;
+// 分页变化
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
   getAwardList();
 };
 

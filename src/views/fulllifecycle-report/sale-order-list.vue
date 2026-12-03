@@ -2,45 +2,42 @@
 <template>
   <!-- 模块根容器：全部样式限定在 .tx-dashboard 内，不影响宿主项目 -->
   <div class="tx-dashboard">
-
-  <!-- 视图1：交易总览 -->
-  <div v-show="!currentTx" class="page page-list">
-    <div class="crumbs">交易全周期分析 / <b>交易总览</b></div>
-    <BaseSearchCard :isExpand="true">
-      <template #form>
+    <!-- 视图1：交易总览 -->
+    <div v-show="!currentTx" class="page page-list">
+      <div class="crumbs">交易全周期分析 / <b>交易总览</b></div>
+      <BaseSearchCard :isExpand="true">
+        <template #form>
           <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
-              <el-form-item label="项目名称" prop="projIdList">
-                  <ProjectSelector v-model="queryParams.projIds" :width="'220px'" multiple :link-seg="true" :segIds="2"/>
-              </el-form-item>
-              <el-form-item label="业态" prop="productTypes">
-                <el-select v-model="queryParams.productTypes" placeholder="业态" clearable multiple collapse-tags
-                  style="width: 200px">
-                  <el-option v-for="item in productTypeList" :key="item.id" :label="item.productTypeName" :value="item.id" />
-                </el-select>
-              </el-form-item>
-              <el-form-item label="房间号" prop="roomNum">
-                <BaseInput v-model="queryParams.roomNum" placeholder="请输入房间号" />
-              </el-form-item>
+            <el-form-item label="项目名称" prop="projIdList">
+              <ProjectSelector v-model="queryParams.projIds" :width="'220px'" multiple :link-seg="true" :segIds="2" />
+            </el-form-item>
+            <el-form-item label="业态" prop="productTypes">
+              <BaseEnumSelect v-model="queryParams.productTypes" :options="productTypeList" multiple
+                labelKey="productTypeName" valueKey="id" placeholder="请选择业态" :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="房间号" prop="roomNum">
+              <BaseInput v-model="queryParams.roomNum" placeholder="请输入房间号" :width="'220px'" />
+            </el-form-item>
 
-              <el-form-item label="业主" prop="custName">
-                <BaseInput v-model="queryParams.custName" placeholder="请输入业主姓名/电话"  />
-              </el-form-item>
+            <el-form-item label="业主" prop="custName">
+              <BaseInput v-model="queryParams.custName" placeholder="请输入业主姓名/电话" :width="'220px'" />
+            </el-form-item>
 
-              <el-form-item label="关键字" prop="keyWord">
-                <BaseInput v-model="queryParams.keyWord" placeholder="交易ID、房间号、业主、电话" width="260px" />
-              </el-form-item>
+            <el-form-item label="关键字" prop="keyWord">
+              <BaseInput v-model="queryParams.keyWord" placeholder="交易ID、房间号、业主、电话" width="220px" />
+            </el-form-item>
 
-              <el-form-item label="认购日期" prop="saleDate">
-                  <el-date-picker v-model="queryParams.saleDate" value-format="YYYY-MM-DD" type="daterange"
-                      range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
-              </el-form-item>
-              <el-form-item label="签约日期" prop="signDate">
-                  <el-date-picker v-model="queryParams.signDate" value-format="YYYY-MM-DD" type="daterange"
-                      range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
-              </el-form-item>
+            <el-form-item label="认购日期" prop="saleDate">
+              <el-date-picker v-model="queryParams.saleDate" value-format="YYYY-MM-DD" type="daterange"
+                range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+            <el-form-item label="签约日期" prop="signDate">
+              <el-date-picker v-model="queryParams.signDate" value-format="YYYY-MM-DD" type="daterange"
+                range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
           </el-form>
-      </template>
-      <template #actions>
+        </template>
+        <template #actions>
           <el-button type="primary" @click="handleQuery" :loading="listLoading">搜索</el-button>
           <el-button @click="resetQuery" :loading="listLoading">重置</el-button>
           <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
@@ -56,56 +53,29 @@
     <div class="dim-note">💡 <b>交易维度说明：</b>本分析以"交易"为核心对象展开——同一套房源退房后再售，计为<b>两笔独立交易</b>。</div>
     <!-- <FilterBar @toast="showToast" /> -->
 
-    <!-- 过滤条件提示条（点 KPI"未回款"卡触发） -->
-    <div v-if="listFilter === 'outstd'" class="dim-note">
-      🔎 <b>过滤条件：</b>仅显示<b>未回款</b>记录（有欠款），共 <b>{{ displayTotal }}</b> 条
-      <button class="btn btn-plain" style="padding:2px 10px;margin-left:8px;" @click="clearFilter">取消过滤</button>
+      <!-- 过滤条件提示条（点 KPI"未回款"卡触发） -->
+      <div v-if="listFilter === 'outstd'" class="dim-note">
+        🔎 <b>过滤条件：</b>仅显示<b>未回款</b>记录（有欠款），共 <b>{{ displayTotal }}</b> 条
+        <button class="btn btn-plain" style="padding:2px 10px;margin-left:8px;" @click="clearFilter">取消过滤</button>
+      </div>
+
+      <TxList :rows="pagedRecords" :loading="listLoading" :error="listError" :total="displayTotal" :page="currentPage"
+        :page-size="pageSize" @row="onRowOpen" @page-change="handlePageChange" @size-change="handleSizeChange" />
     </div>
 
-    <TxList
-      :rows="pagedRecords"
-      :loading="listLoading"
-      :error="listError"
-      :total="displayTotal"
-      :page="currentPage"
-      :page-size="pageSize"
-      @row="onRowOpen"
-      @page-change="handlePageChange"
-      @size-change="handleSizeChange"
-    />
-  </div>
+    <!-- 视图2：交易详情 -->
+    <TxDetail v-if="currentTx" :tx="currentTx" :owner-types="ownerTypes" :risk-categories="riskCategories"
+      @back="backToList" @export="exportReport" @node="openNode" />
 
-  <!-- 视图2：交易详情 -->
-  <TxDetail
-    v-if="currentTx"
-    :tx="currentTx"
-    :owner-types="ownerTypes"
-    :risk-categories="riskCategories"
-    @back="backToList"
-    @export="exportReport"
-    @node="openNode"
-  />
+    <!-- 弹窗：节点明细 -->
+    <NodeModal :visible="nodeVisible" :title="nodeTitle" :config="nodeConfig" :node="currentNode"
+      @close="nodeVisible = false" />
 
-  <!-- 弹窗：节点明细 -->
-  <NodeModal
-    :visible="nodeVisible"
-    :title="nodeTitle"
-    :config="nodeConfig"
-    :node="currentNode"
-    @close="nodeVisible = false"
-  />
+    <!-- 全屏：分析报告 -->
+    <ReportView :visible="reportVisible" :doc="reportDoc" :tx-no="reportTxNo" @close="reportVisible = false"
+      @print="printReport" @download="downloadReport" />
 
-  <!-- 全屏：分析报告 -->
-  <ReportView
-    :visible="reportVisible"
-    :doc="reportDoc"
-    :tx-no="reportTxNo"
-    @close="reportVisible = false"
-    @print="printReport"
-    @download="downloadReport"
-  />
-
-  <div id="toast" :style="{ display: toastVisible ? 'block' : 'none' }">{{ toastText }}</div>
+    <div id="toast" :style="{ display: toastVisible ? 'block' : 'none' }">{{ toastText }}</div>
   </div>
 </template>
 
@@ -126,7 +96,9 @@ import { assetManagementApi } from '@/api/sales/asset-management-api'
 import { useSalesData } from '@/composables/use-sales'
 import { useMenuStore } from '@/stores/menu-store'
 import { PERMISSIONS } from '@/constants/permission'
-import { formatDateRange } from '@/utils/date-util'
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 
 // 组件name，需要和菜单配置里面的name一致
 defineOptions({ name: "room-ledger" });
@@ -335,7 +307,7 @@ function printReport() {
     return
   }
   const w = window.open('', '_blank')
-  if (w) { w.document.write(reportDoc.value); w.document.close(); w.focus(); setTimeout(() => { try { w.print() } catch (e) {} }, 400); return }
+  if (w) { w.document.write(reportDoc.value); w.document.close(); w.focus(); setTimeout(() => { try { w.print() } catch (e) { } }, 400); return }
   showToast('当前环境不支持直接打印，请使用「下载 HTML 报告」')
 }
 
@@ -351,7 +323,7 @@ function downloadReport() {
   showToast(`报告已导出：交易全周期分析报告-${reportTxNo.value}.html`)
 }
 
-/* ---------- 导出 ---------- */ 
+/* ---------- 导出 ---------- */
 const handleExport = async () => {
   try {
     exportLoading.value = true;

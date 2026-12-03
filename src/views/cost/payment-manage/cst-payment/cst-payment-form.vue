@@ -16,7 +16,7 @@
         <!-- 立项信息 -->
         <FormCard id="card-process" icon="📝" title="立项信息" v-model:collapsed="collapsedCards.process">
           <template #header-action>
-            <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click.stop="refreshProcess">
+            <el-button type="primary" plain size="small" @click.stop="refreshProcess">
               刷新
             </el-button>
           </template>
@@ -714,16 +714,7 @@ const handleDemandSelect = async (data) => {
     formData.value.finaTypeId = firstItem.finaTypeId;
     getpayTypeOptions(firstItem.segId);
     // 获取立项的累计请款金额、累计已请款金额、累计欠款金额
-    try {
-      const res = await cstPaymentApi.getAccumByProcessId({
-        processId: cstProcessData.value.id,
-      });
-      if (res.code === 200 && res.data) {
-        cstProcessData.value.processAmt = res.data.processAmt;
-        cstProcessData.value.sumAppyAmt = res.data.sumAppyAmt;
-        cstProcessData.value.sumOwedAmt = res.data.sumOwedAmt;
-      }
-    } catch (error) { }
+    await loadProcessAccum();
     // 清空相关表格
     dedTable.value = [];
     payWayTable.value = [];
@@ -734,20 +725,26 @@ const handleDemandSelect = async (data) => {
     addPayWay();
   }
 };
-// 更新立项金额
-const refreshProcess = async () => {
-  if (!cstProcessData.value.id) return
+// 拉取并回填立项累计金额（processAmt / sumAppyAmt / sumOwedAmt）
+// 返回 false 表示未关联立项或拉取失败，调用方可据此中断保存/提交
+const loadProcessAccum = async (): Promise<boolean> => {
+  const processId = cstProcessData.value.id;
+  if (!processId) return false;
   try {
-    const res = await cstPaymentApi.getAccumByProcessId({
-      processId: cstProcessData.value.id,
-    });
+    const res = await cstPaymentApi.getAccumByProcessId({ processId });
     if (res.code === 200 && res.data) {
       cstProcessData.value.processAmt = res.data.processAmt;
       cstProcessData.value.sumAppyAmt = res.data.sumAppyAmt;
       cstProcessData.value.sumOwedAmt = res.data.sumOwedAmt;
+      return true;
     }
-  } catch (error) { }
-}
+    return false;
+  } catch (error) {
+    return false;
+  }
+};
+// 更新立项金额（超管手动刷新按钮）
+const refreshProcess = () => loadProcessAccum();
 
 const dedTable = ref([]);
 
@@ -1559,25 +1556,10 @@ const validateData = async () => {
 
   return true;
 };
-// 保存时选择的关联立项对应的金额是否有变化
-const getProcessData = async () => {
-  if (!cstProcessData.value.id) return;
-  try {
-    const res = await cstPaymentApi.getAccumByProcessId({
-      processId: cstProcessData.value.id,
-    });
-    if (res.code === 200 && res.data) {
-      cstProcessData.value.processAmt = res.data.processAmt;
-      cstProcessData.value.sumAppyAmt = res.data.sumAppyAmt;
-      cstProcessData.value.sumOwedAmt = res.data.sumOwedAmt;
-      return true;
-    } else {
-      return false;
-    }
-  } catch (error) {
-    return false;
-  }
-};
+// 保存/提交前：重新拉取关联立项的累计金额，并回填 processAmt / sumAppyAmt / sumOwedAmt
+// 返回值决定是否继续：仅当接口成功且返回了数据才是 true；
+// 无关联立项（无 id）或接口失败一律 false，调用方据此中断保存/提交
+const getProcessData = (): Promise<boolean> => loadProcessAccum();
 // ---- 校验失败后：滚动到第一个错误项并聚焦对应控件 ----
 const focusFirstError = (invalidFields?: Record<string, any>) => {
   const firstProp = Object.keys(invalidFields ?? {})[0];

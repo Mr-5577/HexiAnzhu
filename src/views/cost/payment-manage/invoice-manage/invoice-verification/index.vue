@@ -159,6 +159,7 @@ const columns: TableColumnItem[] = [
   { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
   { prop: "itemNo", label: "合同/事项编号", width: 220, fixed: "left" },
   { prop: "invNo", label: "发票号", width: 200 },
+  { prop: "billNo", label: "付款单号", width: 200 },
   { prop: "invStatusName", label: "发票状态", width: 100 },
   { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   { prop: "isRepeatName", label: "是否重复", width: 90 },

@@ -17,6 +17,11 @@
 
                 <!-- ====== 卡片：请款冲销事项 ====== -->
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
+                    <template #header-action>
+                        <el-button type="primary" plain size="small" :loading="refreshing" @click.stop="refreshSrcBill">
+                            刷新
+                        </el-button>
+                    </template>
                     <el-row :gutter="24">
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                             <el-form-item label="冲销单据类型" prop="srcBizType" required>
@@ -135,6 +140,7 @@ const isReadonly = computed(() => {
 });
 
 const submitLoading = ref(false);
+const refreshing = ref(false); // 刷新源请款单数据中
 const payOffsetVisibleDialog = ref(false);
 // 表单布局折叠状态
 const collapsedCards = reactive({
@@ -430,6 +436,56 @@ const backfillData = async (data) => {
     annexFileList.value = annexList || [];
 
 }
+// ===== 刷新源请款单：服务端字段用最新值，用户已填的冲销类型/金额/日期保留 =====
+// 行身份用「支付方式id + 明细id」，刷新前后靠它把新旧两边的行对上
+const detailRowKey = (row: any) => `${row?.pmWayId}|${row?.id}`;
+
+const refreshSrcBill = async () => {
+    const { srcPaymentId, srcBizType } = formData.value;
+    if (!srcPaymentId || !srcBizType) {
+        ElMessage.warning("请先选择冲销请款单！");
+        return;
+    }
+    refreshing.value = true;
+    try {
+        const res = await paymentOffsetApi.getSrcPayDetail({
+            id: srcPaymentId,
+            srcType: srcBizType,
+        });
+        if (res.code !== 200 || !res.data) {
+            ElMessage.error("获取最新请款单数据失败，请稍后重试");
+            return;
+        }
+        // 获取最新的对应支付方式明细数组
+        const payWays = res.data[PAY_WAYS_FIELD_MAP[srcBizType]] || [];
+        // 旧行按行身份建映射，供下面把用户填过的冲销信息搬回来
+        const oldRows = new Map(
+            detailTable.value.map((row: any) => [detailRowKey(row), row]),
+        );
+
+        payWaysTable.value = payWays;
+        detailTable.value = flattenToDetailRows(payWays).map((row: any) => {
+            const old: any = oldRows.get(detailRowKey(row));
+            // 请款金额/已付金额等以最新数据为准；冲销三要素与行标识沿用旧行
+            // 匹配不到 = 源单新增的明细，冲销信息留空待填
+            return old
+                ? {
+                    ...row,
+                    uuid: old.uuid,
+                    offsetPaidType: old.offsetPaidType,
+                    offsetAmt: old.offsetAmt,
+                    offsetDate: old.offsetDate,
+                }
+                : row;
+        });
+        writeBackToPayWays(); // 保留的冲销信息同步回底稿，保证保存/提交取到同一份数据
+    } catch (error) {
+        console.error("获取源请款详情失败:", error);
+    } finally {
+        refreshing.value = false;
+    }
+};
+
 // 校验失败后：滚动到第一个错误项并聚焦对应控件
 const scrollToField = (el: HTMLElement) => {
     const scrollContainer = el.closest(".form-scroll-area") as HTMLElement | null;
