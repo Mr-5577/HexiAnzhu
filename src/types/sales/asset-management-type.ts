@@ -94,6 +94,21 @@ export interface RoomAccountBookParams {
   productTypes: number[];
   saleStatus: number[];
 }
+export interface RoomSaleOrderParams {
+  projIds: number[];
+  productTypes: number[];
+  saleStatus: number[];
+  roomNum: string;
+  custName: string;
+  saleBeginDate: string;
+  saleEndDate: string;
+  signBeginDate: string;
+  signEndDate: string;
+  keyWord: string;
+  limit: number;
+  offset: number;
+  isShowTel:boolean;
+}
 
 export interface StatisticsParams {
   projIds: number[];

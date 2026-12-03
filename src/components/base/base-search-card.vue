@@ -24,13 +24,15 @@ import { ArrowDown, ArrowUp } from '@element-plus/icons-vue';
 // Props
 interface Props {
     showExpandButton?: boolean;
+    isExpand?:boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     showExpandButton: true,
+    isExpand:false,
 });
 
-const isExpand = ref(false);
+const isExpand = ref(props.isExpand);
 const toggleExpand = () => { isExpand.value = !isExpand.value; };
 
 </script>

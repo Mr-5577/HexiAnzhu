@@ -31,6 +31,7 @@ import {
   ReportExportParams,
   ReportParams,
   RoomAccountBookParams,
+  RoomSaleOrderParams,
   SalerListParams,
   StatisticsParams,
   VisitCountExportParams,
@@ -54,6 +55,11 @@ export const assetManagementApi = {
   // 获取房间台账
   getRoomAccountBook: (data: RoomAccountBookParams) => {
     return http.post("/sale/getRoomAccountBook", data);
+  },
+
+  // 获取交易台账
+  getRoomSaleOrderBook: (data: RoomSaleOrderParams) => {
+    return http.post("/sale/getRoomSaleOrderBook", data);
   },
 
   // 导出房间台账
@@ -628,5 +634,18 @@ export const assetManagementApi = {
       filename || "数据列表.xlsx",
       "post",
     );
+  },
+
+  /**
+   * 销售风险分析接口
+   **/
+  getSaleOrderRisk(data: { saleOrderId: number; isHasPremium?: boolean}) {
+    const isHasPremium = data.isHasPremium ?? true;  
+    return http.formPost("/sale/getSaleRisk?saleOrderId="+data.saleOrderId+"&isHasPremium="+isHasPremium);
+  },
+
+  getSaleAgingInfo(data: { saleOrderId: number; isShowTel?: boolean}) {
+    const isHasPremium = data.isShowTel ?? false;  
+    return http.post("/sale/getSaleAgingInfo",data);
   },
 };
