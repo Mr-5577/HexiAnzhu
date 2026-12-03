@@ -12,7 +12,7 @@
  *   ✅ 分页
  *   ✅ 可配置的工具栏
  *   ✅ 表头提示（在表头文字后显示自定义图标，鼠标悬停显示提示内容）
- *   ✅ 合计行（支持 sum / avg / count / custom，通过 showSummary 或 summary 配置）
+ *   ✅ 合计行
  *
  * 使用示例：
  *   <editable-table-vxe
@@ -27,7 +27,10 @@
  -->
 
 <template>
-  <div class="editable-table-vxe-wrapper">
+  <div
+    class="editable-table-vxe-wrapper"
+    :class="{ 'is-auto-height': isAutoHeight }"
+  >
     <!-- ===== 操作栏（插槽） ===== -->
     <div class="action-bar" v-if="$slots.actionBar">
       <slot name="actionBar" />
@@ -107,7 +110,7 @@
         :page-size="pageSize"
         :page-sizes="pageSizes"
         :total="total"
-        :layout="'total, sizes, prev, pager, next, jumper'"
+        :layout="paginationLayouts"
         @size-change="handlePageSizeChange"
         @current-change="handleCurrentChange"
         :size="'small'"
@@ -314,6 +317,8 @@ export interface EditableColumn {
   optionValueField?: string;
   /** 是否多选（仅 select 类型有效） */
   multiple?: boolean;
+  /** 是否可过滤（仅 select 类型有效，默认 true） */
+  filterable?: boolean;
 
   // ===== 数字输入相关 =====
   /** 数字间隔 */
@@ -358,15 +363,8 @@ export interface EditableColumn {
   dict?: string;
   /** 是否显示在汇总行（简化开关，默认对数值列求和） */
   showSummary?: boolean;
-  /** 合计配置（高级用法，可指定类型和自定义函数） */
-  summary?: {
-    /** 合计类型：sum | avg | count | custom */
-    type: "sum" | "avg" | "count" | "custom";
-    /** 自定义合计函数，当 type 为 custom 时使用 */
-    customFunc?: (values: any[]) => any;
-    /** 合计值的格式化器 */
-    formatter?: (value: any) => string;
-  };
+  /** 汇总合计保留的小数位数，默认 2 */
+  decimalPlaces?: number;
 }
 
 /**
@@ -423,6 +421,8 @@ interface Props {
   total?: number;
   /** 每页条数选项列表 */
   pageSizes?: number[];
+  /** 分页布局，支持：total, sizes, prev, pager, next, jumper */
+  paginationLayouts?: string;
 
   // ===== 表格样式与行为 =====
   /** 表格高度，支持数字（px）或字符串 */
@@ -476,6 +476,8 @@ interface Props {
   footerMethod?: (params: { data: any[] }) => any[][];
   /** 合计行数据（直接传入，与 footerMethod 二选一，优先级更高） */
   footerData?: any[][];
+  /** 合计行的数据源（用于前端分页场景，基于全量数据计算合计），不传则使用当前表格数据 */
+  footerSourceData?: any[];
   /** 合计行样式（固定/浮动等） */
   footerRowConfig?: { className?: string; style?: any };
 
@@ -583,9 +585,10 @@ const props = withDefaults(defineProps<Props>(), {
   currentPage: 1,
   total: 0,
   pageSizes: () => [10, 20, 50, 100],
+  paginationLayouts: "total, sizes, prev, pager, next, jumper",
   showToolbar: false,
   height: undefined,
-  minHeight: "150px",
+  minHeight: undefined,
   maxHeight: undefined,
   /**
    * 树形数据配置：
@@ -612,6 +615,7 @@ const props = withDefaults(defineProps<Props>(), {
   showFooter: false,
   footerMethod: undefined,
   footerData: () => [],
+  footerSourceData: undefined,
   footerRowConfig: () => ({}),
 });
 
@@ -664,6 +668,39 @@ watch(
     internalData.value = Array.isArray(newData) ? newData : [];
   },
   { immediate: true, deep: false },
+);
+
+/**
+ * 合计行刷新：合并同一轮内的多次数据变化，避免重复计算
+ */
+let footerUpdatePending = false;
+const scheduleFooterUpdate = () => {
+  if (!props.showFooter || footerUpdatePending) return;
+  footerUpdatePending = true;
+  nextTick(() => {
+    footerUpdatePending = false;
+    gridRef.value?.updateFooter?.();
+  });
+};
+
+/**
+ * 仅开启合计时创建深度监听：父组件程序化改写行字段（如按比例分摊应付）也能刷新合计。
+ * 未开启合计的表格不创建该监听，避免深度遍历开销。
+ */
+let stopFooterDeepWatch: (() => void) | undefined;
+watch(
+  () => props.showFooter,
+  (enabled) => {
+    stopFooterDeepWatch?.();
+    stopFooterDeepWatch = undefined;
+    if (!enabled) return;
+    stopFooterDeepWatch = watch(
+      () => internalData.value,
+      scheduleFooterUpdate,
+      { deep: true, flush: "post" },
+    );
+  },
+  { immediate: true },
 );
 
 // ============================================================================
@@ -810,6 +847,22 @@ const cellClassName = ({ row, column }: any): string => {
   }
   return "";
 };
+
+/**
+ * 是否存在需要禁用态样式的列。
+ * 没有 disabled 配置时不挂 cellClassName，省掉每个单元格一次回调。
+ */
+const hasDisabledColumn = computed(() => {
+  const walk = (cols: EditableColumn[]): boolean =>
+    cols.some(
+      (c) =>
+        typeof c.disabled === "function" ||
+        c.disabled === true ||
+        (!!c.children?.length && walk(c.children)),
+    );
+  return walk(props.columns);
+});
+
 /**
  * 编辑配置
  *
@@ -892,12 +945,29 @@ const scrollYConfig = computed(() => {
 });
 
 /**
+ * 是否为自适应高度模式：
+ * 未显式传入 height、但传了 minHeight / maxHeight 时，
+ * 表格高度随数据量变化，封顶 maxHeight、保底 minHeight
+ */
+const isAutoHeight = computed(() => {
+  return !props.height && !!(props.maxHeight || props.minHeight);
+});
+
+/**
  * 表格高度
  * 优先使用外部传入的 height，否则使用 auto
+ *
+ * - 显式传入 height：固定高度（优先）
+ * - 只传 minHeight / maxHeight：返回 undefined（不传 height），
+ *   由 vxe-table 按内容自适应高度，封顶 maxHeight、保底 minHeight。
+ *   注意：vxe-table 的 height="auto" 是"跟随父容器高度"，
+ *   不能用于此场景，否则表格会被压成父容器高度
+ * - 都不传：100%，撑满父容器
  */
 const computedHeight = computed(() => {
   if (props.height) return props.height;
-  return "100%";
+  if (isAutoHeight.value) return undefined;
+  return "100%"; // 默认高度为 100%
 });
 
 /**
@@ -907,7 +977,7 @@ const computedHeight = computed(() => {
 const gridOptions = computed<VxeGridProps>(() => ({
   border: props.border,
   // 禁用（被 locked）的单元格加样式类，做"点击前可见"的视觉提示
-  cellClassName: cellClassName as any,
+  cellClassName: hasDisabledColumn.value ? (cellClassName as any) : undefined,
   stripe: props.stripe,
   showOverflow: true, // 全局开启内容溢出显示 tooltip
   showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
@@ -1062,6 +1132,7 @@ const getEditRender = (col: EditableColumn): any => {
     placeholder: col.placeholder || "", // 编辑框占位符
     // disabled: col.disabled, // 是否禁用编辑
     disabled: false, // 是否禁用编辑
+    clearable: true, // 统一可清空（日期类编辑器也带清空按钮）
   };
 
   switch (col.editType) {
@@ -1071,9 +1142,8 @@ const getEditRender = (col: EditableColumn): any => {
         options: getOptions(col),
         props: {
           ...commonProps,
-          multiple: col.multiple || false,
-          clearable: true,
-          filterable: true,
+          multiple: col.multiple ?? false,
+          filterable: col.filterable ?? true,
         },
       };
     }
@@ -1093,7 +1163,6 @@ const getEditRender = (col: EditableColumn): any => {
           controlConfig: {
             enabled: false, // 不启用增减按钮
           },
-          clearable: true,
         },
       };
     }
@@ -1164,7 +1233,6 @@ const getEditRender = (col: EditableColumn): any => {
         props: {
           ...commonProps,
           options: rawOptions,
-          clearable: true,
           filterable: true,
           showAllLevels: false, // 是否显示完整路径
           collapseTags: true, // 多选时是否折叠tag
@@ -1195,7 +1263,6 @@ const getEditRender = (col: EditableColumn): any => {
         props: {
           ...commonProps,
           type: "text",
-          clearable: true,
         },
       };
     }
@@ -1389,7 +1456,7 @@ const convertColumn = (col: EditableColumn): any => {
     }
   }
 
-  //  ===== 👇 新增：cascader 值 → label 自动映射（预构建 Map）=====
+  //  ===== cascader 值 → label 自动映射（预构建 Map）=====
   if (
     col.editType === "cascader" &&
     Array.isArray(col.options) && // 只处理静态数组，函数式 options 无法缓存
@@ -1440,6 +1507,31 @@ const convertColumn = (col: EditableColumn): any => {
     };
   }
 
+  // ===== select 静态 options 值 → label 自动映射（只读态显示用）=====
+  // 编辑态由 ElSelect 编辑器接管显示 label，formatter 不影响编辑器内的数据（始终存 value）
+  if (
+    col.editType === "select" &&
+    Array.isArray(col.options) &&
+    !col.formatter && // 用户自定义 formatter 优先
+    !baseCol.formatter // 已由 dict 映射时不覆盖
+  ) {
+    // 复用 getOptions，兼容纯字符串数组 / 自定义字段名；用 String 作键兼容数字与字符串值
+    const labelMap = new Map<string, any>();
+    getOptions(col).forEach((o) => {
+      const key = String(o.value);
+      if (!labelMap.has(key)) labelMap.set(key, o.label);
+    });
+    baseCol.formatter = (params: any) => {
+      const raw = params.cellValue;
+      if (raw === null || raw === undefined || raw === "") return ""; // 0 是合法枚举值
+      // 多选：逐项映射后拼接
+      if (col.multiple && Array.isArray(raw)) {
+        return raw.map((v) => labelMap.get(String(v)) ?? v).join("、");
+      }
+      return labelMap.get(String(raw)) ?? raw;
+    };
+  }
+
   // ===== 自定义格式化 =====
   if (col.formatter) {
     baseCol.formatter = (params: any) =>
@@ -1447,9 +1539,19 @@ const convertColumn = (col: EditableColumn): any => {
   }
 
   // ===== 可点击单元格 =====
-  // 添加点击样式
+  // 添加点击样式：仅当单元格有内容时才加类，避免空单元格也出现下划线与手型光标
   if (col.clickable) {
-    baseCol.className = "clickable-cell";
+    baseCol.className = (params: any) => {
+      if (!col.field) return "clickable-cell";
+      const raw = (params.row || {})[col.field];
+      const text =
+        typeof col.formatter === "function"
+          ? col.formatter(raw, params.row)
+          : raw;
+      return text === null || text === undefined || text === ""
+        ? ""
+        : "clickable-cell";
+    };
   }
 
   return baseCol;
@@ -1472,7 +1574,10 @@ const computedColumns = computed(() => {
 /**
  * 递归获取所有叶子列（用于合计计算）
  */
+const leafColumnsCache = new WeakMap<EditableColumn[], EditableColumn[]>();
 const getAllLeafColumns = (cols: EditableColumn[]): EditableColumn[] => {
+  const cached = leafColumnsCache.get(cols);
+  if (cached) return cached;
   let leaves: EditableColumn[] = [];
   cols.forEach((col) => {
     if (col.children?.length) {
@@ -1481,19 +1586,23 @@ const getAllLeafColumns = (cols: EditableColumn[]): EditableColumn[] => {
       leaves.push(col);
     }
   });
+  leafColumnsCache.set(cols, leaves);
   return leaves;
 };
 
 /**
- * 默认合计方法（加强版）
+ * 默认合计方法
  *
- * 支持两种配置方式：
- * 1. 简写：`showSummary: true` → 对数值列求和
- * 2. 高级：`summary: { type: 'sum' | 'avg' | 'count' | 'custom', customFunc?, formatter? }`
+ * 仅对配置了 `showSummary: true` 的叶子列求和。
+ * 数值列按 `decimalPlaces` 格式化为千分位字符串（默认 2 位）。
+ * 如需 avg / count / 自定义算法，请通过组件的 `footerMethod` 接管。
  *
  * 注意：合计行仅对叶子列（没有 children 的列）生效，多级表头会自动展平。
  */
 const defaultFooterMethod = ({ data }: { data: any[] }) => {
+  // ✅ 优先使用外部传入的全量数据源（适配前端分页），未传则用当前页数据
+  const calcData = props.footerSourceData ?? data;
+
   const leafColumns = getAllLeafColumns(props.columns);
 
   // 找到第一个可作为合计标签的列（排除 checkbox/seq/radio）
@@ -1510,48 +1619,22 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
       return "合计";
     }
 
-    // 检查是否有合计配置（优先使用 summary 对象，其次使用 showSummary 布尔）
-    const hasSummary = !!(col.summary || col.showSummary);
-    if (!hasSummary) return "";
+    // 未开启合计的列留空
+    if (!col.showSummary) return "";
 
     // 提取数值
-    const values = data
+    const values = calcData
       .map((row) => Number(row[col.field] ?? 0))
       .filter((v) => !isNaN(v));
-
-    let result = 0;
-
-    // 如果配置了 summary 对象，按类型计算
-    if (col.summary) {
-      switch (col.summary.type) {
-        case "sum":
-          result = values.reduce((a, b) => a + b, 0);
-          break;
-        case "avg":
-          result = values.length
-            ? values.reduce((a, b) => a + b, 0) / values.length
-            : 0;
-          break;
-        case "count":
-          result = values.length;
-          break;
-        case "custom":
-          result = col.summary.customFunc?.(values) ?? 0;
-          break;
-        default:
-          result = 0;
-      }
-      // 如果有自定义格式化器，使用它
-      if (col.summary.formatter) {
-        return col.summary.formatter(result);
-      }
-    } else if (col.showSummary) {
-      // 简写模式：只求和
-      result = values.reduce((a, b) => a + b, 0);
-    }
+    // 简写模式：只求和
+    const result = values.reduce((a, b) => a + b, 0);
 
     // 如果没有指定 formatter，则直接返回数值（vxe-table 会原样显示）
-    return result;
+    // —— 此处改为输出千分位字符串（decimalPlaces 默认 2 位），便于金额阅读
+    return result.toLocaleString("zh-CN", {
+      minimumFractionDigits: col.decimalPlaces ?? 2,
+      maximumFractionDigits: col.decimalPlaces ?? 2,
+    });
   });
 
   return [sumRow]; // 返回二维数组，支持多行合计
@@ -1561,12 +1644,47 @@ const defaultFooterMethod = ({ data }: { data: any[] }) => {
 // 事件处理
 // ============================================================================
 
-// 编辑快照直接挂在行对象上（Symbol 不可枚举，不影响 JSON/遍历）
-const EDIT_SNAPSHOT_KEY = Symbol("__edit_snapshot__");
+// 编辑快照：以行对象为 key 的 WeakMap，避免污染业务数据、避免多实例共享同一快照
+const editSnapshotMap = new WeakMap<any, Record<string, any>>();
 /**
  * 空值归一化：null / undefined → ''，避免同一"空"值因类型不同被判为变更
  */
 const normalizeEmpty = (v: any) => (v === null || v === undefined ? "" : v);
+/**
+ * 下拉 / 级联编辑器进入编辑后自动展开面板
+ * 背景：filterable 的 el-select 聚焦不会展开、el-cascader 聚焦也不展开，
+ * 导致用户第一次点击只是进入编辑态，还要再点一次才能看到选项。
+ * 这里在编辑器渲染完成后补一次点击，让首次点击即可展开。
+ */
+const autoOpenEditorPicker = (row: any, column: any) => {
+  const col = findColumnByField(props.columns, column.field);
+  if (!col || (col.editType !== "select" && col.editType !== "cascader"))
+    return;
+  if (col.editable === false || resolveDisabled(col, row)) return;
+  nextTick(() => {
+    // 再等一帧，确保编辑器已完成挂载
+    requestAnimationFrame(() => {
+      const cell = (gridRef.value as any)?.getCellElement?.(
+        row,
+        column,
+      ) as HTMLElement | null;
+      if (!cell) return;
+      const trigger = cell.querySelector(
+        ".el-select__wrapper, .el-cascader, .el-input__wrapper",
+      ) as HTMLElement | null;
+      if (!trigger) return;
+      // 已展开时不重复触发，避免"刚展开又被点关"
+      const expanded =
+        trigger.getAttribute("aria-expanded") === "true" ||
+        !!trigger.querySelector('input[aria-expanded="true"]');
+      if (expanded) return;
+      // 模拟一次鼠标点击，触发展开（不改变已有焦点）
+      trigger.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      trigger.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  });
+};
 /**
  * 单元格进入编辑状态：记录旧值
  */
@@ -1574,16 +1692,20 @@ const handleEditActived = ({ row, column }: any) => {
   if (!column?.field) return;
   const value = row[column.field];
 
-  // 惰性创建快照对象（一行只创建一次）
-  if (!(row as any)[EDIT_SNAPSHOT_KEY]) {
-    // 用 Object.create(null) 避免原型链污染（防止字段名叫 constructor 等）
-    (row as any)[EDIT_SNAPSHOT_KEY] = Object.create(null);
+  // 惰性创建快照对象（WeakMap 隔离到当前表格实例）
+  let snapshot = editSnapshotMap.get(row);
+  if (!snapshot) {
+    snapshot = Object.create(null);
+    editSnapshotMap.set(row, snapshot);
   }
 
-  (row as any)[EDIT_SNAPSHOT_KEY][column.field] =
+  snapshot[column.field] =
     value !== null && typeof value === "object"
       ? JSON.parse(JSON.stringify(value))
       : value;
+
+  // 下拉 / 级联：进入编辑后自动展开，避免需要点击两次
+  autoOpenEditorPicker(row, column);
 };
 
 /**
@@ -1599,14 +1721,14 @@ const handleEditClosed = (params: any) => {
   if (!column?.field) return;
 
   const field = column.field;
-  const snapshot = (row as any)[EDIT_SNAPSHOT_KEY];
+  const snapshot = editSnapshotMap.get(row);
   const oldValue = snapshot ? snapshot[field] : undefined;
 
   // 清掉当前字段的快照；没有待处理字段时整块释放
   if (snapshot) {
     delete snapshot[field];
     if (Object.keys(snapshot).length === 0) {
-      delete (row as any)[EDIT_SNAPSHOT_KEY];
+      editSnapshotMap.delete(row);
     }
   }
 
@@ -1631,9 +1753,7 @@ const handleEditClosed = (params: any) => {
     emit("data-change", { row, field, newValue, oldValue });
 
     // 合计行刷新
-    if (props.showFooter) {
-      nextTick(() => gridRef.value?.updateFooter?.());
-    }
+    scheduleFooterUpdate();
   }
 };
 
@@ -1702,8 +1822,9 @@ const findColumnByField = (
 const handleCellClick = (params: any) => {
   // 根据点击列的 field 匹配原始列配置
   const field = params.column.field;
+  let col: EditableColumn | undefined;
   if (field) {
-    const col = findColumnByField(props.columns, field);
+    col = findColumnByField(props.columns, field);
     if (col?.clickable && typeof col.onClick === "function") {
       col.onClick(params.row, col);
     }
@@ -1711,7 +1832,7 @@ const handleCellClick = (params: any) => {
   // 触发单元格点击事件，供父组件监听
   emit("cell-click", {
     row: params.row,
-    column: params.column,
+    column: col || params.column, // ✅ 优先传递原始列，找不到时兜底
     event: params.$event,
   });
   // 触发行点击事件
@@ -1794,16 +1915,33 @@ const validateWithMessage = async (options?: {
 };
 
 // 外部替换数据（数组引用变化）时刷新合计
+// （合计刷新现由 scheduleFooterUpdate 的深度监听统一负责，此处只处理树形展开）
 watch(
   () => internalData.value,
-  () => {
-    if (props.showFooter) {
+  (newData, oldData) => {
+    // 树形数据 + expandAll：当数据从“空”重新加载为“有数据”时，
+    // vxe-grid 不会再次应用 expandAll，需要手动重新展开全部。
+    // 注意：仅“空 → 非空”时触发，避免用户手动收起/展开后被勾选变化重置。
+    const isReloadFromEmpty =
+      Array.isArray(newData) &&
+      newData.length > 0 &&
+      (!Array.isArray(oldData) || oldData.length === 0);
+    if (props.treeConfig?.expandAll && isReloadFromEmpty) {
       nextTick(() => {
-        gridRef.value?.updateFooter?.();
+        gridRef.value?.setAllTreeExpand?.(true);
       });
     }
   },
   { deep: false },
+);
+
+// 切换为只读时关闭进行中的编辑，避免编辑器残留
+watch(
+  () => props.readonly,
+  (readonly) => {
+    if (readonly) (gridRef.value as any)?.clearEdit?.();
+  },
+  { flush: "post" },
 );
 
 // ============================================================================
@@ -1812,9 +1950,7 @@ watch(
 
 onMounted(() => {
   // 初始化时更新合计
-  if (props.showFooter) {
-    nextTick(() => gridRef.value?.updateFooter?.());
-  }
+  scheduleFooterUpdate();
 });
 
 // ============================================================================
@@ -2051,6 +2187,23 @@ defineExpose({
     }
   }
 }
+// ============================================================================
+// 自适应高度模式（传了 minHeight / maxHeight 但未传 height 时生效）：
+// 解除容器与 grid 的 100% 高度限制，让表格随数据量伸缩
+// ============================================================================
+.editable-table-vxe-wrapper.is-auto-height {
+  height: auto;
+
+  .table-wrapper {
+    flex: none;
+    min-height: 0; // 覆盖默认的 150px，交给 vxe 的 min-height 控制
+
+    :deep(.vxe-grid) {
+      height: auto;
+    }
+  }
+}
+
 // 合计行统一样式（覆盖 vxe-table 默认）
 .table-wrapper {
   :deep(.vxe-table--footer-wrapper) {
