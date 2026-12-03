@@ -16,7 +16,7 @@
         <!-- 立项信息 -->
         <FormCard id="card-process" icon="📝" title="立项信息" v-model:collapsed="collapsedCards.process">
           <template #header-action>
-            <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click.stop="refreshProcess">
+            <el-button type="primary" plain size="small" @click.stop="refreshProcess">
               刷新
             </el-button>
           </template>
