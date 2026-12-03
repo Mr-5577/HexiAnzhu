@@ -1258,9 +1258,14 @@ const convertColumn = (col: EditableColumn): any => {
             col.formatter!(params.cellValue, params.row);
     }
 
-    // 添加点击样式
+    // 添加点击样式：仅当单元格有内容时才加类，避免空单元格也出现下划线与手型光标
     if (col.clickable) {
-        baseCol.className = "clickable-cell";
+        baseCol.className = (params: any) => {
+            if (!col.prop) return "clickable-cell";
+            const raw = (params.row || {})[col.prop];
+            const text = typeof col.formatter === "function" ? col.formatter(raw, params.row) : raw;
+            return text === null || text === undefined || text === "" ? "" : "clickable-cell";
+        };
     }
 
     return baseCol;
