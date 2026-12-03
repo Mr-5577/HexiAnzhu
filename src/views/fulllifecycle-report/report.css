@@ -21,7 +21,7 @@
 .tx-dashboard *{margin:0;padding:0;box-sizing:border-box;}
 
 /* 页面骨架 */
-.tx-dashboard .page{max-width:100%;margin:0 auto;padding:24px 32px 60px;}
+.tx-dashboard .page{max-width:100%;margin:0 auto;padding:24px 15px 60px;}
 .tx-dashboard .crumbs{color:var(--gray);font-size:13px;margin-bottom:16px;}
 .tx-dashboard .crumbs b{color:var(--text);}
 .tx-dashboard .crumbs a{color:var(--primary);cursor:pointer;text-decoration:none;}
