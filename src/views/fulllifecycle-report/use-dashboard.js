@@ -42,7 +42,7 @@ export function useDashboard() {
     listLoading.value = true
     listError.value = ''
     try {
-      const res = await assetManagementApi.getRoomSaleOrderBook({ ...params, offset: 1, limit: 99999 })
+      const res = await assetManagementApi.getRoomSaleOrderBook({ ...params, offset: 0, limit: 99999 })
       if (res && res.code === 200 && res.data) {
         allRecords.value = res.data.records || []
         kpis.value = calcKpis(allRecords.value)

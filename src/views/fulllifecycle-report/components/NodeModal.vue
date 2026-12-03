@@ -35,6 +35,14 @@
                   : 'background:var(--gray-bg);color:var(--gray);'"
               ><b>{{ c[0] }}</b> {{ c[1] }} 次</span>
             </div>
+            <!-- 到访弹窗：报备记录显示开关 -->
+            <div v-if="config.toggle && config.toggle.rows && config.toggle.rows.length" class="detail-toggle">
+              <label class="tg">
+                <input v-model="showExtra" type="checkbox">
+                <span class="tg-track"><span class="tg-thumb"></span></span>
+                <span class="tg-text">{{ config.toggle.label }}</span>
+              </label>
+            </div>
             <table v-if="rows.length">
               <thead><tr><th v-for="(h, i) in config.head" :key="i">{{ h }}</th></tr></thead>
               <tbody>
@@ -67,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -85,10 +93,20 @@ function openViewer(faceUrl, bkgUrl) {
 onMounted(() => { window.faceViewer = openViewer })
 onUnmounted(() => { delete window.faceViewer })
 
+// 到访弹窗"显示报备记录"开关：每次切换弹窗内容时重置为关闭
+const showExtra = ref(false)
+watch(() => props.config, () => { showExtra.value = false })
+
 // 到访节点弹窗：来访登记标识由当前节点数据驱动，与业主信息板块同源
 const rows = computed(() => {
   const c = props.config
   if (!c) return []
+  // 报备记录开关开启：到访记录 + 报备记录合并，按时间升序
+  if (c.toggle && showExtra.value && c.toggle.rows && c.toggle.rows.length) {
+    return [...(c.rows || []), ...c.toggle.rows]
+      .slice()
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+  }
   if (!c.dynamic) return c.rows || []
   const ids = (props.node && props.node.modalData && props.node.modalData.visitIds) || []
   const when = props.node ? props.node.date : '—'

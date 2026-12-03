@@ -44,7 +44,7 @@
           <el-button type="primary" @click="handleQuery" :loading="listLoading">搜索</el-button>
           <el-button @click="resetQuery" :loading="listLoading">重置</el-button>
           <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
-              :disabled="!menuStore.hasExactPermission(PERMISSIONS.OUTPUT_DETAIL_EXPORT)">
+              :disabled="true">
               <el-icon>
                   <Download />
               </el-icon>
@@ -218,15 +218,19 @@ const resetQuery = () => {
   ElMessage.info("已重置，请填写查询条件后查询");
 };
 
-const getParams = () => ({
-  ...queryParams.value,
-  saleBeginDate: formatDateRange(queryParams.value.saleDate, 'start'),
-  saleEndDate: formatDateRange(queryParams.value.saleDate, 'end'),
-  signBeginDate: formatDateRange(queryParams.value.signDate, 'start'),
-  signEndDate: formatDateRange(queryParams.value.signDate, 'end'),
-  saleStatus: [],
-  isShowTel: menuStore.hasExactPermission(PERMISSIONS.ROOM_LEDGER_SHOW_TEL), // 控制电话是否显示
-});
+const getParams = () => {
+  const [saleStart, saleEnd] = queryParams.value.saleDate ?? [];
+  const [signStart, signEnd] = queryParams.value.signDate ?? [];
+  return {
+    ...queryParams.value,
+    saleBeginDate: saleStart,
+    saleEndDate: saleEnd,
+    signBeginDate:signStart,
+    signEndDate: signEnd,
+    saleStatus: [],
+    isShowTel: menuStore.hasExactPermission(PERMISSIONS.ROOM_LEDGER_SHOW_TEL), // 控制电话是否显示
+  };
+};
 
 // 初始化数据：加载共享下拉数据并给查询参数设默认值；进入页面不自动查询
 const initPageData = async () => {

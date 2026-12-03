@@ -203,6 +203,7 @@ export function normalizeSaleRisk(data, agingInfo, sourceRow) {
     }
     let head = ['时间', '内容', '详情']
     let rows = all.map(p => [p.dataTime, p.dataTitle, p.dataDesc || '—'])
+    let detailToggle = null // 到访节点：报备记录开关数据（弹窗内"显示报备记录"）
     if (def.type === 5) {
       // 人脸抓拍：匹配 faceLibAll（faceTimeText + 质量分）
       const faceMap = {}
@@ -224,12 +225,16 @@ export function normalizeSaleRisk(data, agingInfo, sourceRow) {
         if (p.dataName !== '人脸抓拍' && /^客户：/.test(title)) title = '来访登记 ' + title
         return [p.dataTime, title, p.dataDesc || '—', img]
       })
+      // 到访弹窗附带的报备记录（默认不显示，弹窗内开关"显示报备记录"开启后与到访记录合并、按时间排序）
+      const repRows = sortDT(groups[1] || []).map(p => [p.dataTime, '渠道报备 ' + (p.dataTitle || '—'), p.dataDesc || '—', '—'])
+      if (repRows.length) detailToggle = { label: '显示报备记录', rows: repRows }
     }
     const detail = {
       head,
       rows,
+      toggle: detailToggle,
       note: def.type === 5
-        ? `共 ${all.length} 条到访相关记录（含客户录入、人脸抓拍），其中主线 ${main.length} 条；到访图片来自人脸抓拍相机（人脸 / 背景双图，点击可放大）。`
+        ? `共 ${all.length} 条到访相关记录（含客户录入、人脸抓拍），其中主线 ${main.length} 条；到访图片来自人脸抓拍相机（人脸 / 背景双图，点击可放大）。` + (detailToggle ? '开启顶部「显示报备记录」开关可同时查看报备记录。' : '')
         : `共 ${all.length} 条记录，其中主线 ${main.length} 条、辅助明细 ${all.length - main.length} 条（defaultShow=0 不在链路主线上直接展示）。`
     }
 
