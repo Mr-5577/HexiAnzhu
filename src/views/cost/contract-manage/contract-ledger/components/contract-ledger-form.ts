@@ -453,18 +453,16 @@ export function useContractForm(
   const handleMainConSelect = async (data) => {
     if (data && data.length > 0) {
       let newData = data || [];
-      if (formData.value.mainConId != newData[0].id) {
-        formData.value.mainConId = newData[0].id;
-        formData.value.mainConName = newData[0].conName;
-        formData.value.mainConExpiryDate =
-          newData[0].expiryDate || newData[0].mainConExpiryDate || null;
-        if (formData.value.supId != newData[0].supId) {
-          formData.value.supId = newData[0].supId;
-          formData.value.supName = newData[0].supName || "";
-          formData.value.supCmanName = newData[0].supCmanName;
-          getSupplierContactAndBank(formData.value.supId);
-        }
-      }
+      // if(formData.value.mainConId == newData[0].id) return;
+      formData.value.mainConId = newData[0].id;
+      formData.value.mainConName = newData[0].conName;
+      formData.value.mainConExpiryDate =
+        newData[0].expiryDate || newData[0].mainConExpiryDate || null;
+      formData.value.supId = newData[0].supId;
+      formData.value.supName = newData[0].supName || "";
+      formData.value.supCmanName = newData[0].supCmanName;
+      getSupplierContactAndBank(formData.value.supId);
+      
       // if (formData.value.projId !== newData[0].projId) {
       //   await changeProject(newData[0].projId);
       // }
@@ -484,15 +482,12 @@ export function useContractForm(
   const handleSupplierSelect = (data) => {
     if (data && data.length > 0) {
       let newData = data || [];
-      if (formData.value.supId != newData[0].id) {
+      // if (formData.value.supId != newData[0].id) {
         // ...带出电话/身份证/职务/银行信息
-
-        if (formData.value.supId != newData[0].id) {
-          getSupplierContactAndBank(newData[0].id);
-        }
+        getSupplierContactAndBank(newData[0].id);
         formData.value.supId = newData[0].id;
         formData.value.supName = newData[0].supName || "";
-      }
+      // }
     }
   };
 
@@ -535,11 +530,11 @@ export function useContractForm(
       formData.value.awardId = newData[0].awardId;
       formData.value.bidAmount = newData[0].bidAmount;
       formData.value.conTypeId = newData[0].conTypeId;
-      if (formData.value.supId != newData[0].supId) {
+      // if (formData.value.supId != newData[0].supId) {
         formData.value.supId = newData[0].supId;
         formData.value.supName = newData[0].supName || "";
         getSupplierContactAndBank(formData.value.supId);
-      }
+      // }
     }
     awardItemDialogVisible.value = false;
   };
