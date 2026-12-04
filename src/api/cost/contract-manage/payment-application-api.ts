@@ -46,7 +46,10 @@ export const paymentRequestApi = {
   voidPay: (data: { id: number }) => {
     return http.formPost("/con/pay/void", data);
   },
-  /** 保存合同支付流程（新增/更新） */
+  /**
+   * @name 发起/更新合同支付流程
+   * @param data.billId - 合同支付-单据ID
+   */
   saveConPayFlow: (data: { billId: number; allowEdit?: boolean }) => {
     // showErrorMessage: false表示自己 catch 处理错误信息
     return http

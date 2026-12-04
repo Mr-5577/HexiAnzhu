@@ -98,6 +98,9 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api.ts";
+import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api.ts";
+import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api.ts";
 
 defineOptions({ name: "invoice-verification" });
 
@@ -413,20 +416,38 @@ const invoiceInspect = async (row: any) => {
     loadingNotify = null
     if (result.code === 200 && result.data) {
       const { finalData, recognizeData, checkData } = result.data;
-      const { srcType, invId } = row
-      const params = {
-        conInvId: srcType === 'CON' ? invId : undefined, //  合同发票主表ID
-        nconInvId: srcType !== 'CON' ? invId : undefined, // 非合同发票主表ID
-        finalData: finalData, // 查验结果
-        recognizeData: recognizeData, // 识别结果
-        checkData: checkData, // 校验结果
-      }
-      console.log('保存发票参数', params)
-      // 再保存
-      const saveRes = await invoiceManageApi.editInvoice(params)
-      if (saveRes.code === 200) {
-        ElMessage.success('查验成功，发票查验结果已保存')
-        getDataList()
+      // 查验的发票结果 InvoiceValidate=1 表示真发票
+      if (finalData?.InvoiceValidate === 1) {
+        const { srcType, invId, bizType, billId, bizId } = row
+        const params = {
+          conInvId: srcType === 'CON' ? invId : undefined, //  合同发票主表ID
+          nconInvId: srcType !== 'CON' ? invId : undefined, // 非合同发票主表ID
+          finalData: finalData, // 查验结果
+          recognizeData: recognizeData, // 识别结果
+          checkData: checkData, // 校验结果
+        }
+        // 发票查验保存
+        const saveRes = await invoiceManageApi.editInvoice(params)
+        if (saveRes.code === 200) {
+          ElMessage.success('查验成功，发票查验结果已保存，正在更新OA数据...');
+          // 更新OA数据
+          let saveFlowRes;
+          switch (bizType) {
+            case 'CON_PAY':
+              saveFlowRes = await paymentRequestApi.saveConPayFlow({ billId: billId, allowEdit: true });
+              break;
+            case 'NCON_CST':
+              saveFlowRes = await cstPaymentApi.saveNconCstPaymentFlow({ id: bizId, allowEdit: true, });
+              break;
+            case 'NCON_FEE':
+              saveFlowRes = await feePaymentApi.saveNconFeePaymentFlow({ id: bizId, allowEdit: true, });
+              break;
+          }
+          if (saveFlowRes?.code === 200) {
+            ElMessage.success("OA数据更新成功");
+          }
+          getDataList()
+        }
       }
     } else {
       ElMessage.warning(result.message || "查验失败");
