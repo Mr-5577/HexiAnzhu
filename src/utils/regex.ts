@@ -31,8 +31,8 @@ export const postalCodeRegex = /^[1-9]\d{5}$/;
 // 传真号码正则
 export const faxRegex = /^(\d{3,4}-)?\d{7,8}$/;
 
-// 银行卡号正则（4-24位数字）
-export const bankCardRegex = /^[0-9]{4,24}$/;
+// 银行卡号正则（4-30位数字）
+export const bankCardRegex = /^[0-9]{4,30}$/;
 
 // 增值税号正则
 export const taxNoRegex =

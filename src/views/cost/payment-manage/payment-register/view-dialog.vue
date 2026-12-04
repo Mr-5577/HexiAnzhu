@@ -56,7 +56,7 @@
         :row-data="editRowData" @success="handleSuccess" />
 
       <!-- 查看已冲抵应付明细 -->
-      <OffsetDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
+      <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
     </div>
   </base-modal>
 </template>
@@ -74,7 +74,7 @@ import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 import { commonApi } from "@/api/cost/common-api";
 import { buildFileUrl } from "@/utils/file-path-util";
 import EditRegisterDialog from "./edit-register-dialog.vue";
-import OffsetDialog from "./offset-dialog.vue";
+import OffsetDetailDialog from "@/components/business/offset-detail-dialog.vue";
 import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
@@ -182,7 +182,6 @@ const tableColumns = computed(() => {
   }
 });
 const viewOffsetDetail = (data) => {
-  console.log("冲抵流水数据", data);
   currentOffsetRow.value = data;
   offsetDialogVisible.value = true;
 }

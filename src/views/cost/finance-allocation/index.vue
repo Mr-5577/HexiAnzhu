@@ -50,6 +50,9 @@
         </template>
       </vxe-editable-table>
     </el-card>
+
+    <!-- 查看已冲抵应付明细 -->
+    <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
   </div>
 </template>
 
@@ -69,6 +72,7 @@ import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
 import { toBig, formatDecimal, BigNumber, formatThousandWithPlaces } from "@/utils/big-number.ts";
+import OffsetDetailDialog from "@/components/business/offset-detail-dialog.vue";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api.ts";
 
 defineOptions({ name: "finance-allocation" });
@@ -130,6 +134,8 @@ const mainTableData = ref([]);
 const subjectOptions = shallowRef([]);
 // 组织列表
 const orgOptions = shallowRef([]);
+const offsetDialogVisible = ref(false);
+const currentOffsetRow = ref(null);
 
 /**
  * 已付毛额（含已被「实付冲抵」冲走的部分）
@@ -251,10 +257,10 @@ const formatMoney = (value: number): string => {
 
 // 主表列配置
 const mainColumns = computed<TableColumnItem[]>(() => [
-  { type: "expand", width: 50, slots: { content: 'expandContent' } },
+  { type: "expand", width: 40, slots: { content: 'expandContent' } },
   { type: "index", label: "序号", width: 60 },
   { prop: "payDesc", label: "摘要", minWidth: 200 },
-  { prop: "payWayName", label: "付款方式", width: 100 },
+  { prop: "payWayName", label: "付款方式", width: 90 },
   { prop: "bankName", label: "收款开户行", minWidth: 150 },
   { prop: "accountName", label: "收款账户名", width: 150 },
   { prop: "bankAccount", label: "收款账号", minWidth: 150 },
@@ -275,7 +281,7 @@ const detailColumns = computed<EditableColumn[]>(() => [
     ],
   },
   {
-    prop: "finaOrgId", label: "所属组织", width: 200, editable: true, editType: "cascader",
+    prop: "finaOrgId", label: "所属组织", width: 160, editable: true, editType: "cascader",
     options: orgOptions.value || [],
     cascaderProps: {
       childrenField: "children", // 指定子节点字段名
@@ -307,7 +313,7 @@ const detailColumns = computed<EditableColumn[]>(() => [
     ],
   },
   {
-    prop: "finaSubAmt", label: "分摊金额", width: 200, editable: true, editType: "number",
+    prop: "finaSubAmt", label: "分摊金额", width: 140, editable: true, editType: "number",
     disabled: (row: any) => !row._canEdit,
     formatter: (val) => formatThousandWithPlaces(val),
     editRules: [
@@ -323,15 +329,25 @@ const detailColumns = computed<EditableColumn[]>(() => [
     // 该分摊行被别的请款单冲抵掉的应付金额（只认已归档冲抵单，后端已过滤）
     prop: "offsetedAmt", label: "已冲抵应付", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      viewOffsetDetail(data)
+    },
   },
   {
     // 后端口径：分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
     prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
   },
-  { label: "操作", width: 180, slots: { default: "actions" }, editable: false, fixed: "right" },
+  { label: "操作", width: 120, slots: { default: "actions" }, editable: false, fixed: "right" },
 ]);
-
+const viewOffsetDetail = (data) => {
+  currentOffsetRow.value = {
+    finaAllocId: data.id,
+    bizType: bizType
+  };
+  offsetDialogVisible.value = true;
+}
 // 子表格数据编辑
 const handleRowChange = (params) => {
   console.log("params", params);
