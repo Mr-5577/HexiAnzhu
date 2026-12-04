@@ -413,13 +413,15 @@ const invoiceInspect = async (row: any) => {
     loadingNotify = null
     if (result.code === 200 && result.data) {
       const { finalData, recognizeData, checkData } = result.data;
+      const { srcType, invId } = row
       const params = {
-        conInvId: row.invId, //  合同发票主表ID
-        nconInvId: row.invId, // 非合同发票主表ID
+        conInvId: srcType === 'CON' ? invId : undefined, //  合同发票主表ID
+        nconInvId: srcType !== 'CON' ? invId : undefined, // 非合同发票主表ID
         finalData: finalData, // 查验结果
         recognizeData: recognizeData, // 识别结果
         checkData: checkData, // 校验结果
       }
+      console.log('保存发票参数', params)
       // 再保存
       const saveRes = await invoiceManageApi.editInvoice(params)
       if (saveRes.code === 200) {
