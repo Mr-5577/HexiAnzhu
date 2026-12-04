@@ -3,10 +3,10 @@
   <base-modal v-model="dialogVisible" :title="'付款登记明细'" width="1400px" :showConfirmButton="false"
     :showCancelButton="false" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
-      <base-table :columns="payLedgerSubColumns" :tableData="combineTable" :rowKey="'uuid'" :pagination="false"
-        :show-toolbar="false" :auto-height="false" :height="'500px'" :border="true" :stripe="true" :isExpandAll="true">
+      <vxe-editable-table ref="tableRef" v-model="combineTable" :columns="payLedgerSubColumns" :rowKey="'uuid'"
+        :readonly="true" :pagination="false" :expand-config="expandConfig" :height="'500px'">
         <!-- 展开行：显示明细表格 -->
-        <template #expand="{ row }">
+        <template #expandContent="{ row }">
           <div class="expand-table-wrapper">
             <div class="expand-title">明细</div>
             <base-table :columns="tableColumns" :tableData="row.children" :rowKey="'uuid'" :pagination="false"
@@ -32,7 +32,8 @@
               </template>
               <template #actions="{ row: childRow }">
                 <!-- 冲抵流水只读：只能由冲销单作废/重算回退，不能在实付登记里改删 -->
-                <template v-if="childRow.recordType !== 'OFFSET' && menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
+                <template
+                  v-if="childRow.recordType !== 'OFFSET' && menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
                   <el-button type="primary" link @click="handleEdit(childRow)">
                     编辑
                   </el-button>
@@ -44,7 +45,7 @@
             </base-table>
           </div>
         </template>
-      </base-table>
+      </vxe-editable-table>
 
       <!-- 图片预览组件 -->
       <el-image-viewer v-if="showViewer" :url-list="previewList" :initial-index="previewIndex" :teleported="true"
@@ -53,12 +54,15 @@
       <!-- 编辑登记明细弹窗 -->
       <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="editUnpaidAmt" :projId="props.currentRow?.projId"
         :row-data="editRowData" @success="handleSuccess" />
+
+      <!-- 查看已冲抵应付明细 -->
+      <OffsetDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
     </div>
   </base-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, nextTick } from "vue";
 import { type FormInstance } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { ElImageViewer } from "element-plus";
@@ -70,7 +74,8 @@ import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 import { commonApi } from "@/api/cost/common-api";
 import { buildFileUrl } from "@/utils/file-path-util";
 import EditRegisterDialog from "./edit-register-dialog.vue";
-import { toBig, formatThousandWithPlaces, roundToTwo, BigNumber } from "@/utils/big-number.ts";
+import OffsetDialog from "./offset-dialog.vue";
+import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
 
@@ -93,10 +98,24 @@ const userStore = useUserStore();
 const mdStore = useMDStore();
 const menuStore = useMenuStore();
 
+// ===== 展开行配置 =====
+const expandConfig = ref({
+  // 点击行是否展开/收起
+  trigger: "default", // 'default' | 'row' | 'cell'
+  expandAll: true, // 是否默认展开所有行
+  accordion: false, // 是否同时只允许展开一行
+  showIcon: true, // 是否显示展开图标
+  // 图标展开方向
+  iconOpen: "vxe-icon-square-minus",
+  iconClose: "vxe-icon-square-plus",
+});
 const dialogVisible = ref(props.modelValue);
+const tableRef = ref();
 const formRef = ref<FormInstance>();
 const editDialogVisible = ref(false);
 const editRowData = ref(null);
+const offsetDialogVisible = ref(false);
+const currentOffsetRow = ref(null);
 
 // 预览相关
 const showViewer = ref(false);
@@ -120,17 +139,22 @@ const payLedgerSubData = ref([]); // 付款台账子记录
 const tableData = ref([]); // 实付登记 + 冲抵流水
 const combineTable = ref([]); // 合并后的表格数据
 const payLedgerSubColumns = [
-  { type: "expand", width: "50", slot: "expand" },
+  { type: "expand", width: 50, slots: { content: 'expandContent' } },
   { prop: "finaSubDesc", label: "款项类型/事项" },
-  { prop: "finaOrgName", label: "所属组织" },
+  { prop: "finaOrgName", label: "所属组织", width: 110 },
   { prop: "pmBankName", label: "收款方开户行" },
   { prop: "pmAccountName", label: "收款方账户名" },
   { prop: "pmBankAccount", label: "收款方账号" },
-  { prop: "payWayName", label: "支付方式", width: 100 },
+  { prop: "payWayName", label: "支付方式", width: 90 },
   { prop: "finaSubName", label: "科目名称" },
-  { prop: "finaSubAmt", label: "请款金额", width: 90 },
-  { prop: "offsetAmt", label: "已冲抵应付", width: 110 },
-  { prop: "unpaidAmt", label: "未付金额", width: 90 },
+  { prop: "finaSubAmt", label: "请款金额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
+  {
+    prop: "offsetAmt", label: "已冲抵应付", width: 110, clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      viewOffsetDetail(data)
+    },
+  },
+  { prop: "unpaidAmt", label: "未付金额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
 ]
 // 表格列配置
 const tableColumns = computed(() => {
@@ -157,7 +181,11 @@ const tableColumns = computed(() => {
     return [...baseColumns, { slot: "actions", label: "操作", width: 120 }];
   }
 });
-
+const viewOffsetDetail = (data) => {
+  console.log("冲抵流水数据", data);
+  currentOffsetRow.value = data;
+  offsetDialogVisible.value = true;
+}
 // 编辑
 const handleEdit = async (row) => {
   console.log("主表数据", props.currentRow);
@@ -324,6 +352,11 @@ const getDetailList = async () => {
       const combinedData = combineTableData(payLedgerSubData.value, processedList);
       console.log("combinedData", combinedData);
       combineTable.value = combinedData;
+      // vxe-grid 的 expandAll 只在表格首次加载数据时生效（内部 initStatus 只判一次），
+      // 二次打开弹窗 / 编辑删除后重载数据时需要手动再展开一次
+      nextTick(() => {
+        tableRef.value?.setAllRowExpand?.(true);
+      });
     }
   } catch (error) {
     console.error("获取明细列表失败:", error);

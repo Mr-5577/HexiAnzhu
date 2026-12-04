@@ -99,18 +99,6 @@
 
         <!-- 只有已审批并且未锁定才能登记 -->
         <template #action="{ row }">
-          <!-- <el-button type="primary" link @click="batchRegister(row)" :disabled="disabledRegister(row)">
-            批量登记
-          </el-button>
-          <el-button type="primary" link @click="singleRegister(row)" :disabled="disabledRegister(row)">
-            单项登记
-          </el-button>
-          <el-button type="primary" link @click="handleView(row)" :disabled="row.flowStatus !== 40">
-            明细
-          </el-button>
-          <el-button type="primary" link @click="handleEntry(row)" :disabled="disabledEntry(row)">
-            入账
-          </el-button> -->
           <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
         </template>
       </vxe-editable-table>
@@ -317,6 +305,7 @@ const buildParams = () => {
     archDateEnd: archDate?.[1],
     payDateStart: payDate?.[0],
     payDateEnd: payDate?.[1],
+    isPayable: payStatus === '未支付' ? true : false, // 未支付时只查可支付数据
   };
 };
 // 获取列表数据

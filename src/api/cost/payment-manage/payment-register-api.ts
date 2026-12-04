@@ -79,6 +79,7 @@ export const payRegisterApi = {
    * @param data.wfStatus 流程状态筛选: 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
    * @param data.payStatus 支付状态
    * @param data.isLocked 是否已确认筛选
+   * @param data.isPayable 是否可支付筛选
    */
   getPayLedgerMain: (data: {
     bizType?: string;
@@ -89,6 +90,7 @@ export const payRegisterApi = {
     wfStatus?: number[];
     isLocked?: boolean;
     payStatus?: string;
+    isPayable?: boolean;
   }) => {
     return http.post("/pay/ledger/main", data);
   },
@@ -118,5 +120,26 @@ export const payRegisterApi = {
    */
   getBankHistory: () => {
     return http.get("/pay/bankHistory");
+  },
+  /**
+   * @name 获取应付冲销明细
+   * @param {number} data.finaAllocId 必填。科目分摊行ID，
+   * @param {string} data.bizType 必填。被冲销来源类型，CON_PAY=合同付款 / NCON_CST=非合同成本 / NCON_FEE=非合同费用
+   * @param {string} [data.offsetNo] 冲销单号，模糊查询；需要精确匹配单号时用此字段
+   * @param {string} [data.keyWord] 综合模糊关键词
+   * @param {string} [data.belongMonth] 归属月份，格式 yyyy-MM
+   * @param {number[]} [data.statusList] 明细状态（多选）：0=草稿，10=审批中，40=已审批(生效)，80=作废，99=其他；为空表示全部状态
+   * @param {number} [data.offsetPaidType] 冲抵类型：0=应付及实付冲销，1=应付冲销，2=实付冲销；为空表示全部
+   */
+  getAllocOffsetList: (data: {
+    finaAllocId: number;
+    bizType: string;
+    offsetNo?: string;
+    belongMonth?: string;
+    statusList?: number[];
+    offsetPaidType?: number;
+    keyWord?: string;
+  }) => {
+    return http.post("/pay/offset/allocOffsetList", data);
   },
 };
