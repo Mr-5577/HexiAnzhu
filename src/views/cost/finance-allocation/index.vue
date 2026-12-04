@@ -132,6 +132,28 @@ const subjectOptions = shallowRef([]);
 const orgOptions = shallowRef([]);
 
 /**
+ * 已付毛额（含已被「实付冲抵」冲走的部分）
+ *
+ * 分摊金额下限、拆分基准、提交校验一律按毛额卡：若用净值，全额冲销的行会被放宽到 0，
+ * 允许把分摊金额改到小于历史实付/冲抵额，冲抵明细就会出现「单行冲抵额 > 分摊额」的不自洽数据。
+ * 后端未返回毛额时回退净已付（兼容老接口）。
+ */
+const getRegPayGross = (detail: any): BigNumber =>
+  toBig(detail?.regPayAmtGross ?? detail?.regPayAmtSum ?? 0);
+
+/**
+ * 联动刷新分摊行的「未付金额」：未付 = 分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+ * 仅在改完分摊金额后本地先算一遍，重新查询后以后端 unpaidAmt 为准
+ */
+const refreshUnpaidAmt = (row: any) => {
+  row.unpaidAmt = toBig(row.finaSubAmt || 0)
+    .minus(toBig(row.offsetedAmt || 0))
+    .minus(getRegPayGross(row).minus(toBig(row.regOffsetedAmt || 0)))
+    .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+    .toNumber();
+};
+
+/**
  * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
  * 规则3：无实付金额（含负数冲账）允许拆分，仅金额为 0 的空行不拆
  * 规则4：有实付金额时，原行金额必须 > 实付才可拆；
@@ -141,7 +163,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   if (isAccounted.value) return false;
   if (!detailRow?._canEdit) return false;
 
-  const regPay = toBig(detailRow.regPayAmtSum || 0);
+  const regPay = getRegPayGross(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
 
   // 规则4：有实付金额
@@ -165,7 +187,7 @@ const calcRowState = (detail: any) => {
   /**
    * 二维判断模型：
    * - 已付次数(regPayCount) 只管删除：有已付记录不可删（无论金额是否为 0）
-   * - 已付金额(regPayAmtSum) 只管金额下限与拆分约束
+   * - 已付毛额(regPayAmtGross，含已被实付冲抵的部分) 只管金额下限与拆分约束
    *
    * 1、已入账--不允许调整
    * 2、未入账，不拆分行，允许修改科目
@@ -237,7 +259,8 @@ const mainColumns = computed<TableColumnItem[]>(() => [
   { prop: "accountName", label: "收款账户名", width: 150 },
   { prop: "bankAccount", label: "收款账号", minWidth: 150 },
   { prop: "payAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "totalRegPayAmtSum", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegPayAmtGross", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegOffsetedAmt", label: "已付被冲抵", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
 ]);
 
@@ -291,6 +314,21 @@ const detailColumns = computed<EditableColumn[]>(() => [
       { field: "finaSubAmt", required: true, message: "请输入分摊金额" },
     ],
   },
+  {
+    // 已付毛额：含已被实付冲抵的部分，改分摊金额时以它作为下限
+    prop: "regPayAmtGross", label: "已付金额", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+  },
+  {
+    // 该分摊行被别的请款单冲抵掉的应付金额（只认已归档冲抵单，后端已过滤）
+    prop: "offsetedAmt", label: "已冲抵应付", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+  },
+  {
+    // 后端口径：分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+    prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+  },
   { label: "操作", width: 180, slots: { default: "actions" }, editable: false, fixed: "right" },
 ]);
 
@@ -299,7 +337,7 @@ const handleRowChange = (params) => {
   console.log("params", params);
   const { field, newValue, oldValue, row } = params
   if (field === "finaSubAmt") {
-    const regPay = toBig(row.regPayAmtSum || 0);
+    const regPay = getRegPayGross(row);
     const newAmt = toBig(newValue || 0);
 
     // if (newAmt.isLessThanOrEqualTo(0)) {
@@ -309,12 +347,14 @@ const handleRowChange = (params) => {
     // }
     if (regPay.isGreaterThan(0) && newAmt.isLessThan(regPay)) {
       ElMessage.warning(
-        `分摊金额不能小于已实付 ${regPay.decimalPlaces(2).toString()}`
+        `分摊金额不能小于已实付(含已冲抵) ${regPay.decimalPlaces(2).toString()}`
       );
       row.finaSubAmt = regPay.toNumber(); // 重置为已实付金额
+      refreshUnpaidAmt(row);       // 未付金额跟着分摊金额走
       refreshRowState(row);        // 刷新状态
       return;
     }
+    refreshUnpaidAmt(row);
   }
   refreshRowState(row);
 }
@@ -327,7 +367,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     return;
   }
 
-  const regPay = toBig(detailRow.regPayAmtSum || 0);
+  const regPay = getRegPayGross(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
   const mainAmt = toBig(parentRow.payAmt || 0);
   const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
@@ -336,7 +376,8 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
   let newAmt: number;
 
   if (regPay.isGreaterThan(0)) {
-    // 有实付：原行 = 实付；新行 = 实际请款 - 其他行合计 - 实付
+    // 有实付：原行 = 已付毛额（含已被实付冲抵的部分，否则原行承载不了历史冲抵）；
+    // 新行 = 实际请款 - 其他行合计 - 已付毛额
     const otherTotal = detailTotal.minus(finaAmt);
     newAmt = mainAmt.minus(otherTotal).minus(regPay).toNumber();
   } else {
@@ -355,6 +396,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
   );
   if (mainDetail && regPay.isGreaterThan(0)) {
     mainDetail.finaSubAmt = regPay.toNumber(); // 改 mainTableData 里的对象
+    refreshUnpaidAmt(mainDetail);              // 未付金额跟着分摊金额走
     refreshRowState(mainDetail);
   }
 
@@ -368,7 +410,11 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     finaSubId: undefined,
     finaSubAmt: newAmt,
     regPayAmtSum: 0,
+    regPayAmtGross: 0,
     regPayCount: 0,
+    offsetedAmt: 0,
+    regOffsetedAmt: 0,
+    unpaidAmt: newAmt, // 新行没有实付/冲抵，未付 = 分摊金额
     pmWayId: detailRow.pmWayId,
     ...(isConPay
       ? { conBillId: detailRow.conBillId || undefined }
@@ -469,16 +515,16 @@ const validateData = () => {
 
   return true;
 };
-// 校验拆分明细是否已支付，有regPayAmtSum字段并且值大于0表示已支付
+// 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
 const validateDetails = (data: any[]) => {
   const safeData = data ?? [];
   const errors: string[] = [];
   for (const item of safeData) {
     for (const detail of item.finaDs || []) {
-      const { finaSubAmt, regPayAmtSum, finaSubDesc, _isAccounted } = detail;
+      const { finaSubAmt, finaSubDesc, _isAccounted } = detail;
       // if (_isAccounted) continue; // 已入账的明细不需要校验
 
-      const regAmt = toBig(regPayAmtSum || 0);
+      const regAmt = getRegPayGross(detail);
       const amt = toBig(finaSubAmt || 0);
 
       // if (amt.isLessThanOrEqualTo(0)) {
@@ -488,7 +534,7 @@ const validateDetails = (data: any[]) => {
       // 规则4：有实付时，金额不能小于实付
       if (regAmt.isGreaterThan(0) && amt.isLessThan(regAmt)) {
         errors.push(
-          `明细“${finaSubDesc}”分摊金额不能小于已实付 ${regAmt.decimalPlaces(2).toString()}`
+          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲抵) ${regAmt.decimalPlaces(2).toString()}`
         );
       }
     }
@@ -508,7 +554,7 @@ const handleSubmit = async () => {
     return false;
   }
 
-  // 验拆分明细是否已支付，有regPayAmtSum字段并且值大于0表示已支付
+  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
   const { valid, msg } = validateDetails(mainTableData.value);
   if (!valid) {
     ElMessage.error(msg);
@@ -627,7 +673,16 @@ const processAllocData = (
       // 有数据：使用原有数据，记录补充 uuid
       finaDs = item.finaDs.map((fd: any) => {
         const state = calcRowState(fd);       // ← 用统一函数
-        return { ...fd, uuid: uuidv4(), regPayAmtSum: fd.regPayAmtSum || 0, regPayCount: fd.regPayCount || 0, ...state };
+        return {
+          ...fd,
+          uuid: uuidv4(),
+          regPayAmtSum: fd.regPayAmtSum || 0,
+          regPayAmtGross: fd.regPayAmtGross ?? fd.regPayAmtSum ?? 0,
+          offsetedAmt: fd.offsetedAmt || 0,
+          regOffsetedAmt: fd.regOffsetedAmt || 0,
+          regPayCount: fd.regPayCount || 0,
+          ...state,
+        };
       });
     } else if (!isView.value) {
       // 没有数据：添加一行默认数据
@@ -642,17 +697,24 @@ const processAllocData = (
         finaSubId: undefined,
         finaSubAmt: item.payAmt || 0,
         regPayAmtSum: 0,
+        regPayAmtGross: 0,
         regPayCount: 0,
+        offsetedAmt: 0,
+        regOffsetedAmt: 0,
+        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲抵，未付 = 分摊金额
       };
       finaDs = [{ ...defaultRow, ...calcRowState(defaultRow) }];
     }
-    //  计算已付金额合计
-    const totalRegPayAmtSum = finaDs.reduce(
-      (sum: BigNumber, fd: any) => sum.plus(toBig(fd.regPayAmtSum || 0)),
-      new BigNumber(0)
-    ).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+    // 主表汇总：已付金额取毛额，另给「已付被冲抵」一列，净额在明细的 regPayAmtSum 上
+    const sumBy = (list: any[], pick: (fd: any) => BigNumber) =>
+      list
+        .reduce((sum: BigNumber, fd: any) => sum.plus(pick(fd)), new BigNumber(0))
+        .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+        .toNumber();
+    const totalRegPayAmtGross = sumBy(finaDs ?? [], (fd) => getRegPayGross(fd));
+    const totalRegOffsetedAmt = sumBy(finaDs ?? [], (fd) => toBig(fd.regOffsetedAmt || 0));
 
-    return { ...item, totalRegPayAmtSum, finaDs: finaDs ?? [] };
+    return { ...item, totalRegPayAmtGross, totalRegOffsetedAmt, finaDs: finaDs ?? [] };
   });
 };
 
