@@ -148,6 +148,15 @@ const getRegPayGross = (detail: any): BigNumber =>
   toBig(detail?.regPayAmtGross ?? detail?.regPayAmtSum ?? 0);
 
 /**
+ * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲抵)
+ *
+ * 分摊金额既是「应付原值」也是该行冲抵上限，改到小于任一历史金额都会产生
+ * 「单行冲抵额 > 分摊额」的坏数据（净应付为负、冲抵明细挂空），后端同样会拦。
+ */
+const getAllocFloor = (detail: any): BigNumber =>
+  BigNumber.max(getRegPayGross(detail), toBig(detail?.offsetedAmt ?? 0));
+
+/**
  * 联动刷新分摊行的「未付金额」：未付 = 分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
  * 仅在改完分摊金额后本地先算一遍，重新查询后以后端 unpaidAmt 为准
  */
@@ -161,23 +170,23 @@ const refreshUnpaidAmt = (row: any) => {
 
 /**
  * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
- * 规则3：无实付金额（含负数冲账）允许拆分，仅金额为 0 的空行不拆
- * 规则4：有实付金额时，原行金额必须 > 实付才可拆；
- *       或金额 == 实付且主表还有未分配差额（差额给新行）
+ * 规则3：无实付金额且无应付冲抵（含负数冲账）允许拆分，仅金额为 0 的空行不拆
+ * 规则4：有实付金额或已生效应付冲抵时，原行金额必须 > max(实付毛额, 已冲抵) 才可拆；
+ *       或金额 == 该下限且主表还有未分配差额（差额给新行）
  */
 const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   if (isAccounted.value) return false;
   if (!detailRow?._canEdit) return false;
 
-  const regPay = getRegPayGross(detailRow);
+  const floor = getAllocFloor(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
 
-  // 规则4：有实付金额
-  if (regPay.isGreaterThan(0)) {
-    // 行内有余量：分摊金额 > 实付，允许拆
-    if (finaAmt.isGreaterThan(regPay)) return true;
-    // 金额 == 实付 且 主表还有未分配差额（差额给新行）
-    if (finaAmt.isEqualTo(regPay)) {
+  // 规则4：有实付金额或已生效应付冲抵
+  if (floor.isGreaterThan(0)) {
+    // 行内有余量：分摊金额 > 下限，允许拆
+    if (finaAmt.isGreaterThan(floor)) return true;
+    // 金额 == 下限 且 主表还有未分配差额（差额给新行）
+    if (finaAmt.isEqualTo(floor)) {
       const mainAmt = toBig(parentRow.payAmt || 0);
       const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
       return mainAmt.isGreaterThan(detailTotal);
@@ -185,7 +194,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
     return false;
   }
 
-  // 规则3：无实付金额 —— 允许拆分（含负数冲账），空行不拆
+  // 规则3：无实付金额且无冲抵 —— 允许拆分（含负数冲账），空行不拆
   return !finaAmt.isZero();
 };
 // 计算明细行可操作状态
@@ -210,10 +219,14 @@ const calcRowState = (detail: any) => {
   }
   const paidCount = Number(detail.regPayCount || 0); // 已付次数
   const hasPaidRecord = paidCount > 0; // 有已付记录
+  // 已生效应付冲抵：冲抵明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
+  const hasOffset = toBig(detail.offsetedAmt ?? 0).abs().isGreaterThan(0);
   return {
     _isAccounted: false,
     _canEdit: true,               // 规则2/3/4 都能改科目
-    _canDelete: !hasPaidRecord,   // 有已付记录不可删
+    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲抵不可删
+    _hasPaidRecord: hasPaidRecord,
+    _hasOffset: hasOffset,
   };
 };
 
@@ -353,7 +366,7 @@ const handleRowChange = (params) => {
   console.log("params", params);
   const { field, newValue, oldValue, row } = params
   if (field === "finaSubAmt") {
-    const regPay = getRegPayGross(row);
+    const floor = getAllocFloor(row);
     const newAmt = toBig(newValue || 0);
 
     // if (newAmt.isLessThanOrEqualTo(0)) {
@@ -361,11 +374,11 @@ const handleRowChange = (params) => {
     //   refreshRowState(row); // 刷新状态
     //   return;
     // }
-    if (regPay.isGreaterThan(0) && newAmt.isLessThan(regPay)) {
+    if (floor.isGreaterThan(0) && newAmt.isLessThan(floor)) {
       ElMessage.warning(
-        `分摊金额不能小于已实付(含已冲抵) ${regPay.decimalPlaces(2).toString()}`
+        `分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
       );
-      row.finaSubAmt = regPay.toNumber(); // 重置为已实付金额
+      row.finaSubAmt = floor.toNumber(); // 重置为该行金额下限
       refreshUnpaidAmt(row);       // 未付金额跟着分摊金额走
       refreshRowState(row);        // 刷新状态
       return;
@@ -383,7 +396,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     return;
   }
 
-  const regPay = getRegPayGross(detailRow);
+  const floor = getAllocFloor(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
   const mainAmt = toBig(parentRow.payAmt || 0);
   const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
@@ -391,13 +404,13 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
 
   let newAmt: number;
 
-  if (regPay.isGreaterThan(0)) {
-    // 有实付：原行 = 已付毛额（含已被实付冲抵的部分，否则原行承载不了历史冲抵）；
-    // 新行 = 实际请款 - 其他行合计 - 已付毛额
+  if (floor.isGreaterThan(0)) {
+    // 有实付或已冲抵：原行 = 金额下限（max(已付毛额, 已冲抵)，否则原行承载不了历史冲抵）；
+    // 新行 = 实际请款 - 其他行合计 - 下限
     const otherTotal = detailTotal.minus(finaAmt);
-    newAmt = mainAmt.minus(otherTotal).minus(regPay).toNumber();
+    newAmt = mainAmt.minus(otherTotal).minus(floor).toNumber();
   } else {
-    // 无实付：原行不变；新行 = 差额（>= 0）
+    // 无实付、无冲抵：原行不变；新行 = 差额（>= 0）
     newAmt = diff.isGreaterThan(0) ? diff.toNumber() : 0;
   }
 
@@ -410,8 +423,8 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
   const mainDetail = parentRow.finaDs.find(
     (d: any) => d.uuid === detailRow.uuid,
   );
-  if (mainDetail && regPay.isGreaterThan(0)) {
-    mainDetail.finaSubAmt = regPay.toNumber(); // 改 mainTableData 里的对象
+  if (mainDetail && floor.isGreaterThan(0)) {
+    mainDetail.finaSubAmt = floor.toNumber(); // 改 mainTableData 里的对象
     refreshUnpaidAmt(mainDetail);              // 未付金额跟着分摊金额走
     refreshRowState(mainDetail);
   }
@@ -453,7 +466,11 @@ const handleDeleteDetail = async (parentRow: any, index: number) => {
   }
 
   if (!detail?._canDelete) {
-    ElMessage.warning("已支付的明细不允许删除");
+    ElMessage.warning(
+      detail?._hasOffset
+        ? "该明细已被请款冲销单冲抵，不允许删除，请先作废对应冲销单"
+        : "已支付的明细不允许删除"
+    );
     return;
   }
 
@@ -531,7 +548,7 @@ const validateData = () => {
 
   return true;
 };
-// 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
+// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲抵)
 const validateDetails = (data: any[]) => {
   const safeData = data ?? [];
   const errors: string[] = [];
@@ -540,17 +557,17 @@ const validateDetails = (data: any[]) => {
       const { finaSubAmt, finaSubDesc, _isAccounted } = detail;
       // if (_isAccounted) continue; // 已入账的明细不需要校验
 
-      const regAmt = getRegPayGross(detail);
+      const floor = getAllocFloor(detail);
       const amt = toBig(finaSubAmt || 0);
 
       // if (amt.isLessThanOrEqualTo(0)) {
       //   errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
       //   continue;
       // }
-      // 规则4：有实付时，金额不能小于实付
-      if (regAmt.isGreaterThan(0) && amt.isLessThan(regAmt)) {
+      // 规则4：有实付或已冲抵时，金额不能低于下限
+      if (floor.isGreaterThan(0) && amt.isLessThan(floor)) {
         errors.push(
-          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲抵) ${regAmt.decimalPlaces(2).toString()}`
+          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
         );
       }
     }
