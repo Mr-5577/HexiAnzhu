@@ -9,7 +9,7 @@
         <template #expand="{ row }">
           <div class="expand-table-wrapper">
             <div class="expand-title">明细</div>
-            <base-table :columns="tableColumns" :tableData="row.children" :rowKey="'id'" :pagination="false"
+            <base-table :columns="tableColumns" :tableData="row.children" :rowKey="'uuid'" :pagination="false"
               :show-toolbar="false" :auto-height="false" :height="'150px'" :border="true" :stripe="true"
               :compactEmpty="true">
               <!-- 回单照片列自定义渲染 -->
@@ -30,13 +30,16 @@
                   </span>
                 </div>
               </template>
-              <template #actions="{ row: childRow }" v-if="menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
-                <el-button type="primary" link @click="handleEdit(childRow)">
-                  编辑
-                </el-button>
-                <el-button type="danger" link @click="handleDelete(childRow)">
-                  删除
-                </el-button>
+              <template #actions="{ row: childRow }">
+                <!-- 冲抵流水只读：只能由冲销单作废/重算回退，不能在实付登记里改删 -->
+                <template v-if="childRow.recordType !== 'OFFSET' && menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
+                  <el-button type="primary" link @click="handleEdit(childRow)">
+                    编辑
+                  </el-button>
+                  <el-button type="danger" link @click="handleDelete(childRow)">
+                    删除
+                  </el-button>
+                </template>
               </template>
             </base-table>
           </div>
@@ -48,7 +51,7 @@
         @close="closePreview" @switch="handleSwitch" />
 
       <!-- 编辑登记明细弹窗 -->
-      <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="unpaidAmt" :projId="props.currentRow?.projId"
+      <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="editUnpaidAmt" :projId="props.currentRow?.projId"
         :row-data="editRowData" @success="handleSuccess" />
     </div>
   </base-modal>
@@ -109,23 +112,12 @@ const formData = ref({
   modifyDate: "",
 });
 
-// 计算未付金额 = 请款金额（四舍五入后）- 已支付金额合计（每笔先四舍五入后累加）
-const unpaidAmt = computed(() => {
-  if (!props.currentRow) return 0;
-  // 请款金额先四舍五入
-  const payableAmt = roundToTwo(props.currentRow?.payableAmt || 0);
-  // 每笔已付金额先四舍五入，再累加
-  let paidAmt = 0;
-  tableData.value.forEach((item) => {
-    paidAmt += roundToTwo(item.payAmt || 0);
-  });
-  // 结果四舍五入
-  return roundToTwo(payableAmt - paidAmt);
-});
+// 编辑弹窗的金额上限：取该分摊行的未付净额（后端口径），不再用主台账净值减明细金额硬算
+const editUnpaidAmt = ref(0);
 
 // 表格数据
 const payLedgerSubData = ref([]); // 付款台账子记录
-const tableData = ref([]); // 实付登记列表
+const tableData = ref([]); // 实付登记 + 冲抵流水
 const combineTable = ref([]); // 合并后的表格数据
 const payLedgerSubColumns = [
   { type: "expand", width: "50", slot: "expand" },
@@ -137,12 +129,17 @@ const payLedgerSubColumns = [
   { prop: "payWayName", label: "支付方式", width: 100 },
   { prop: "finaSubName", label: "科目名称" },
   { prop: "finaSubAmt", label: "请款金额", width: 90 },
+  { prop: "offsetAmt", label: "已冲抵应付", width: 110 },
   { prop: "unpaidAmt", label: "未付金额", width: 90 },
 ]
 // 表格列配置
 const tableColumns = computed(() => {
   const baseColumns = [
     { type: "index", label: "序号", width: 60 },
+    {
+      prop: "recordType", label: "类型", width: 80,
+      formatter: (row) => (row.recordType === "OFFSET" ? "冲抵" : "支付"),
+    },
     { prop: "finaSubDesc", label: "摘要", width: 150 },
     { prop: "payWayName", label: "支付方式", width: 100 },
     { prop: "payAmt", label: "支付金额", width: 100, formatter: (row) => formatThousandWithPlaces(row.payAmt || 0) },
@@ -164,6 +161,9 @@ const tableColumns = computed(() => {
 // 编辑
 const handleEdit = async (row) => {
   console.log("主表数据", props.currentRow);
+  // 金额上限取该分摊行的未付净额（后端已扣应付冲抵与实付冲抵）
+  const parent = combineTable.value.find((item) => item.finaAllocId === row.finaAllocId);
+  editUnpaidAmt.value = roundToTwo(parent?.unpaidAmt ?? 0);
   editRowData.value = row;
   editDialogVisible.value = true;
 };
@@ -238,10 +238,11 @@ const getPayLedgerSubData = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       payLedgerSubData.value = list.map((item) => {
-        // 计算未付金额 = 请款金额（四舍五入）- 已付金额（四舍五入）
-        const finaSubAmt = roundToTwo(item.finaSubAmt || 0);
-        const regPayAmtSum = roundToTwo(item.regPayAmtSum || 0);
-        const unpaidAmtVal = roundToTwo(finaSubAmt - regPayAmtSum);
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲抵）− 实付净额（实付登记 − 实付冲抵）
+        const unpaidAmtVal = roundToTwo(
+          item.unpaidAmt ??
+          (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
+        );
         return {
           ...item,
           uuid: uuidv4(),
@@ -309,7 +310,12 @@ const getDetailList = async () => {
       });
 
       // 等待所有并发请求完成
-      const processedList = await Promise.all(promises);
+      const processedList = (await Promise.all(promises)).map((item) => ({
+        ...item,
+        recordType: item.recordType || "PAY",
+        // 支付流水与冲抵流水来自两张表，主键会重复，行键用「类型-主键」
+        uuid: `${item.recordType || "PAY"}-${item.id}`,
+      }));
 
       // 更新表格数据
       tableData.value = processedList || [];
