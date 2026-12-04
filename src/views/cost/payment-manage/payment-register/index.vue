@@ -218,14 +218,17 @@ const columns: TableColumnItem[] = [
   { slots: { default: "isLocked" }, label: "是否入账", width: 90 },
   { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
 ];
-// 是否可以登记
+// 是否可以登记：按「未付净额」判据（应付净值 − 实付净值），≤0 表示无剩余额度
+// 单独判未付净额而非支付状态：全额冲销后应付/实付净值均为 0，状态仍是“未支付”，
+// 若只看 payStatus !== '全部支付' 会把已冲销单据重新放出来诱导付款
 const canRegister = (row) => {
   const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_REG)
+  const unpaidAmt = Number(row.unpaidAmt ?? (Number(row.payableAmt || 0) - Number(row.paidAmt || 0)))
   return (
     hasPermission &&
     row.flowStatus === 40 &&      // 已审批
     !row.isLocked &&              // 未入账
-    row.payStatus !== '全部支付'   // 未全部支付
+    unpaidAmt > 0                 // 还有未付净额
   )
 }
 

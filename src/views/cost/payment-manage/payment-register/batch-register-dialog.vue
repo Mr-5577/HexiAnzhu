@@ -340,10 +340,11 @@ const getDetailList = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       tableData.value = list.map((item) => {
-        // 计算未付金额 = 请款金额 - 已付金额
-        const finaSubAmt = Number(item.finaSubAmt || 0);
-        const regPayAmtSum = Number(item.regPayAmtSum || 0);
-        const unpaidAmt = roundToTwo(finaSubAmt - regPayAmtSum)
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲抵）− 实付净额（实付登记 − 实付冲抵）
+        const unpaidAmt = roundToTwo(
+          item.unpaidAmt ??
+          (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
+        )
 
         return {
           ...item,
