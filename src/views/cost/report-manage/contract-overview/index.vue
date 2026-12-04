@@ -177,9 +177,9 @@ const columns: any = [
                     return v ? `${v}%` : "-"
                 },
             },
-            { prop: "pbAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
-            { prop: "pbRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
-            { prop: "pbRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "perfBondAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             { prop: "needSettle", label: "是否需办结算", width: 110 },
         ],
     },
