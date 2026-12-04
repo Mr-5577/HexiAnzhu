@@ -39,9 +39,9 @@ export const createInvcColumns = () => {
     },
     {
       prop: "isValid",
-      label: "查验真假",
+      label: "查验状态",
       width: 100,
-      formatter: (val) => (val ? "真发票" : "假发票"),
+      formatter: (val) => (val ? "查验成功" : "查验失败"),
     },
     {
       prop: "isRepeat",
@@ -49,7 +49,7 @@ export const createInvcColumns = () => {
       width: 90,
       formatter: (val) => (val ? "是" : "否"),
     },
-    { prop: "validateMsg", label: "查验结果", width: 120 },
+    { prop: "validateMsg", label: "查验描述", width: 150 },
     { prop: "invDate", label: "开票日期", minWidth: 120 },
     {
       prop: "totalAmt",
