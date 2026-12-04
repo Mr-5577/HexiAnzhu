@@ -259,12 +259,15 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
+                            // 剩余可冲抵应付（分摊金额 - 已生效应付冲抵）
+                            const leaveAmt = toBig(row.leaveAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0);
                             if (paidType === 2) {
                                 if (amt.gt(toBig(row.regPayAmtSum))) return new Error("冲销金额不能大于已付金额");
                             } else if (paidType === 1) {
                                 if (amt.gt(toBig(row.unpaidAmt))) return new Error("冲销金额不能大于未付金额");
                             } else if (paidType === 0) {
-                                if (amt.gt(toBig(row.finaSubAmt))) return new Error("冲销金额不能大于请款金额");
+                                // 应付部分同样受限于剩余可冲抵应付，用请款金额会放过已被冲抵的部分
+                                if (amt.gt(leaveAmt)) return new Error("冲销金额不能大于剩余可冲抵金额");
                             }
                             return null;
                         },
@@ -339,7 +342,13 @@ const flattenToDetailRows = (payWays: any[] = []) => {
         (item.finaDs || []).forEach((fi: any) => {
             rows.push({
                 ...fi,
-                unpaidAmt: toBig(fi.finaSubAmt || 0).minus(toBig(fi.regPayAmtSum || 0)).toNumber(),
+                // 未付后端口径：分摊金额 - 应付冲抵 - (已付毛额 - 实付冲抵)；
+                // 后端已返回 unpaidAmt，这里只做老接口兜底，避免把已冲抵的应付重复算进未付
+                unpaidAmt: fi.unpaidAmt ?? toBig(fi.finaSubAmt || 0)
+                    .minus(toBig(fi.offsetedAmt || 0))
+                    .minus(toBig(fi.regPayAmtGross ?? fi.regPayAmtSum ?? 0))
+                    .plus(toBig(fi.regOffsetedAmt || 0))
+                    .toNumber(),
                 offsetPaidType: fi.offsetPaidType ?? undefined,
                 offsetAmt: fi.offsetAmt ?? 0,
                 offsetDate: fi.offsetDate ?? dayjs().format("YYYY-MM-DD"),
