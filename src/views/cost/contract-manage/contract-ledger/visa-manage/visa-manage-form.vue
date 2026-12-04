@@ -693,7 +693,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_VISA,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });

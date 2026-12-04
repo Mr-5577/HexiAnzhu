@@ -1300,7 +1300,6 @@ const { handleArchiving } = useBillArchive({
   billData,
   formData,
   bizIdSource: paymentData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
