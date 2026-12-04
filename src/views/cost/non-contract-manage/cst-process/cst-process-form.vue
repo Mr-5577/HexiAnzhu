@@ -445,7 +445,6 @@ const { handleArchiving } = useBillArchive({
   billData,
   formData,
   bizIdSource: processData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });

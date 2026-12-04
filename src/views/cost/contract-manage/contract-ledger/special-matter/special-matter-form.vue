@@ -435,7 +435,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_TSSX,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });

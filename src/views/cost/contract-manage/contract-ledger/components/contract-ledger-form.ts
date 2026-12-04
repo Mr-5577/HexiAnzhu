@@ -1254,7 +1254,6 @@ export function useContractForm(
     bizItemCode: formType.CON_MAIN,
     billData,
     formData,
-    flowBaseData,
     isAdd: isAddMode,
     onSuccess: loadContractDetail,
   });

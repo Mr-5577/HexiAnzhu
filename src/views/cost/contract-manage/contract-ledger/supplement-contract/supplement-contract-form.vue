@@ -1343,7 +1343,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_ADD,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: getSupplementContractDetail,
 });

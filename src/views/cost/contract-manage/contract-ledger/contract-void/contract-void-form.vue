@@ -396,7 +396,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_VOID,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });

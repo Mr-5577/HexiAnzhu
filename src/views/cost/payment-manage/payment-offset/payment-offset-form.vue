@@ -526,7 +526,6 @@ const { handleArchiving } = useBillArchive({
     bizItemCode: formType.PAY_OFFSET,
     billData,
     formData,
-    flowBaseData,
     isAdd,
     onSuccess: loadDetail,
 });
