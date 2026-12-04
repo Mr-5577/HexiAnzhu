@@ -50,7 +50,7 @@ export interface ContractFormData {
   agentId: number | null;
   bldIds: number[];
   bldNames: string;
-  pbAmount: number | null;
+  perfBondAmt: number | null;
   manageType: number | null;
   payMethod: number | null;
 

@@ -190,7 +190,7 @@ export interface HConPayment extends BaseEntity {
   /** 请款总金额 */
   reqAmt?: number;
   /** 转履约保证金金额 */
-  pbAmount?: number;
+  perfBondAmt?: number;
   /** 奖罚总金额（扣款） */
   changeAmt?: number;
   /** 实际请款金额 */

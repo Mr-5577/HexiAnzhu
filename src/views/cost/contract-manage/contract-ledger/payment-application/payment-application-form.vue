@@ -398,9 +398,9 @@
 
           <!-- <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="转履约保证金" prop="pbAmount">
+              <el-form-item label="转履约保证金" prop="perfBondAmt">
                 <el-input-number
-                  v-model="formData.pbAmount"
+                  v-model="formData.perfBondAmt"
                   :min="0"
                   :precision="2"
                   :controls="false"
@@ -885,7 +885,7 @@ const formData = ref({
   leavePayAmt: 0, // 剩余应付金额
   sysCanPayAmt: 0, // 系统计算可请款金额
   reqAmt: 0, // 请款总金额
-  pbAmount: 0, // 转履约保证金金额
+  perfBondAmt: 0, // 转履约保证金金额
   changeAmt: 0, // 奖罚总金额（扣款）
   factReqAmt: 0, // 实际请款金额
   reqDesc: "", // 请款说明
@@ -1866,7 +1866,7 @@ const backfillData = async (data) => {
     formData.value.isRise = payment.isRise;
     formData.value.leavePayAmt = payment.leavePayAmt;
     formData.value.reqAmt = payment.reqType == 1 ? 0 : payment.reqAmt; // 早期数据修改，默认为0
-    formData.value.pbAmount = payment.pbAmount;
+    formData.value.perfBondAmt = payment.perfBondAmt;
     formData.value.changeAmt = payment.changeAmt;
     formData.value.factReqAmt = payment.factReqAmt;
     formData.value.reqDesc = payment.reqDesc;
@@ -2149,7 +2149,7 @@ const buildSubmitParams = () => {
       isRise: formData.value.isRise,
       leavePayAmt: formData.value.leavePayAmt,
       reqAmt: isOffsetByInvoice.value ? 0 : formData.value.reqAmt,
-      pbAmount: formData.value.pbAmount,
+      perfBondAmt: formData.value.perfBondAmt,
       changeAmt: dedSumData.value.totalAmt,
       factReqAmt: actualReqAmt.value,
       reqDesc: formData.value.reqDesc,
@@ -2348,7 +2348,7 @@ watch(needForceRise, () => {
 watch(
   () => [
     formData.value.reqAmt,
-    formData.value.pbAmount,
+    formData.value.perfBondAmt,
     formData.value.changeAmt,
   ],
   () => calcFields(),

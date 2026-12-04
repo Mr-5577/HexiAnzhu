@@ -154,8 +154,8 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="应缴履约保证金" prop="pbAmount" required class="is-money">
-                <el-input-number v-model="formData.pbAmount" :min="0" :precision="2" :controls="false"
+              <el-form-item label="应缴履约保证金" prop="perfBondAmt" required class="is-money">
+                <el-input-number v-model="formData.perfBondAmt" :min="0" :precision="2" :controls="false"
                   placeholder="应缴履约保证金额" style="width: 100%" />
               </el-form-item>
             </el-col>

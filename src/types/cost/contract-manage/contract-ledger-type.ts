@@ -81,7 +81,7 @@ export interface HConMain extends BaseEntity {
   /** 楼栋名称，多个逗号分隔 */
   bldNames?: string;
   /** 履约保证金金额 */
-  pbAmount?: number;
+  perfBondAmt?: number;
   /** 管理类型：1-内部 2-外部 */
   manageType: number;
   /** 付款方式：1-按进度支付 2-按材料到货支付 3-按节点支付 */

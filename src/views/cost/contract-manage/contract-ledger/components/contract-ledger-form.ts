@@ -145,7 +145,7 @@ export function useContractForm(
     agentId: null,
     bldIds: [],
     bldNames: "",
-    pbAmount: null,
+    perfBondAmt: null,
     manageType: null,
     payMethod: null,
     // ===== 用印与扩展 =====
@@ -714,7 +714,7 @@ export function useContractForm(
         agentId: formData.value.agentId,
         bldIds: formData.value.bldIds.join(","),
         bldNames: formData.value.bldNames,
-        pbAmount: formData.value.pbAmount,
+        perfBondAmt: formData.value.perfBondAmt,
         manageType: formData.value.manageType,
         payMethod: formData.value.payMethod,
       },
@@ -806,7 +806,7 @@ export function useContractForm(
       agentId: conMain.agentId,
       bldIds: conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [],
       bldNames: conMain.bldNames || "",
-      pbAmount: conMain.pbAmount,
+      perfBondAmt: conMain.perfBondAmt,
       manageType: conMain.manageType,
       payMethod: conMain.payMethod,
       needSeal: conMainExt?.needSeal ?? false,
@@ -1219,7 +1219,7 @@ export function useContractForm(
 
     if (isAddMode.value) {
       formData.value.agentId = userStore.userInfo.mdUserId;
-      formData.value.pbAmount = 0;
+      formData.value.perfBondAmt = 0;
       formData.value.manageType = ManageTypeEnum[1].value;
       formData.value.userName = userStore.userInfo?.empName || "";
       formData.value.createDate = dateUtil().format("YYYY-MM-DD");

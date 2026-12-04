@@ -54,7 +54,7 @@ export const submitContractFormRules = () => ({
   signDate: requiredRule("签订日期"),
   effectiveDate: requiredRule("生效日期"),
   expiryDate: requiredRule("到期日期"),
-  pbAmount: moneyRule("应缴履约保证金金额"),
+  perfBondAmt: moneyRule("应缴履约保证金金额"),
   bldNames: requiredInputRule("楼栋范围"),
   bldIds: requiredRule("楼栋范围"),
   needSeal: requiredRule("是否用印"),
