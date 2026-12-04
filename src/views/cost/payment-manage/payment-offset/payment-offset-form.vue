@@ -259,15 +259,23 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
-                            // 剩余可冲抵应付（分摊金额 - 已生效应付冲抵）
-                            const leaveAmt = toBig(row.leaveAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0);
+                            // 上限一律取「可再冲抵额度」（后端已排除本单已存占用）：
+                            // 编辑已生效冲销单时 leaveAmt/unpaidAmt/已付净额都把本单自己扣掉了，
+                            // 直接拿去当上限会让同一笔金额被占两次，二次保存必然报超限。
+                            const offsetable = toBig(
+                                row.offsetableAmt ?? row.leaveAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
+                            );
+                            const regOffsetable = toBig(row.regOffsetableAmt ?? row.regPayAmtSum ?? 0);
+                            const unpaidOffsetable = toBig(
+                                row.unpaidOffsetableAmt ?? row.unpaidAmt ?? 0,
+                            );
                             if (paidType === 2) {
-                                if (amt.gt(toBig(row.regPayAmtSum))) return new Error("冲销金额不能大于已付金额");
+                                if (amt.gt(regOffsetable)) return new Error("冲销金额不能大于可冲抵实付金额");
                             } else if (paidType === 1) {
-                                if (amt.gt(toBig(row.unpaidAmt))) return new Error("冲销金额不能大于未付金额");
+                                if (amt.gt(unpaidOffsetable)) return new Error("冲销金额不能大于可冲抵未付金额");
                             } else if (paidType === 0) {
-                                // 应付部分同样受限于剩余可冲抵应付，用请款金额会放过已被冲抵的部分
-                                if (amt.gt(leaveAmt)) return new Error("冲销金额不能大于剩余可冲抵金额");
+                                // 应付部分同样受限于可再冲抵应付，用请款金额会放过已被其他冲销单冲抵的部分
+                                if (amt.gt(offsetable)) return new Error("冲销金额不能大于剩余可冲抵金额");
                             }
                             return null;
                         },
