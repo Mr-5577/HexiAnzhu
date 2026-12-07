@@ -568,13 +568,17 @@ const formRules = computed(() => {
     applyPayAmt: [
       ...moneyRule("本次申报应付"),
       {
-        // 按材料到货确认：应付不能大于本次申报产值（产值由明细实时汇总）
+        // 甲供材 + 按材料到货确认：应付与产值均按「期初 + 本次」累计比较,累计应付不能大于累计产值（本次申报产值由明细实时汇总）
         validator: (_rule: any, value: any) => {
           if (formData.value.payMethod !== 2) return true;
           if (value === null || value === undefined || value === "") return true;
-          return toBig(value).isLessThanOrEqualTo(toBig(formData.value.applyProdVal || 0));
+          const f = formData.value;
+          const isSum = f.isSelfSupply === true;
+          const basePay = isSum ? toBig(f.sumPayAmt || 0) : toBig(0);
+          const baseProd = isSum ? toBig(f.sumProdVal || 0) : toBig(0);
+          return basePay.plus(toBig(value)).isLessThanOrEqualTo(baseProd.plus(toBig(f.applyProdVal || 0)));
         },
-        message: "本次申报应付不能大于本次申报产值",
+        message: "累计应付不能大于累计产值",
         trigger: "blur",
       },
     ],
@@ -1033,6 +1037,11 @@ watch(
     const applyPayAmt = toBig(f.payMethod === 2 ? (f.applyPayAmt || 0) : detailApplyPayAmt.value);
     f.totalPayVal = sumPayAmt.plus(costPayAmt.isZero() ? applyPayAmt : costPayAmt)
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+
+    // 甲供材累计口径下，产值变化后要重新校验应付，否则红字提示不刷新
+    if (f.isSelfSupply === true && f.payMethod === 2 && f.applyPayAmt) {
+      formRef.value?.validateField("applyPayAmt").catch(() => {});
+    }
   },
   { immediate: true },
 );
