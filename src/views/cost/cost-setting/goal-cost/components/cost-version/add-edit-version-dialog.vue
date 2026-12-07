@@ -16,7 +16,7 @@
             <el-form-item label="所属项目" prop="projId" required>
               <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions" filterable
                 :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
+                  expandTrigger: 'click',
                   emitPath: false,
                   checkStrictly: false,
                   value: 'orgId',

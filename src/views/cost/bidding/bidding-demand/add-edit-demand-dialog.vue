@@ -41,7 +41,7 @@
                 :options="projectOptions"
                 :show-all-levels="false"
                 :props="{
-                  expandTrigger: 'hover',
+                  expandTrigger: 'click',
                   emitPath: false,
                   checkStrictly: false,
                   value: 'orgId',

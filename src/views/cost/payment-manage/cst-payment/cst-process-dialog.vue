@@ -4,7 +4,7 @@
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
       <el-form-item label="项目名称" prop="projId">
         <el-cascader v-model="queryParams.projId" :options="projectOptions" :show-all-levels="false" :props="{
-          expandTrigger: 'hover',
+          expandTrigger: 'click',
           emitPath: false,
           checkStrictly: false,
           value: 'orgId',

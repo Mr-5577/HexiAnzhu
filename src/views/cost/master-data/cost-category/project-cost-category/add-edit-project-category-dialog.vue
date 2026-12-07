@@ -24,7 +24,7 @@
           :show-all-levels="false"
           :collapse-tags="true"
           :props="{
-            expandTrigger: 'hover',
+            expandTrigger: 'click',
             emitPath: true,
             checkStrictly: false,
             value: 'id',

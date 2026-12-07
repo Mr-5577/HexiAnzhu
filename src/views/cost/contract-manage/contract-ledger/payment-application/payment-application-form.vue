@@ -293,7 +293,7 @@
               <el-form-item label="费用类型" prop="finaTypeId" required>
                 <el-cascader v-model="formData.finaTypeId" :options="filteredFeeTypeOptions" :show-all-levels="false"
                   :props="{
-                    expandTrigger: 'hover',
+                    expandTrigger: 'click',
                     emitPath: false,
                     checkStrictly: false,
                     value: 'id',

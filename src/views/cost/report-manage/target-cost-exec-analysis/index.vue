@@ -13,7 +13,7 @@
                     <el-form-item label="项目名称" prop="projId">
                         <el-cascader ref="projectCascaderRef" v-model="queryParams.projId" :options="projectData"
                             :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
+                                expandTrigger: 'click',
                                 emitPath: false,
                                 checkStrictly: false,
                                 value: 'orgId',

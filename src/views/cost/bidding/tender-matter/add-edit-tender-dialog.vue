@@ -24,7 +24,7 @@
             <!-- 合同分类树形结构数据 -->
             <el-form-item prop="conTypeId" label="合同分类" required>
               <el-cascader v-model="formData.conTypeId" :options="conTypeOptions" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
+                expandTrigger: 'click',
                 emitPath: false,
                 checkStrictly: false,
                 value: 'id',
