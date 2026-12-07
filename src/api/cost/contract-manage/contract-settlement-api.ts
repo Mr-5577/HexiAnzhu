@@ -37,4 +37,8 @@ export const contractSettleApi = {
   voidSettle: (id: number) => {
     return http.formPost(`/con/settle/void?id=${id}`);
   },
+  /** 保存结算最终附件 */
+  saveAnnexFinal: (data: { billId: number; annexFinalList: any[] }) => {
+    return http.post("/con/settle/annexFinal/save", data);
+  },
 };

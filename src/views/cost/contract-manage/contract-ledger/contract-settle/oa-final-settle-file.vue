@@ -83,7 +83,7 @@ const initData = async () => {
 
         // 3. 保留完整数据，仅用 annexFinalList 渲染
         rawDetail.value = res.data;
-        finalSettleFileList.value = res.data.annexFinalList || [];
+        finalSettleFileList.value = res.data?.annexFinalList || [];
     } catch (error) {
         console.error("初始化失败:", error);
     } finally {
@@ -136,12 +136,16 @@ const handleSave = async () => {
     if (saving.value) return;
     try {
         saving.value = true;
-        const params = buildParams();
-        const res = await contractSettleApi.saveSettle(params);
+        // const params = buildParams();
+        const params = {
+            billId: billId,
+            annexFinalList: finalSettleFileList.value
+        }
+        const res = await contractSettleApi.saveAnnexFinal(params);
         if (res.code === 200) {
             // 保存成功后更新OA流程
             const flowRes = await costAllocationApi.saveSettleFlow({ billId: billId, allowEdit: true })
-            if( flowRes.code === 200) {
+            if (flowRes.code === 200) {
                 ElMessage.success("保存成功");
             }
         }
