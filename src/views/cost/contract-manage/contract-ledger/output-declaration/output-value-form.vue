@@ -15,10 +15,11 @@
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
-          <el-button type="primary" plain size="small" :disabled="isReadonly" @click="refreshConSumData"
-            style="position: absolute; left: 150px; top: 24px;">
-            刷新
-          </el-button>
+          <template #header-action>
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="refreshConSumData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>

@@ -16,7 +16,7 @@
         <div class="item-card">
           <div class="section-title">
             合同信息
-            <el-button type="primary" plain size="small" :disabled="isReadonly" @click="updateConData">
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="updateConData">
               刷新
             </el-button>
           </div>

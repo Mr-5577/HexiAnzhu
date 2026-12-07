@@ -14,7 +14,12 @@
 
         <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同信息</div>
+          <div class="section-title">
+            合同信息
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="updateConData">
+              刷新
+            </el-button>
+          </div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -381,6 +386,11 @@ const getConTotal = async (inputConId) => {
     console.error("获取合同结算信息失败:", error);
   }
 };
+const updateConData = async () => {
+  if (!formData.value?.conId) return;
+  await getConMainData(formData.value.conId, false); // 获取合同信息，只回填合同信息，不回填项目信息
+  await getConTotal(formData.value.conId); // 查询合同累计数据
+}
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!specialId.value) return;
