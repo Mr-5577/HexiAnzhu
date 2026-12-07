@@ -74,8 +74,13 @@ const tableColumns = computed<EditableColumn[]>(() => [
 
 // 获取明细数据
 const getDetailList = async () => {
+    if (!props.currentRow?.finaAllocId) {
+        tableData.value = [];
+        return;
+    };
     try {
         tableLoading.value = true;
+        tableData.value = [];
         const params = {
             finaAllocId: props.currentRow.finaAllocId,
             bizType: props.currentRow.bizType,

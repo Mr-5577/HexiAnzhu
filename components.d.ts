@@ -98,7 +98,6 @@ declare module 'vue' {
     InvoiceSplitCard: typeof import('./src/components/business/invoice-split-card.vue')['default']
     MainConFiles: typeof import('./src/components/business/main-con-files.vue')['default']
     OffsetDetailDialog: typeof import('./src/components/business/offset-detail-dialog.vue')['default']
-    OffsetDialog: typeof import('./src/components/business/offset-dialog.vue')['default']
     OrgContractTree: typeof import('./src/components/business/org-contract-tree.vue')['default']
     ProjectSelector: typeof import('./src/components/business/project-selector.vue')['default']
     ProjectTreeSelector: typeof import('./src/components/business/project-tree-selector.vue')['default']
