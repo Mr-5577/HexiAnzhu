@@ -14,7 +14,12 @@
 
         <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同信息</div>
+          <div class="section-title">
+            合同信息
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click="updateConData">
+              刷新
+            </el-button>
+          </div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -417,7 +422,10 @@ const getConMainData = async (inConId, isSelect = false) => {
     console.error("获取合同信息失败:", error);
   }
 };
-
+const updateConData = () => {
+  if (!formData.value.conId) return;
+  getConMainData(formData.value.conId, false);
+}
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!auditPriceId.value) return;

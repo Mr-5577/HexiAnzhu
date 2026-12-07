@@ -144,7 +144,7 @@ const columns: TableColumnItem[] = [
             // { prop: "segName", label: "业务板块", width: 90 },
             // { prop: "projName", label: "项目名称", width: 150 },
             // { prop: "recvNo", label: "接收单号", width: 150 },
-            { prop: "recvDate", label: "接收日期", width: 110 },
+            { prop: "recvDate", label: "接收日期", width: 100 },
             { prop: "conSysNo", label: "合同编号", width: 200 },
             { prop: "conName", label: "合同名称", width: 200 },
             { prop: "supName", label: "供应商", width: 160 },

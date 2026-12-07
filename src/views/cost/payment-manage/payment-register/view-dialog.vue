@@ -161,12 +161,12 @@ const tableColumns = computed(() => {
   const baseColumns = [
     { type: "index", label: "序号", width: 60 },
     {
-      prop: "recordType", label: "类型", width: 80,
+      prop: "recordType", label: "类型", width: 70,
       formatter: (row) => (row.recordType === "OFFSET" ? "冲抵" : "支付"),
     },
     { prop: "finaSubDesc", label: "摘要", width: 150 },
-    { prop: "payWayName", label: "支付方式", width: 100 },
-    { prop: "payAmt", label: "支付金额", width: 100, formatter: (row) => formatThousandWithPlaces(row.payAmt || 0) },
+    { prop: "payWayName", label: "支付方式", width: 90 },
+    { prop: "payAmt", label: "支付金额", width: 110, formatter: (row) => formatThousandWithPlaces(row.payAmt || 0) },
     { prop: "payDate", label: "支付日期", width: 100 },
     { prop: "payDesc", label: "备注", width: 150 },
     { prop: "payCompName", label: "支付公司" },
@@ -178,7 +178,7 @@ const tableColumns = computed(() => {
   if (props?.currentRow?.isLocked) {
     return baseColumns;
   } else {
-    return [...baseColumns, { slot: "actions", label: "操作", width: 120 }];
+    return [...baseColumns, { slot: "actions", label: "操作", width: 100 }];
   }
 });
 const viewOffsetDetail = (data) => {
