@@ -18,26 +18,27 @@
         </el-form-item>
       </el-form>
 
-      <base-table ref="tableRef" :row-key="'detailId'" :columns="tableColumns" :table-data="tableData"
-        :loading="tableLoading" :total="total" :current-page="currentPage" :page-size="pageSize" :height="'400px'"
-        :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange">
+      <vxe-editable-table ref="tableRef" v-model="tableData" :columns="tableColumns" :rowKey="'detailId'"
+        :height="'400px'" :loading="tableLoading" :readonly="true" :pagination="true" :total="total"
+        :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange"
+        @selection-change="handleSelectionChange">
         <template #changeType="{ row }">
           {{ getEnumLabel(ChangeTypeEnum, row?.changeType) }}
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
   </base-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 // Props
 interface Props {
@@ -97,55 +98,28 @@ const queryParams = ref({
 });
 
 // 表格列配置
-const tableColumns = [
-  { type: "selection", width: 50, fixed: "left" },
-  { type: "index", label: "序号", width: 60 },
-  { prop: "bizTitle", label: "标题", minWidth: 150, showOverflowTooltip: true, },
-  { prop: "changeNo", label: "变更单号", minWidth: 150, showOverflowTooltip: true, },
-  { prop: "conSysNo", label: "合同编号", width: 180, showOverflowTooltip: true, },
-  {
-    label: "合同名称",
-    prop: "conName",
-    width: 250,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "变更类型",
-    slot: "changeType",
-    width: 90,
-  },
-  {
-    label: "变更名称",
-    prop: "changeName",
-    width: 250,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "预估变更金额",
-    prop: "estChangeAmt",
-    width: 150,
-    formatType: "#,##0.00",
-    showOverflowTooltip: true,
-  },
-  {
-    label: "创建人",
-    prop: "createName",
-    width: 180,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "创建日期",
-    prop: "createDate",
-    width: 120,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "变更内容",
-    prop: "changeConent",
-    width: 300,
-    showOverflowTooltip: true,
-  },
-];
+const tableColumns: any = computed(() => {
+  let baseColumns: any = [
+    { type: "index", label: "序号", width: 60 },
+    { prop: "bizTitle", label: "标题", minWidth: 150 },
+    { prop: "changeNo", label: "变更单号", width: 200 },
+    { prop: "conSysNo", label: "合同编号", width: 200 },
+    { prop: "conName", label: "合同名称", width: 200 },
+    { slots: { default: "changeType" }, label: "变更类型", width: 90 },
+    { prop: "changeName", label: "变更名称", width: 250 },
+    { prop: "estChangeAmt", label: "预估变更金额", width: 150, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "changeConent", label: "变更内容", width: 260 },
+    { prop: "createName", label: "创建人", width: 150 },
+    { prop: "createDate", label: "创建日期", width: 120 },
+  ]
+  if (props.selectionMode === "single") {
+    baseColumns.unshift({ type: "radio", width: 50, fixed: "left" })
+  }
+  if (props.selectionMode === "multiple") {
+    baseColumns.unshift({ type: "checkbox", width: 50, fixed: "left" })
+  }
+  return baseColumns
+})
 
 // 监听modelValue
 watch(
@@ -232,9 +206,9 @@ const handleReset = () => {
 };
 
 // 分页改变
-const handlePaginationChange = (page: number, size: number) => {
-  currentPage.value = page;
-  pageSize.value = size;
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
   getDataList();
 };
 

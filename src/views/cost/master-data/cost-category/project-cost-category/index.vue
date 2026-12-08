@@ -91,13 +91,6 @@ const tableColumns = [
   { label: "操作", width: 120, slots: { default: "action" }, fixed: "right" },
 ];
 
-// 项目树配置
-const projectTreeProps = {
-  children: "children",
-  label: "orgName",
-  value: "orgId",
-};
-
 // 获取标签文字
 const getCtrlModeLabel = (value: number | string | null) => {
   return ctrlModeEnum.find((item) => item.value === value)?.label || "-";

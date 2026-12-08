@@ -53,7 +53,7 @@
 
       <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :height="'400px'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
-        :current-page="currentPage" :selectionMode="props.selectionMode" @pagination-change="handlePaginationChange"
+        :current-page="currentPage" @pagination-change="handlePaginationChange"
         @selection-change="handleSelectionChange">
         <template #conProperty="{ row }">
           {{ getLabel(ConPropertyEnum, row.conProperty) }}

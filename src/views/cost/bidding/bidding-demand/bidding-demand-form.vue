@@ -65,8 +65,6 @@ import {
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
@@ -137,8 +135,6 @@ const billInfoRef = useTemplateRef("billInfoRef");
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const segOptions = ref([]);
-const projectOptions = ref([]);
 const tempFileList = ref([]); // 附件列表
 const billData = ref({
   id: undefined,
@@ -169,36 +165,6 @@ const formRules: FormRules = {
     { required: true, message: "请选择需求日期", trigger: "change" },
   ],
   tenderName: [{ required: true, message: "请输入招标事项", trigger: "blur" }],
-};
-
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList({ isAuth: false });
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await projectAreaApi.getMguProjList();
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
-// 初始化所有下拉选项
-const initOptions = async () => {
-  await Promise.all([getSegOptions(), getProjectOptions()]);
 };
 
 // 选择项目（单据信息中的项目）
