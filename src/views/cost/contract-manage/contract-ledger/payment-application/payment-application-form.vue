@@ -1224,7 +1224,9 @@ const refreshConSumData = async () => {
     ElMessage.warning("请先选择主合同");
     return;
   }
+  await getConMainData(formData.value.conId);
   await getConSumData(formData.value.conId);
+  await getConDefaultBank();
 }
 
 // ============================================================
@@ -2245,7 +2247,6 @@ const handleFormDataSubmit = async () => {
   try {
     submitLoading.value = true;
     await formRef.value.validate();
-    await getConSumData(formData.value.conId);
     if (canApplySettle.value === false && (formData.value.payTypeId === 2064 || formData.value.payTypeId === 2065)) {
       ElMessage.error("该合同尚未结算，不可请结算款和质保金！");
       return;
@@ -2255,6 +2256,11 @@ const handleFormDataSubmit = async () => {
       ElMessage.error("建安类合同：请款总金额与累计已请款之和已超过已解锁应付总额，必须将【是否提高支付比例】设为'是'！");
       return;
     }
+    // 先更新主合同相关信息
+    await getConMainData(formData.value.conId);
+    await getConSumData(formData.value.conId);
+    await getConDefaultBank();
+
     const tableValid = await validateDetailTables();
     if (!tableValid) {
       submitLoading.value = false;

@@ -14,6 +14,11 @@
 
         <!-- 合同信息 -->
         <FormCard id="card-con" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.con">
+          <template #header-action>
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="refreshConSumData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -723,7 +728,11 @@ const handleMainConSelect = async (data) => {
     await getConDedData(newData[0].id);
   }
 };
-
+const refreshConSumData = async () => {
+  if (!formData.value.conId) return;
+  await getConMainData(formData.value.conId, false); // 获取合同信息，只回填合同信息，不回填项目信息
+  await getConTotal(formData.value.conId);
+}
 // 获取主合同信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
