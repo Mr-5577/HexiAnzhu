@@ -875,7 +875,7 @@ const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig, showEdit
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "2px",
-                    marginTop: "5px",
+                    // marginTop: "5px",
                 },
             },
             children,

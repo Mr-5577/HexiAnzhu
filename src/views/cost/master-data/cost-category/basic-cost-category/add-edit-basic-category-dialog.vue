@@ -285,7 +285,19 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
   ],
   ctrlMode: [{ required: true, message: "请选择控制模式", trigger: "change" }],
   allocRule: [{ required: true, message: "请选择分摊规则", trigger: "change" }],
-  busiSegId: [{ required: true, message: "请选择业务归属", trigger: "change" }],
+  busiSegId: [
+    { required: true, message: "请选择业务归属", trigger: "change" },
+    {
+      validator: (_rule, value, callback) => {
+        if (value === null || value === undefined || value === "" || value === 0) {
+          callback(new Error("请选择业务归属"));
+        } else {
+          callback();
+        }
+      },
+      trigger: ["change", "blur"],
+    },
+  ],
 };
 // 切换业务归属
 const handleSeg = (val: number) => {
@@ -372,8 +384,8 @@ const initData = async () => {
       ctrlMode: props.editData.ctrlMode,
       remark: props.editData.remark || "",
       isEnabled: props.editData.isEnabled,
-      allocRule: props.editData.allocRule,
-      busiSegId: props.editData.busiSegId,
+      allocRule: props.editData.allocRule || null,
+      busiSegId: props.editData.busiSegId || null,
       finaSubId: props.editData.finaSubId ?? 0,
     };
   } else {

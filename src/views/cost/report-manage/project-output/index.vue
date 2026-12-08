@@ -272,7 +272,7 @@ const columns: any = computed(() => {
         {
             prop: "lastMonthProdVal",
             label: `截止上月累计产值(${unit})`,
-            width: 160,
+            width: 170,
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
         },
         {
@@ -299,7 +299,7 @@ const columns: any = computed(() => {
         {
             prop: "curMonthTotalProdVal",
             label: `至本月累计产值(${unit})`,
-            width: 150,
+            width: 160,
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
