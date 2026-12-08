@@ -44,6 +44,12 @@
                         <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
                             placeholder="请选择审批状态" :width="'220px'" />
                     </el-form-item>
+                    <el-form-item label="入账状态" prop="isLocked">
+                        <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
+                            <el-option label="已入账" :value="true" />
+                            <el-option label="未入账" :value="false" />
+                        </el-select>
+                    </el-form-item>
                     <el-form-item label="归档日期" prop="archDate">
                         <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
@@ -65,13 +71,21 @@
                     </el-icon>
                     重置
                 </el-button>
-                <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+                <el-dropdown @command="doExport"
                     :disabled="!menuStore.hasExactPermission(PERMISSIONS.PAY_DETAIL_EXPORT)">
-                    <el-icon>
-                        <Download />
-                    </el-icon>
-                    导出
-                </el-button>
+                    <el-button type="primary" plain :loading="exportLoading">
+                        导出
+                        <el-icon class="export-caret">
+                            <ArrowDown />
+                        </el-icon>
+                    </el-button>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item command="full">全部导出</el-dropdown-item>
+                            <el-dropdown-item command="simple">简易导出</el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
             </template>
         </BaseSearchCard>
 
@@ -132,6 +146,7 @@ const queryParams = ref({
     bizType: undefined,
     billId: undefined,
     finaSubId: undefined,
+    isLocked: undefined,
     keyWord: undefined,
     wfStatus: [40],
     archDate: [],
@@ -202,7 +217,7 @@ const columns: TableColumnItem[] = [
         },
     },
     { prop: "lastPayDate", label: "支付日期", width: 100 },
-    { prop: "reqDesc", label: "摘要", width: 200 },
+    { prop: "finaSubDesc", label: "摘要", width: 200 },
     { prop: "applyUser", label: "申请人", width: 90 },
     { prop: "compName", label: "费用所属公司", width: 150 },
     { prop: "finaOrgName", label: "费用所属组织", width: 130 },
@@ -307,11 +322,13 @@ const handlePaginationChange = (params: any) => {
     pageSize.value = params.pageSize;
 };
 
-const handleExport = async () => {
+// 导出
+const doExport = async (mode: 'full' | 'simple') => {
+    if (exportLoading.value) return;
     try {
         exportLoading.value = true;
         const params = buildParams();
-        const fileBlob = await reportManageApi.exportReportSub({ ...params, isExport: true });
+        const fileBlob = await reportManageApi.exportReportSub({ ...params, isExport: true, exportMode: mode });
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning("导出文件为空，请检查数据");
         } else {
