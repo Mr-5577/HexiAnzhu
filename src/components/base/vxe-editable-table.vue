@@ -200,6 +200,11 @@ export interface EditableColumn {
     disabledDate?: (time: Date) => boolean; // 仅对日期选择器有效
     /** 选项数据，支持静态数组或动态函数 */
     options?: Array<any> | ((row: any) => Array<any>);
+    /**
+     * 按行获取选项（选项随行数据变化时使用，如"项目所属公司"随所选项目变化）
+     * 与 `options: (row) => []` 等价；编辑态与只读回显都会按当前行解析
+     */
+    getOptions?: (row: any) => Array<any>;
     /** 选项的标签字段名，默认 'label' */
     optionLabelField?: string;
     /** 选项的值字段名，默认 'value' */
@@ -685,6 +690,13 @@ const editConfig: any = computed(() => {
                 return false;
             }
 
+            // 动态选项（getOptions / 函数式 options）：vxe 的下拉编辑器只读列级的静态数组，
+            // 因此在激活编辑前，把当前行的选项写进该列的 editRender，编辑器随后的渲染即可读到。
+            // cell 模式下同一时刻只有一个编辑器，写入即被消费；若改用 row 模式，同列多行会共用最后一次写入的选项。
+            if (col.editType === "select" && !Array.isArray(col.options) && column.editRender) {
+                column.editRender.options = getOptionCache(col, row).list;
+            }
+
             // 默认允许
             return true;
         },
@@ -888,9 +900,11 @@ const getEditRender = (col: EditableColumn): any => {
         case "select": {
             return {
                 name: "ElSelect",
-                options: getOptions(col),
+                options: getOptionCache(col).list,
                 props: {
                     ...commonProps,
+                    collapseTags: true,
+                    collapseTagsTooltip: true,
                     multiple: col.multiple ?? false,
                     filterable: col.filterable ?? true,
                 },
@@ -1013,21 +1027,41 @@ const getEditRender = (col: EditableColumn): any => {
 };
 
 /**
- * 获取列选项数据
+ * 取列选项的原始数组
+ * - 静态：`options: []`
+ * - 动态：`getOptions(row)` / `options: (row) => []`（必须传 row）
  */
-const getOptions = (col: EditableColumn): any[] => {
-    if (typeof col.options === "function") {
-        return [];
-    }
-    if (Array.isArray(col.options)) {
+const getOptionSource = (col: EditableColumn, row?: any): any[] => {
+    if (Array.isArray(col.options)) return col.options;
+    const dynamic =
+        col.getOptions ?? (typeof col.options === "function" ? col.options : null);
+    return (row && dynamic ? dynamic(row) : []) || [];
+};
+
+/**
+ * 选项缓存：{ list: [{label, value}], labels: 值 → 文本 }
+ * 以"选项源数组引用"为 key —— 静态列只构建一次；动态列按行各自的数组各一份，
+ * 数组被替换（如重新拉取楼栋）时自动失效，且不残留内存。
+ */
+const optionCache = new WeakMap<object, { list: any[]; labels: Map<string, any> }>();
+const getOptionCache = (col: EditableColumn, row?: any) => {
+    const source = getOptionSource(col, row);
+    let cache = optionCache.get(source);
+    if (!cache) {
         const labelField = col.optionLabelField || "label";
         const valueField = col.optionValueField || "value";
-        return col.options.map((opt) => ({
+        const list = source.map((opt) => ({
             label: opt[labelField] || opt,
             value: opt[valueField] !== undefined ? opt[valueField] : opt,
         }));
+        const labels = new Map<string, any>();
+        list.forEach((o) => {
+            if (!labels.has(String(o.value))) labels.set(String(o.value), o.label);
+        });
+        cache = { list, labels };
+        optionCache.set(source, cache);
     }
-    return [];
+    return cache;
 };
 // 级联选项 value → label 缓存
 const cascaderLabelMapCache = new WeakMap<object, Map<any, string>>();
@@ -1227,28 +1261,24 @@ const convertColumn = (col: EditableColumn): any => {
         };
     }
 
-    // ===== select 静态 options 值 → label 自动映射（只读态显示用）=====
+    // ===== select 值 → label 自动映射（只读态显示用，静态/动态选项统一走这里）=====
     // 编辑态由 ElSelect 编辑器接管显示 label，formatter 不影响编辑器内的数据（始终存 value）
     if (
         col.editType === "select" &&
-        Array.isArray(col.options) &&
-        !col.formatter &&       // 用户自定义 formatter 优先
-        !baseCol.formatter      // 已由 dict 映射时不覆盖
+        !col.formatter && // 用户自定义 formatter 优先
+        !baseCol.formatter // 已由 dict 映射时不覆盖
     ) {
-        // 复用 getOptions，兼容纯字符串数组 / 自定义字段名；用 String 作键兼容数字与字符串值
-        const labelMap = new Map<string, any>();
-        getOptions(col).forEach((o) => {
-            const key = String(o.value);
-            if (!labelMap.has(key)) labelMap.set(key, o.label);
-        });
         baseCol.formatter = (params: any) => {
             const raw = params.cellValue;
             if (raw === null || raw === undefined || raw === "") return ""; // 0 是合法枚举值
+            // 动态选项按行取，静态选项命中同一份缓存
+            const { labels } = getOptionCache(col, params.row);
+            const toLabel = (v: any) => labels.get(String(v)) ?? v;
             // 多选：逐项映射后拼接
             if (col.multiple && Array.isArray(raw)) {
-                return raw.map((v) => labelMap.get(String(v)) ?? v).join("、");
+                return raw.map(toLabel).filter((v) => v !== "" && v != null).join("、");
             }
-            return labelMap.get(String(raw)) ?? raw;
+            return toLabel(raw);
         };
     }
 
