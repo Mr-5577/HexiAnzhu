@@ -1487,6 +1487,7 @@ const loadDetail = async () => {
     formData.value.sumOwedAmt = prodVal.sumOwedAmt;
     formData.value.status = prodVal.status;
 
+    formData.value.prodValPeriod = prodVal.prodValPeriod;
     formData.value.applyProdVal = prodVal.applyProdVal;
     formData.value.applyPayAmt = prodVal.applyPayAmt;
     formData.value.applyDesc = prodVal.applyDesc;
@@ -1564,7 +1565,7 @@ const initData = async () => {
       }
     } else if (prodId.value) {
       await loadDetail();
-      if (isEdit.value) formData.value.prodValPeriod = dayjs().format("YYYY-MM-DD");
+      // if (isEdit.value) formData.value.prodValPeriod = dayjs().format("YYYY-MM-DD");
     }
   } catch (error) {
     console.log("initData error", error);
