@@ -73,22 +73,27 @@
                   </template>
 
                   <template v-else-if="col.prop === 'busiSegId'">
-                    <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
+                    <!-- <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw.busiSegId : item.busiSegId)" placeholder="" size="small"
                       @change="(val) => onCellEdit(item, 'busiSegId', val, index)">
                       <el-option v-for="opt in busiSegOptions" :key="opt.id" :label="opt.segName" :value="opt.id" />
                     </el-select>
-                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span>
+                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span> -->
+                    <span class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span>
                   </template>
 
                   <template v-else-if="col.prop === 'allocRule'">
-                    <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
+                    <!-- <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw.allocRule : item.allocRule)" placeholder="" size="small"
                       @change="(val) => onCellEdit(item, 'allocRule', val, index)">
                       <el-option v-for="opt in allocRuleEnum" :key="opt.value" :label="opt.label" :value="opt.value" />
                     </el-select>
-                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.allocRuleName : item.allocRuleName
-                    }}</span>
+                    <span v-else class="readonly-cell">
+                      {{ item._raw ? item._raw.allocRuleName : item.allocRuleName }}
+                    </span> -->
+                    <span class="readonly-cell">
+                      {{ item._raw ? item._raw.allocRuleName : item.allocRuleName }}
+                    </span>
                   </template>
 
                   <template v-else>
