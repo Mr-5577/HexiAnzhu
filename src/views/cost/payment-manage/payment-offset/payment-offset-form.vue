@@ -258,10 +258,10 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
-                            // 上限一律取「可再冲抵额度」（后端已按 SQL 排除本单已存占用）：
+                            // 上限一律取「可再冲抵额度」：
                             // offsetableAmt = 分摊金额 − 其他单已生效应付冲抵
                             // regOffsetableAmt = 实付毛额 − 其他单已生效实付冲抵
-                            // 未付上限 = 两者之差（后端不再单列，避免同一语义多份实现）
+                            // 未付上限 = 两者之差
                             const offsetable = toBig(
                                 row.offsetableAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
                             );
