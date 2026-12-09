@@ -140,13 +140,13 @@ const currentOffsetRow = ref(null);
 
 /**
  * 已付毛额（含已被「实付冲抵」冲走的部分）
- *
- * 分摊金额下限、拆分基准、提交校验一律按毛额卡：若用净值，全额冲销的行会被放宽到 0，
- * 允许把分摊金额改到小于历史实付/冲抵额，冲抵明细就会出现「单行冲抵额 > 分摊额」的不自洽数据。
- * 后端未返回毛额时回退净已付（兼容老接口）。
  */
-const getRegPayGross = (detail: any): BigNumber =>
-  toBig(detail?.regPayAmtGross ?? detail?.regPayAmtSum ?? 0);
+const getRegPayGross = (detail: any): BigNumber => {
+  if (detail?.regPayAmtGross !== undefined && detail?.regPayAmtGross !== null) {
+    return toBig(detail.regPayAmtGross);
+  }
+  return toBig(detail?.regPayAmtSum ?? 0).plus(toBig(detail?.regOffsetedAmt ?? 0));
+};
 
 /**
  * 已付净额（扣除「实付冲抵」后的实际已付）
@@ -177,7 +177,7 @@ const getAllocFloor = (detail: any): BigNumber =>
  */
 const refreshUnpaidAmt = (row: any) => {
   const offsetedAmt = toBig(row.offsetedAmt || 0);
-  // 净分摊 = 分摊金额（毛） − 已生效应付冲抵，等价后端 payableAmt/leaveAmt
+  // 净分摊 = 分摊金额（毛） − 已生效应付冲抵，等价后端 payableAmt
   row.payableAmt = toBig(row.finaSubAmt || 0)
     .minus(offsetedAmt)
     .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
@@ -723,7 +723,9 @@ const processAllocData = (
           ...fd,
           uuid: uuidv4(),
           regPayAmtSum: fd.regPayAmtSum || 0,
-          regPayAmtGross: fd.regPayAmtGross ?? fd.regPayAmtSum ?? 0,
+          // 毛额：后端单列 regPayAmtGross；老接口只给净额时用「净额 + 已生效实付冲抵」反推
+          regPayAmtGross: fd.regPayAmtGross
+            ?? toBig(fd.regPayAmtSum || 0).plus(fd.regOffsetedAmt || 0).toNumber(),
           offsetedAmt: fd.offsetedAmt || 0,
           regOffsetedAmt: fd.regOffsetedAmt || 0,
           regPayCount: fd.regPayCount || 0,
