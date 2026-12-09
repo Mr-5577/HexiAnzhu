@@ -217,7 +217,6 @@ const selectedSubIds = ref([]); // 已选中的科目ID列表
 const submitLoading = ref(false); // 提交按钮加载状态
 
 // 下拉选项数据
-const productOptions = ref([]); // 产品选项
 const busiSegOptions = ref([]); // 业务归属选项
 
 // 表格数据
@@ -694,23 +693,6 @@ const getBusiSegList = async () => {
   }
 };
 
-/**
- * 获取项目产品类型列表
- */
-const getProductList = async () => {
-  if (!pageParams.value.projId) return;
-  try {
-    const res = await productTypeApi.getProductProjList({
-      projId: pageParams.value.projId,
-      withDetail: true,
-    });
-    if (res.code === 200) {
-      productOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业态列表失败:", error);
-  }
-};
 // 获取项目下的楼栋数据
 const getBuildingListByProjId = async () => {
   if (!pageParams.value.projId) return;
@@ -787,7 +769,6 @@ const loadConRelatedData = async (conId: number) => {
   if (pageParams.value.projId) {
     await getBuildingListByProjId();
     await getBusiSegList();
-    // await getProductList();
   }
 };
 // 子合同通用加载流程（补充合同 / 变更 / 签证 / 产值 / 结算）

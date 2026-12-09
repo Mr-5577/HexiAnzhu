@@ -1,7 +1,7 @@
 <!-- 成本科目 新增/编辑弹窗 -->
 <template>
   <base-modal v-model="dialogVisible" :title="dialogTitle" width="700px" :top="'15vh'" :confirm-loading="submitLoading"
-    @confirm="handleSubmit" @cancel="handleClose" @close="handleClose">
+    @confirm="handleSubmit" @close="handleClose">
     <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
       style="padding: 12px 12px;">
       <el-row :gutter="24">
@@ -46,31 +46,28 @@
         <!-- 管控方式 -->
         <el-col :span="12">
           <el-form-item prop="ctrlMode" label="管控方式" required>
-            <el-select v-model="formData.ctrlMode" placeholder="请选择管控方式" style="width: 100%">
-              <el-option v-for="item in ctrlModeEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="formData.ctrlMode" :options="ctrlModeEnum" placeholder="请选择管控方式" :width="'100%'" />
           </el-form-item>
         </el-col>
 
         <!-- 分摊规则 -->
         <el-col :span="12">
           <el-form-item prop="allocRule" label="分摊规则" required>
-            <el-select v-model="formData.allocRule" placeholder="请选择分摊规则" style="width: 100%">
-              <el-option v-for="item in allocRuleEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="formData.allocRule" :options="allocRuleEnum" placeholder="请选择分摊规则"
+              :width="'100%'" />
           </el-form-item>
         </el-col>
 
         <!-- 业务归属 -->
         <el-col :span="12">
-          <el-form-item prop="busiSegId" label="业务归属" required>
-            <SegSelector v-model="formData.busiSegId" :width="'100%'" :isAuth="true" @change="handleSeg" />
+          <el-form-item prop="segId" label="业务归属" required>
+            <SegSelector v-model="formData.segId" :width="'100%'" :isAuth="true" @change="handleSeg" />
           </el-form-item>
         </el-col>
 
         <!-- 财务科目 -->
         <el-col :span="12">
-          <el-form-item label="财务科目" prop="finaSubId">
+          <el-form-item label="财务科目" prop="finaSubId" required>
             <BaseEnumCascader v-model="formData.finaSubId" :options="finaSubOptions" value-key="id" label-key="subName"
               children-key="children" :multiple="false" filterable clearable placeholder="请选择财务科目" width="100%" />
           </el-form-item>
@@ -113,6 +110,7 @@ import { allocRuleEnum, ctrlModeEnum } from "@/constants/master-data/enums";
 import SegSelector from "@/components/business/seg-selector.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { buildTree } from "@/utils/tree";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 // Props
 interface Props {
@@ -168,8 +166,8 @@ const formData = ref<CostCategoryBaseSaveParams>({
   remark: "",
   isEnabled: true,
   allocRule: null,
-  busiSegId: null,
-  finaSubId: 0, // 默认为 0
+  segId: null,
+  finaSubId: null, // 默认为 0
 });
 
 // 父级显示文本
@@ -191,7 +189,7 @@ const parentOptions = computed(() => {
     ctrlMode: null,
     isEnabled: true,
     allocRule: null,
-    busiSegId: null,
+    segId: null,
     createId: 0,
     createDate: "",
     operId: null,
@@ -285,7 +283,7 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
   ],
   ctrlMode: [{ required: true, message: "请选择控制模式", trigger: "change" }],
   allocRule: [{ required: true, message: "请选择分摊规则", trigger: "change" }],
-  busiSegId: [
+  segId: [
     { required: true, message: "请选择业务归属", trigger: "change" },
     {
       validator: (_rule, value, callback) => {
@@ -298,11 +296,24 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
       trigger: ["change", "blur"],
     },
   ],
+  finaSubId: [
+    { required: true, message: "请选择财务科目", trigger: "change" },
+    {
+      validator: (_rule, value, callback) => {
+        if (value === null || value === undefined || value === "" || value === 0) {
+          callback(new Error("请选择财务科目"));
+        } else {
+          callback();
+        }
+      },
+      trigger: ["change", "blur"],
+    },
+  ]
 };
 // 切换业务归属
 const handleSeg = (val: number) => {
   // 清空费用科目相关信息
-  formData.value.finaSubId = 0;
+  formData.value.finaSubId = null;
   finaSubOptions.value = []
   if (val) {
     getFinaSubjectListBySegId(val)
@@ -345,7 +356,6 @@ const handleSubmit = async () => {
       ...formData.value,
       finaSubId: formData.value.finaSubId || 0, // finaSubId 没选时默认传 0
     };
-    console.log('submitData', submitData);
     let res;
     if (isEditMode.value) {
       res = await costCategoryApi.editCostSubjectBase(submitData);
@@ -371,8 +381,8 @@ const initData = async () => {
   finaSubOptions.value = []
   if (isEditMode.value && props.editData) {
     // 通过业务归属获取费用科目
-    if (props.editData.busiSegId) {
-      await getFinaSubjectListBySegId(props.editData.busiSegId)
+    if (props.editData.segId) {
+      await getFinaSubjectListBySegId(props.editData.segId)
     }
     // 编辑回填数据
     formData.value = {
@@ -385,8 +395,8 @@ const initData = async () => {
       remark: props.editData.remark || "",
       isEnabled: props.editData.isEnabled,
       allocRule: props.editData.allocRule || null,
-      busiSegId: props.editData.busiSegId || null,
-      finaSubId: props.editData.finaSubId ?? 0,
+      segId: props.editData.segId || null,
+      finaSubId: props.editData.finaSubId || null,
     };
   } else {
     // 新增
@@ -406,8 +416,8 @@ const initData = async () => {
       remark: "",
       isEnabled: true,
       allocRule: null,
-      busiSegId: null,
-      finaSubId: 0,
+      segId: null,
+      finaSubId: null,
     };
     formRef.value?.clearValidate();
   }

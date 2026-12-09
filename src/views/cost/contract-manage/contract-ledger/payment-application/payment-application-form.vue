@@ -780,7 +780,6 @@ const flowBaseData = ref<any>(null);
 // 下拉选项
 // ============================================================
 const projectOptions = ref([]);
-const subjectOptions = ref([]);
 const conTypeOptions = ref([]);
 const paymentTypeOptions = ref([]);
 const dedTypeOptions = ref([]);
@@ -798,7 +797,6 @@ const payWayOptions = computed(() => {
 
 // 费用组织 / 费用科目（随项目变化刷新）
 const finaOrgOptions = ref([]);
-const finaSubOptions = ref([]);
 
 // 合同分类是否属于建安
 const conTypeIsJianAn = ref(false);
@@ -1503,19 +1501,6 @@ const getPayTypeOptions = async (segId: number) => {
   }
 };
 
-// 费用科目（依赖项目）
-const getFinaSubOptions = async (projId: number, segId?: any) => {
-  try {
-    const res = await costCategoryApi.getCostSubjectProjList({ projId, withDetail: true });
-    if (res.code === 200) {
-      finaSubOptions.value = res.data || [];
-      subjectOptions.value = res.data || []; // 同步财务明细表所用选项
-    }
-  } catch (error) {
-    console.error("获取费用科目失败:", error);
-  }
-};
-
 // 费用组织（依赖项目/组织）；接口待接入，先做存在性保护避免报错
 const getFinaOrgOptions = async (projId: number, segId?: any) => {
   try {
@@ -1633,10 +1618,8 @@ const changeProject = async (value: number) => {
       // 重新获取依赖项目的下拉数据
       feeTypeOptions.value = [];
       finaOrgOptions.value = [];
-      finaSubOptions.value = [];
       getPayTypeOptions(segId);
       getFinaOrgOptions(value, segId);
-      getFinaSubOptions(value, segId);
       // 程序化重置了若干字段，清除误报的必填红
       await nextTick();
       formRef.value?.clearValidate();

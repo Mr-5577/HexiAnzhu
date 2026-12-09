@@ -4,6 +4,7 @@ import {
   CostCategoryBaseSaveParams,
   CostCategoryProjQueryParams,
   CostCategoryProjSaveParams,
+  CostCategoryProjUpdateParams,
 } from "@/types/cost/master-data/cost-category-type";
 
 /**
@@ -124,5 +125,11 @@ export const costCategoryApi = {
     isWithParent?: boolean;
   }) => {
     return http.formPost("/mainData/costSubjectBase/getList", data);
+  },
+  /**
+   * 编辑项目成本科目
+   */
+  editCostSubjectProj: (data: CostCategoryProjUpdateParams) => {
+    return http.post(`/mainData/costSubjectProj/edit`, data);
   },
 };

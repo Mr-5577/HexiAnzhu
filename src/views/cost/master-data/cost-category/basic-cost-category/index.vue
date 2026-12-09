@@ -204,7 +204,7 @@ const handleEnabledChange = async (row: CostCategoryBaseNode) => {
       remark: row.remark,
       isEnabled: row.isEnabled,
       allocRule: row.allocRule,
-      busiSegId: row.busiSegId,
+      segId: row.segId,
     });
     if (res.code === 200) {
       ElMessage.success(`已${row.isEnabled ? "启用" : "禁用"}成功`);

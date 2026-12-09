@@ -209,7 +209,6 @@ const selectedSubIds = ref([]); // 已选中的科目ID列表
 const submitLoading = ref(false); // 提交按钮加载状态
 
 // 下拉选项数据
-const productOptions = ref([]); // 产品选项
 const busiSegOptions = ref([]); // 业务归属选项
 
 // 表格数据
@@ -652,23 +651,6 @@ const getBusiSegList = async () => {
   }
 };
 
-/**
- * 获取项目产品类型列表
- */
-const getProductList = async () => {
-  if (!pageParams.value.projId) return;
-  try {
-    const res = await productTypeApi.getProductProjList({
-      projId: pageParams.value.projId,
-      withDetail: true,
-    });
-    if (res.code === 200) {
-      productOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业态列表失败:", error);
-  }
-};
 // 获取项目下的楼栋数据
 const getBuildingListByProjId = async () => {
   if (!pageParams.value.projId) return;
@@ -782,7 +764,6 @@ const loadAllocationData = async () => {
         pageParams.value.allocExclAmt = res.data?.costExclAmt || 0;
         await getBuildingListByProjId();
         await getBusiSegList();
-        // await getProductList();
         // 处理查询到的分摊数据，回显到页面
         const allocDs = res.data?.allocDs || [];
         const newData = allocDs.filter((item: any) => item.prodId);
@@ -791,7 +772,6 @@ const loadAllocationData = async () => {
         if (pageParams.value.projId) {
           await getBuildingListByProjId();
           await getBusiSegList();
-          // await getProductList();
         }
       }
     }

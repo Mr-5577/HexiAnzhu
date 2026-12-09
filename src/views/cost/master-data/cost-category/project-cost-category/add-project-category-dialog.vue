@@ -1,29 +1,11 @@
 <!-- 项目成本科目 新增弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    title="新增项目成本科目"
-    width="500px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @cancel="handleClose"
-    @close="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="110px"
-      label-position="right"
-    >
+  <base-modal v-model="dialogVisible" title="新增项目成本科目" width="500px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @cancel="handleClose" @close="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" label-position="right">
       <el-form-item prop="subId" label="选择成本科目" required>
-        <el-cascader
-          ref="cascaderRef"
-          v-model="formData.subId"
-          :options="productTreeData"
-          :show-all-levels="false"
-          :collapse-tags="true"
-          :props="{
+        <el-cascader ref="cascaderRef" v-model="formData.subId" :options="productTreeData" :show-all-levels="false"
+          :collapse-tags="true" :props="{
             expandTrigger: 'click',
             emitPath: true,
             checkStrictly: false,
@@ -31,21 +13,11 @@
             label: 'subName',
             children: 'children',
             multiple: true,
-          }"
-          placeholder="请选择成本科目"
-          style="width: 100%"
-          @change="handleProductChange"
-        />
+          }" placeholder="请选择成本科目" style="width: 100%" @change="handleProductChange" />
       </el-form-item>
       <el-form-item prop="remark" label="备注">
-        <el-input
-          v-model="formData.remark"
-          type="textarea"
-          placeholder="请输入备注"
-          :rows="3"
-          maxlength="500"
-          show-word-limit
-        />
+        <el-input v-model="formData.remark" type="textarea" placeholder="请输入备注" :rows="3" maxlength="500"
+          show-word-limit />
       </el-form-item>
     </el-form>
   </base-modal>
@@ -86,7 +58,6 @@ const submitLoading = ref(false);
 const baseFlatList = ref([]);
 const productTreeData = ref<CostCategoryBaseNode[]>([]);
 const productTreeLoading = ref(false);
-const segOptions = ref([]);
 
 // 表单数据
 const formData = ref({
@@ -162,7 +133,7 @@ const handleSubmit = async () => {
       const params = {
         projId: formData.value.projId as number,
         subId: item.id as number,
-        segId: item.busiSegId as number,
+        segId: item.segId as number,
         allocRule: item.allocRule,
         remark: formData.value.remark,
       };

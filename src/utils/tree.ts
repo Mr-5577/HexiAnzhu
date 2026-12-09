@@ -231,6 +231,115 @@ export const buildSubjectTree = (
   return tree;
 };
 
+/**
+ * 归一化成本科目行，保证每行都带 subId（科目ID）
+ *
+ * 兼容接口两种返回形态：
+ *  - { id: 主键, subId: 科目ID }（不带 buildTree）
+ *  - { id: 科目ID }（带 buildTree，后端未返回 subId）
+ * 归一化后页面统一用 subId 取科目ID，避免字段语义漂移。
+ *
+ * @param list 原始行数据
+ * @returns 新数组（不修改原对象）
+ */
+export const normalizeSubjectList = (list: any[] = []): any[] =>
+  list.map((row) => ({ ...row, subId: row.subId ?? row.id }));
+
+/**
+ * 按路径字段建科目树（路径形如 ",2,3,4,"）
+ *
+ * 入参行数据带不带 subId 都可以，内部会先归一化（见 normalizeSubjectList）。
+ * 路径字段自带完整祖先链：父级未返回时补占位节点（isVirtual=true），
+ * 保证层级完整，不会像按 id/pid 建树那样散成大量根节点。
+ *
+ * @param flatData 扁平科目数据
+ * @param options.pathKey 路径字段名，默认 idPath
+ * @param options.virtualIdPrefix 占位节点 id 前缀，默认 "v"（避免与真实 id 冲突）
+ * @returns 树形结构数据，每个节点都带 subId
+ */
+export const buildSubjectTreeByPath = (
+  flatData: any[] = [],
+  options: {
+    pathKey?: string;
+    virtualIdPrefix?: string;
+  } = {},
+): any[] => {
+  const pathKey = options.pathKey || "idPath";
+  const virtualIdPrefix = options.virtualIdPrefix || "v";
+  const rows = normalizeSubjectList(flatData);
+
+  const nodeMap = new Map<number, any>();
+  const orphans: any[] = [];
+
+  // 取节点；父级未返回时先建占位节点
+  const ensureNode = (subId: number, level: number, pid: number) => {
+    let node = nodeMap.get(subId);
+    if (!node) {
+      node = {
+        id: `${virtualIdPrefix}${subId}`, // 占位唯一键，避免与真实 id 撞车
+        subId,
+        pid,
+        subLevel: level,
+        subName: "",
+        subCode: "",
+        children: [],
+        isVirtual: true,
+      };
+      nodeMap.set(subId, node);
+    }
+    return node;
+  };
+
+  // 1. 按路径展开，建立层级（缺失父级补占位）
+  rows.forEach((item: any) => {
+    const path: number[] = String(item[pathKey] || "")
+      .split(",")
+      .filter((v) => v !== "")
+      .map(Number);
+    if (!path.length) {
+      // 无路径字段时兜底为根节点，避免数据丢失
+      orphans.push({ ...item, children: [], isVirtual: false });
+      return;
+    }
+    path.forEach((subId, index) => {
+      ensureNode(subId, index + 1, index > 0 ? path[index - 1] : 0);
+    });
+    // 真实数据覆盖占位内容（children 需保留）
+    const node = nodeMap.get(item.subId);
+    if (node) {
+      const children = node.children;
+      Object.assign(node, item);
+      node.children = children;
+      node.isVirtual = false;
+      node.subId = item.subId;
+    }
+  });
+
+  // 2. 组装树
+  const tree: any[] = [];
+  nodeMap.forEach((node) => {
+    const parent = node.pid ? nodeMap.get(node.pid) : undefined;
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      tree.push(node);
+    }
+  });
+  tree.push(...orphans);
+
+  // 3. 按 subLevel、科目ID 排序
+  const sortNodes = (nodes: any[]) => {
+    nodes.sort(
+      (a, b) => (a.subLevel || 0) - (b.subLevel || 0) || (a.subId || 0) - (b.subId || 0),
+    );
+    nodes.forEach((node) => {
+      if (node.children?.length) sortNodes(node.children);
+    });
+  };
+  sortNodes(tree);
+
+  return tree;
+};
 
 ////////////////////按条件查询树的节点-start////////////////////////////////////
 export interface ClassificationNode {
