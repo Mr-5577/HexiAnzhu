@@ -221,16 +221,15 @@ const detailColumns: any[] = [
             { prop: "finaOrgName", label: "所属组织", minWidth: 150, editable: false },
             { prop: "finaSubName", label: "科目名称", minWidth: 150, editable: false },
             {
-                prop: "finaSubAmt", label: "请款金额", minWidth: 150, editable: false,
+                prop: "finaSubAmt", label: "请款金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "regPayAmtSum", label: "已付金额", minWidth: 150, editable: false,
+                prop: "regOffsetableAmt", label: "已付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                // 计算字段，未付金额 = 请款金额 - 已付金额
-                prop: "unpaidAmt", label: "未付金额", minWidth: 150, editable: false,
+                prop: "unpaidOffsetableAmt", label: "未付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
         ],

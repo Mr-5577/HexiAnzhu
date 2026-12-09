@@ -1,0 +1,970 @@
+<!-- 财务分摊-分摊金额/已付金额/已冲抵应付金额全部显示，并且分摊金额和已付金额包含了已冲抵应付金额 -->
+<template>
+  <div class="finance-allocation-page">
+    <!-- 支付明细 -->
+    <el-card class="base-card" shadow="never">
+      <div class="header-top">
+        <h2>财务分摊</h2>
+      </div>
+      <div class="card-header">
+        <span>
+          <el-icon>
+            <List />
+          </el-icon>
+          报销明细
+        </span>
+        <div>
+          <el-button type="primary" :loading="submitLoading" v-if="!props.isDialogMode && !isView && !isAccounted"
+            @click="handleSubmit">
+            确认分摊
+          </el-button>
+        </div>
+      </div>
+      <vxe-editable-table ref="financeVxeTableRef" v-model="mainTableData" :columns="mainColumns" :rowKey="'uuid'"
+        :readonly="true" :pagination="false" :expand-config="expandConfig">
+        <!-- 差额 -->
+        <template #diffAmount="{ row }">
+          <span :class="getDiffClass(getDiffAmount(row))">
+            {{ formatMoney(getDiffAmount(row)) }}
+          </span>
+        </template>
+
+        <!-- 展开行：显示明细子表格 -->
+        <template #expandContent="{ row }">
+          <div class="expand-table-wrapper">
+            <div class="expand-title">拆分明细({{ row.finaDs?.length || 0 }})</div>
+            <vxe-editable-table v-model="row.finaDs" :columns="detailColumns" :rowKey="'uuid'" :readonly="isView"
+              :pagination="false" :height="'150px'" @data-change="handleRowChange">
+              <template #actions="{ row: detailRow, rowIndex }">
+                <el-button type="primary" link :disabled="!canSplitDetail(row, detailRow)"
+                  @click="handleSplitDetail(row, detailRow)">
+                  拆分
+                </el-button>
+                <el-button type="danger" link :disabled="row.finaDs?.length <= 1 || !detailRow?._canDelete"
+                  @click="handleDeleteDetail(row, rowIndex)">
+                  删除
+                </el-button>
+              </template>
+            </vxe-editable-table>
+          </div>
+        </template>
+      </vxe-editable-table>
+    </el-card>
+
+    <!-- 查看已冲抵应付明细 -->
+    <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, reactive, shallowRef, computed, markRaw } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { List } from "@element-plus/icons-vue";
+import type { TableColumnItem } from "@/components/base/base-table.vue";
+import { useRoute, useRouter } from "vue-router";
+import { v4 as uuidv4 } from "uuid";
+import { EditableColumn } from "@/components/base/editable-table.vue";
+import { buildTree } from "@/utils/tree";
+import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
+import { financeAllocationApi } from "@/api/cost/contract-manage/finance-allocation-api";
+import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
+import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api";
+import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
+import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
+import { toBig, formatDecimal, BigNumber, formatThousandWithPlaces } from "@/utils/big-number.ts";
+import OffsetDetailDialog from "@/components/business/offset-detail-dialog.vue";
+import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api.ts";
+
+defineOptions({ name: "finance-allocation" });
+
+/**
+ * @name bizType-类型声明 
+ * NCON_CST:非合同请款  NCON_FEE:非合同费用报销  CON_PAY:合同支付
+ */
+interface Props {
+  isDialogMode?: boolean; // 是否为弹窗模式
+  bizType?: string; // 业务类型，NCON_CST:非合同请款  NCON_FEE:非合同费用报销  CON_PAY:合同支付
+  dialogMode?: string; // 弹窗模式， view  edit
+  bizBillId?: number; // 业务单据ID
+  bizId?: number; // 业务ID
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  isDialogMode: false, // 页面模式，默认非弹窗
+  bizType: "NCON_CST", // 业务类型
+  dialogMode: "edit", // 弹窗模式
+  bizBillId: undefined,
+  bizId: undefined,
+});
+
+const router = useRouter();
+const route = useRoute();
+
+// ===== 展开行配置 =====
+const expandConfig = {
+  // 点击行是否展开/收起
+  trigger: "default", // 'default' | 'row' | 'cell'
+  expandAll: true, // 是否默认展开所有行
+  accordion: false, // 是否同时只允许展开一行
+  showIcon: true, // 是否显示展开图标
+  // 图标展开方向
+  iconOpen: "vxe-icon-square-minus",
+  iconClose: "vxe-icon-square-plus",
+};
+
+// 单据ID
+let billId = route.query?.billId ? Number(route.query.billId) : undefined;
+// 业务ID
+let bizId = route.query?.bizId ? Number(route.query.bizId) : undefined;
+// 业务类型，例：NCON_FEE
+let bizType: any = route.query?.bizType ? route.query.bizType : "";
+// 支付单据入库状态
+const isAccounted = ref(false);
+
+// 只要是erp页面弹窗打开就是查看模式，OA调用打开则根据参数mode控制
+const isView = computed(() => {
+  return false // ERP和OA打开都能编辑
+  // return route.query.mode == "view" || props.dialogMode == "view";
+});
+
+const submitLoading = ref(false);
+// 主表数据
+const mainTableData = ref([]);
+// 科目列表
+const subjectOptions = shallowRef([]);
+// 组织列表
+const orgOptions = shallowRef([]);
+const offsetDialogVisible = ref(false);
+const currentOffsetRow = ref(null);
+
+/**
+ * 已付毛额（含已被「实付冲抵」冲走的部分）
+ *
+ * 分摊金额下限、拆分基准、提交校验一律按毛额卡：若用净值，全额冲销的行会被放宽到 0，
+ * 允许把分摊金额改到小于历史实付/冲抵额，冲抵明细就会出现「单行冲抵额 > 分摊额」的不自洽数据。
+ * 后端未返回毛额时回退净已付（兼容老接口）。
+ */
+const getRegPayGross = (detail: any): BigNumber =>
+  toBig(detail?.regPayAmtGross ?? detail?.regPayAmtSum ?? 0);
+
+/**
+ * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲抵)
+ *
+ * 分摊金额既是「应付原值」也是该行冲抵上限，改到小于任一历史金额都会产生
+ * 「单行冲抵额 > 分摊额」的坏数据（净应付为负、冲抵明细挂空），后端同样会拦。
+ */
+const getAllocFloor = (detail: any): BigNumber =>
+  BigNumber.max(getRegPayGross(detail), toBig(detail?.offsetedAmt ?? 0));
+
+/**
+ * 联动刷新分摊行的「未付金额」：未付 = 分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+ * 仅在改完分摊金额后本地先算一遍，重新查询后以后端 unpaidAmt 为准
+ */
+const refreshUnpaidAmt = (row: any) => {
+  row.unpaidAmt = toBig(row.finaSubAmt || 0)
+    .minus(toBig(row.offsetedAmt || 0))
+    .minus(getRegPayGross(row).minus(toBig(row.regOffsetedAmt || 0)))
+    .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+    .toNumber();
+};
+
+/**
+ * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
+ * 规则3：无实付金额且无应付冲抵（含负数冲账）允许拆分，仅金额为 0 的空行不拆
+ * 规则4：有实付金额或已生效应付冲抵时，原行金额必须 > max(实付毛额, 已冲抵) 才可拆；
+ *       或金额 == 该下限且主表还有未分配差额（差额给新行）
+ */
+const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
+  if (isAccounted.value) return false;
+  if (!detailRow?._canEdit) return false;
+
+  const floor = getAllocFloor(detailRow);
+  const finaAmt = toBig(detailRow.finaSubAmt || 0);
+
+  // 规则4：有实付金额或已生效应付冲抵
+  if (floor.isGreaterThan(0)) {
+    // 行内有余量：分摊金额 > 下限，允许拆
+    if (finaAmt.isGreaterThan(floor)) return true;
+    // 金额 == 下限 且 主表还有未分配差额（差额给新行）
+    if (finaAmt.isEqualTo(floor)) {
+      const mainAmt = toBig(parentRow.payAmt || 0);
+      const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
+      return mainAmt.isGreaterThan(detailTotal);
+    }
+    return false;
+  }
+
+  // 规则3：无实付金额且无冲抵 —— 允许拆分（含负数冲账），空行不拆
+  return !finaAmt.isZero();
+};
+// 计算明细行可操作状态
+const calcRowState = (detail: any) => {
+  /**
+   * 二维判断模型：
+   * - 已付次数(regPayCount) 只管删除：有已付记录不可删（无论金额是否为 0）
+   * - 已付毛额(regPayAmtGross，含已被实付冲抵的部分) 只管金额下限与拆分约束
+   *
+   * 1、已入账--不允许调整
+   * 2、未入账，不拆分行，允许修改科目
+   * 3、未入账，如果无实付金额，允许拆分
+   * 4、未入账，如果有实付金额，拆分的原科目金额必须>=实付。其余可拆分
+   */
+  // 规则1：已入账，全锁
+  if (isAccounted.value) {
+    return {
+      _isAccounted: true,
+      _canEdit: false,
+      _canDelete: false,
+    };
+  }
+  const paidCount = Number(detail.regPayCount || 0); // 已付次数
+  const hasPaidRecord = paidCount > 0; // 有已付记录
+  // 已生效应付冲抵：冲抵明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
+  const hasOffset = toBig(detail.offsetedAmt ?? 0).abs().isGreaterThan(0);
+  return {
+    _isAccounted: false,
+    _canEdit: true,               // 规则2/3/4 都能改科目
+    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲抵不可删
+    _hasPaidRecord: hasPaidRecord,
+    _hasOffset: hasOffset,
+  };
+};
+
+// 刷新单行状态
+const refreshRowState = (row: any) => {
+  Object.assign(row, calcRowState(row));
+};
+
+// 获取差额样式类
+const getDiffClass = (diff: number): string => {
+  if (diff === 0) return "diff-zero";
+  if (diff > 0) return "diff-positive";
+  return "diff-negative";
+};
+
+// 获取明细合计
+const getDetailTotal = (finaDs: any[]): number => {
+  if (!finaDs || finaDs.length === 0) return 0;
+  let total = new BigNumber(0);
+  finaDs.forEach((item) => {
+    total = total.plus(toBig(item.finaSubAmt || 0));
+  });
+  return total.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
+// 获取差额（主表金额 - 明细合计）
+const getDiffAmount = (row: any): number => {
+  const mainAmount = toBig(row.payAmt || 0);
+  const detailTotal = toBig(getDetailTotal(row.finaDs));
+  return mainAmount.minus(detailTotal).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
+
+// 格式化金额（保留两位小数，带千分位）
+const formatMoney = (value: number): string => {
+  const dec = toBig(value);
+  const parts = dec.toFixed(2).split('.');
+  const integerPart = parts[0];
+  const decimalPart = parts[1] || '00';
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${formattedInteger}.${decimalPart}`;
+};
+
+// 主表列配置
+const mainColumns = computed<TableColumnItem[]>(() => [
+  { type: "expand", width: 40, slots: { content: 'expandContent' } },
+  { type: "index", label: "序号", width: 60 },
+  { prop: "payDesc", label: "摘要", minWidth: 200 },
+  { prop: "payWayName", label: "付款方式", width: 90 },
+  { prop: "bankName", label: "收款开户行", minWidth: 150 },
+  { prop: "accountName", label: "收款账户名", width: 150 },
+  { prop: "bankAccount", label: "收款账号", minWidth: 150 },
+  { prop: "payAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegPayAmtGross", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegOffsetedAmt", label: "已付被冲抵", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
+]);
+
+// 子表格列配置
+const detailColumns = computed<EditableColumn[]>(() => [
+  { type: "index", label: "序号", width: 60 },
+  {
+    prop: "finaSubDesc", label: "摘要", minWidth: 200, editable: true, editType: "input",
+    disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaSubDesc", required: true, message: "请输入摘要" },
+    ],
+  },
+  {
+    prop: "finaOrgId", label: "所属组织", width: 160, editable: true, editType: "cascader",
+    options: orgOptions.value || [],
+    cascaderProps: {
+      childrenField: "children", // 指定子节点字段名
+      labelField: "orgName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
+      emitPath: false, // 只返回叶子节点的值
+      showAllLevels: false, // 不显示所有层级
+      checkStrictly: false,
+    },
+    disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaOrgId", required: true, message: "请选择所属组织" },
+    ],
+  },
+  {
+    prop: "finaSubId", label: "科目名称", width: 200, editable: true, editType: "cascader",
+    options: subjectOptions.value || [],
+    cascaderProps: {
+      childrenField: "children", // 指定子节点字段名
+      labelField: "subName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
+      emitPath: false, // 只返回叶子节点的值
+      showAllLevels: false, // 不显示所有层级
+      checkStrictly: false,
+    },
+    disabled: (row: any) => !row._canEdit,
+    editRules: [
+      { field: "finaSubId", required: true, message: "请选择科目名称" },
+    ],
+  },
+  {
+    prop: "finaSubAmt", label: "分摊金额", width: 140, editable: true, editType: "number",
+    disabled: (row: any) => !row._canEdit,
+    formatter: (val) => formatThousandWithPlaces(val),
+    editRules: [
+      { field: "finaSubAmt", required: true, message: "请输入分摊金额" },
+    ],
+  },
+  {
+    // 已付毛额：含已被实付冲抵的部分，改分摊金额时以它作为下限
+    prop: "regPayAmtGross", label: "已付金额", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+  },
+  {
+    // 该分摊行被别的请款单冲抵掉的应付金额（只认已归档冲抵单，后端已过滤）
+    prop: "offsetedAmt", label: "已冲抵应付", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      viewOffsetDetail(data)
+    },
+  },
+  {
+    // 后端口径：分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+    prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
+    formatter: (val) => formatThousandWithPlaces(val),
+  },
+  { label: "操作", width: 120, slots: { default: "actions" }, editable: false, fixed: "right" },
+]);
+const viewOffsetDetail = (data) => {
+  currentOffsetRow.value = {
+    finaAllocId: data.id,
+    bizType: bizType
+  };
+  offsetDialogVisible.value = true;
+}
+// 子表格数据编辑
+const handleRowChange = (params) => {
+  console.log("params", params);
+  const { field, newValue, oldValue, row } = params
+  if (field === "finaSubAmt") {
+    const floor = getAllocFloor(row);
+    const newAmt = toBig(newValue || 0);
+
+    // if (newAmt.isLessThanOrEqualTo(0)) {
+    //   ElMessage.warning("分摊金额必须大于 0");
+    //   refreshRowState(row); // 刷新状态
+    //   return;
+    // }
+    if (floor.isGreaterThan(0) && newAmt.isLessThan(floor)) {
+      ElMessage.warning(
+        `分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
+      );
+      row.finaSubAmt = floor.toNumber(); // 重置为该行金额下限
+      refreshUnpaidAmt(row);       // 未付金额跟着分摊金额走
+      refreshRowState(row);        // 刷新状态
+      return;
+    }
+    refreshUnpaidAmt(row);
+  }
+  refreshRowState(row);
+}
+
+// 拆分明细（新增一行）
+const handleSplitDetail = (parentRow: any, detailRow: any) => {
+  // console.log("handleSplitDetail", parentRow, detailRow);
+  if (detailRow._isAccounted) {
+    ElMessage.warning("已入账，不允许调整");
+    return;
+  }
+
+  const floor = getAllocFloor(detailRow);
+  const finaAmt = toBig(detailRow.finaSubAmt || 0);
+  const mainAmt = toBig(parentRow.payAmt || 0);
+  const detailTotal = toBig(getDetailTotal(parentRow.finaDs));
+  const diff = mainAmt.minus(detailTotal); // 主表未分配差额
+
+  let newAmt: number;
+
+  if (floor.isGreaterThan(0)) {
+    // 有实付或已冲抵：原行 = 金额下限（max(已付毛额, 已冲抵)，否则原行承载不了历史冲抵）；
+    // 新行 = 实际请款 - 其他行合计 - 下限
+    const otherTotal = detailTotal.minus(finaAmt);
+    newAmt = mainAmt.minus(otherTotal).minus(floor).toNumber();
+  } else {
+    // 无实付、无冲抵：原行不变；新行 = 差额（>= 0）
+    newAmt = diff.isGreaterThan(0) ? diff.toNumber() : 0;
+  }
+
+  if (newAmt < 0) {
+    ElMessage.warning("拆分后金额为负，请检查分摊数据");
+    return;
+  }
+
+  // ★★★ 核心修复：通过 uuid 找到 mainTableData 里的对应对象 ★★★
+  const mainDetail = parentRow.finaDs.find(
+    (d: any) => d.uuid === detailRow.uuid,
+  );
+  if (mainDetail && floor.isGreaterThan(0)) {
+    mainDetail.finaSubAmt = floor.toNumber(); // 改 mainTableData 里的对象
+    refreshUnpaidAmt(mainDetail);              // 未付金额跟着分摊金额走
+    refreshRowState(mainDetail);
+  }
+
+  const isConPay = props.bizType === "CON_PAY" || bizType === "CON_PAY";
+  const newDetail: any = {
+    uuid: uuidv4(),
+    id: undefined,
+    payWayId: parentRow.payWayId,
+    finaSubDesc: detailRow.finaSubDesc || "",
+    finaOrgId: undefined,
+    finaSubId: undefined,
+    finaSubAmt: newAmt,
+    regPayAmtSum: 0,
+    regPayAmtGross: 0,
+    regPayCount: 0,
+    offsetedAmt: 0,
+    regOffsetedAmt: 0,
+    unpaidAmt: newAmt, // 新行没有实付/冲抵，未付 = 分摊金额
+    pmWayId: detailRow.pmWayId,
+    ...(isConPay
+      ? { conBillId: detailRow.conBillId || undefined }
+      : { nconBillId: detailRow.nconBillId || undefined }),
+  };
+  Object.assign(newDetail, calcRowState(newDetail));
+
+  // 替换数组，触发 editable-table 的 watch 重新深拷贝
+  parentRow.finaDs = [...parentRow.finaDs, newDetail];
+};
+
+// 删除明细
+const handleDeleteDetail = async (parentRow: any, index: number) => {
+  // console.log("handleDeleteDetail", parentRow, index);
+  const detail = parentRow.finaDs[index];
+
+  if (detail?._isAccounted) {
+    ElMessage.warning("已入账，不允许删除");
+    return;
+  }
+
+  if (!detail?._canDelete) {
+    ElMessage.warning(
+      detail?._hasOffset
+        ? "该明细已被请款冲销单冲抵，不允许删除，请先作废对应冲销单"
+        : "已支付的明细不允许删除"
+    );
+    return;
+  }
+
+  // 必须保留至少一行明细
+  if (parentRow.finaDs.length <= 1) {
+    ElMessage.warning("至少保留一行明细，无法删除");
+    return;
+  }
+  parentRow.finaDs = parentRow.finaDs.filter(
+    (_: any, i: number) => i !== index,
+  );
+};
+
+// 校验单条明细是否完整
+const validateDetailRow = (
+  detailRow: any,
+): { valid: boolean; message: string } => {
+  // 定义必填字段列表
+  const requiredFields = [
+    { key: "finaSubDesc", label: "摘要" },
+    { key: "finaOrgId", label: "所属组织" },
+    { key: "finaSubId", label: "科目名称" },
+    { key: "finaSubAmt", label: "分摊金额" },
+  ];
+
+  for (const field of requiredFields) {
+    const value = detailRow[field.key];
+    // 检查是否为空：undefined、null、空字符串、NaN（对于数字）
+    if (
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (typeof value === "number" && isNaN(value))
+    ) {
+      return {
+        valid: false,
+        message: `请填写 "${field.label}"`,
+      };
+    }
+    // 金额不能为 0（冲账场景允许负数，故只拦截等于 0 的情况）
+    if (field.key === "finaSubAmt" && Number(value) === 0) {
+      return {
+        valid: false,
+        message: "分摊金额不能为 0",
+      };
+    }
+  }
+
+  return { valid: true, message: "" };
+};
+
+// 校验数据是否通过
+const validateData = () => {
+  // 先校验所有明细是否填写完整
+  for (const row of mainTableData.value) {
+    for (const detail of row.finaDs || []) {
+      const { valid, message } = validateDetailRow(detail);
+      if (!valid) {
+        ElMessage.warning(message);
+        return false; // ✅ 立即终止，不再继续执行
+      }
+    }
+  }
+
+  // 明细校验通过后，再校验差额
+  for (const row of mainTableData.value) {
+    const diff = toBig(getDiffAmount(row));
+    if (!diff.isZero()) {
+      ElMessage.warning(
+        `报销事项 "${row.payDesc || row.tenderNo || "未命名"}" 存在差额，请检查明细金额`,
+      );
+      return false;
+    }
+  }
+
+  return true;
+};
+// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲抵)
+const validateDetails = (data: any[]) => {
+  const safeData = data ?? [];
+  const errors: string[] = [];
+  for (const item of safeData) {
+    for (const detail of item.finaDs || []) {
+      const { finaSubAmt, finaSubDesc, _isAccounted } = detail;
+      // if (_isAccounted) continue; // 已入账的明细不需要校验
+
+      const floor = getAllocFloor(detail);
+      const amt = toBig(finaSubAmt || 0);
+
+      // if (amt.isLessThanOrEqualTo(0)) {
+      //   errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
+      //   continue;
+      // }
+      // 规则4：有实付或已冲抵时，金额不能低于下限
+      if (floor.isGreaterThan(0) && amt.isLessThan(floor)) {
+        errors.push(
+          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
+        );
+      }
+    }
+  }
+  return { valid: !errors.length, msg: errors.join('；') };
+};
+// 提交确认支付
+const handleSubmit = async () => {
+  console.log("提交数据:", mainTableData.value);
+  // 规则1：已入账不允许提交
+  if (isAccounted.value) {
+    ElMessage.warning("已入账，不允许调整");
+    return false;
+  }
+  if (!mainTableData.value || mainTableData.value.length === 0) {
+    ElMessage.warning("没有可提交的数据");
+    return false;
+  }
+
+  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
+  const { valid, msg } = validateDetails(mainTableData.value);
+  if (!valid) {
+    ElMessage.error(msg);
+    return false;
+  }
+  // 校验数据是否完整
+  const allValid = validateData();
+  if (!allValid) return false;
+
+  submitLoading.value = true;
+
+  const detailList =
+    mainTableData.value?.flatMap((item) => item.finaDs ?? []) ?? [];
+
+  const newData = detailList.map((item) => {
+    const { uuid, _canEdit, _canDelete, _isAccounted, ...rest } = item;
+    return {
+      ...rest,
+      allocStatus: 1, // 分摊状态,0-未分摊 1-已分摊 2-部分分摊
+      // 确保金额是数字类型，保留两位小数
+      finaSubAmt: toBig(rest.finaSubAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber()
+    }
+  });
+  console.log("财务分摊提交数据:", newData);
+  try {
+    let res;
+    if (bizType === "CON_PAY") {
+      // 合同支付财务分摊
+      res = await financeAllocationApi.saveConAlloc(newData);
+      if (res.code === 200) {
+        res = await paymentRequestApi.saveConPayFlow({ billId: billId, allowEdit: true });
+      }
+    } else if (bizType === "NCON_CST") {
+      // 非合同建安支付财务分摊
+      res = await financeAllocationApi.saveNconAlloc(newData);
+      if (res.code === 200) {
+        // 分摊成功后更新流程
+        res = await cstPaymentApi.saveNconCstPaymentFlow({
+          id: bizId,
+          allowEdit: true,
+        });
+      }
+    } else if (bizType === "NCON_FEE") {
+      // 非合同费用支付财务分摊
+      res = await financeAllocationApi.saveNconAlloc(newData);
+      if (res.code === 200) {
+        // 分摊成功后更新流程
+        res = await feePaymentApi.saveNconFeePaymentFlow({
+          id: bizId,
+          allowEdit: true,
+        });
+      }
+    } else {
+      throw new Error(`未知的业务类型: ${bizType}`);
+    }
+
+    if (res?.code === 200) {
+      ElMessage.success("保存成功");
+      return true;
+    }
+  } catch (error) {
+    return false;
+  } finally {
+    submitLoading.value = false;
+  }
+};
+
+// 获取业务板块下的费用组织
+const getFinaOrgListBySegId = async (segId: number) => {
+  if (!segId) return;
+  try {
+    const res = await dictionaryApi.getFinaOrgList({ segId: segId });
+    if (res.code === 200) {
+      const list = res.data || [];
+      const orgTreeData: any = buildTree(list);
+      orgOptions.value = orgTreeData || [];
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+};
+// 获取业务板块下的费用科目
+const getFinaSubjectListBySegId = async (segId: number) => {
+  if (!segId) return;
+  try {
+    const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
+    if (res.code === 200) {
+      const list = res.data || [];
+      const subTreeData: any = buildTree(list);
+      subjectOptions.value = subTreeData || [];
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+};
+
+/**
+ * 处理财务分摊数据（通用）
+ * @param list 后端分摊明细列表
+ * @param billField 账单ID字段名：'conBillId' | 'nconBillId'
+ * @param logLabel 日志标签
+ */
+const processAllocData = (
+  list: any[],
+  billField: 'conBillId' | 'nconBillId',
+  logLabel = '财务分摊'
+) => {
+  console.log(`处理${logLabel}数据`, list);
+  if (!list || list.length === 0) return;
+
+  mainTableData.value = list.map((item) => {
+    const hasFinaDs = item?.finaDs && item.finaDs.length > 0;
+    let finaDs;
+
+    if (hasFinaDs) {
+      // 有数据：使用原有数据，记录补充 uuid
+      finaDs = item.finaDs.map((fd: any) => {
+        const state = calcRowState(fd);       // ← 用统一函数
+        return {
+          ...fd,
+          uuid: uuidv4(),
+          regPayAmtSum: fd.regPayAmtSum || 0,
+          regPayAmtGross: fd.regPayAmtGross ?? fd.regPayAmtSum ?? 0,
+          offsetedAmt: fd.offsetedAmt || 0,
+          regOffsetedAmt: fd.regOffsetedAmt || 0,
+          regPayCount: fd.regPayCount || 0,
+          ...state,
+        };
+      });
+    } else if (!isView.value) {
+      // 没有数据：添加一行默认数据
+      const defaultRow: any = {
+        uuid: uuidv4(),
+        id: undefined,
+        [billField]: item[billField],
+        payWayId: undefined, // 赋值当前报销明细行的ID
+        pmWayId: item.id,
+        finaSubDesc: item.payDesc,
+        finaOrgId: undefined,
+        finaSubId: undefined,
+        finaSubAmt: item.payAmt || 0,
+        regPayAmtSum: 0,
+        regPayAmtGross: 0,
+        regPayCount: 0,
+        offsetedAmt: 0,
+        regOffsetedAmt: 0,
+        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲抵，未付 = 分摊金额
+      };
+      finaDs = [{ ...defaultRow, ...calcRowState(defaultRow) }];
+    }
+    // 主表汇总：已付金额取毛额，另给「已付被冲抵」一列，净额在明细的 regPayAmtSum 上
+    const sumBy = (list: any[], pick: (fd: any) => BigNumber) =>
+      list
+        .reduce((sum: BigNumber, fd: any) => sum.plus(pick(fd)), new BigNumber(0))
+        .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+        .toNumber();
+    const totalRegPayAmtGross = sumBy(finaDs ?? [], (fd) => getRegPayGross(fd));
+    const totalRegOffsetedAmt = sumBy(finaDs ?? [], (fd) => toBig(fd.regOffsetedAmt || 0));
+
+    return { ...item, totalRegPayAmtGross, totalRegOffsetedAmt, finaDs: finaDs ?? [] };
+  });
+};
+
+// 获取轻量级财务分摊详情
+const getAllocDetail = async () => {
+  // 必须先查询支付单据详情，得到入库状态
+  await getPaymentDetail();
+  // 合同支付
+  if (bizType === "CON_PAY") {
+    await getConAllocDetail();
+  }
+  // 非合同建安支付、费用报销
+  if (bizType === "NCON_CST" || bizType === "NCON_FEE") {
+    await getNconAllocDetail();
+  }
+};
+// 查询支付单据详情，得到入库状态
+const getPaymentDetail = async () => {
+  if (!billId) return;
+  try {
+    const res = await payRegisterApi.getConfirmDetail({ bizBillId: billId, bizType: bizType });
+    if (res.code === 200) {
+      if (res.data) {
+        const { status } = res.data;
+        if (status === 1) {
+          // status === 1 已入库（已入账）
+          isAccounted.value = true;
+        } else {
+          isAccounted.value = false;
+        }
+      } else {
+        isAccounted.value = false;
+      }
+    }
+  } catch (error) {
+    console.error("获取支付详情失败:", error);
+  }
+}
+// 获取合同财务分摊详情
+const getConAllocDetail = async () => {
+  if (!billId) return;
+  try {
+    // 合同查询轻量级详情信息
+    const res = await contractLedgerApi.getConInfoLite({ conBillId: billId });
+    // console.log("合同轻量级详情", res);
+    if (res.code == 200 && res.data) {
+      await getFinaOrgListBySegId(res.data?.segId); // 获取业务板块下的费用组织
+      await getFinaSubjectListBySegId(res.data?.segId); // 获取业务板块下的费用科目
+      await getConFinanceAllocDetaiByBillId();
+    }
+  } catch (error) {
+    console.error("获取合同详情失败:", error);
+  }
+}
+// 获取非合同财务分摊详情
+const getNconAllocDetail = async () => {
+  if (!billId) return;
+  try {
+    // 非合同查询轻量级详情信息
+    const res = await feePaymentApi.getNconInfoLite({ nconBillId: billId });
+    // console.log("非合同轻量级详情", res);
+    if (res.code == 200 && res.data) {
+      // 定义字段映射,非合同查看详情返回的字段名映射
+      const fieldMapping = {
+        NCON_CST: "payment", // 非合同建安支付
+        NCON_FEE: "fee", // 费用报销
+      };
+      // 获取对应的字段名
+      const dataKey = fieldMapping[bizType as string] || "";
+      const detailData = dataKey ? res.data[dataKey] || null : null;
+      if (detailData) {
+        await getFinaOrgListBySegId(detailData?.segId); // 获取业务板块下的费用组织
+        await getFinaSubjectListBySegId(detailData?.segId); // 获取业务板块下的费用科目
+      }
+      await getNconFinanceAllocDetaiByBillId();
+    }
+  } catch (error) {
+    console.error("获取非合同详情失败:", error);
+  }
+}
+// 通过传入的合同单据ID查询财务分摊数据进行分摊，查询分摊详情
+const getConFinanceAllocDetaiByBillId = async () => {
+  if (!billId) return;
+  try {
+    const res = await financeAllocationApi.getConAlloc({ conBillId: billId });
+    // console.log("合同分摊详情", res);
+    if (res.code == 200) {
+      const list = res.data || [];
+      // 合同支付财务分摊数据
+      processAllocData(list, 'conBillId', '合同支付分摊');
+    }
+  } catch (error) { }
+};
+// 通过传入的非合同单据ID查询财务分摊数据进行分摊，查询分摊详情
+const getNconFinanceAllocDetaiByBillId = async () => {
+  if (!billId) return;
+  try {
+    const res = await financeAllocationApi.getNconAlloc({ nconBillId: billId });
+    // console.log("非合同分摊详情", res);
+    if (res.code == 200) {
+      const list = res.data || [];
+      // 非合同请款、费用报销财务分摊数据
+      processAllocData(list, 'nconBillId', '非合同分摊');
+    }
+  } catch (error) { }
+};
+
+
+onMounted(async () => {
+  // 判断是不是弹窗模式
+  if (props.isDialogMode) {
+    billId = props?.bizBillId
+    bizId = props?.bizId
+    bizType = props?.bizType
+  }
+  console.log("billId", billId, "bizId", bizId, "bizType", bizType);
+  await getAllocDetail();
+});
+
+defineExpose({
+  // 校验
+  validateData: validateData,
+  handleSubmit: handleSubmit,
+  validateDetails: validateDetails,
+  // 获取全部数据
+  getData: () => mainTableData.value,
+});
+</script>
+
+<style scoped lang="scss">
+.finance-allocation-page {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 16px;
+  background: #f3f4f6;
+  font-size: 14px;
+  height: 100vh;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+
+  .base-card {
+    flex: 1;
+    margin-bottom: 0;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    :deep(.el-card__body) {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 20px;
+    }
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1f2937;
+      margin: 0;
+    }
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 15px;
+    flex-shrink: 0;
+
+    .el-icon {
+      color: #2563eb;
+      margin-right: 6px;
+    }
+  }
+
+  .expand-table-wrapper {
+    padding: 8px 0;
+
+    .expand-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #409eff;
+      margin-bottom: 6px;
+      padding-left: 8px;
+      border-left: 3px solid #409eff;
+    }
+  }
+}
+
+// 差额颜色样式
+.diff-zero {
+  color: #67c23a; // 绿色
+  font-weight: 600;
+}
+
+.diff-positive {
+  color: #e6a23c; // 橙色（正差额）
+  font-weight: 600;
+}
+
+.diff-negative {
+  color: #f56c6c; // 红色（负差额）
+  font-weight: 600;
+}
+</style>
