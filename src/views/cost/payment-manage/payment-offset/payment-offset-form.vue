@@ -221,15 +221,15 @@ const detailColumns: any[] = [
             { prop: "finaOrgName", label: "所属组织", minWidth: 150, editable: false },
             { prop: "finaSubName", label: "科目名称", minWidth: 150, editable: false },
             {
-                prop: "finaSubAmt", label: "请款金额", minWidth: 150, editable: false, showSummary: true,
+                prop: "payableAmt", label: "请款金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "regOffsetableAmt", label: "已付金额", minWidth: 150, editable: false, showSummary: true,
+                prop: "paidAmt", label: "已付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "unpaidOffsetableAmt", label: "未付金额", minWidth: 150, editable: false, showSummary: true,
+                prop: "unpaidAmt", label: "未付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
         ],
@@ -258,16 +258,15 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
-                            // 上限一律取「可再冲抵额度」（后端已排除本单已存占用）：
-                            // 编辑已生效冲销单时 leaveAmt/unpaidAmt/已付净额都把本单自己扣掉了，
-                            // 直接拿去当上限会让同一笔金额被占两次，二次保存必然报超限。
+                            // 上限一律取「可再冲抵额度」（后端已按 SQL 排除本单已存占用）：
+                            // offsetableAmt = 分摊金额 − 其他单已生效应付冲抵
+                            // regOffsetableAmt = 实付毛额 − 其他单已生效实付冲抵
+                            // 未付上限 = 两者之差（后端不再单列，避免同一语义多份实现）
                             const offsetable = toBig(
-                                row.offsetableAmt ?? row.leaveAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
+                                row.offsetableAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
                             );
-                            const regOffsetable = toBig(row.regOffsetableAmt ?? row.regPayAmtSum ?? 0);
-                            const unpaidOffsetable = toBig(
-                                row.unpaidOffsetableAmt ?? row.unpaidAmt ?? 0,
-                            );
+                            const regOffsetable = toBig(row.regOffsetableAmt ?? 0);
+                            const unpaidOffsetable = offsetable.minus(regOffsetable);
                             if (paidType === 2) {
                                 if (amt.gt(regOffsetable)) return new Error("冲销金额不能大于可冲抵实付金额");
                             } else if (paidType === 1) {
@@ -349,12 +348,13 @@ const flattenToDetailRows = (payWays: any[] = []) => {
         (item.finaDs || []).forEach((fi: any) => {
             rows.push({
                 ...fi,
-                // 未付后端口径：分摊金额 - 应付冲抵 - (已付毛额 - 实付冲抵)；
-                // 后端已返回 unpaidAmt，这里只做老接口兜底，避免把已冲抵的应付重复算进未付
-                unpaidAmt: fi.unpaidAmt ?? toBig(fi.finaSubAmt || 0)
-                    .minus(toBig(fi.offsetedAmt || 0))
-                    .minus(toBig(fi.regPayAmtGross ?? fi.regPayAmtSum ?? 0))
-                    .plus(toBig(fi.regOffsetedAmt || 0))
+                // 请款金额 = 应付净额快照（后端 payableAmt，失效时已回退实时）；老接口无该字段时回退毛分摊金额
+                payableAmt: fi.payableAmt ?? fi.finaSubAmt ?? 0,
+                // 已付金额 = 已付净额快照（后端 paidAmt）；老接口无该字段时回退实付累计
+                paidAmt: fi.paidAmt ?? fi.regPayAmtSum ?? 0,
+                // 未付后端口径：应付净额 − 已付净额；后端已返回 unpaidAmt，这里只做老接口兜底
+                unpaidAmt: fi.unpaidAmt ?? toBig(fi.payableAmt ?? fi.finaSubAmt ?? 0)
+                    .minus(toBig(fi.paidAmt ?? fi.regPayAmtSum ?? 0))
                     .toNumber(),
                 offsetPaidType: fi.offsetPaidType ?? undefined,
                 offsetAmt: fi.offsetAmt ?? 0,
@@ -392,6 +392,10 @@ const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
             const payWays = field ? (res.data[field] || []) : [];
             payWaysTable.value = payWays;       // 保存底稿，结构保持不变
             detailTable.value = flattenToDetailRows(payWays); // 明细表可编辑视图
+            // 原单分摊金额被重新分摊后「请款金额」快照失效：后端已回退实时值并打标，这里提示财务核对
+            if (payWays.some((pw: any) => (pw.finaDs || []).some((f: any) => f.snapshotStale))) {
+                ElMessage.warning("原请款单的分摊金额已调整，请款金额已按最新分摊回显，请核对冲销金额");
+            }
         }
     } catch (error) {
         console.log(error);

@@ -23,9 +23,9 @@ export interface HPaymentAlloc {
   finaSubName?: string;
   /** 预算科目代码 */
   finaSubCode?: string;
-  /** 实付登记累计金额 */
+  /** 实付登记累计金额（净值：实付登记合计 − 已生效实付冲抵，含冲抵笔数） */
   regPayAmtSum?: number;
-  /** 实付登记笔数 */
+  /** 实付登记笔数（支付笔数 + 冲抵笔数） */
   regPayCount?: number;
   // ==================== 冲销相关字段（不落库，仅用于请款冲销单的读写） ====================
   /** 本次冲抵金额（应付冲销/应付及实付冲销=应付额；实付冲销=实付额） */
@@ -36,13 +36,11 @@ export interface HPaymentAlloc {
   offsetDate?: string;
   /** 该分摊行已生效应付冲抵合计（不含本次） */
   offsetedAmt?: number;
-  /** 该分摊行剩余可冲抵金额（分摊金额 - 已生效应付冲抵合计） */
-  leaveAmt?: number;
   /** 该分摊行已生效实付冲抵合计 */
   regOffsetedAmt?: number;
   /** 实付登记毛额（未经冲抵扣减，= 原 regPayAmtSum 口径，供需要毛额做下限校验的场景） */
   regPayAmtGross?: number;
-  /** 应付净额（分摊金额 - 已生效应付冲抵，= leaveAmt，财务分摊页展示用） */
+  /** 应付净额（分摊金额 - 已生效应付冲抵；冲销页优先取快照 snapPayableAmt） */
   payableAmt?: number;
   /** 已付净额（实付登记毛额 - 已生效实付冲抵，= regPayAmtSum） */
   paidAmt?: number;
@@ -52,9 +50,16 @@ export interface HPaymentAlloc {
   offsetableAmt?: number;
   /** 本次可再冲抵的实付上限（实付净额 + 本单该行已存实付冲抵，口径同 offsetableAmt ） */
   regOffsetableAmt?: number;
-  /** 本次可再冲抵的未付上限（offsetableAmt - regOffsetableAmt） */
-  unpaidOffsetableAmt?: number;
-  /** 该分摊行下的实付冲抵流水（只读回显，保存时不参与解析） */
+  // ==================== 保存时点快照（落库列，仅回显） ====================
+  /** 快照：冲销保存时点的分摊金额，仅用于判断快照是否因重新分摊失效 */
+  snapFinaSubAmt?: number;
+  /** 快照：冲销保存时点的原单应付净额 */
+  snapPayableAmt?: number;
+  /** 快照：冲销保存时点的原单已付净额 */
+  snapPaidAmt?: number;
+  /** 快照已失效（snapFinaSubAmt 与当前 finaSubAmt 不等，应付已回退实时值并需提示财务） */
+  snapshotStale?: boolean;
+  /** 该分摊行下的实付流水（支付正 + 冲抵负，只读回显，保存时不参与解析） */
   regs?: any[];
   [key: string]: any;
 }
