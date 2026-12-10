@@ -55,22 +55,13 @@
 
         <!-- 表格卡片 -->
         <div class="table-card">
-            <vxe-editable-table v-model="paginatedData" :columns="columns" :rowKey="'conSysNo'" :loading="tableLoading"
-                :readonly="true" :pagination="true" :total="total" :page-size="pageSize" :current-page="currentPage"
+            <vxe-editable-table ref="tableRef" v-model="paginatedData" :columns="columns" :rowKey="'conSysNo'"
+                :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+                :current-page="currentPage" :cross-page-selection="true" @selection-change="handleSelectionChange"
                 @pagination-change="handlePaginationChange">
-                <!-- 勾选：表头（当前页全选） -->
-                <template #selHeader>
-                    <el-checkbox :model-value="isAllPageSelected" :indeterminate="isPageIndeterminate"
-                        @change="handleToggleAllPage" @click.stop />
-                </template>
-                <!-- 勾选：单元格 -->
-                <template #selCell="{ row }">
-                    <el-checkbox :model-value="isSelected(row)" @change="toggleRow(row)" @click.stop />
-                </template>
-                <!-- 行内操作：单份合同导出 / 取消勾选 -->
+                <!-- 行内操作：单份合同导出 -->
                 <template #actions="{ row }">
                     <el-button link type="primary" @click="handleExportOne(row)">制表导出</el-button>
-                    <!-- <el-button link type="danger" @click="handleRemove(row)">移除</el-button> -->
                 </template>
             </vxe-editable-table>
         </div>
@@ -91,22 +82,17 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import { useOutputSelection } from "./use-output-selection";
 
 defineOptions({ name: "batch-tabulation" });
 
-const {
-    selectedRows,
-    selectedCount,
-    context,
-    isSelected,
-    toggleRow,
-    addRows,
-    removeRow,
-    removeRows,
-    clear: clearSelection,
-    setContext,
-} = useOutputSelection();
+// 选中态由表格组件维护（cross-page-selection 已跨页保留），这里只接收全量结果
+const tableRef = ref();
+const selectedRows = ref<any[]>([]);
+const selectedCount = computed(() => selectedRows.value.length);
+
+const handleSelectionChange = (rows: any[]) => {
+    selectedRows.value = rows || [];
+};
 
 const queryParams = ref({
     segId: undefined as number | undefined,
@@ -148,32 +134,18 @@ const paginatedData = computed(() => {
     return tableData.value.slice(start, end);
 });
 
-// ===== 当前页全选 =====
-const pageRows = computed(() => paginatedData.value || []);
-
-/** 当前页是否全部勾选 */
-const isAllPageSelected = computed(
-    () => pageRows.value.length > 0 && pageRows.value.every((row) => isSelected(row)),
-);
-
-/** 当前页是否部分勾选（表头复选框半选态） */
-const isPageIndeterminate = computed(() => {
-    const count = pageRows.value.filter((row) => isSelected(row)).length;
-    return count > 0 && count < pageRows.value.length;
-});
-
-/** 表头复选框：只作用于当前页 */
-const handleToggleAllPage = (checked: boolean) => {
-    if (checked) addRows(pageRows.value);
-    else removeRows(pageRows.value);
+// ===== 清空勾选（重新查询 / 重置时调用，含跨页保留记录）=====
+const clearSelection = () => {
+    tableRef.value?.clearSelection();
+    selectedRows.value = [];
 };
 
 const columns: any = computed(() => {
     const unit = queryParams.value.unit;
     const decimalPlaces = unit === "万元" ? 4 : 2;
     return [
-        // 勾选列：用插槽自绘，勾选态取自共享 store，支持跨页保留
-        { label: "", width: 50, fixed: "left", slots: { header: "selHeader", default: "selCell" } },
+        // 勾选列：交给表格组件，cross-page-selection 已实现跨页保留
+        { type: "checkbox", width: 50, fixed: "left" },
         { type: "index", label: "序号", width: 60, fixed: "left" },
         { prop: "conSysNo", label: "合同编号", width: 220, fixed: "left" },
         { prop: "conName", label: "合同名称", minWidth: 220 },
@@ -217,7 +189,7 @@ const buildParams = () => {
     };
 };
 
-// 获取列表数据（复用产值申报概览的列表接口）
+// 获取列表数据
 const getDataList = async () => {
     // 只要触发重新查询，之前勾选的合同一律清空，必须重新勾选
     clearSelection();
@@ -238,13 +210,6 @@ const getDataList = async () => {
             const list = res.data || [];
             tableData.value = list;
             total.value = list.length;
-            // 出表上下文（第 3 步生成封面/明细时使用）
-            setContext({
-                segId: queryParams.value.segId,
-                projId: queryParams.value.projId,
-                endMonth: queryParams.value.endMonth,
-                unit: queryParams.value.unit,
-            });
         }
     } catch (error) {
         console.error("获取项目产值列表失败:", error);
@@ -276,10 +241,6 @@ const handleReset = () => {
     clearSelection();
     tableData.value = [];
     total.value = 0;
-};
-
-const handleRemove = (row: any) => {
-    removeRow(row);
 };
 
 // ===== 导出：封面 =====
@@ -320,10 +281,10 @@ const doExportCover = async (rows: any[]) => {
         exportLoading.value = true;
         // ③ 动态引入：只有真正点导出时才加载 exceljs 相关代码
         const { exportCover } = await import("./print/export-cover");
-        // ④ 单位 / 产值期间取自查询上下文（context 在 getDataList 成功后写入）
+        // ④ 单位 / 产值期间直接取查询条件（变更即触发查询，与当前列表数据一致）
         const done = await exportCover(rows, {
-            unit: context.value.unit,
-            endMonth: context.value.endMonth,
+            unit: queryParams.value.unit,
+            endMonth: queryParams.value.endMonth,
             fileName: buildFileName(rows.length),
         });
         // ⑤ done=true 表示已触发下载
