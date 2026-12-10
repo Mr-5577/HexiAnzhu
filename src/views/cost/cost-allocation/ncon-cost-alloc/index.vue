@@ -982,9 +982,9 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
       level: subject.subLevel || 1,
       isLeaf: true,
       hasChildren: false,
-      // 使用节点自身的值
-      busiSegId: subject.busiSegId ?? subject.busiSegId ?? undefined,
-      segName: subject.busiSegName ?? subject.segName ?? '',
+      // 业务归属以分摊明细（后端按项目科目引用填充）为权威，其次取基准科目 segId 兜底
+      busiSegId: items[0]?.busiSegId ?? subject.segId ?? subject.busiSegId ?? undefined,
+      segName: items[0]?.busiSegName ?? subject.busiSegName ?? subject.segName ?? '',
       allocRule: subject.allocRule ?? '',
       allocRuleName: subject.allocRuleName ?? '',
       allocMid: subject.allocMid ?? 0,
@@ -1027,9 +1027,10 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         level: node.subLevel || 1,
         hasChildren,
         isLeaf: !hasChildren,
-        // 直接使用节点自身的值，有就显示没有就不显示
-        busiSegId: node.busiSegId || undefined,
+        // 直接使用节点自身的值，有就显示没有就不显示（busiSegId 缺失时回落基准科目 segId）
+        busiSegId: node.busiSegId ?? node.segId ?? undefined,
         segName: node.busiSegName ?? node.segName ?? undefined,
+        segId: node.segId,
         allocRule: node.allocRule ?? undefined,
         allocRuleName: node.allocRuleName ?? undefined,
         allocMid: node.allocMid ?? undefined,
@@ -1078,7 +1079,7 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         ...leafData,
         children: [],
         // 叶子节点优先使用明细数据中的值，如果没有则使用节点自身的值
-        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? undefined,
+        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? base.segId ?? undefined,
         segName: leafData?.segName ?? base.segName,
         allocRule: leafData?.allocRule ?? base.allocRule,
         allocRuleName: leafData?.allocRuleName ?? base.allocRuleName,

@@ -678,9 +678,17 @@ const findLeafIds = (subIds: number[]): number[] => {
  * base 仅在新建副本时作初始快照；副本未设置的节点保留 base 值兜底。
  */
 const overlayCopySegToTree = (nodes: any[], copySegMap: Map<number, any>) => {
-  if (!nodes?.length || copySegMap.size === 0) return;
+  if (!nodes?.length) return;
   nodes.forEach((node: any) => {
-    const copy = copySegMap.get(node.id);
+    // 基准科目字段名是 segId / busiSegName，先统一落到节点的 busiSegId / segName，
+    // 作为项目副本未设置时的兜底显示值
+    if (node.busiSegId == null && node.segId) {
+      node.busiSegId = node.segId;
+    }
+    if (!node.segName && node.busiSegName) {
+      node.segName = node.busiSegName;
+    }
+    const copy = copySegMap.size === 0 ? undefined : copySegMap.get(node.id);
     if (copy) {
       // 项目副本的字段是 segId / busiSegName（旧版 segName），覆盖到基准树节点
       // segId 为 0 表示项目未设置，保留基准科目兜底值
