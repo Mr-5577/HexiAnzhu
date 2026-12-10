@@ -549,8 +549,8 @@ onMounted(async () => {
         align-items: center;
         background: #ffffff;
         border-radius: 12px;
-        padding: 14px 24px;
-        margin-bottom: 16px;
+        padding: 10px 24px;
+        margin-bottom: 10px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
         flex-shrink: 0;
         border: 1px solid #edf2f7;
