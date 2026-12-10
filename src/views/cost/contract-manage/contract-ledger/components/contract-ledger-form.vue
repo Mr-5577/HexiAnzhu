@@ -22,7 +22,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -42,7 +43,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="conTypeId" label="合同分类" required>
                 <BaseEnumCascader v-model="formData.conTypeId" :options="conTypeOptions" value-key="id"
-                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" />
+                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -130,7 +131,8 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="甲方经办人" prop="agentId" required>
                 <BaseEnumCascader v-model="formData.agentId" :options="empTreeOptions" value-key="orgId"
-                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人" />
+                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -162,13 +164,13 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需办理结算" prop="needSettle">
                 <BaseEnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
-                  placeholder="请选择是否需办理结算" />
+                  placeholder="请选择是否需办理结算" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false"
-                  placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
