@@ -19,6 +19,7 @@ export const cumulativeDataApi = {
    * @param data.typeList 累计类型列表（逗号分隔）：0=产值,1=应付,2=请款,3=已付,4=欠款,5=扣款,6=已扣,7=变更,8=签证
    * @param data.isReadCache 是否优先读取缓存，不传后端默认为false
    * @param data.isSaveCache 是否计算结果写入缓存，不传后端默认为false
+   * @param data.excludeBillIds 排除的单据id列表，不传表示不排除
    * @returns
    */
   getAccumData: (data: {
@@ -26,6 +27,7 @@ export const cumulativeDataApi = {
     typeList: number[];
     isReadCache?: boolean;
     isSaveCache?: boolean;
+    excludeBillIds?: number[];
   }) => {
     return http.formPost("/con/accum", data);
   },

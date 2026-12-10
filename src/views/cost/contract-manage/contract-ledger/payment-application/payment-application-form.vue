@@ -1645,6 +1645,7 @@ const getConSumData = async (conId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: conId,
       typeList: [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 13],
+      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自生单据
     });
 
     if (res.code !== 200 || !res.data) {
