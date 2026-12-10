@@ -259,6 +259,7 @@ import { getEnumLabel } from "@/utils/enum";
 import { dateUtil } from "@/utils/date-util";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { buildTree } from "@/utils/tree";
+import dayjs from "dayjs";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
@@ -1108,7 +1109,7 @@ const buildSaveParams = () => {
     projId: formData.value.projId,
     compId: formData.value.compId,
     compName: formData.value.compName,
-    belongMonth: formData.value.belongMonth,
+    belongMonth: dayjs(formData.value.belongMonth).endOf("month").format("YYYY-MM-DD"),
     finaTypeId: formData.value.finaTypeId,
     reqType: formData.value.reqType,
     processNo: formData.value.processNo,
@@ -1392,18 +1393,16 @@ const handleSave = async () => {
     submitLoading.value = true;
     const params = buildSaveParams();
     console.log('params', params);
-    try {
-      const res = await feePaymentApi.saveFeePayment(params);
-      if (res.code === 200 && res.data) {
-        paymentData.value.id = res.data;
-        ElMessage.success("保存成功");
-      }
-    } finally {
-      submitLoading.value = false;
+    const res = await feePaymentApi.saveFeePayment(params);
+    if (res.code === 200 && res.data) {
+      paymentData.value.id = res.data;
+      ElMessage.success("保存成功");
     }
   } catch (error) {
     focusFirstError(error as Record<string, any>);
     return;
+  } finally {
+    submitLoading.value = false;
   }
 };
 
