@@ -70,7 +70,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="申报金额" prop="applyAmt" required>
-                <el-input-number v-model="formData.applyAmt" :min="0" :precision="2" :controls="false"
+                <el-input-number v-model="formData.applyAmt" :precision="2" :controls="false"
                   placeholder="请输入申报金额" :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
@@ -303,23 +303,23 @@ const formRules: FormRules = {
     { required: true, message: "请输入申报金额", trigger: "change" },
     {
       validator: (_rule: any, value: any, callback: any) => {
+        // 空值交由 required 规则提示，这里只校验已填写的值
+        if (value === null || value === undefined || value === "") {
+          callback();
+          return;
+        }
         const amt = toBig(value);
         // 非法值兜底
         if (amt.isNaN() || !amt.isFinite()) {
           callback(new Error("申报金额格式不正确"));
           return;
         }
-        // // 不能小于 0，只能大于等于0
-        // if (amt.lt(0)) {
-        //   callback(new Error("申报金额不能小于0"));
-        //   return;
-        // }
-        // 必须大于 0
-        if (amt.lte(0)) {
-          callback(new Error("申报金额必须大于0"));
+        // 不能为 0，允许正数与负数（负数表示冲减）
+        if (amt.eq(0)) {
+          callback(new Error("申报金额不能为0"));
           return;
         }
-        // 不能大于合同金额（合同金额 > 0 时才校验，避免未选合同时误拦）
+        // 不能大于合同金额（负数冲减不受此限制；合同金额 > 0 时才校验，避免未选合同时误拦）
         const signAmt = toBig(formData.value.signAmt || 0);
         if (signAmt.gt(0) && amt.gt(signAmt)) {
           callback(new Error("申报金额不能大于合同金额"));
