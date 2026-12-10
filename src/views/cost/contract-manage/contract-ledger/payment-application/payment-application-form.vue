@@ -2249,7 +2249,6 @@ const handleFormDataSubmit = async () => {
     // 先更新主合同相关信息
     await getConMainData(formData.value.conId);
     await getConSumData(formData.value.conId);
-    await getConDefaultBank();
 
     const tableValid = await validateDetailTables();
     if (!tableValid) {
