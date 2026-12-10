@@ -865,15 +865,17 @@ const openMainConDialog = () => {
   if (isDetail.value) return;
   mainConDialogVisible.value = true;
 };
-const handleMainConSelect = (data) => {
+const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
-    getConMainData(newData[0].id);
+    await getConMainData(newData[0].id);
+    await getSupplierContactAndBank(newData[0].supId)
   }
 };
 const refreshMainConData = async () => {
   if (formData.value.mainConId) {
     await getConMainData(formData.value.mainConId);
+    await getSupplierContactAndBank(formData.value.supId)
   }
 };
 const handleCancel = async () => {
@@ -1017,7 +1019,7 @@ const handleFormDataSubmit = async () => {
   try {
     submitLoading.value = true;
     await formRef.value.validate();
-    await refreshMainConData();
+    await getConMainData(formData.value.mainConId);
     // 校验各个明细表
     if (!validatePriceTable()) return;
     if (!validateProcessTable()) return;
@@ -1073,8 +1075,9 @@ const getConMainData = async (inConId) => {
         conMain,
       } = res.data;
 
-      if (formData.value.projId != conMain.projId)
+      if (formData.value.projId != conMain.projId) {
         await getBuildingListByProjId(conMain.projId);
+      }
 
       formData.value.segId = conMain.segId;
       formData.value.segName = conMain.segName;
@@ -1099,16 +1102,17 @@ const getConMainData = async (inConId) => {
       formData.value.bldIds = conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [];
       formData.value.bldNames = conMain.bldNames;
 
-      if (formData.value.supId) {
-        await getSupplierContactAndBank(formData.value.supId)
-      }
+      // if (formData.value.supId) {
+      //   await getSupplierContactAndBank(formData.value.supId)
+      // }
     }
   } catch (error) {
     console.error("获取合同信息失败:", error);
   }
 };
 
-const getSupplierContactAndBank = async(supId) => {
+const getSupplierContactAndBank = async (supId) => {
+  if (!supId) return;
   //获取供应商联系人
   await supplierApi.getDefContactList(supId).then((res) => {
     if (res.code === 200) {
@@ -1367,6 +1371,7 @@ const initData = async () => {
     }
     // await createConNo();
     await getConMainData(conMainId.value);
+    await getSupplierContactAndBank(formData.value.supId)
     addPrice();
   }
 
