@@ -101,7 +101,6 @@ declare module 'vue' {
     OrgContractTree: typeof import('./src/components/business/org-contract-tree.vue')['default']
     ProjectSelector: typeof import('./src/components/business/project-selector.vue')['default']
     ProjectTreeSelector: typeof import('./src/components/business/project-tree-selector.vue')['default']
-    ProjectTreeSelector2: typeof import('./src/components/business/project-tree-selector2.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SectorCompanyProjectTreet: typeof import('./src/components/business/sector-company-project-treet.vue')['default']

@@ -148,9 +148,8 @@ import { useRoute } from "vue-router";
 import { v4 as uuidv4 } from "uuid";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { buildSubjectTree, buildSubjectTreeByPath, buildTree, convertToTree } from "@/utils/tree";
+import { buildSubjectTreeByPath } from "@/utils/tree";
 import { allocRuleEnum } from "@/constants/master-data/enums";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { bigSumNum, roundToFour, formatThousandWithPlaces } from "@/utils/big-number.ts";
 
 defineOptions({ name: "cost-detail-list" });

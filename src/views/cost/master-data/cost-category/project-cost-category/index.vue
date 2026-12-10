@@ -59,7 +59,7 @@ import AddProjectCategoryDialog from "./add-project-category-dialog.vue";
 import EditProjectCategoryDialog from "./edit-project-category-dialog.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { ctrlModeEnum } from "@/constants/master-data/enums.ts";
-import { buildSubjectTree, buildSubjectTreeByPath, buildTree, convertToTree } from "@/utils/tree.ts";
+import { buildSubjectTreeByPath } from "@/utils/tree.ts";
 import { confirmAction } from "@/utils/confirm-action.ts";
 
 defineOptions({ name: "project-cost-category" });
@@ -170,7 +170,6 @@ const getProjectProductList = async () => {
       buildTree: true,
     });
     if (res.code === 200) {
-      // tableData.value = convertToTree(res.data || []);
       // 接口 id 为主键ID、且只返回已关联科目（父级常缺失），按 idPath 建树并补占位父节点
       tableData.value = buildSubjectTreeByPath(res.data || []);
       console.log(tableData.value);
