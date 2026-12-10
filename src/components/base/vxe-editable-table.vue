@@ -35,6 +35,7 @@
         <div class="table-wrapper" ref="tableWrapperRef">
             <vxe-grid ref="gridRef" v-bind="gridOptions" :data="internalData" :columns="computedColumns"
                 :loading="loading" :row-config="rowConfig" :tree-config="treeConfig" :edit-config="editConfig"
+                :checkbox-config="computedCheckboxConfig" :radio-config="radioConfig"
                 :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
                 :min-height="minHeight" :max-height="maxHeight" :column-config="columnConfig"
                 :header-cell-config="headerCellConfig" :cell-config="cellConfig" :footer-cell-config="footerCellConfig"
@@ -76,6 +77,10 @@ import { Refresh, Edit } from "@element-plus/icons-vue";
 import type { VxeGridInstance, VxeGridProps } from "vxe-table";
 import { BigNumber, formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
+
+/** 直接取 vxe 官方属性类型，随版本升级自动同步，避免手写选项遗漏 */
+type CheckboxConfig = NonNullable<VxeGridProps["checkboxConfig"]>;
+type RadioConfig = NonNullable<VxeGridProps["radioConfig"]>;
 
 // ===================== 类型定义 =====================
 export interface HeaderTipConfig {
@@ -264,6 +269,12 @@ interface Props {
     columns: EditableColumn[];
     /** 行数据的唯一标识字段，用于选中、编辑等场景，默认 'id' */
     rowKey?: string;
+    /** 跨页保留勾选的简写，等价于 checkboxConfig.reserve = true（要求 rowKey 唯一且稳定） */
+    crossPageSelection?: boolean;
+    /** 复选框配置，透传 vxe checkbox-config（reserve / checkMethod / checkStrictly / range 等） */
+    checkboxConfig?: CheckboxConfig;
+    /** 单选框配置，透传 vxe radio-config */
+    radioConfig?: RadioConfig;
     /** 表头单元格配置 */
     headerCellConfig?: {
         height?: number;
@@ -386,6 +397,10 @@ interface Emits {
     ): void;
     /** 选择变化事件，返回选中的行数据数组 */
     (e: "selection-change", selection: any[]): void;
+    /** 复选框单行勾选变化（透传 vxe 原始参数） */
+    (e: "checkbox-change", params: any): void;
+    /** 表头全选变化（透传 vxe 原始参数） */
+    (e: "checkbox-all", params: any): void;
     /** 数据变化事件，在单元格编辑完成且值发生变化时触发 */
     (
         e: "data-change",
@@ -404,6 +419,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
     modelValue: () => [],
     rowKey: "id",
+    crossPageSelection: false,
     headerCellConfig: () => ({ height: 30 }),
     cellConfig: () => ({ height: 30 }),
     footerCellConfig: () => ({ height: 30 }),
@@ -534,6 +550,23 @@ watch(
     },
     { immediate: true },
 );
+
+/**
+ * 复选框配置：crossPageSelection 只是 reserve 的简写，
+ * 其他 vxe 选项全部由 checkboxConfig 透传，不再逐个开 prop。
+ * 未配置时原样返回（undefined），保持与组件新增该属性前完全一致，
+ * 也避免每次父级渲染都生成新对象触发 vxe 重算。
+ */
+const computedCheckboxConfig = computed<CheckboxConfig | undefined>(() => {
+    if (!props.crossPageSelection) return props.checkboxConfig;
+    return { ...props.checkboxConfig, reserve: true };
+});
+
+/**
+ * 是否启用跨页保留：以最终配置为准，
+ * 避免「父组件直接传 reserve: true」与简写开关不一致导致勾选聚合漏掉其他页
+ */
+const isCrossPageSelection = computed(() => !!computedCheckboxConfig.value?.reserve);
 
 /**
  * 行配置
@@ -1481,21 +1514,36 @@ const handleEditClosed = (params: any) => {
 };
 
 /**
- * 复选框选择变化
+ * 同步勾选结果：跨页模式下合并「当前页已勾选」与「其他页保留勾选」
  */
-const handleCheckboxChange = (params: any) => {
-    const selection = gridRef.value?.getCheckboxRecords?.() || [];
-    selectedRows.value = selection;
+const syncSelection = () => {
+    const grid = gridRef.value;
+    if (!grid) {
+        selectedRows.value = [];
+        return;
+    }
+    const current = grid.getCheckboxRecords?.() || [];
+    const reserves = isCrossPageSelection.value
+        ? grid.getCheckboxReserveRecords?.() || []
+        : [];
+    selectedRows.value = [...current, ...reserves];
     emit("selection-change", selectedRows.value);
 };
 
 /**
- * 全选变化
+ * 复选框选择变化
+ */
+const handleCheckboxChange = (params: any) => {
+    syncSelection();
+    emit("checkbox-change", params);
+};
+
+/**
+ * 全选变化（仅作用于当前页）
  */
 const handleCheckboxAll = (params: any) => {
-    const selection = gridRef.value?.getCheckboxRecords?.() || [];
-    selectedRows.value = selection;
-    emit("selection-change", selectedRows.value);
+    syncSelection();
+    emit("checkbox-all", params);
 };
 
 /**
@@ -1589,8 +1637,10 @@ const handleRefresh = () => {
  */
 const clearSelection = () => {
     gridRef.value?.clearCheckboxRow();
+    gridRef.value?.clearCheckboxReserve(); // 跨页保留的勾选记录
     gridRef.value?.clearRadioRow?.();
     selectedRows.value = [];
+    emit("selection-change", selectedRows.value);
 };
 /**
  * 校验表格（全量校验）
