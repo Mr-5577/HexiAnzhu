@@ -100,8 +100,12 @@ export interface CostCategoryProjSaveParams {
   projId: number;
   /** 基础成本科目ID */
   subId: number;
-  /** 业务板块ID */
+  /** 业务板块ID（新增时取基准科目默认值） */
   segId?: number;
+  /** 分摊规则（新增时取基准科目默认值） */
+  allocRule?: string;
+  /** 财务科目ID（按板块切分，新增时取基准科目默认值，0/null=未映射） */
+  finaSubId?: number;
   /** 说明 */
   remark?: string;
 }

@@ -83,15 +83,13 @@
                   </template>
 
                   <template v-else-if="col.prop === 'allocRule'">
-                    <!-- <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
+                    <!-- 板块只读、分摊规则允许在编制页按行修改（保存后落入明细行 alloc_rule） -->
+                    <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw.allocRule : item.allocRule)" placeholder="" size="small"
                       @change="(val) => onCellEdit(item, 'allocRule', val, index)">
                       <el-option v-for="opt in allocRuleEnum" :key="opt.value" :label="opt.label" :value="opt.value" />
                     </el-select>
                     <span v-else class="readonly-cell">
-                      {{ item._raw ? item._raw.allocRuleName : item.allocRuleName }}
-                    </span> -->
-                    <span class="readonly-cell">
                       {{ item._raw ? item._raw.allocRuleName : item.allocRuleName }}
                     </span>
                   </template>

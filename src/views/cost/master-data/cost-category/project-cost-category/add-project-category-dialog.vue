@@ -129,12 +129,14 @@ const handleSubmit = async () => {
     // 得到选中的科目数据
     const newData = baseFlatList.value.filter((item) => uniqueIds.includes(item.id));
     // 使用 Promise.allSettled 支持部分成功
+    // 业务归属、分摊规则、财务科目均取基准科目默认值（新增时三者同源同板块，无需再按板块重查）
     const savePromises = newData.map((item) => {
       const params = {
         projId: formData.value.projId as number,
         subId: item.id as number,
         segId: item.segId as number,
         allocRule: item.allocRule,
+        finaSubId: item.finaSubId ?? 0,
         remark: formData.value.remark,
       };
       return costCategoryApi.addCostSubjectProj(params);
