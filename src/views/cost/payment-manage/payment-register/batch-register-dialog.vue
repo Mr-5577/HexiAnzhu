@@ -332,7 +332,7 @@ const getDetailList = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       tableData.value = list.map((item) => {
-        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲抵）− 实付净额（实付登记 − 实付冲抵）
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
         const unpaidAmt = roundToTwo(
           item.unpaidAmt ??
           (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))

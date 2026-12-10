@@ -101,6 +101,11 @@
                         {{ getEnumLabel(reportStatusEnum, row?.status || 0) }}
                     </el-tag>
                 </template>
+                <!-- 请款单号：冲销流水行（rowType=OFFSET）追加「请款冲销」标签，点击跳冲销单详情 -->
+                <template #reqNo="{ row }">
+                    <span>{{ row?.reqNo }}</span>
+                    <el-tag v-if="row?.rowType === 'OFFSET'" size="small" type="warning" class="offset-tag">请款冲销</el-tag>
+                </template>
             </vxe-editable-table>
         </div>
     </div>
@@ -192,6 +197,7 @@ const columns: TableColumnItem[] = [
     {
         prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
+        slots: { default: "reqNo" },
         onClick: (data) => {
             handleViewPayDetail(data)
         },
@@ -345,6 +351,17 @@ const doExport = async (mode: 'full' | 'simple') => {
 // 查看请款详情
 const handleViewPayDetail = (row: any) => {
     if (!row) return;
+    // 冲销流水行：跳转请款冲销单详情
+    if (row.rowType === 'OFFSET') {
+        if (!row.offsetId) return;
+        router.push({
+            path: "/pay/pay-offset/detail",
+            query: {
+                offsetId: row.offsetId, // 请款冲销ID
+            },
+        });
+        return;
+    }
     const { bizType, bizId, projId } = row;
     if (!bizType || !bizId) return;
     switch (bizType) {
@@ -554,6 +571,11 @@ onMounted(async () => {
         flex-direction: column;
         overflow: hidden;
         padding: 12px 12px;
+
+        // 冲销流水行「请款冲销」标签（紧跟请款单号）
+        :deep(.offset-tag) {
+            margin-left: 6px;
+        }
     }
 
     // ===== 响应式适配 =====

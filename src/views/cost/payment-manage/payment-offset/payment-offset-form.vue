@@ -258,9 +258,9 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
-                            // 上限一律取「可再冲抵额度」：
-                            // offsetableAmt = 分摊金额 − 其他单已生效应付冲抵
-                            // regOffsetableAmt = 实付毛额 − 其他单已生效实付冲抵
+                            // 上限一律取「可再冲销额度」：
+                            // offsetableAmt = 分摊金额 − 其他单已生效应付冲销
+                            // regOffsetableAmt = 实付毛额 − 其他单已生效实付冲销
                             // 未付上限 = 两者之差
                             const offsetable = toBig(
                                 row.offsetableAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
@@ -268,12 +268,12 @@ const detailColumns: any[] = [
                             const regOffsetable = toBig(row.regOffsetableAmt ?? 0);
                             const unpaidOffsetable = offsetable.minus(regOffsetable);
                             if (paidType === 2) {
-                                if (amt.gt(regOffsetable)) return new Error("冲销金额不能大于可冲抵实付金额");
+                                if (amt.gt(regOffsetable)) return new Error("冲销金额不能大于可冲销实付金额");
                             } else if (paidType === 1) {
-                                if (amt.gt(unpaidOffsetable)) return new Error("冲销金额不能大于可冲抵未付金额");
+                                if (amt.gt(unpaidOffsetable)) return new Error("冲销金额不能大于可冲销未付金额");
                             } else if (paidType === 0) {
-                                // 应付部分同样受限于可再冲抵应付，用请款金额会放过已被其他冲销单冲抵的部分
-                                if (amt.gt(offsetable)) return new Error("冲销金额不能大于剩余可冲抵金额");
+                                // 应付部分同样受限于可再冲销应付，用请款金额会放过已被其他冲销单冲销的部分
+                                if (amt.gt(offsetable)) return new Error("冲销金额不能大于剩余可冲销金额");
                             }
                             return null;
                         },
@@ -384,9 +384,9 @@ const PAY_WAYS_FIELD_MAP: Record<string, string> = {
     NCON_FEE: "nconPayWays", // 费用报销
 };
 /**
- * 判断分摊行是否还有可冲抵额度
- * - offsetableAmt    = 分摊金额 − 其他单已生效应付冲抵（还能冲多少应付）
- * - regOffsetableAmt = 实付毛额 − 其他单已生效实付冲抵（还能冲多少实付）
+ * 判断分摊行是否还有可冲销额度
+ * - offsetableAmt    = 分摊金额 − 其他单已生效应付冲销（还能冲多少应付）
+ * - regOffsetableAmt = 实付毛额 − 其他单已生效实付冲销（还能冲多少实付）
  * 两者同时为 0，说明该分摊行已被冲销完毕，不再展示给用户
  */
 const hasOffsetable = (fi: any): boolean => {
@@ -398,7 +398,7 @@ const hasOffsetable = (fi: any): boolean => {
 
 /**
  * 过滤掉已冲销完毕的分摊行
- * - 明细层：按可冲抵额度过滤 finaDs
+ * - 明细层：按可冲销额度过滤 finaDs
  * - 支付方式层：finaDs 被清空的 payWay 整条剔除，避免提交 finaDs: [] 的空壳对象
  * 返回值同时用于展示（detailTable）和底稿（payWaysTable），保证「看到的 = 提交的」
  */
@@ -417,7 +417,7 @@ const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
         if (res.code === 200 && res.data) {
             const field = PAY_WAYS_FIELD_MAP[params.srcType || ""];
             const payWays = field ? (res.data[field] || []) : [];
-            // 把 finaDs 里已冲销完毕（无剩余可冲抵额度）的数据过滤掉，底稿与展示共用同一份
+            // 把 finaDs 里已冲销完毕（无剩余可冲销额度）的数据过滤掉，底稿与展示共用同一份
             const filterPayWays = filterOffsetablePayWays(payWays);
             payWaysTable.value = filterPayWays;       // 保存底稿（已过滤，结构保持不变）
             detailTable.value = flattenToDetailRows(filterPayWays); // 明细表可编辑视图

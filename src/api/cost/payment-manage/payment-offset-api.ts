@@ -17,7 +17,7 @@ export const paymentOffsetApi = {
    * @name 保存请款冲销单（新增/修改）
    * @param conBill 冲销单单据信息（合同来源；conId / segId / projId / compId 从此获取）
    * @param nconBill 冲销单单据信息（非合同请款 / 费用报销来源；标题必填，无 conId）
-   * @param offset 冲销单主表（冲销原因 / 冲销日期 / 冲抵金额合计；bizType 为来源类型）
+   * @param offset 冲销单主表（冲销原因 / 冲销日期 / 冲销金额合计；bizType 为来源类型）
    * @param conPayWays 合同支付方式（内含 finaDs 财务分摊明细，finaDs 带 offsetAmt / offsetPaidType / offsetDate）
    * @param nconPayWays 非合同支付方式（内含 finaDs 财务分摊明细，finaDs 带 offsetAmt / offsetPaidType / offsetDate）
    * @param annexList 附件
@@ -29,7 +29,7 @@ export const paymentOffsetApi = {
    * @name 保存并提交请款冲销审批
    * @param conBill 冲销单单据信息（合同来源；conId / segId / projId / compId 从此获取）
    * @param nconBill 冲销单单据信息（非合同请款 / 费用报销来源；标题必填，无 conId）
-   * @param offset 冲销单主表（冲销原因 / 冲销日期 / 冲抵金额合计；bizType 为来源类型）
+   * @param offset 冲销单主表（冲销原因 / 冲销日期 / 冲销金额合计；bizType 为来源类型）
    * @param conPayWays 合同支付方式（内含 finaDs 财务分摊明细，finaDs 带 offsetAmt / offsetPaidType / offsetDate）
    * @param nconPayWays 非合同支付方式（内含 finaDs 财务分摊明细，finaDs 带 offsetAmt / offsetPaidType / offsetDate）
    * @param annexList 附件
