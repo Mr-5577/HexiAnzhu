@@ -18,7 +18,7 @@
                 <!-- ====== 卡片：请款冲销事项 ====== -->
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <template #header-action>
-                        <el-button type="primary" plain size="small" :loading="refreshing" @click.stop="refreshSrcBill">
+                        <el-button type="primary" plain size="small" :loading="refreshing" @click.stop="refreshSrcData">
                             刷新
                         </el-button>
                     </template>
@@ -383,6 +383,33 @@ const PAY_WAYS_FIELD_MAP: Record<string, string> = {
     NCON_CST: "nconPayWays", // 非合同请款
     NCON_FEE: "nconPayWays", // 费用报销
 };
+/**
+ * 判断分摊行是否还有可冲抵额度
+ * - offsetableAmt    = 分摊金额 − 其他单已生效应付冲抵（还能冲多少应付）
+ * - regOffsetableAmt = 实付毛额 − 其他单已生效实付冲抵（还能冲多少实付）
+ * 两者同时为 0，说明该分摊行已被冲销完毕，不再展示给用户
+ */
+const hasOffsetable = (fi: any): boolean => {
+    // 老接口不返回可冲额度字段时，回退到应付净额 / 分摊金额
+    const offsetable = toBig(fi.offsetableAmt ?? fi.payableAmt ?? fi.finaSubAmt ?? 0);
+    const regOffsetable = toBig(fi.regOffsetableAmt ?? 0);
+    return !(offsetable.isZero() && regOffsetable.isZero());
+};
+
+/**
+ * 过滤掉已冲销完毕的分摊行
+ * - 明细层：按可冲抵额度过滤 finaDs
+ * - 支付方式层：finaDs 被清空的 payWay 整条剔除，避免提交 finaDs: [] 的空壳对象
+ * 返回值同时用于展示（detailTable）和底稿（payWaysTable），保证「看到的 = 提交的」
+ */
+const filterOffsetablePayWays = (payWays: any[] = []) =>
+    payWays
+        .map((pw: any) => ({
+            ...pw,
+            finaDs: (pw.finaDs || []).filter(hasOffsetable),
+        }))
+        .filter((pw: any) => (pw.finaDs || []).length > 0);
+
 // 获取选中的冲销明细数据
 const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
     try {
@@ -390,10 +417,16 @@ const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
         if (res.code === 200 && res.data) {
             const field = PAY_WAYS_FIELD_MAP[params.srcType || ""];
             const payWays = field ? (res.data[field] || []) : [];
-            payWaysTable.value = payWays;       // 保存底稿，结构保持不变
-            detailTable.value = flattenToDetailRows(payWays); // 明细表可编辑视图
+            // 把 finaDs 里已冲销完毕（无剩余可冲抵额度）的数据过滤掉，底稿与展示共用同一份
+            const filterPayWays = filterOffsetablePayWays(payWays);
+            payWaysTable.value = filterPayWays;       // 保存底稿（已过滤，结构保持不变）
+            detailTable.value = flattenToDetailRows(filterPayWays); // 明细表可编辑视图
+            // 过滤后无可冲销明细：明确提示，避免用户误以为选单失败
+            if (!detailTable.value.length) {
+                ElMessage.warning("该请款单的分摊明细已全部冲销完毕，无可冲销数据");
+            }
             // 原单分摊金额被重新分摊后「请款金额」快照失效：后端已回退实时值并打标，这里提示财务核对
-            if (payWays.some((pw: any) => (pw.finaDs || []).some((f: any) => f.snapshotStale))) {
+            if (filterPayWays.some((pw: any) => (pw.finaDs || []).some((f: any) => f.snapshotStale))) {
                 ElMessage.warning("原请款单的分摊金额已调整，请款金额已按最新分摊回显，请核对冲销金额");
             }
         }
@@ -460,7 +493,7 @@ const backfillData = async (data) => {
 // 行身份用「支付方式id + 明细id」，刷新前后靠它把新旧两边的行对上
 const detailRowKey = (row: any) => `${row?.pmWayId}|${row?.id}`;
 
-const refreshSrcBill = async () => {
+const refreshSrcData = async () => {
     const { srcPaymentId, srcBizType } = formData.value;
     if (!srcPaymentId || !srcBizType) {
         ElMessage.warning("请先选择冲销请款单！");
@@ -476,8 +509,8 @@ const refreshSrcBill = async () => {
             ElMessage.error("获取最新请款单数据失败，请稍后重试");
             return;
         }
-        // 获取最新的对应支付方式明细数组
-        const payWays = res.data[PAY_WAYS_FIELD_MAP[srcBizType]] || [];
+        // 获取最新的对应支付方式明细数组（同步过滤已冲销完毕的分摊行，刷新后不再冒出来）
+        const payWays = filterOffsetablePayWays(res.data[PAY_WAYS_FIELD_MAP[srcBizType]] || []);
         // 旧行按行身份建映射，供下面把用户填过的冲销信息搬回来
         const oldRows = new Map(
             detailTable.value.map((row: any) => [detailRowKey(row), row]),
@@ -593,6 +626,9 @@ const validateAll = async () => {
         focusFirstError(error as Record<string, any>);
         return false;
     }
+    // 更新冲销明细表
+    await refreshSrcData();
+
     if (detailTable.value.length === 0) {
         ElMessage.error("暂无冲销明细数据！");
         return false;

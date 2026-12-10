@@ -30,16 +30,25 @@
         <!-- 展开行：显示明细子表格 -->
         <template #expandContent="{ row }">
           <div class="expand-table-wrapper">
-            <div class="expand-title">拆分明细({{ row.finaDs?.length || 0 }})</div>
-            <vxe-editable-table v-model="row.finaDs" :columns="detailColumns" :rowKey="'uuid'" :readonly="isView"
-              :pagination="false" :height="'150px'" @data-change="handleRowChange">
+            <div class="expand-head">
+              <div class="expand-title">
+                拆分明细({{ getDetailView(row).length }})
+                <span class="offset-tip" v-if="hiddenCount(row) > 0">
+                  已隐藏 {{ hiddenCount(row) }} 条已冲抵明细
+                </span>
+              </div>
+              <!-- 每个明细表独立控制是否显示已冲抵明细，默认关闭；仅该行存在冲抵明细时出现 -->
+              <el-switch v-if="offsetedCount(row) > 0" v-model="row._showOffseted" size="small" active-text="显示已冲抵" />
+            </div>
+            <vxe-editable-table :model-value="getDetailView(row)" :columns="detailColumns" :rowKey="'uuid'"
+              :readonly="isView" :pagination="false" :height="'150px'" @data-change="handleRowChange">
               <template #actions="{ row: detailRow, rowIndex }">
                 <el-button type="primary" link :disabled="!canSplitDetail(row, detailRow)"
                   @click="handleSplitDetail(row, detailRow)">
                   拆分
                 </el-button>
                 <el-button type="danger" link :disabled="row.finaDs?.length <= 1 || !detailRow?._canDelete"
-                  @click="handleDeleteDetail(row, rowIndex)">
+                  @click="handleDeleteDetail(row, detailRow)">
                   删除
                 </el-button>
                 <el-button :disabled="!detailRow?.id" type="primary" link @click="viewOffsetDetail(detailRow)">
@@ -137,6 +146,44 @@ const subjectOptions = shallowRef([]);
 const orgOptions = shallowRef([]);
 const offsetDialogVisible = ref(false);
 const currentOffsetRow = ref(null);
+
+// ===== 是否显示「已冲抵」明细（每个明细表一个开关，默认不显示）=====
+// 仅控制表格展示的数据，row.finaDs 始终保留全量，提交/差额/合计/校验都不受影响
+// 开关状态挂在主行(row._showOffseted)上，不会进入提交数据
+
+/** 明细行是否已冲抵（有应付冲抵金额） */
+const isOffsetedDetail = (detail: any): boolean =>
+  toBig(detail?.offsetedAmt ?? 0).abs().isGreaterThan(0);
+
+/** 该行已冲抵明细条数（不受开关影响，用于决定是否渲染开关） */
+const offsetedCount = (row: any): number =>
+  (row.finaDs || []).filter((d: any) => isOffsetedDetail(d)).length;
+
+/**
+ * 表格展示用的明细数据
+ * - 该行开关打开：直接返回原数组（与改造前行为一致）
+ * - 开关关闭且存在已冲抵行：返回过滤后的数组
+ * 过滤后数组按行缓存，保证引用稳定，避免每次渲染新建数组导致表格被反复重置
+ */
+const detailViewCache = new WeakMap<object, { source: any[]; flag: boolean; list: any[] }>();
+
+const getDetailView = (row: any): any[] => {
+  const source: any[] = row.finaDs || [];
+  const flag = !!row._showOffseted;
+  if (flag) return source;
+  const list = source.filter((d) => !isOffsetedDetail(d));
+  if (list.length === source.length) return source; // 没有可隐藏的行，用原数组
+  const cached = detailViewCache.get(row);
+  if (cached && cached.source === source && cached.flag === flag) {
+    return cached.list;
+  }
+  detailViewCache.set(row, { source, flag, list });
+  return list;
+};
+
+/** 当前行被隐藏的已冲抵明细条数 */
+const hiddenCount = (row: any): number =>
+  (row.finaDs?.length || 0) - getDetailView(row).length;
 
 /**
  * 已付毛额（含已被「实付冲抵」冲走的部分）
@@ -244,7 +291,8 @@ const calcRowState = (detail: any) => {
   const hasOffset = toBig(detail.offsetedAmt ?? 0).abs().isGreaterThan(0);
   return {
     _isAccounted: false,
-    _canEdit: true,               // 规则2/3/4 都能改科目
+    // _canEdit: true,               // 规则2/3/4 都能改科目
+    _canEdit: !hasOffset,               // 规则2/3/4 都能改科目
     _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲抵不可删
     _hasPaidRecord: hasPaidRecord,
     _hasOffset: hasOffset,
@@ -468,9 +516,12 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
 };
 
 // 删除明细
-const handleDeleteDetail = async (parentRow: any, index: number) => {
-  // console.log("handleDeleteDetail", parentRow, index);
-  const detail = parentRow.finaDs[index];
+// 注意：明细表格可能处于「隐藏已冲抵行」的过滤视图，表格索引与 finaDs 不一致，
+// 因此这里传明细行对象，用 uuid 定位到 finaDs 里的真实位置
+const handleDeleteDetail = async (parentRow: any, detailRow: any) => {
+  const list: any[] = parentRow.finaDs || [];
+  const index = list.findIndex((d: any) => d?.uuid === detailRow?.uuid);
+  const detail = index > -1 ? list[index] : detailRow;
 
   if (detail?._isAccounted) {
     ElMessage.warning("已入账，不允许删除");
@@ -487,13 +538,14 @@ const handleDeleteDetail = async (parentRow: any, index: number) => {
   }
 
   // 必须保留至少一行明细
-  if (parentRow.finaDs.length <= 1) {
+  if (list.length <= 1) {
     ElMessage.warning("至少保留一行明细，无法删除");
     return;
   }
-  parentRow.finaDs = parentRow.finaDs.filter(
-    (_: any, i: number) => i !== index,
-  );
+  parentRow.finaDs =
+    index > -1
+      ? list.filter((_: any, i: number) => i !== index)
+      : list.filter((d: any) => d !== detailRow);
 };
 
 // 校验单条明细是否完整
@@ -773,7 +825,8 @@ const processAllocData = (
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
       .toNumber();
 
-    return { ...item, payAmtNet, totalPaidNet, finaDs: finaDs ?? [] };
+    // _showOffseted：该明细表的「显示已冲抵」开关，默认关闭（仅前端状态，不参与提交）
+    return { ...item, payAmtNet, totalPaidNet, finaDs: finaDs ?? [], _showOffseted: false };
   });
 };
 
@@ -967,13 +1020,28 @@ defineExpose({
   .expand-table-wrapper {
     padding: 8px 0;
 
+    // 拆分明细标题行 + 右侧「显示已冲抵」开关
+    .expand-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding-right: 8px;
+    }
+
     .expand-title {
       font-size: 13px;
       font-weight: 500;
       color: #409eff;
-      margin-bottom: 6px;
       padding-left: 8px;
       border-left: 3px solid #409eff;
+
+      .offset-tip {
+        margin-left: 8px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #909399;
+      }
     }
   }
 }
