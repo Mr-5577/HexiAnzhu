@@ -34,11 +34,11 @@
               <div class="expand-title">
                 拆分明细({{ getDetailView(row).length }})
                 <span class="offset-tip" v-if="hiddenCount(row) > 0">
-                  已隐藏 {{ hiddenCount(row) }} 条已冲抵明细
+                  已隐藏 {{ hiddenCount(row) }} 条已冲销明细
                 </span>
               </div>
-              <!-- 每个明细表独立控制是否显示已冲抵明细，默认关闭；仅该行存在冲抵明细时出现 -->
-              <el-switch v-if="offsetedCount(row) > 0" v-model="row._showOffseted" size="small" active-text="显示已冲抵" />
+              <!-- 每个明细表独立控制是否显示已冲销明细，默认关闭；仅该行存在冲销明细时出现 -->
+              <el-switch v-if="offsetedCount(row) > 0" v-model="row._showOffseted" size="small" active-text="显示已冲销" />
             </div>
             <vxe-editable-table :model-value="getDetailView(row)" :columns="detailColumns" :rowKey="'uuid'"
               :readonly="isView" :pagination="false" :height="'150px'" @data-change="handleRowChange">
@@ -52,7 +52,7 @@
                   删除
                 </el-button>
                 <el-button :disabled="!detailRow?.id" type="primary" link @click="viewOffsetDetail(detailRow)">
-                  冲抵详情
+                  冲销详情
                 </el-button>
               </template>
             </vxe-editable-table>
@@ -61,7 +61,7 @@
       </vxe-editable-table>
     </el-card>
 
-    <!-- 查看已冲抵应付明细 -->
+    <!-- 查看已冲销应付明细 -->
     <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
   </div>
 </template>
@@ -147,22 +147,22 @@ const orgOptions = shallowRef([]);
 const offsetDialogVisible = ref(false);
 const currentOffsetRow = ref(null);
 
-// ===== 是否显示「已冲抵」明细（每个明细表一个开关，默认不显示）=====
+// ===== 是否显示「已冲销」明细（每个明细表一个开关，默认不显示）=====
 // 仅控制表格展示的数据，row.finaDs 始终保留全量，提交/差额/合计/校验都不受影响
 // 开关状态挂在主行(row._showOffseted)上，不会进入提交数据
 
-/** 明细行是否已冲抵（有应付冲抵金额） */
+/** 明细行是否已冲销（有应付冲销金额） */
 const isOffsetedDetail = (detail: any): boolean =>
   toBig(detail?.offsetedAmt ?? 0).abs().isGreaterThan(0);
 
-/** 该行已冲抵明细条数（不受开关影响，用于决定是否渲染开关） */
+/** 该行已冲销明细条数（不受开关影响，用于决定是否渲染开关） */
 const offsetedCount = (row: any): number =>
   (row.finaDs || []).filter((d: any) => isOffsetedDetail(d)).length;
 
 /**
  * 表格展示用的明细数据
  * - 该行开关打开：直接返回原数组（与改造前行为一致）
- * - 开关关闭且存在已冲抵行：返回过滤后的数组
+ * - 开关关闭且存在已冲销行：返回过滤后的数组
  * 过滤后数组按行缓存，保证引用稳定，避免每次渲染新建数组导致表格被反复重置
  */
 const detailViewCache = new WeakMap<object, { source: any[]; flag: boolean; list: any[] }>();
@@ -181,12 +181,12 @@ const getDetailView = (row: any): any[] => {
   return list;
 };
 
-/** 当前行被隐藏的已冲抵明细条数 */
+/** 当前行被隐藏的已冲销明细条数 */
 const hiddenCount = (row: any): number =>
   (row.finaDs?.length || 0) - getDetailView(row).length;
 
 /**
- * 已付毛额（含已被「实付冲抵」冲走的部分）
+ * 已付毛额（含已被「实付冲销」冲走的部分）
  */
 const getRegPayGross = (detail: any): BigNumber => {
   if (detail?.regPayAmtGross !== undefined && detail?.regPayAmtGross !== null) {
@@ -196,10 +196,10 @@ const getRegPayGross = (detail: any): BigNumber => {
 };
 
 /**
- * 已付净额（扣除「实付冲抵」后的实际已付）
+ * 已付净额（扣除「实付冲销」后的实际已付）
  *
  * 页面统一展示净额，优先取后端算好的 paidAmt（净值口径）；
- * 老接口不返回时用「已付毛额 − 已生效应付冲抵」兜底，避免直接显示 0。
+ * 老接口不返回时用「已付毛额 − 已生效应付冲销」兜底，避免直接显示 0。
  */
 const getRegPayNet = (detail: any): BigNumber => {
   if (detail?.paidAmt !== undefined && detail?.paidAmt !== null) {
@@ -208,23 +208,23 @@ const getRegPayNet = (detail: any): BigNumber => {
   return getRegPayGross(detail).minus(toBig(detail?.regOffsetedAmt ?? 0));
 };
 /**
- * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲抵)
+ * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲销)
  *
- * 分摊金额既是「应付原值」也是该行冲抵上限，改到小于任一历史金额都会产生
- * 「单行冲抵额 > 分摊额」的坏数据（净应付为负、冲抵明细挂空），后端同样会拦。
+ * 分摊金额既是「应付原值」也是该行冲销上限，改到小于任一历史金额都会产生
+ * 「单行冲销额 > 分摊额」的坏数据（净应付为负、冲销明细挂空），后端同样会拦。
  */
 const getAllocFloor = (detail: any): BigNumber =>
   BigNumber.max(getRegPayGross(detail), toBig(detail?.offsetedAmt ?? 0));
 
 /**
- * 联动刷新分摊行的净额展示字段：净分摊 = 毛额 − 应付冲抵，未付 = 净分摊 − 净已付
+ * 联动刷新分摊行的净额展示字段：净分摊 = 毛额 − 应付冲销，未付 = 净分摊 − 净已付
  *
  * 行数据的 finaSubAmt 始终是毛额（落库口径），净额只在展示与录入边界换算；
  * 改分摊金额、拆分后都调本函数，保证「分摊金额/未付金额」与毛额同步。
  */
 const refreshUnpaidAmt = (row: any) => {
   const offsetedAmt = toBig(row.offsetedAmt || 0);
-  // 净分摊 = 分摊金额（毛） − 已生效应付冲抵，等价后端 payableAmt
+  // 净分摊 = 分摊金额（毛） − 已生效应付冲销，等价后端 payableAmt
   row.payableAmt = toBig(row.finaSubAmt || 0)
     .minus(offsetedAmt)
     .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
@@ -238,8 +238,8 @@ const refreshUnpaidAmt = (row: any) => {
 
 /**
  * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
- * 规则3：无实付金额且无应付冲抵（含负数冲账）允许拆分，仅金额为 0 的空行不拆
- * 规则4：有实付金额或已生效应付冲抵时，原行金额必须 > max(实付毛额, 已冲抵) 才可拆；
+ * 规则3：无实付金额且无应付冲销（含负数冲账）允许拆分，仅金额为 0 的空行不拆
+ * 规则4：有实付金额或已生效应付冲销时，原行金额必须 > max(实付毛额, 已冲销) 才可拆；
  *       或金额 == 该下限且主表还有未分配差额（差额给新行）
  */
 const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
@@ -249,7 +249,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   const floor = getAllocFloor(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
 
-  // 规则4：有实付金额或已生效应付冲抵
+  // 规则4：有实付金额或已生效应付冲销
   if (floor.isGreaterThan(0)) {
     // 行内有余量：分摊金额 > 下限，允许拆
     if (finaAmt.isGreaterThan(floor)) return true;
@@ -262,7 +262,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
     return false;
   }
 
-  // 规则3：无实付金额且无冲抵 —— 允许拆分（含负数冲账），空行不拆
+  // 规则3：无实付金额且无冲销 —— 允许拆分（含负数冲账），空行不拆
   return !finaAmt.isZero();
 };
 // 计算明细行可操作状态
@@ -270,7 +270,7 @@ const calcRowState = (detail: any) => {
   /**
    * 二维判断模型：
    * - 已付次数(regPayCount) 只管删除：有已付记录不可删（无论金额是否为 0）
-   * - 已付毛额(regPayAmtGross，含已被实付冲抵的部分) 只管金额下限与拆分约束
+   * - 已付毛额(regPayAmtGross，含已被实付冲销的部分) 只管金额下限与拆分约束
    *
    * 1、已入账--不允许调整
    * 2、未入账，不拆分行，允许修改科目
@@ -287,13 +287,13 @@ const calcRowState = (detail: any) => {
   }
   const paidCount = Number(detail.regPayCount || 0); // 已付次数
   const hasPaidRecord = paidCount > 0; // 有已付记录
-  // 已生效应付冲抵：冲抵明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
+  // 已生效应付冲销：冲销明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
   const hasOffset = toBig(detail.offsetedAmt ?? 0).abs().isGreaterThan(0);
   return {
     _isAccounted: false,
     // _canEdit: true,               // 规则2/3/4 都能改科目
     _canEdit: !hasOffset,               // 规则2/3/4 都能改科目
-    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲抵不可删
+    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲销不可删
     _hasPaidRecord: hasPaidRecord,
     _hasOffset: hasOffset,
   };
@@ -336,9 +336,9 @@ const mainColumns = computed<TableColumnItem[]>(() => [
   { prop: "bankName", label: "收款开户行", minWidth: 150 },
   { prop: "accountName", label: "收款账户名", width: 150 },
   { prop: "bankAccount", label: "收款账号", minWidth: 150 },
-  // 实际请款金额按净额展示 = 请款金额 − 已生效应付冲抵（毛额 payAmt 仍用于差额与拆分计算）
+  // 实际请款金额按净额展示 = 请款金额 − 已生效应付冲销（毛额 payAmt 仍用于差额与拆分计算）
   { prop: "payAmtNet", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  // 已付金额按净额展示，已取消「已付被冲抵」列
+  // 已付金额按净额展示，已取消「已付被冲销」列
   { prop: "totalPaidNet", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
 ]);
@@ -386,7 +386,7 @@ const detailColumns = computed<EditableColumn[]>(() => [
     ],
   },
   {
-    // 净分摊金额 = 分摊金额（毛） − 已生效应付冲抵；录入的是净额，保存前反算回毛额 finaSubAmt
+    // 净分摊金额 = 分摊金额（毛） − 已生效应付冲销；录入的是净额，保存前反算回毛额 finaSubAmt
     prop: "payableAmt", label: "分摊金额", width: 140, editable: true, editType: "number",
     disabled: (row: any) => !row._canEdit,
     formatter: (val) => formatThousandWithPlaces(val),
@@ -395,12 +395,12 @@ const detailColumns = computed<EditableColumn[]>(() => [
     ],
   },
   {
-    // 已付净额：已付毛额扣减实付冲抵后的金额
+    // 已付净额：已付毛额扣减实付冲销后的金额
     prop: "regPayAmtGross", label: "已付金额", width: 130, editable: false,
     formatter: (_val, row) => formatThousandWithPlaces(getRegPayNet(row).toNumber()),
   },
   {
-    // 后端口径：分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+    // 后端口径：分摊金额 − 应付冲销 − (已付毛额 − 实付冲销)
     prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
   },
@@ -417,26 +417,26 @@ const viewOffsetDetail = (data) => {
 const handleRowChange = (params) => {
   console.log("params", params);
   const { field, newValue, row } = params
-  // 分摊金额列展示并录入净额（已扣减应付冲抵），落库字段 finaSubAmt 仍是毛额
+  // 分摊金额列展示并录入净额（已扣减应付冲销），落库字段 finaSubAmt 仍是毛额
   if (field === "payableAmt") {
     const offsetedAmt = toBig(row.offsetedAmt || 0);
-    const floor = getAllocFloor(row); // 毛额下限：max(已付毛额, 已冲抵应付)
+    const floor = getAllocFloor(row); // 毛额下限：max(已付毛额, 已冲销应付)
     // 换算为净额下限，业务规则与原毛额口径严格等价
     const netFloor = floor.minus(offsetedAmt);
     const newAmt = toBig(newValue || 0);
 
-    // 开关仍按毛额下限判断：netFloor 可能为 0（应付冲抵 ≥ 已付毛额），
+    // 开关仍按毛额下限判断：netFloor 可能为 0（应付冲销 ≥ 已付毛额），
     // 此时只需拦负数，与改动前的毛额判定严格等价
     if (floor.isGreaterThan(0) && newAmt.isLessThan(netFloor)) {
       ElMessage.warning(
-        `分摊金额不能小于 ${netFloor.decimalPlaces(2).toString()}（已扣减冲抵）`
+        `分摊金额不能小于 ${netFloor.decimalPlaces(2).toString()}（已扣减冲销）`
       );
       row.finaSubAmt = floor.toNumber(); // 毛额回填到该行金额下限
       refreshUnpaidAmt(row);       // 净分摊 / 未付金额跟着分摊金额走
       refreshRowState(row);        // 刷新状态
       return;
     }
-    // 净额录入 → 反算毛额：finaSubAmt = 净额 + 已冲抵应付
+    // 净额录入 → 反算毛额：finaSubAmt = 净额 + 已冲销应付
     row.finaSubAmt = newAmt
       .plus(offsetedAmt)
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
@@ -463,12 +463,12 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
   let newAmt: number;
 
   if (floor.isGreaterThan(0)) {
-    // 有实付或已冲抵：原行 = 金额下限（max(已付毛额, 已冲抵)，否则原行承载不了历史冲抵）；
+    // 有实付或已冲销：原行 = 金额下限（max(已付毛额, 已冲销)，否则原行承载不了历史冲销）；
     // 新行 = 实际请款 - 其他行合计 - 下限
     const otherTotal = detailTotal.minus(finaAmt);
     newAmt = mainAmt.minus(otherTotal).minus(floor).toNumber();
   } else {
-    // 无实付、无冲抵：原行不变；新行 = 差额（>= 0）
+    // 无实付、无冲销：原行不变；新行 = 差额（>= 0）
     newAmt = diff.isGreaterThan(0) ? diff.toNumber() : 0;
   }
 
@@ -496,14 +496,14 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     finaOrgId: undefined,
     finaSubId: undefined,
     finaSubAmt: newAmt,
-    payableAmt: newAmt, // 新行无冲抵，净分摊 = 毛额
+    payableAmt: newAmt, // 新行无冲销，净分摊 = 毛额
     regPayAmtSum: 0,
     regPayAmtGross: 0,
     paidAmt: 0,
     regPayCount: 0,
     offsetedAmt: 0,
     regOffsetedAmt: 0,
-    unpaidAmt: newAmt, // 新行没有实付/冲抵，未付 = 分摊金额
+    unpaidAmt: newAmt, // 新行没有实付/冲销，未付 = 分摊金额
     pmWayId: detailRow.pmWayId,
     ...(isConPay
       ? { conBillId: detailRow.conBillId || undefined }
@@ -516,7 +516,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
 };
 
 // 删除明细
-// 注意：明细表格可能处于「隐藏已冲抵行」的过滤视图，表格索引与 finaDs 不一致，
+// 注意：明细表格可能处于「隐藏已冲销行」的过滤视图，表格索引与 finaDs 不一致，
 // 因此这里传明细行对象，用 uuid 定位到 finaDs 里的真实位置
 const handleDeleteDetail = async (parentRow: any, detailRow: any) => {
   const list: any[] = parentRow.finaDs || [];
@@ -531,7 +531,7 @@ const handleDeleteDetail = async (parentRow: any, detailRow: any) => {
   if (!detail?._canDelete) {
     ElMessage.warning(
       detail?._hasOffset
-        ? "该明细已被请款冲销单冲抵，不允许删除，请先作废对应冲销单"
+        ? "该明细已被请款冲销单冲销，不允许删除，请先作废对应冲销单"
         : "已支付的明细不允许删除"
     );
     return;
@@ -612,7 +612,7 @@ const validateData = () => {
 
   return true;
 };
-// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲抵)
+// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲销)
 const validateDetails = (data: any[]) => {
   const safeData = data ?? [];
   const errors: string[] = [];
@@ -628,11 +628,11 @@ const validateDetails = (data: any[]) => {
       //   errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
       //   continue;
       // }
-      // 规则4：有实付或已冲抵时，金额不能低于下限（毛额口径校验，提示按净额展示）
+      // 规则4：有实付或已冲销时，金额不能低于下限（毛额口径校验，提示按净额展示）
       if (floor.isGreaterThan(0) && amt.isLessThan(floor)) {
         const netFloor = floor.minus(toBig(detail.offsetedAmt || 0));
         errors.push(
-          `明细“${finaSubDesc}”分摊金额不能小于 ${netFloor.decimalPlaces(2).toString()}（已扣减冲抵）`
+          `明细“${finaSubDesc}”分摊金额不能小于 ${netFloor.decimalPlaces(2).toString()}（已扣减冲销）`
         );
       }
     }
@@ -652,7 +652,7 @@ const handleSubmit = async () => {
     return false;
   }
 
-  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
+  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲销的部分）
   const { valid, msg } = validateDetails(mainTableData.value);
   if (!valid) {
     ElMessage.error(msg);
@@ -775,13 +775,13 @@ const processAllocData = (
           ...fd,
           uuid: uuidv4(),
           regPayAmtSum: fd.regPayAmtSum || 0,
-          // 毛额：后端单列 regPayAmtGross；老接口只给净额时用「净额 + 已生效实付冲抵」反推
+          // 毛额：后端单列 regPayAmtGross；老接口只给净额时用「净额 + 已生效实付冲销」反推
           regPayAmtGross: fd.regPayAmtGross
             ?? toBig(fd.regPayAmtSum || 0).plus(fd.regOffsetedAmt || 0).toNumber(),
           offsetedAmt: fd.offsetedAmt || 0,
           regOffsetedAmt: fd.regOffsetedAmt || 0,
           regPayCount: fd.regPayCount || 0,
-          // 净分摊：后端 payableAmt 优先，缺字段时用「分摊金额 − 已冲抵应付」兜底
+          // 净分摊：后端 payableAmt 优先，缺字段时用「分摊金额 − 已冲销应付」兜底
           payableAmt:
             fd.payableAmt ??
             toBig(fd.finaSubAmt || 0).minus(fd.offsetedAmt || 0).toNumber(),
@@ -800,14 +800,14 @@ const processAllocData = (
         finaOrgId: undefined,
         finaSubId: undefined,
         finaSubAmt: item.payAmt || 0,
-        payableAmt: item.payAmt || 0, // 未发生过冲抵，净分摊 = 请款金额
+        payableAmt: item.payAmt || 0, // 未发生过冲销，净分摊 = 请款金额
         regPayAmtSum: 0,
         regPayAmtGross: 0,
         paidAmt: 0,
         regPayCount: 0,
         offsetedAmt: 0,
         regOffsetedAmt: 0,
-        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲抵，未付 = 分摊金额
+        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲销，未付 = 分摊金额
       };
       finaDs = [{ ...defaultRow, ...calcRowState(defaultRow) }];
     }
@@ -819,13 +819,13 @@ const processAllocData = (
         .toNumber();
     const totalOffsetedAmt = sumBy(finaDs ?? [], (fd) => toBig(fd.offsetedAmt || 0));
     const totalPaidNet = sumBy(finaDs ?? [], (fd) => getRegPayNet(fd));
-    // 实际请款金额（净） = 请款金额 − 已生效应付冲抵
+    // 实际请款金额（净） = 请款金额 − 已生效应付冲销
     const payAmtNet = toBig(item.payAmt || 0)
       .minus(totalOffsetedAmt)
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
       .toNumber();
 
-    // _showOffseted：该明细表的「显示已冲抵」开关，默认关闭（仅前端状态，不参与提交）
+    // _showOffseted：该明细表的「显示已冲销」开关，默认关闭（仅前端状态，不参与提交）
     return { ...item, payAmtNet, totalPaidNet, finaDs: finaDs ?? [], _showOffseted: false };
   });
 };
@@ -1020,7 +1020,7 @@ defineExpose({
   .expand-table-wrapper {
     padding: 8px 0;
 
-    // 拆分明细标题行 + 右侧「显示已冲抵」开关
+    // 拆分明细标题行 + 右侧「显示已冲销」开关
     .expand-head {
       display: flex;
       align-items: center;

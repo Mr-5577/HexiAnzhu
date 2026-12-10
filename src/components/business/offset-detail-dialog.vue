@@ -1,4 +1,4 @@
-<!-- 已冲抵应付明细列表 弹窗 -->
+<!-- 已冲销应付明细列表 弹窗 -->
 <template>
     <base-modal v-model="dialogVisible" :title="'应付冲销明细'" width="1100px" :showCancelButton="false"
         :showConfirmButton="false">
@@ -63,8 +63,8 @@ const tableColumns = computed<EditableColumn[]>(() => [
     { type: "index", label: "序号", width: 60 },
     { prop: "offsetNo", label: "冲销单号", width: 200 },
     { prop: "bizTitle", label: "冲销单标题", minWidth: 200 },
-    { prop: "offsetPaidTypeName", label: "冲抵类型", width: 120 },
-    { prop: "offsetAmt", label: "冲抵金额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "offsetPaidTypeName", label: "冲销类型", width: 120 },
+    { prop: "offsetAmt", label: "冲销金额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "belongMonth", label: " 归属月份", width: 110 },
     { prop: "offsetDate", label: "冲销日期", width: 120 },
     { slots: { default: "status" }, label: "状态", width: 90 },

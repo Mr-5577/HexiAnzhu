@@ -1,4 +1,4 @@
-<!-- 财务分摊-分摊金额/已付金额/已冲抵应付金额全部显示，并且分摊金额和已付金额包含了已冲抵应付金额 -->
+<!-- 财务分摊-分摊金额/已付金额/已冲销应付金额全部显示，并且分摊金额和已付金额包含了已冲销应付金额 -->
 <template>
   <div class="finance-allocation-page">
     <!-- 支付明细 -->
@@ -51,7 +51,7 @@
       </vxe-editable-table>
     </el-card>
 
-    <!-- 查看已冲抵应付明细 -->
+    <!-- 查看已冲销应付明细 -->
     <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
   </div>
 </template>
@@ -138,26 +138,26 @@ const offsetDialogVisible = ref(false);
 const currentOffsetRow = ref(null);
 
 /**
- * 已付毛额（含已被「实付冲抵」冲走的部分）
+ * 已付毛额（含已被「实付冲销」冲走的部分）
  *
  * 分摊金额下限、拆分基准、提交校验一律按毛额卡：若用净值，全额冲销的行会被放宽到 0，
- * 允许把分摊金额改到小于历史实付/冲抵额，冲抵明细就会出现「单行冲抵额 > 分摊额」的不自洽数据。
+ * 允许把分摊金额改到小于历史实付/冲销额，冲销明细就会出现「单行冲销额 > 分摊额」的不自洽数据。
  * 后端未返回毛额时回退净已付（兼容老接口）。
  */
 const getRegPayGross = (detail: any): BigNumber =>
   toBig(detail?.regPayAmtGross ?? detail?.regPayAmtSum ?? 0);
 
 /**
- * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲抵)
+ * 分摊行可下调的金额下限：max(已付毛额, 已生效应付冲销)
  *
- * 分摊金额既是「应付原值」也是该行冲抵上限，改到小于任一历史金额都会产生
- * 「单行冲抵额 > 分摊额」的坏数据（净应付为负、冲抵明细挂空），后端同样会拦。
+ * 分摊金额既是「应付原值」也是该行冲销上限，改到小于任一历史金额都会产生
+ * 「单行冲销额 > 分摊额」的坏数据（净应付为负、冲销明细挂空），后端同样会拦。
  */
 const getAllocFloor = (detail: any): BigNumber =>
   BigNumber.max(getRegPayGross(detail), toBig(detail?.offsetedAmt ?? 0));
 
 /**
- * 联动刷新分摊行的「未付金额」：未付 = 分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+ * 联动刷新分摊行的「未付金额」：未付 = 分摊金额 − 应付冲销 − (已付毛额 − 实付冲销)
  * 仅在改完分摊金额后本地先算一遍，重新查询后以后端 unpaidAmt 为准
  */
 const refreshUnpaidAmt = (row: any) => {
@@ -170,8 +170,8 @@ const refreshUnpaidAmt = (row: any) => {
 
 /**
  * 动态判断某行能否拆分（依赖主表差额，因此不能只用静态状态字段）
- * 规则3：无实付金额且无应付冲抵（含负数冲账）允许拆分，仅金额为 0 的空行不拆
- * 规则4：有实付金额或已生效应付冲抵时，原行金额必须 > max(实付毛额, 已冲抵) 才可拆；
+ * 规则3：无实付金额且无应付冲销（含负数冲账）允许拆分，仅金额为 0 的空行不拆
+ * 规则4：有实付金额或已生效应付冲销时，原行金额必须 > max(实付毛额, 已冲销) 才可拆；
  *       或金额 == 该下限且主表还有未分配差额（差额给新行）
  */
 const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
@@ -181,7 +181,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
   const floor = getAllocFloor(detailRow);
   const finaAmt = toBig(detailRow.finaSubAmt || 0);
 
-  // 规则4：有实付金额或已生效应付冲抵
+  // 规则4：有实付金额或已生效应付冲销
   if (floor.isGreaterThan(0)) {
     // 行内有余量：分摊金额 > 下限，允许拆
     if (finaAmt.isGreaterThan(floor)) return true;
@@ -194,7 +194,7 @@ const canSplitDetail = (parentRow: any, detailRow: any): boolean => {
     return false;
   }
 
-  // 规则3：无实付金额且无冲抵 —— 允许拆分（含负数冲账），空行不拆
+  // 规则3：无实付金额且无冲销 —— 允许拆分（含负数冲账），空行不拆
   return !finaAmt.isZero();
 };
 // 计算明细行可操作状态
@@ -202,7 +202,7 @@ const calcRowState = (detail: any) => {
   /**
    * 二维判断模型：
    * - 已付次数(regPayCount) 只管删除：有已付记录不可删（无论金额是否为 0）
-   * - 已付毛额(regPayAmtGross，含已被实付冲抵的部分) 只管金额下限与拆分约束
+   * - 已付毛额(regPayAmtGross，含已被实付冲销的部分) 只管金额下限与拆分约束
    *
    * 1、已入账--不允许调整
    * 2、未入账，不拆分行，允许修改科目
@@ -219,12 +219,12 @@ const calcRowState = (detail: any) => {
   }
   const paidCount = Number(detail.regPayCount || 0); // 已付次数
   const hasPaidRecord = paidCount > 0; // 有已付记录
-  // 已生效应付冲抵：冲抵明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
+  // 已生效应付冲销：冲销明细挂在该分摊行上，删行会让明细悬空、应付被重复扣减，后端会拒绝
   const hasOffset = toBig(detail.offsetedAmt ?? 0).abs().isGreaterThan(0);
   return {
     _isAccounted: false,
     _canEdit: true,               // 规则2/3/4 都能改科目
-    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲抵不可删
+    _canDelete: !hasPaidRecord && !hasOffset,   // 有已付记录或已冲销不可删
     _hasPaidRecord: hasPaidRecord,
     _hasOffset: hasOffset,
   };
@@ -279,7 +279,7 @@ const mainColumns = computed<TableColumnItem[]>(() => [
   { prop: "bankAccount", label: "收款账号", minWidth: 150 },
   { prop: "payAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "totalRegPayAmtGross", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { prop: "totalRegOffsetedAmt", label: "已付被冲抵", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "totalRegOffsetedAmt", label: "已付被冲销", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
 ]);
 
@@ -334,13 +334,13 @@ const detailColumns = computed<EditableColumn[]>(() => [
     ],
   },
   {
-    // 已付毛额：含已被实付冲抵的部分，改分摊金额时以它作为下限
+    // 已付毛额：含已被实付冲销的部分，改分摊金额时以它作为下限
     prop: "regPayAmtGross", label: "已付金额", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
   },
   {
-    // 该分摊行被别的请款单冲抵掉的应付金额（只认已归档冲抵单，后端已过滤）
-    prop: "offsetedAmt", label: "已冲抵应付", width: 130, editable: false,
+    // 该分摊行被别的请款单冲销掉的应付金额（只认已归档冲销单，后端已过滤）
+    prop: "offsetedAmt", label: "已冲销应付", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
@@ -348,7 +348,7 @@ const detailColumns = computed<EditableColumn[]>(() => [
     },
   },
   {
-    // 后端口径：分摊金额 − 应付冲抵 − (已付毛额 − 实付冲抵)
+    // 后端口径：分摊金额 − 应付冲销 − (已付毛额 − 实付冲销)
     prop: "unpaidAmt", label: "未付金额", width: 130, editable: false,
     formatter: (val) => formatThousandWithPlaces(val),
   },
@@ -376,7 +376,7 @@ const handleRowChange = (params) => {
     // }
     if (floor.isGreaterThan(0) && newAmt.isLessThan(floor)) {
       ElMessage.warning(
-        `分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
+        `分摊金额不能小于已实付(含已冲销)/已冲销应付 ${floor.decimalPlaces(2).toString()}`
       );
       row.finaSubAmt = floor.toNumber(); // 重置为该行金额下限
       refreshUnpaidAmt(row);       // 未付金额跟着分摊金额走
@@ -405,12 +405,12 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
   let newAmt: number;
 
   if (floor.isGreaterThan(0)) {
-    // 有实付或已冲抵：原行 = 金额下限（max(已付毛额, 已冲抵)，否则原行承载不了历史冲抵）；
+    // 有实付或已冲销：原行 = 金额下限（max(已付毛额, 已冲销)，否则原行承载不了历史冲销）；
     // 新行 = 实际请款 - 其他行合计 - 下限
     const otherTotal = detailTotal.minus(finaAmt);
     newAmt = mainAmt.minus(otherTotal).minus(floor).toNumber();
   } else {
-    // 无实付、无冲抵：原行不变；新行 = 差额（>= 0）
+    // 无实付、无冲销：原行不变；新行 = 差额（>= 0）
     newAmt = diff.isGreaterThan(0) ? diff.toNumber() : 0;
   }
 
@@ -443,7 +443,7 @@ const handleSplitDetail = (parentRow: any, detailRow: any) => {
     regPayCount: 0,
     offsetedAmt: 0,
     regOffsetedAmt: 0,
-    unpaidAmt: newAmt, // 新行没有实付/冲抵，未付 = 分摊金额
+    unpaidAmt: newAmt, // 新行没有实付/冲销，未付 = 分摊金额
     pmWayId: detailRow.pmWayId,
     ...(isConPay
       ? { conBillId: detailRow.conBillId || undefined }
@@ -468,7 +468,7 @@ const handleDeleteDetail = async (parentRow: any, index: number) => {
   if (!detail?._canDelete) {
     ElMessage.warning(
       detail?._hasOffset
-        ? "该明细已被请款冲销单冲抵，不允许删除，请先作废对应冲销单"
+        ? "该明细已被请款冲销单冲销，不允许删除，请先作废对应冲销单"
         : "已支付的明细不允许删除"
     );
     return;
@@ -548,7 +548,7 @@ const validateData = () => {
 
   return true;
 };
-// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲抵)
+// 校验拆分明细：分摊金额不得小于该行金额下限 max(已付毛额, 已生效应付冲销)
 const validateDetails = (data: any[]) => {
   const safeData = data ?? [];
   const errors: string[] = [];
@@ -564,10 +564,10 @@ const validateDetails = (data: any[]) => {
       //   errors.push(`明细“${finaSubDesc}”分摊金额必须大于0`);
       //   continue;
       // }
-      // 规则4：有实付或已冲抵时，金额不能低于下限
+      // 规则4：有实付或已冲销时，金额不能低于下限
       if (floor.isGreaterThan(0) && amt.isLessThan(floor)) {
         errors.push(
-          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲抵)/已冲抵应付 ${floor.decimalPlaces(2).toString()}`
+          `明细“${finaSubDesc}”分摊金额不能小于已实付(含已冲销)/已冲销应付 ${floor.decimalPlaces(2).toString()}`
         );
       }
     }
@@ -587,7 +587,7 @@ const handleSubmit = async () => {
     return false;
   }
 
-  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲抵的部分）
+  // 校验拆分明细：分摊金额不得小于该行已付毛额（含已被实付冲销的部分）
   const { valid, msg } = validateDetails(mainTableData.value);
   if (!valid) {
     ElMessage.error(msg);
@@ -734,11 +734,11 @@ const processAllocData = (
         regPayCount: 0,
         offsetedAmt: 0,
         regOffsetedAmt: 0,
-        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲抵，未付 = 分摊金额
+        unpaidAmt: item.payAmt || 0, // 未发生过实付/冲销，未付 = 分摊金额
       };
       finaDs = [{ ...defaultRow, ...calcRowState(defaultRow) }];
     }
-    // 主表汇总：已付金额取毛额，另给「已付被冲抵」一列，净额在明细的 regPayAmtSum 上
+    // 主表汇总：已付金额取毛额，另给「已付被冲销」一列，净额在明细的 regPayAmtSum 上
     const sumBy = (list: any[], pick: (fd: any) => BigNumber) =>
       list
         .reduce((sum: BigNumber, fd: any) => sum.plus(pick(fd)), new BigNumber(0))

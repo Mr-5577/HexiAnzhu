@@ -31,7 +31,7 @@
                 </div>
               </template>
               <template #actions="{ row: childRow }">
-                <!-- 冲抵流水只读：只能由冲销单作废/重算回退，不能在实付登记里改删 -->
+                <!-- 冲销流水只读：只能由冲销单作废/重算回退，不能在实付登记里改删 -->
                 <template
                   v-if="childRow.recordType !== 'OFFSET' && menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
                   <el-button type="primary" link @click="handleEdit(childRow)">
@@ -55,7 +55,7 @@
       <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="editUnpaidAmt" :projId="props.currentRow?.projId"
         :row-data="editRowData" @success="handleSuccess" />
 
-      <!-- 查看已冲抵应付明细 -->
+      <!-- 查看已冲销应付明细 -->
       <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
     </div>
   </base-modal>
@@ -136,7 +136,7 @@ const editUnpaidAmt = ref(0);
 
 // 表格数据
 const payLedgerSubData = ref([]); // 付款台账子记录
-const tableData = ref([]); // 实付登记 + 冲抵流水
+const tableData = ref([]); // 实付登记 + 冲销流水
 const combineTable = ref([]); // 合并后的表格数据
 const payLedgerSubColumns = [
   { type: "expand", width: 50, slots: { content: 'expandContent' } },
@@ -149,7 +149,7 @@ const payLedgerSubColumns = [
   { prop: "finaSubName", label: "科目名称" },
   { prop: "finaSubAmt", label: "请款金额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
   {
-    prop: "offsetAmt", label: "已冲抵应付", width: 110, clickable: true, // 点击单元格触发 onClick 事件
+    prop: "offsetAmt", label: "已冲销应付", width: 110, clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       viewOffsetDetail(data)
     },
@@ -162,7 +162,7 @@ const tableColumns = computed(() => {
     { type: "index", label: "序号", width: 60 },
     {
       prop: "recordType", label: "类型", width: 70,
-      formatter: (row) => (row.recordType === "OFFSET" ? "冲抵" : "支付"),
+      formatter: (row) => (row.recordType === "OFFSET" ? "冲销" : "支付"),
     },
     { prop: "finaSubDesc", label: "摘要", width: 150 },
     { prop: "payWayName", label: "支付方式", width: 90 },
@@ -188,7 +188,7 @@ const viewOffsetDetail = (data) => {
 // 编辑
 const handleEdit = async (row) => {
   console.log("主表数据", props.currentRow);
-  // 金额上限取该分摊行的未付净额（后端已扣应付冲抵与实付冲抵）
+  // 金额上限取该分摊行的未付净额（后端已扣应付冲销与实付冲销）
   const parent = combineTable.value.find((item) => item.finaAllocId === row.finaAllocId);
   editUnpaidAmt.value = roundToTwo(parent?.unpaidAmt ?? 0);
   editRowData.value = row;
@@ -265,7 +265,7 @@ const getPayLedgerSubData = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       payLedgerSubData.value = list.map((item) => {
-        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲抵）− 实付净额（实付登记 − 实付冲抵）
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
         const unpaidAmtVal = roundToTwo(
           item.unpaidAmt ??
           (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
@@ -340,7 +340,7 @@ const getDetailList = async () => {
       const processedList = (await Promise.all(promises)).map((item) => ({
         ...item,
         recordType: item.recordType || "PAY",
-        // 支付流水与冲抵流水来自两张表，主键会重复，行键用「类型-主键」
+        // 支付流水与冲销流水来自两张表，主键会重复，行键用「类型-主键」
         uuid: `${item.recordType || "PAY"}-${item.id}`,
       }));
 

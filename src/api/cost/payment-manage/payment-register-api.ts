@@ -129,7 +129,7 @@ export const payRegisterApi = {
    * @param {string} [data.keyWord] 综合模糊关键词
    * @param {string} [data.belongMonth] 归属月份，格式 yyyy-MM
    * @param {number[]} [data.statusList] 明细状态（多选）：0=草稿，10=审批中，40=已审批(生效)，80=作废，99=其他；为空表示全部状态
-   * @param {number} [data.offsetPaidType] 冲抵类型：0=应付及实付冲销，1=应付冲销，2=实付冲销；为空表示全部
+   * @param {number} [data.offsetPaidType] 冲销类型：0=应付及实付冲销，1=应付冲销，2=实付冲销；为空表示全部
    */
   getAllocOffsetList: (data: {
     finaAllocId: number;

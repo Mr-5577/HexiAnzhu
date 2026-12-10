@@ -407,7 +407,7 @@ const getDetailList = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       tableData.value = list.map((item) => {
-        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲抵）− 实付净额（实付登记 − 实付冲抵）
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
         // 本地仅做兜底，避免前端各自拼公式导致与台账/报表口径不一致
         const unpaidAmt = roundToTwo(
           item.unpaidAmt ??
