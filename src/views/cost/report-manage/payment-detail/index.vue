@@ -199,7 +199,7 @@ const columns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     {
-        prop: "reqAmt", label: "请款金额", width: 130, formatter: (v) => formatThousandWithPlaces(v),
+        prop: "finaSubAmt", label: "请款金额", width: 130, formatter: (v) => formatThousandWithPlaces(v),
         headerTip: {
             icon: "QuestionFilled",
             content: "请款单据实际请款金额",
