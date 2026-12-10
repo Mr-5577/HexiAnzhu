@@ -353,6 +353,8 @@ import { normalizeCode } from "@/utils/common";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
+import { isNeedCostByConType } from "@/composables/use-contract";
+import { buildTree } from "@/utils/tree";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "contract-settle-form" });
@@ -404,8 +406,13 @@ const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
+// 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+const isNeedCostAlloc = computed(() =>
+  isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+);
 // 是否显示成本分摊
-const isShowCostAlloc = computed(() => !isAdd.value && isAllSettle.value && isJianAn.value);
+const isShowCostAlloc = computed(() => !isAdd.value && isAllSettle.value && isNeedCostAlloc.value);
+
 const billData = ref({
   id: undefined,
   bizTitle: "",
@@ -1189,7 +1196,8 @@ const getConTypeList = async () => {
   try {
     const res = await conTypeApi.getConTypeList({ segIdList: [] });
     if (res.code === 200) {
-      conTypeOptions.value = res.data || [];
+      const list = res.data || [];
+      conTypeOptions.value = buildTree(list);
     }
   } catch (error) {
     console.error("获取合同分类失败:", error);

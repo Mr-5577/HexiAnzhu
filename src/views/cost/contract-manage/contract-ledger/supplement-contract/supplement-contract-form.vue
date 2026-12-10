@@ -248,9 +248,9 @@
           </el-form-item>
         </FormCard>
       </el-form>
-      <!-- 成本分摊  :visible="!isAdd && isJianAn" -->
+      <!-- 成本分摊：合同分类允许成本分摊(isNeedCost) 且 非新增 时显示 -->
       <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
-        :visible="!isAdd && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+        :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_ADD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
 
@@ -324,6 +324,7 @@ import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.
 import { NAV_CARDS, createPriceColumns, createProcessColumns } from "./supplement-contract-config.ts";
 import { bankCardRule, moneyRule, optionalInputRule, phoneRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { normalizeCode } from "@/utils/common.ts";
+import { isNeedCostByConType } from "@/composables/use-contract.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
@@ -455,6 +456,14 @@ const isJianAn = computed(() => {
   const code = getRootCodeOf(id);
   return code != null && normalizeCode(code) === normalizeCode(JIAN_AN_CODE);
 });
+
+// 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+const isNeedCostAlloc = computed(() =>
+  isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+);
+
+// 成本分摊卡片显示条件：非新增 且 合同分类允许成本分摊
+const isShowCostAlloc = computed(() => !isAdd.value && isNeedCostAlloc.value);
 
 // 悬浮定位栏已封装为 FloatNav 组件，内部自管 IntersectionObserver
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);

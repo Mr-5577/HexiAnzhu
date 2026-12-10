@@ -272,9 +272,9 @@
           </DetailTableCard>
         </FormCard>
 
-        <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
+        <!-- 成本分摊：合同分类允许成本分摊(isNeedCost) 且 非新增 时显示 -->
         <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-          :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus"
+          :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus"
           :warning-status="cstMData.allocWarn" :bizType="'CON_MAIN'" :bizBillId="billData.id"
           @selectData="getSelectCostAlloc" />
 
@@ -422,6 +422,7 @@ const {
   handleUploadOtherSuccess,
   handleUploadConSuccess,
   isJianAn,
+  isShowCostAlloc,
   getSelectCostAlloc,
 } = useContractForm(props, emit);
 

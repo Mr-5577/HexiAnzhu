@@ -175,7 +175,7 @@
         <FormCard id="card-payWay" icon="💴" title="请款明细" v-model:collapsed="collapsedCards.payWay">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST)">
+              v-if="menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST) && isShowAlloc">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
@@ -248,8 +248,8 @@
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_CST"
           card-id="card-invcSplit" />
 
-        <!-- 成本分摊 费用类型所属大类为建安类 时显示 -->
-        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isJianAnType"
+        <!-- 成本分摊 -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isShowAlloc"
           :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="formType.NCON_CST"
           :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
@@ -513,12 +513,21 @@ const finaTypeIsSale = computed(() => {
   return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
 })
 
-// 成本分摊：建安类且非新增时才显示
-const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
+// 成本/财务分摊：费用类型标记为使用分摊 且 非新增 
+const isShowAlloc = computed(() => !isAdd.value && isNeedAlloc.value);
+
+// 费用类型是否需要成本/财务分摊
+const isNeedAlloc = computed(() => {
+  if (!formData.value.finaTypeId) return false;
+  const targetData = feeTypeFlatOptions.value.find(
+    (item) => item.id === formData.value.finaTypeId,
+  );
+  if (!targetData) return false;
+  return !!targetData.isNeedCost;
+})
 
 // 费用类型所属大类是不是建安类
 const isJianAnFeeType = computed(() => {
-
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
   // 找到选择的费用类型

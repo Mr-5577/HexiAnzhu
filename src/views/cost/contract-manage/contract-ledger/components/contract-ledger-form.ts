@@ -47,6 +47,7 @@ import { formType } from "@/types/form/form-types.ts";
 import { normalizeCode } from "@/utils/common.ts";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { isNeedCostByConType } from "@/composables/use-contract.ts";
 
 export type { ContractFormProps, ContractFormEmits, ContractFormData };
 
@@ -378,6 +379,16 @@ export function useContractForm(
     const code = getRootCodeOf(id);
     return code != null && normalizeCode(code) === normalizeCode(JIAN_AN_CODE);
   });
+
+  // 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+  const isNeedCostAlloc = computed(() =>
+    isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+  );
+
+  // 成本分摊卡片显示条件：非新增 且 合同分类允许成本分摊
+  const isShowCostAlloc = computed(
+    () => !isAddMode.value && isNeedCostAlloc.value,
+  );
 
   watch(
     () => formData.value.conTypeId,
@@ -1334,6 +1345,8 @@ export function useContractForm(
     handleUploadOtherSuccess,
     handleUploadConSuccess,
     isJianAn,
+    isNeedCostAlloc,
+    isShowCostAlloc,
     getSelectCostAlloc,
   };
 }

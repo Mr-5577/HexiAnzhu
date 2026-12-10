@@ -116,7 +116,7 @@
         <FormCard ref="payWayCardRef" id="card-payWay" icon="💴" title="请款明细" v-model:collapsed="collapsedCards.payWay">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE)">
+              v-if="menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE) && isShowAlloc">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
@@ -380,6 +380,18 @@ const isReadonly = computed(() => {
 const finaTypeIsSale = computed(() => {
   return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
 })
+
+// 费用类型是否允许财务分摊
+const isNeedFinaAlloc = computed(() => {
+  if (!formData.value.finaTypeId) return false;
+  const targetData = feeTypeFlatOptions.value.find(
+    (item) => item.id === formData.value.finaTypeId,
+  );
+  if (!targetData) return false;
+  return !!targetData.isNeedCost;
+})
+// 财务分摊：费用类型标记为使用分摊 且 非新增 
+const isShowAlloc = computed(() => !isAdd.value && isNeedFinaAlloc.value);
 
 const billData = ref({
   id: undefined,

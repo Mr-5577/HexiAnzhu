@@ -322,9 +322,8 @@
 
       <!-- 成本分摊  合同产值只有甲供材才有成本分摊 -->
       <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
-        :visible="!isAdd && formData.isSelfSupply" :allocation-status="cstMData.allocStatus"
-        :warning-status="cstMData.allocWarn" :bizType="'CON_PROD'" :bizBillId="billData.id"
-        @selectData="getSelectCostAlloc" />
+        :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+        :bizType="'CON_PROD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
 
     <!-- ============ 悬浮定位栏 ============ -->
@@ -379,6 +378,9 @@ import dayjs from "dayjs";
 import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
+import { isNeedCostByConType } from "@/composables/use-contract.ts";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api.ts";
+import { buildTree } from "@/utils/tree.ts";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "output-value-approval-form" });
@@ -493,6 +495,15 @@ const isMaterialSystem = ref(false);// 当前项目 是否启用材料系统
 const manualMode = computed(
   () => formData.value.payMethod === 2 && !isMaterialSystem.value,
 );
+// 合同分类
+const conTypeOptions = ref([]);
+// 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+const isNeedCostAlloc = computed(() =>
+  isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+);
+
+// 成本分摊卡片显示条件：非新增 且 是甲供材 且 合同分类允许成本分摊
+const isShowCostAlloc = computed(() => !isAdd.value && formData.value.isSelfSupply && isNeedCostAlloc.value);
 
 // 选项 / 附件
 const annexFileList = ref([]);
@@ -524,9 +535,9 @@ const initFormData = () => ({
   conPhyNo: "", // 合同编号
   supId: undefined,
   supName: "", // 供应商名称
-  conTypeId: undefined,
+  conTypeId: undefined, // 合同分类ID
   status: 0,
-  conTypeName: "", // 合同分类
+  conTypeName: "", // 合同分类name
   productionMajor: "", // 生产专业
   signAmt: 0, // 签约合同金额
   addAmt: 0, // 补充合同金额
@@ -1040,7 +1051,7 @@ watch(
 
     // 甲供材累计口径下，产值变化后要重新校验应付，否则红字提示不刷新
     if (f.isSelfSupply === true && f.payMethod === 2 && f.applyPayAmt) {
-      formRef.value?.validateField("applyPayAmt").catch(() => {});
+      formRef.value?.validateField("applyPayAmt").catch(() => { });
     }
   },
   { immediate: true },
@@ -1551,9 +1562,22 @@ const getConInfoAmt = async (conId: any) => {
 
   }
 }
+// 获取合同分类列表
+const getConTypeList = async () => {
+  try {
+    const res = await conTypeApi.getConTypeList({ segIdList: [] });
+    if (res.code === 200) {
+      const list = res.data || [];
+      conTypeOptions.value = buildTree(list);
+    }
+  } catch (error) {
+    console.error("获取合同分类失败:", error);
+  }
+};
 // 初始化（新增/编辑/详情）
 const initData = async () => {
   loadingForm.value = true;
+  await getConTypeList();
   try {
     await initDictData();
     if (isAdd.value) {

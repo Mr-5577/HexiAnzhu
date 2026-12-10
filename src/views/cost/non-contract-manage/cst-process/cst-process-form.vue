@@ -59,7 +59,7 @@
         </div>
 
         <!-- 成本分摊  费用类型所属大类为建安类 时显示 -->
-        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)" :visible="isJianAnType"
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_PROC)" :visible="isShowCostAlloc"
           :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="formType.NCON_PROC"
           :bizBillId="processData.nconBillId" @selectData="getSelectCostAllocation" />
 
@@ -301,9 +301,18 @@ const formRules = computed<FormRules>(() => {
   }
   return rules;
 });
+// 费用类型是否需要成本分摊
+const isNeedCostAlloc = computed(() => {
+  if (!formData.value.finaTypeId) return false;
+  const targetData = feeTypeFlatOptions.value.find(
+    (item) => item.id === formData.value.finaTypeId,
+  );
+  if (!targetData) return false;
+  return !!targetData.isNeedCost;
+})
 
-// 成本分摊：建安类且非新增时才显示
-const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
+// 成本分摊：费用类型标记为使用成本分摊 且 非新增 
+const isShowCostAlloc = computed(() => !isAdd.value && isNeedCostAlloc.value);
 
 // 建安类：事项计划金额为含税金额，按价税分离计算预估税额（与成本分摊口径一致）
 //   不含税金额 = 含税金额 ÷ (1 + 预估税率 ÷ 100)

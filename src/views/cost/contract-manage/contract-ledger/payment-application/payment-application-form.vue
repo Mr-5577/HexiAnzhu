@@ -515,7 +515,7 @@
         <FormCard id="card-payway" icon="📜" title="请款明细" v-model:collapsed="collapsedCards.payway">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY)">
+              v-if="menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY) && isShowFinaAlloc">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
@@ -712,7 +712,7 @@ import { useFormLayout } from "@/composables/use-form-layout.ts";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
-import { isJianAnByConType } from "@/composables/use-contract";
+import { isJianAnByConType, isNeedAllocByFinaType } from "@/composables/use-contract";
 import { isJianAnByFeeType } from "@/composables/use-fee";
 import { getOptionsLabelById } from "@/utils/enum";
 import { moneyRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate";
@@ -1115,6 +1115,13 @@ const filteredFeeTypeOptions = computed(() => {
     ? tree.filter((n) => isJianAnByFeeType(feeTypeOptions, n.id))
     : tree.filter((n) => !isJianAnByFeeType(feeTypeOptions, n.id));
 });
+
+// 费用类型是否允许财务分摊（选中节点 isNeedCost === true）
+const isNeedFinaAlloc = computed(() =>
+  isNeedAllocByFinaType(filteredFeeTypeOptions.value, formData.value.finaTypeId),
+);
+// 财务分摊显示条件：非新增 且 费用类型允许成本分摊
+const isShowFinaAlloc = computed(() => !isAdd.value && isNeedFinaAlloc.value);
 
 /** 收集一棵费用类型树里所有可选 id，用于校验当前选中值是否仍合法 */
 function collectFeeTypeIds(nodes: any[], acc: any[] = []) {
