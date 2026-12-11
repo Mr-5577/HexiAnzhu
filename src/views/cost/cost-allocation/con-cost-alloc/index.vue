@@ -207,7 +207,9 @@ const isDialogMode = computed(() => {
 
 // 判断查看还是编辑
 const isView = computed(() => {
-  return route.query.mode == "view" || props.dialogMode == "view";
+  // 默认为编辑模式
+  return false
+  // return route.query.mode == "view" || props.dialogMode == "view";
 });
 const defaultLevel = ref(6); // 默认展开层级
 const warningVisible = ref(false); // 预警面板展开状态
