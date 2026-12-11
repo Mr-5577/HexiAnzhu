@@ -1,8 +1,8 @@
 <!-- 成本科目 新增/编辑弹窗 -->
 <template>
-  <base-modal v-model="dialogVisible" :title="dialogTitle" width="700px" :top="'15vh'" :confirm-loading="submitLoading"
+  <base-modal v-model="dialogVisible" :title="dialogTitle" width="800px" :top="'15vh'" :confirm-loading="submitLoading"
     @confirm="handleSubmit" @close="handleClose">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="90px" label-position="right"
       style="padding: 12px 12px;">
       <el-row :gutter="24">
 
@@ -29,7 +29,7 @@
         </el-col>
 
         <!-- 名称 -->
-        <el-col :span="24">
+        <el-col :span="12">
           <el-form-item prop="subName" label="科目名称" required>
             <el-input v-model="formData.subName" placeholder="请输入科目名称" clearable style="width: 100%" />
           </el-form-item>

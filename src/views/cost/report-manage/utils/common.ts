@@ -5,37 +5,6 @@ import {
   BigNumber,
 } from "@/utils/big-number";
 
-/**
- * 计算树形数据最大深度
- * @param data 树形数据（根节点数组）
- * @param depth 当前深度，默认为 0
- * @returns 树形数据最大深度
- */
-export const calcMaxDepth = (data: any[], depth: number = 0): number => {
-  if (!data || data.length === 0) return depth - 1;
-  let max = depth;
-  for (const node of data) {
-    if (node.children && node.children.length > 0) {
-      const childDepth = calcMaxDepth(node.children, depth + 1);
-      max = Math.max(max, childDepth);
-    }
-  }
-  return max;
-};
-/**
- * 层级映射
- */
-export const levelMap: Record<number, string> = {
-  1: "一级科目",
-  2: "二级科目",
-  3: "三级科目",
-  4: "四级科目",
-  5: "五级科目",
-  6: "六级科目",
-  7: "七级科目",
-  8: "八级科目",
-};
-
 /** 报表管理-预警枚举 */
 export const warnEnum = [
   { label: "红色预警", value: 0, type: "danger", color: "#FF0000" },

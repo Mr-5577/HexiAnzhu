@@ -423,7 +423,7 @@ const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
             detailTable.value = flattenToDetailRows(filterPayWays); // 明细表可编辑视图
             // 过滤后无可冲销明细：明确提示，避免用户误以为选单失败
             if (!detailTable.value.length) {
-                ElMessage.warning("该请款单的分摊明细已全部冲销完毕，无可冲销数据");
+                ElMessage.warning("无可冲销数据！");
             }
             // 原单分摊金额被重新分摊后「请款金额」快照失效：后端已回退实时值并打标，这里提示财务核对
             if (filterPayWays.some((pw: any) => (pw.finaDs || []).some((f: any) => f.snapshotStale))) {

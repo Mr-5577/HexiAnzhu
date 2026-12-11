@@ -137,11 +137,12 @@ import ChooseCostMDialog from '@/components/business/choose-costM-dialog.vue';
 import dayjs from "dayjs";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTreeFromFlatList } from "../utils/finance-target-pay-analysis.ts";
-import { calcMaxDepth, levelMap, segEnum } from '../utils/common.ts'
+import { segEnum } from '../utils/common.ts'
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { calcMaxDepth, levelMap } from "@/utils/common.ts";
 
 defineOptions({ name: "target-cost-payment-analysis" });
 

@@ -134,11 +134,12 @@ import DetailDialog from './detail-dialog.vue'
 import ChooseCostMDialog from '@/components/business/choose-costM-dialog.vue'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTreeFromList } from '../utils/target-cost-exec-analysis.ts'
-import { calcMaxDepth, levelMap, warnEnum, segEnum } from '../utils/common.ts'
+import { warnEnum, segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
 import ExecStatistics from './exec-statistics.vue'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { calcMaxDepth, levelMap } from '@/utils/common.ts'
 
 defineOptions({ name: 'target-cost-execution-analysis' })
 

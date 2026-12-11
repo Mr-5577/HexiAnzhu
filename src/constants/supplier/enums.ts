@@ -46,10 +46,3 @@ export const getLabel = <T extends { value: number | string; label: string }>(
 ) => {
   return list.find((item) => item.value == value)?.label || "";
 };
-// 辅助函数：根据value取type
-export const getType = <T extends { value: number | string; type: string }>(
-  list: readonly T[],
-  value: number | string,
-) => {
-  return list.find((item) => item.value == value)?.type || "";
-};

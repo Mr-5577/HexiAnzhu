@@ -107,7 +107,7 @@ import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
 import { formatThousandWithPlaces } from '@/utils/big-number'
 import { ElMessage } from 'element-plus'
-import { calcMaxDepth, getSummaryData, levelMap } from '../utils/common.ts'
+import { getSummaryData } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
 import mdApi from '@/api/system/md-api.ts'
 import { buildTreeAndFillData } from '../utils/finance-payment-period.ts'
@@ -115,6 +115,7 @@ import { PERMISSIONS } from '@/constants/permission.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { formatDateRange } from '@/utils/date-util.ts'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { calcMaxDepth, levelMap } from "@/utils/common.ts";
 
 defineOptions({ name: 'finance-payment-period' })
 

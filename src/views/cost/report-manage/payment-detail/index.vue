@@ -58,7 +58,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" width="636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方、摘要" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
