@@ -101,10 +101,9 @@
                         {{ getEnumLabel(reportStatusEnum, row?.status || 0) }}
                     </el-tag>
                 </template>
-                <!-- 请款单号：冲销流水行（rowType=OFFSET）追加「请款冲销」标签，点击跳冲销单详情 -->
+                <!-- 请款单号：冲销流水行（rowType=OFFSET）单号前缀 PAY_OFFSET- 可识别，点击跳冲销单详情 -->
                 <template #reqNo="{ row }">
                     <span>{{ row?.reqNo }}</span>
-                    <el-tag v-if="row?.rowType === 'OFFSET'" size="small" type="warning" class="offset-tag">请款冲销</el-tag>
                 </template>
             </vxe-editable-table>
         </div>
@@ -571,11 +570,6 @@ onMounted(async () => {
         flex-direction: column;
         overflow: hidden;
         padding: 12px 12px;
-
-        // 冲销流水行「请款冲销」标签（紧跟请款单号）
-        :deep(.offset-tag) {
-            margin-left: 6px;
-        }
     }
 
     // ===== 响应式适配 =====
