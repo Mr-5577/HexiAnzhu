@@ -67,8 +67,13 @@
                 <!-- ====== 卡片：冲销明细 ====== -->
                 <FormCard id="card-detail" icon="📋" title="冲销明细" v-model:collapsed="collapsedCards.detail">
                     <vxe-editable-table ref="detailTableRef" v-model="detailTable" :columns="detailColumns"
-                        :rowKey="'uuid'" :readonly="isReadonly" :show-footer="true" :pagination="false"
-                        :minHeight="'200px'" :maxHeight="'300px'" />
+                        :rowKey="'id'" :readonly="isReadonly" :show-footer="true" :pagination="false"
+                        :minHeight="'200px'" :maxHeight="'300px'">
+                        <template #actions="{ row }">
+                            <el-button link type="danger" :disabled="isReadonly"
+                                @click="handleRemoveDetail(row)">移除</el-button>
+                        </template>
+                    </vxe-editable-table>
                 </FormCard>
 
                 <!-- ====== 卡片：相关附件 ====== -->
@@ -93,10 +98,9 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted, watch, nextTick } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import type { FormInstance } from "element-plus";
-import { v4 as uuidv4 } from "uuid";
 import dayjs from "dayjs";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -286,6 +290,7 @@ const detailColumns: any[] = [
             },
         ],
     },
+    { label: "操作", width: 90, fixed: "right", slots: { default: "actions" }, editable: false },
 ];
 
 const handleFileSuccess = (file: any) => {
@@ -359,7 +364,6 @@ const flattenToDetailRows = (payWays: any[] = []) => {
                 offsetPaidType: fi.offsetPaidType ?? undefined,
                 offsetAmt: fi.offsetAmt ?? 0,
                 offsetDate: fi.offsetDate ?? dayjs().format("YYYY-MM-DD"),
-                uuid: uuidv4(),
             });
         });
     });
@@ -376,6 +380,34 @@ const writeBackToPayWays = () => {
         fina.offsetAmt = row.offsetAmt;
         fina.offsetDate = row.offsetDate;
     });
+};
+
+/**
+ * 移除冲销明细：展示表与底稿同步剔除，保证该行既不显示也不提交
+ * 行身份统一用 pmWayId（payWay.id）+ fina.id，与 rowKey、writeBackToPayWays 一致
+ */
+const handleRemoveDetail = async (row: any) => {
+    try {
+        await ElMessageBox.confirm(
+            `确定移除该条冲销明细？`,
+            "移除确认",
+            { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" },
+        );
+    } catch {
+        return;
+    }
+
+    // 展示表：重新赋值触发 vxe 刷新（组件 watch 的是数组引用，splice 不生效）
+    detailTable.value = detailTable.value.filter((item: any) => item.id !== row.id);
+
+    // 底稿：摘掉对应 finaDs；该支付方式下没有明细了，整条剔除，避免提交空壳对象
+    payWaysTable.value = payWaysTable.value
+        .map((pw: any) =>
+            pw.id === row.pmWayId
+                ? { ...pw, finaDs: (pw.finaDs || []).filter((f: any) => f.id !== row.id) }
+                : pw,
+        )
+        .filter((pw: any) => (pw.finaDs || []).length > 0);
 };
 // 来源类型 → 明细数组字段名
 const PAY_WAYS_FIELD_MAP: Record<string, string> = {
@@ -519,12 +551,11 @@ const refreshSrcData = async () => {
         payWaysTable.value = payWays;
         detailTable.value = flattenToDetailRows(payWays).map((row: any) => {
             const old: any = oldRows.get(detailRowKey(row));
-            // 请款金额/已付金额等以最新数据为准；冲销三要素与行标识沿用旧行
+            // 请款金额/已付金额等以最新数据为准；冲销三要素沿用旧行
             // 匹配不到 = 源单新增的明细，冲销信息留空待填
             return old
                 ? {
                     ...row,
-                    uuid: old.uuid,
                     offsetPaidType: old.offsetPaidType,
                     offsetAmt: old.offsetAmt,
                     offsetDate: old.offsetDate,
@@ -626,8 +657,8 @@ const validateAll = async () => {
         focusFirstError(error as Record<string, any>);
         return false;
     }
-    // 更新冲销明细表
-    await refreshSrcData();
+    // // 更新冲销明细表
+    // await refreshSrcData();
 
     if (detailTable.value.length === 0) {
         ElMessage.error("暂无冲销明细数据！");
