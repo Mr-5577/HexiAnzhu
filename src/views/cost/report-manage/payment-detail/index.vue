@@ -194,7 +194,7 @@ const exportLoading = ref(false);
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     {
-        prop: "reqNo", label: "请款单号", width: 280, fixed: "left",
+        prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
         slots: { default: "reqNo" },
         onClick: (data) => {

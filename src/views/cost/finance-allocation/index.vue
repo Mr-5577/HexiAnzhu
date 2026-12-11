@@ -20,7 +20,7 @@
       </div>
       <vxe-editable-table ref="financeVxeTableRef" v-model="mainTableData" :columns="mainColumns" :rowKey="'uuid'"
         :readonly="true" :pagination="false" :expand-config="expandConfig">
-        <!-- 差额 -->
+        <!-- 总待分摊金额 -->
         <template #diffAmount="{ row }">
           <span :class="getDiffClass(getDiffAmount(row))">
             {{ formatThousandWithPlaces(getDiffAmount(row)) }}
@@ -332,15 +332,15 @@ const mainColumns = computed<TableColumnItem[]>(() => [
   { type: "expand", width: 40, slots: { content: 'expandContent' } },
   { type: "index", label: "序号", width: 60 },
   { prop: "payDesc", label: "摘要", minWidth: 200 },
-  { prop: "payWayName", label: "付款方式", width: 90 },
-  { prop: "bankName", label: "收款开户行", minWidth: 150 },
-  { prop: "accountName", label: "收款账户名", width: 150 },
-  { prop: "bankAccount", label: "收款账号", minWidth: 150 },
-  // 实际请款金额按净额展示 = 请款金额 − 已生效应付冲销（毛额 payAmt 仍用于差额与拆分计算）
-  { prop: "payAmtNet", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "payWayName", label: "支付方式", width: 90 },
+  { prop: "bankName", label: "收款方开户行", minWidth: 150 },
+  { prop: "accountName", label: "收款方账户名", width: 150 },
+  { prop: "bankAccount", label: "收款方账号", minWidth: 150 },
+  // 总应分摊金额按净额展示 = 请款金额 − 已生效应付冲销（毛额 payAmt 仍用于差额与拆分计算）
+  { prop: "payAmtNet", label: "总应分摊金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
   // 已付金额按净额展示，已取消「已付被冲销」列
   { prop: "totalPaidNet", label: "已付金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-  { slots: { default: 'diffAmount' }, label: "差额", width: 120 },
+  { slots: { default: 'diffAmount' }, label: "总待分摊金额", width: 120 },
 ]);
 
 // 子表格列配置
@@ -599,12 +599,12 @@ const validateData = () => {
     }
   }
 
-  // 明细校验通过后，再校验差额
+  // 明细校验通过后，再校验总待分摊金额
   for (const row of mainTableData.value) {
     const diff = toBig(getDiffAmount(row));
     if (!diff.isZero()) {
       ElMessage.warning(
-        `报销事项 "${row.payDesc || row.tenderNo || "未命名"}" 存在差额，请检查明细金额`,
+        `报销事项 "${row.payDesc || row.tenderNo || "未命名"}" 的总待分摊金额不为 0，请检查明细金额`,
       );
       return false;
     }
@@ -1018,8 +1018,9 @@ defineExpose({
   }
 
   .expand-table-wrapper {
-    padding: 8px 0;
-
+    background: #f7f9fc;
+    padding: 8px 8px 8px 30px;
+    box-sizing: border-box;
     // 拆分明细标题行 + 右侧「显示已冲销」开关
     .expand-head {
       display: flex;
@@ -1034,7 +1035,19 @@ defineExpose({
       font-weight: 500;
       color: #409eff;
       padding-left: 8px;
-      border-left: 3px solid #409eff;
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0px;
+        top: 55%;
+        transform: translateY(-50%);
+        width: 3px;
+        height: 13px;
+        background: #409eff;
+        border-radius: 4px;
+      }
 
       .offset-tip {
         margin-left: 8px;
