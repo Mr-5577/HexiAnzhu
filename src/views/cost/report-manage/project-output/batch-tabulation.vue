@@ -44,11 +44,11 @@
                     重置
                 </el-button>
                 <el-button type="primary" plain :loading="exportLoading" :disabled="selectedCount === 0"
-                    @click="handleExport" class="btn-export">
+                    @click="handleBatchExport" class="btn-export">
                     <el-icon>
                         <Download />
                     </el-icon>
-                    批量制表导出(封面/明细){{ selectedCount > 0 ? `（${selectedCount}）` : "" }}
+                    批量制表导出{{ selectedCount > 0 ? `（${selectedCount}）` : "" }}
                 </el-button>
             </template>
         </BaseSearchCard>
@@ -298,7 +298,7 @@ const doExportCover = async (rows: any[]) => {
 };
 
 /** 批量导出：把已勾选的合同全部出成封面（一份合同一张 sheet） */
-const handleExport = () => doExportCover(selectedRows.value);
+const handleBatchExport = () => doExportCover(selectedRows.value);
 
 /** 行内导出：只出当前这一份合同，包成单元素数组复用同一套逻辑 */
 const handleExportOne = (row: any) => doExportCover(row ? [row] : []);

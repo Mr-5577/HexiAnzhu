@@ -50,7 +50,6 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
-import { logApi } from "@/api/system/log-api";
 
 // Props
 interface Props {
@@ -117,7 +116,7 @@ const columns: any = computed(() => {
     { prop: "usedPayAmt", label: "已核销应付", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "canUseProdVal", label: "可用产值金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "canUsePayAmt", label: "可用应付金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
-    { prop: "archDate", label: "审批日期", width: 120 },
+    { prop: "archDate", label: "归档日期", width: 120 },
     { prop: "createName", label: "创建人", width: 120 },
   ]
   if (props.selectionMode === "single") {
@@ -230,9 +229,6 @@ watch(
   async (val) => {
     dialogVisible.value = val;
     if (val) {
-      logApi.getSysOperationLog().then((res) => {
-        console.log(res);
-      })
       handleReset();
     } else {
       selectedRows.value = [];

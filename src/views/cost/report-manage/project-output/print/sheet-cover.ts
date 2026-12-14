@@ -4,7 +4,7 @@ import type { CoverData } from "./types";
 
 /** 公文报表统一宋体 */
 const FONT = "宋体";
-/** 默认发包方（我方公司）；如按板块/项目不同，改为从接口取即可 */
+/** 默认发包方（我方公司） */
 const DEFAULT_PARTY_A = "四川锦熙隆建筑工程有限公司";
 
 /**

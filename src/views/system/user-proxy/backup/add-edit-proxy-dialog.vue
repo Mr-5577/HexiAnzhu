@@ -79,7 +79,7 @@ import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { userProxyApi } from "@/api/system/user-proxy-api.ts";
-import ChooseProxyBillDialog from "./choose-proxyBill-dialog.vue";
+import ChooseProxyBillDialog from "../choose-proxyBill-dialog.vue";
 import EmpCascader from "@/components/business/emp-cascader.vue";
 import { useAuthUserStore } from "@/stores/auth-user-store";
 import { userApi } from "@/api/system/user-api.ts";
