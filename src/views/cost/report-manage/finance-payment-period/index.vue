@@ -69,17 +69,7 @@
                     </el-icon>
                     <span>单位：{{ queryParams.unit }}</span>
                 </div> -->
-                <span class="control-label">科目层级</span>
-                <div class="level-btn-group">
-                    <el-button size="small" :type="expandLevel === 999 ? 'primary' : ''"
-                        @click="handleExpandLevel(999)">全部展开</el-button>
-                    <el-button size="small" :type="expandLevel === 0 ? 'primary' : ''"
-                        @click="handleExpandLevel(0)">全部收起</el-button>
-                    <el-button v-for="level in maxDepth" :key="level" size="small"
-                        :type="expandLevel === level ? 'primary' : ''" @click="handleExpandLevel(level)">
-                        {{ levelMap[level] || level + '级' }}
-                    </el-button>
-                </div>
+                <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
                 <!-- 单位切换 -->
                 <div class="unit-switch">
                     <span class="unit-label">单位</span>
@@ -115,7 +105,8 @@ import { PERMISSIONS } from '@/constants/permission.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { formatDateRange } from '@/utils/date-util.ts'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { calcMaxDepth, levelMap } from "@/utils/common.ts";
+import LevelControls from "@/components/business/level-controls.vue";
+import { useTreeExpand } from "@/composables/use-tree-expand";
 
 defineOptions({ name: 'finance-payment-period' })
 
@@ -148,9 +139,9 @@ const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])      // 存储板块列表（含"全部"）
 // 全部项目树
 const companyOptions = ref([])  // 当前板块下的公司
-const maxDepth = ref(0)
-const expandLevel = ref(1)
 const tableData = ref([])
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级），默认展开一级
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData, { initialLevel: 1 })
 const headerList = ref([])
 const tableLoading = ref(false)
 const exportLoading = ref(false)
@@ -172,27 +163,6 @@ const deci = computed(() => {
 
 
 // ---------- 展开层级变更 ----------
-const handleExpandLevel = (level: number) => {
-    if (!vxeTableRef.value) return
-    expandLevel.value = level
-    if (level === 999) {
-        vxeTableRef.value.expandAll()
-    } else if (level === 0) {
-        vxeTableRef.value.collapseAll()
-    } else {
-        vxeTableRef.value.expandToLevel(level)
-    }
-}
-
-const updateMaxDepth = () => {
-    const depth = calcMaxDepth(tableData.value)
-    maxDepth.value = Math.max(0, depth)
-    if (expandLevel.value > maxDepth.value && maxDepth.value > 0) {
-        expandLevel.value = 1
-    } else if (maxDepth.value === 0) {
-        expandLevel.value = 0
-    }
-}
 
 // 动态构建 columns
 const columns: any = computed(() => {
@@ -345,13 +315,8 @@ const getDataList = async () => {
             // 获取统计数据
             const summyData = getSummaryData(treeData, deci.value)
             summaryData.value = summyData
-            await nextTick()
-            updateMaxDepth()
-            if (maxDepth.value > 0) {
-                expandLevel.value = 1
-                await nextTick()
-                handleExpandLevel(1)
-            }
+            // 重算层级并默认展开一级
+            await resetExpand()
         }
     } catch (error) {
         console.error('获取列表失败:', error)
@@ -429,21 +394,6 @@ onMounted(async () => {
             .el-icon {
                 font-size: 14px;
             }
-        }
-
-        .control-label {
-            font-size: 14px;
-            font-weight: 500;
-            color: #4a5568;
-            white-space: nowrap;
-            user-select: none;
-        }
-
-        .level-btn-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
         }
 
         .unit-switch {

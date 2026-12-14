@@ -17,32 +17,36 @@
 
     <div class="content">
       <div class="left">
-        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
-          :loading="tableLoading" :treeConfig="treeConfig" :readonly="true" :pagination="false">
-          <!-- 管控方式 -->
-          <template #ctrlMode="{ row }">
-            <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
-              {{ getCtrlModeLabel(row.ctrlMode) }}
-            </el-tag>
-          </template>
-          <!-- 是否启用 -->
-          <template #status="{ row }">
-            <el-switch v-model="row.isEnabled" :active-value="true" :inactive-value="false" size="small"
-              :loading="enabledLoading" @change="handleEnabledChange(row)" />
-          </template>
-          <!-- 操作列 -->
-          <template #action="{ row }">
-            <el-button type="primary" link @click="handleAddSub(row)">
-              新增下级
-            </el-button>
-            <el-button link type="primary" @click="handleEdit(row)">
-              编辑
-            </el-button>
-            <el-button link type="danger" @click="handleDelete(row)">
-              删除
-            </el-button>
-          </template>
-        </vxe-editable-table>
+        <!-- 科目层级 -->
+        <LevelControls :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
+        <div class="table-wrap">
+          <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+            :loading="tableLoading" :treeConfig="treeConfig" :readonly="true" :pagination="false">
+            <!-- 管控方式 -->
+            <template #ctrlMode="{ row }">
+              <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
+                {{ getCtrlModeLabel(row.ctrlMode) }}
+              </el-tag>
+            </template>
+            <!-- 是否启用 -->
+            <template #status="{ row }">
+              <el-switch v-model="row.isEnabled" :active-value="true" :inactive-value="false" size="small"
+                :loading="enabledLoading" @change="handleEnabledChange(row)" />
+            </template>
+            <!-- 操作列 -->
+            <template #action="{ row }">
+              <el-button type="primary" link @click="handleAddSub(row)">
+                新增下级
+              </el-button>
+              <el-button link type="primary" @click="handleEdit(row)">
+                编辑
+              </el-button>
+              <el-button link type="danger" @click="handleDelete(row)">
+                删除
+              </el-button>
+            </template>
+          </vxe-editable-table>
+        </div>
       </div>
     </div>
 
@@ -61,9 +65,11 @@ import type {
   CostCategoryBaseNode,
 } from "@/types/cost/master-data/cost-category-type.ts";
 import AddEditBasicCategoryDialog from "./add-edit-basic-category-dialog.vue";
+import LevelControls from "@/components/business/level-controls.vue";
 import { buildTree } from "@/utils/tree";
 import { ctrlModeEnum } from "@/constants/master-data/enums.ts";
 import { confirmAction } from "@/utils/confirm-action.ts";
+import { useTreeExpand } from "@/composables/use-tree-expand";
 
 defineOptions({ name: "basic-cost-category" });
 
@@ -90,6 +96,9 @@ const tableData = ref<CostCategoryBase[]>([]);
 const tableLoading = ref(false);
 const enabledLoading = ref(false);
 const vxeTableRef = ref();
+
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级）
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData);
 
 // 弹窗相关
 const dialogVisible = ref(false);
@@ -127,6 +136,8 @@ const getBasicCostSubjectBaseList = async () => {
     const res = await costCategoryApi.getCostSubjectBaseList(queryParams.value);
     if (res.code === 200) {
       tableData.value = buildTree(res.data || []);
+      // 数据刷新后重算层级并默认收起
+      await resetExpand();
       if (tableData.value.length > 0) {
         emit("data-changed", true); // 通知父组件有数据
       } else {
@@ -284,6 +295,13 @@ defineExpose({
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 6px;
     overflow: hidden;
+
+    // 表格区：占满剩余高度，避免与层级条一起撑破父容器
+    .table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
   }
 }
 </style>

@@ -89,20 +89,7 @@
                     </el-icon>
                     <span>单位：{{ queryParams.unit }}</span>
                 </div> -->
-                <span class="control-label">科目层级</span>
-                <div class="level-btn-group">
-                    <el-button size="small" :type="expandLevel === 999 ? 'primary' : ''"
-                        @click="handleExpandLevel(999)">
-                        全部展开
-                    </el-button>
-                    <el-button size="small" :type="expandLevel === 0 ? 'primary' : ''" @click="handleExpandLevel(0)">
-                        全部收起
-                    </el-button>
-                    <el-button v-for="level in maxDepth" :key="level" size="small"
-                        :type="expandLevel === level ? 'primary' : ''" @click="handleExpandLevel(level)">
-                        {{ levelMap[level] || level + '级' }}
-                    </el-button>
-                </div>
+                <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
 
                 <!-- 单位切换 -->
                 <div class="unit-switch">
@@ -142,7 +129,8 @@ import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { calcMaxDepth, levelMap } from "@/utils/common.ts";
+import LevelControls from "@/components/business/level-controls.vue";
+import { useTreeExpand } from "@/composables/use-tree-expand";
 
 defineOptions({ name: "target-cost-payment-analysis" });
 
@@ -179,8 +167,11 @@ const tableData = ref([]);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
 
-const maxDepth = ref(0);
-const expandLevel = ref(1);
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级），默认展开一级
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData, {
+    initialLevel: 1,
+    emptyMessage: '暂无数据',
+});
 
 // 根据单位保留小数位数
 const deci = computed(() => {
@@ -376,34 +367,6 @@ const buildParams = () => {
     };
 };
 
-// 更新最大深度
-const updateMaxDepth = () => {
-    const depth = calcMaxDepth(tableData.value);
-    maxDepth.value = Math.max(0, depth);
-    // 如果当前选中的层级大于最大深度，修正为1
-    if (expandLevel.value > maxDepth.value && maxDepth.value > 0) {
-        expandLevel.value = 1;
-    } else if (maxDepth.value === 0) {
-        expandLevel.value = 0;
-    }
-};
-
-//  展开层级变更 
-const handleExpandLevel = (level: number) => {
-    if (!vxeTableRef.value) {
-        ElMessage.warning('暂无数据');
-        return;
-    }
-    expandLevel.value = level;
-    if (level === 999) {
-        vxeTableRef.value.expandAll();
-    } else if (level === 0) {
-        vxeTableRef.value.collapseAll();
-    } else {
-        vxeTableRef.value.expandToLevel(level);
-    }
-};
-
 // 获取列表数据
 const getDataList = async () => {
     tableData.value = [];
@@ -423,13 +386,8 @@ const getDataList = async () => {
             tableData.value = treeData;
 
             // 数据加载完成后，计算深度并默认展开第1级
-            await nextTick();
-            updateMaxDepth();
-            if (maxDepth.value > 0) {
-                expandLevel.value = 1;
-                await nextTick();
-                handleExpandLevel(1);
-            }
+            // 重算层级并默认展开一级
+            await resetExpand();
         }
     } catch (error) {
         console.error("获取数据失败:", error);
@@ -634,21 +592,6 @@ onMounted(async () => {
                 .el-icon {
                     font-size: 14px;
                 }
-            }
-
-            .control-label {
-                font-size: 14px;
-                font-weight: 500;
-                color: #4a5568;
-                white-space: nowrap;
-                user-select: none;
-            }
-
-            .level-btn-group {
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                flex-wrap: wrap;
             }
 
             .unit-switch {
