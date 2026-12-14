@@ -416,7 +416,9 @@ watch(dialogVisible, (val) => {
 
 <style lang="scss" scoped>
 .expand-table-wrapper {
-  padding: 8px 0;
+  background: #f7f9fc;
+  padding: 8px 8px 8px 30px;
+  box-sizing: border-box;
 
   .expand-title {
     font-size: 13px;

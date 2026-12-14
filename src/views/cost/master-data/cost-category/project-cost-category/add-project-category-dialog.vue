@@ -30,7 +30,6 @@ import BaseModal from "@/components/base/base-modal.vue";
 import type { CostCategoryBaseNode } from "@/types/cost/master-data/cost-category-type";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { buildTree } from "@/utils/tree";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 
 // Props
 interface Props {
