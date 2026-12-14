@@ -1,8 +1,8 @@
 <!-- 项目成本科目 编辑弹窗 -->
 <template>
-    <base-modal v-model="dialogVisible" title="编辑项目成本科目" width="700px" :top="'15vh'" :confirm-loading="submitLoading"
+    <base-modal v-model="dialogVisible" title="编辑项目成本科目" width="800px" :top="'15vh'" :confirm-loading="submitLoading"
         @confirm="handleSubmit" @close="handleClose">
-        <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
+        <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" label-position="right"
             style="padding: 12px 12px;">
             <el-row :gutter="24">
                 <el-col :span="12">
@@ -31,7 +31,12 @@
                     <el-form-item label="财务科目" prop="finaSubId" required>
                         <BaseEnumCascader v-model="formData.finaSubId" :options="finaSubOptions" value-key="id"
                             label-key="subName" children-key="children" :multiple="false" filterable clearable
-                            placeholder="请选择财务科目" width="100%" />
+                            placeholder="请选择财务科目" width="100%" @change="handleFinaSubChange" />
+                    </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                    <el-form-item label="财务科目编码" prop="finaSubCode">
+                        <el-input v-model="formData.finaSubCode" placeholder="" disabled style="width: 100%" />
                     </el-form-item>
                 </el-col>
                 <el-col :span="12">
@@ -94,6 +99,7 @@ const emit = defineEmits<{
 const dialogVisible = ref(props.modelValue);
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
+const finaSubFlatList = ref([]); // 财务科目平铺数据，用于反查编码
 const finaSubOptions = ref([]); // 财务科目选项
 
 // 表单数据
@@ -110,6 +116,7 @@ const formData = ref({
     allocRule: undefined,
     segId: undefined,
     finaSubId: undefined,
+    finaSubCode: "",
 });
 
 // 表单验证规则
@@ -146,6 +153,8 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
 const handleSeg = (val: number) => {
     // 清空费用科目相关信息
     formData.value.finaSubId = undefined;
+    formData.value.finaSubCode = "";
+    finaSubFlatList.value = []
     finaSubOptions.value = []
     if (val) {
         getFinaSubjectListBySegId(val)
@@ -158,12 +167,19 @@ const getFinaSubjectListBySegId = async (segId: number) => {
         const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
         if (res.code === 200) {
             const list = res.data || [];
+            finaSubFlatList.value = list;
             finaSubOptions.value = buildTree(list);
         }
     } catch (error) {
         console.error("获取费用科目失败:", error);
     }
 };
+// 选择财务科目时回填科目编码
+const handleFinaSubChange = (val: number) => {
+    const item = finaSubFlatList.value.find((i) => i.id === val);
+    formData.value.finaSubCode = item?.subCode || "";
+};
+
 // 关闭
 const handleClose = () => {
     formRef.value?.clearValidate();
@@ -216,7 +232,11 @@ const initData = async () => {
         allocRule: props.editData.allocRule || undefined,
         segId: props.editData.segId || undefined,
         finaSubId: props.editData.finaSubId || undefined,
+        finaSubCode: props.editData.finaSubCode || "",
     };
+    if(props.editData.finaSubId){
+        handleFinaSubChange(props.editData.finaSubId);
+    }
 };
 
 // 监听弹窗
