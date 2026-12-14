@@ -69,7 +69,14 @@
         <el-col :span="12">
           <el-form-item label="财务科目" prop="finaSubId" required>
             <BaseEnumCascader v-model="formData.finaSubId" :options="finaSubOptions" value-key="id" label-key="subName"
-              children-key="children" :multiple="false" filterable clearable placeholder="请选择财务科目" width="100%" />
+              children-key="children" :multiple="false" filterable clearable placeholder="请选择财务科目" width="100%"
+              @change="handleFinaSubChange" />
+          </el-form-item>
+        </el-col>
+
+        <el-col :span="12">
+          <el-form-item label="财务科目编码" prop="finaSubCode">
+            <el-input v-model="formData.finaSubCode" placeholder="" disabled style="width: 100%" />
           </el-form-item>
         </el-col>
 
@@ -136,6 +143,7 @@ const emit = defineEmits<{
 const dialogVisible = ref(props.modelValue);
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
+const finaSubFlatList = ref([]); // 财务科目平铺数据，用于反查编码
 const finaSubOptions = ref([]); // 财务科目选项
 // 树形选择器配置
 const treeSelectProps = {
@@ -168,6 +176,7 @@ const formData = ref<CostCategoryBaseSaveParams>({
   allocRule: null,
   segId: null,
   finaSubId: null, // 默认为 0
+  finaSubCode: "",
 });
 
 // 父级显示文本
@@ -314,6 +323,8 @@ const formRules: FormRules<CostCategoryBaseSaveParams> = {
 const handleSeg = (val: number) => {
   // 清空费用科目相关信息
   formData.value.finaSubId = null;
+  formData.value.finaSubCode = '';
+  finaSubFlatList.value = []
   finaSubOptions.value = []
   if (val) {
     getFinaSubjectListBySegId(val)
@@ -326,11 +337,17 @@ const getFinaSubjectListBySegId = async (segId: number) => {
     const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
     if (res.code === 200) {
       const list = res.data || [];
+      finaSubFlatList.value = list;
       finaSubOptions.value = buildTree(list);
     }
   } catch (error) {
     console.error("获取费用科目失败:", error);
   }
+};
+// 选择财务科目时回填科目编码
+const handleFinaSubChange = (val: number) => {
+  const item = finaSubFlatList.value.find((i) => i.id === val);
+  formData.value.finaSubCode = item?.subCode || "";
 };
 // 关闭
 const handleClose = () => {
@@ -378,6 +395,7 @@ const handleSubmit = async () => {
 };
 
 const initData = async () => {
+  finaSubFlatList.value = []
   finaSubOptions.value = []
   if (isEditMode.value && props.editData) {
     // 通过业务归属获取费用科目
@@ -398,6 +416,9 @@ const initData = async () => {
       segId: props.editData.segId || null,
       finaSubId: props.editData.finaSubId || null,
     };
+    if (props.editData.finaSubId) {
+      handleFinaSubChange(props.editData.finaSubId);
+    }
   } else {
     // 新增
     const pid = props.parentId ?? 0;
@@ -418,6 +439,7 @@ const initData = async () => {
       allocRule: null,
       segId: null,
       finaSubId: null,
+      finaSubCode: "",
     };
     formRef.value?.clearValidate();
   }

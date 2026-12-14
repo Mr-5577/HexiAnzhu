@@ -79,6 +79,7 @@ export interface CostCategoryBaseSaveParams {
   segId?: number;
   /** 财务科目 */
   finaSubId?: number;
+  [Key: string]: any;
 }
 
 /**
