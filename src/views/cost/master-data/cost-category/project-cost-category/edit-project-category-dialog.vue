@@ -151,29 +151,15 @@ const handleSeg = (val: number) => {
         getFinaSubjectListBySegId(val)
     }
 }
-// 地产(2)、建筑(7) 共用一套财务科目，选择其中任一板块时取两板块并集
-const SHARED_FINA_SUBJECT_SEG_IDS = [2, 7];
-
-// 获取业务板块下的费用科目 
+// 获取业务板块下的费用科目
 const getFinaSubjectListBySegId = async (segId: number) => {
     if (!segId) return;
-    // 地产/建筑取两板块并集，其余板块只取自身
-    const segIds = SHARED_FINA_SUBJECT_SEG_IDS.includes(segId)
-        ? SHARED_FINA_SUBJECT_SEG_IDS
-        : [segId];
     try {
-        const results = await Promise.all(
-            segIds.map((id) => dictionaryApi.getFinaSubjectList({ segId: id })),
-        );
-        // 两板块科目 id 一致，按 id 去重后即为并集
-        const list = [
-            ...new Map(
-                results
-                    .flatMap((res) => (res.code === 200 ? res.data || [] : []))
-                    .map((item) => [item.id, item]),
-            ).values(),
-        ];
-        finaSubOptions.value = buildTree(list);
+        const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
+        if (res.code === 200) {
+            const list = res.data || [];
+            finaSubOptions.value = buildTree(list);
+        }
     } catch (error) {
         console.error("获取费用科目失败:", error);
     }
