@@ -38,6 +38,7 @@ export interface CostCategoryBase {
   operDate: string | null;
   /** 删除标识：false-未删除，true-已删除 */
   isDel: boolean;
+  [key: string]: any;
 }
 
 /**
