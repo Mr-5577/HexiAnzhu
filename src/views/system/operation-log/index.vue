@@ -60,7 +60,6 @@ const getDataList = async () => {
     try {
         loading.value = true;
         const res = await logApi.getSysOperationLog();
-        console.log("获取操作日志成功:", res);
         if (res.code === 200) {
             tableData.value = res.data || [];
             total.value = res.data?.length || 0;
