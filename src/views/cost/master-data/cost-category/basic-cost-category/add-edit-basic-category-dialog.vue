@@ -2,7 +2,7 @@
 <template>
   <base-modal v-model="dialogVisible" :title="dialogTitle" width="800px" :top="'15vh'" :confirm-loading="submitLoading"
     @confirm="handleSubmit" @close="handleClose">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="90px" label-position="right"
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
       style="padding: 12px 12px;">
       <el-row :gutter="24">
 
