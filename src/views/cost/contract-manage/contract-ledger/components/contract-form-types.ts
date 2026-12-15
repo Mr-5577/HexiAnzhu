@@ -66,20 +66,6 @@ export interface ContractFormData {
   accountName: string;
   bankAccount: string;
   remark: string;
-
-  // ===== 印花税信息（纯展示）=====
-  /** 印花税税目 id */
-  stampSubId: number | null;
-  /** 印花税税目名称 */
-  stampSubName: string;
-  /** 印花税税率 */
-  stampSubRate: number | string | null;
-  /** 计税依据金额 */
-  stampAmt: number | null;
-  /** 印花税额 */
-  stampTax: number | null;
-  /** 归属期间 */
-  stampPeriod: string;
 }
 
 /** 组件 Props */

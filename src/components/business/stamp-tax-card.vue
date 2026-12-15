@@ -1,36 +1,29 @@
 <!-- ============ StampTaxCard 印花税信息卡片 ============ -->
 <!--
   字段固定：印花税税目 / 印花税率 / 计税依据 / 印花税额 / 归属期间
+  数据为列表（后端详情接口返回 stampList），每条对象含 stampSubName、stampSubRate、stampAmt、stampTax、stampPeriod
 
-  用法：<StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
+  用法：<StampTaxCard :data="stampList" v-model:collapsed="collapsedCards.stamptax" />
 -->
 <template>
   <FormCard :id="id" :icon="icon" :title="title" v-model:collapsed="collapsedInner">
-    <div class="stamp-tax-grid">
-      <div v-for="item in items" :key="item.label" class="stamp-tax-item">
-        <span class="label">{{ item.label }}</span>
-        <span class="value" :class="{ 'is-empty': item.value === '--', 'is-emphasis': item.emphasis }"
-          :title="item.value">
-          {{ item.value }}
-        </span>
-      </div>
-    </div>
+    <vxe-editable-table class="stamp-tax-table" :modelValue="tableData" :columns="columns" rowKey="_rowKey" readonly
+      :minHeight="120" :maxHeight="200" />
   </FormCard>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import FormCard from "@/components/base/base-form-card.vue";
-import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
-import { useDict } from "@/composables/use-dict";
-import { dictMapping } from "@/utils/dict-mapping";
+import VxeEditableTable, { type EditableColumn } from "@/components/base/vxe-editable-table.vue";
+import { formatThousandWithPlaces } from "@/utils/big-number";
 
 defineOptions({ name: "stamp-tax-card" });
 
 const props = withDefaults(
   defineProps<{
-    /** 数据源（字段见文件头注释） */
-    data?: Record<string, any>;
+    /** 印花税列表数据 */
+    data?: Record<string, any>[];
     /** 卡片锚点 id，配合悬浮定位栏使用 */
     id?: string;
     icon?: string;
@@ -39,7 +32,7 @@ const props = withDefaults(
     collapsed?: boolean;
   }>(),
   {
-    data: () => ({}),
+    data: () => [],
     id: "card-stamptax",
     icon: "🏷️",
     title: "印花税信息",
@@ -49,8 +42,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: "update:collapsed", val: boolean): void }>();
 
-// 印花税税目
-const stampDutyOption = computed(() => getDictList(dictMapping.stampDuty))
 // 父组件绑定了折叠状态就跟随，未绑定则内部自持
 const localCollapsed = ref(props.collapsed);
 watch(
@@ -65,73 +56,32 @@ const collapsedInner = computed({
   },
 });
 
-// ---- 数据字典 ----
-const { getDictList, loadDicts } = useDict(
-  [dictMapping.stampDuty],
+// 格式化金额：空值显示 --
+const formatAmount = (val: any) =>
+  val === null || val === undefined || val === "" ? "--" : formatThousandWithPlaces(val);
+
+// 格式化税率：空值显示 --
+const formatRate = (val: any) =>
+  val === null || val === undefined || val === "" ? "--" : `${val}%`;
+
+// 纯展示列配置
+const columns: EditableColumn[] = [
+  { type: "index", label: "序号", width: 60 },
+  { prop: "stampSubName", label: "印花税税目", minWidth: 140 },
+  { prop: "stampSubRate", label: "印花税率", minWidth: 130, formatter: (val) => formatRate(val) },
+  { prop: "stampAmt", label: "计税依据", minWidth: 130, formatter: (val) => formatAmount(val) },
+  { prop: "stampTax", label: "印花税额", minWidth: 130, formatter: (val) => formatAmount(val) },
+  { prop: "stampPeriod", label: "归属期间", minWidth: 140 },
+];
+
+// 补充行唯一键，避免后端行数据无 id 时 vxe 行 key 重复
+const tableData = computed(() =>
+  (Array.isArray(props.data) ? props.data : []).map((row, index) => ({
+    ...row,
+    _rowKey: index,
+  })),
 );
-
-const items = computed(() => {
-  const d = props.data;
-  return [
-    { label: "印花税税目", value: d.stampSubName || d.stampSubId || "--" },
-    { label: "印花税率", value: `${d.stampSubRate || 0}%` },
-    { label: "计税依据", value: d.stampAmt || '--' },
-    { label: "印花税额", value: formatThousandWithPlaces(d.stampTax), emphasis: true },
-    { label: "归属期间", value: d.stampPeriod || "--" },
-  ];
-});
-
-onMounted(() => {
-  loadDicts(); // 加载字典
-})
 </script>
 
 <style scoped lang="scss">
-.stamp-tax-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px 16px;
-  padding-bottom: 12px;
-}
-
-.stamp-tax-item {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-
-  .label {
-    flex-shrink: 0;
-    width: 74px;
-    padding-right: 12px;
-    font-size: 13px;
-    color: #4e5969;
-    white-space: nowrap;
-  }
-
-  .value {
-    flex: 1;
-    min-width: 0;
-    height: 32px;
-    line-height: 30px;
-    padding: 0 10px;
-    border: 1px solid #ebeef5;
-    border-radius: 4px;
-    background: #f7f8fa;
-    color: #1d2129;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    &.is-empty {
-      color: #c9cdd4;
-    }
-
-    &.is-emphasis {
-      color: #e6a23c;
-      font-weight: 600;
-    }
-  }
-}
 </style>

@@ -210,8 +210,8 @@
           </DetailTableCard>
         </FormCard>
 
-        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
-        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
+        <!-- ====== 卡片：印花税信息 ====== -->
+        <StampTaxCard :data="stampList" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片6：明细事项 ====== -->
         <FormCard id="card-process" v-show="showProcess" icon="📊" title="事项明细"
@@ -518,13 +518,6 @@ const initFormData = () => ({
   mainBldIds: [],
   mainBldNames: "",
   mainCompanyName: "",
-  // ===== 印花税信息（纯展示）=====
-  stampSubId: null,
-  stampSubName: "",
-  stampSubRate: null,
-  stampAmt: null,
-  stampTax: null,
-  stampPeriod: "",
 });
 
 const formData = ref(initFormData());
@@ -537,6 +530,8 @@ const priceColumns = createPriceColumns();
 const priceTable = ref([]);
 const annexContractFileList = ref([]);
 const annexFileList = ref([]);
+// 印花税列表
+const stampList = ref([]);
 
 const { addRow: addPrice, deleteRow: deletePrice } = useTableEditor(
   priceTable,
@@ -968,13 +963,6 @@ const buildSubmitParams = () => {
       supCmanTel: formData.value.supCmanTel || "",
       supCmanJob: formData.value.supCmanJob || "",
       remark: formData.value.remark || "",
-      // 印花税信息
-      stampSubId: formData.value.stampSubId,
-      stampSubName: formData.value.stampSubName,
-      stampSubRate: formData.value.stampSubRate,
-      stampAmt: formData.value.stampAmt,
-      stampTax: formData.value.stampTax,
-      stampPeriod: formData.value.stampPeriod,
     },
     addProcesses: formData.value.addType == 1 ? tableList.value : [],
     billPrices: priceTable.value,
@@ -1249,7 +1237,7 @@ const getSupplementContractDetail = async () => {
   try {
     const res = await supplementContractApi.getSupplementContractById(conAddId.value);
     if (res.code === 200 && res.data) {
-      const { conMain, bill, conAdd, conAddExt, addProcesses, billPrices, flowList, flowBase, annexList, annexContractList = [], cstM } = res.data;
+      const { conMain, bill, conAdd, conAddExt, addProcesses, billPrices, flowList, flowBase, annexList, annexContractList = [], stampList = [], cstM } = res.data;
       cstMData.value = { ...cstMData.value, ...cstM };
       billData.value = { ...billData.value, ...bill };
       conMainData.value = { ...conMainData.value, ...conMain }
@@ -1303,14 +1291,9 @@ const getSupplementContractDetail = async () => {
         bankName: conAdd.bankName,
         accountName: conAdd.accountName,
         bankAccount: conAdd.bankAccount,
-        // ===== 印花税信息（纯展示）=====
-        stampSubId: conAddExt?.stampSubId ?? null,
-        stampSubName: conAddExt?.stampSubName || "",
-        stampSubRate: conAddExt?.stampSubRate ?? null,
-        stampAmt: conAddExt?.stampAmt ?? null,
-        stampTax: conAddExt?.stampTax ?? null,
-        stampPeriod: conAddExt?.stampPeriod || "",
       };
+      // 印花税列表
+      stampList.value = stampList || [];
       tableList.value = addProcesses?.map((item: any) => ({
         ...item,
         uuid: uuidv4(),

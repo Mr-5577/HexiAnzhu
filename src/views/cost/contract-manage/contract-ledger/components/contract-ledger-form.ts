@@ -161,13 +161,6 @@ export function useContractForm(
     accountName: "",
     bankAccount: "",
     remark: "",
-    // ===== 印花税信息（纯展示）=====
-    stampSubId: null,
-    stampSubName: "",
-    stampSubRate: null,
-    stampAmt: null,
-    stampTax: null,
-    stampPeriod: "",
   });
 
   const formData = ref<ContractFormData>(initFormData());
@@ -197,6 +190,8 @@ export function useContractForm(
   const supplierOptions = ref<any[]>([]);
   const annexContractFileList = ref<any[]>([]);
   const annexFileList = ref<any[]>([]);
+  // 印花税列表
+  const stampList = ref<any[]>([]);
   const paymentTypeOptions = ref<any[]>([]);
   const empTreeOptions = ref<any[]>([]);
 
@@ -323,10 +318,9 @@ export function useContractForm(
   );
 
   // ---- 数据字典 ----
-  const { getDictList, loadDicts } = useDict(
-    [dictMapping.paymentType],
-    { treeDictCodes: [] },
-  );
+  const { getDictList, loadDicts } = useDict([dictMapping.paymentType], {
+    treeDictCodes: [],
+  });
 
   const JIAN_AN_CODE = "2";
 
@@ -473,7 +467,7 @@ export function useContractForm(
       formData.value.supName = newData[0].supName || "";
       formData.value.supCmanName = newData[0].supCmanName;
       getSupplierContactAndBank(formData.value.supId);
-      
+
       // if (formData.value.projId !== newData[0].projId) {
       //   await changeProject(newData[0].projId);
       // }
@@ -494,10 +488,10 @@ export function useContractForm(
     if (data && data.length > 0) {
       let newData = data || [];
       // if (formData.value.supId != newData[0].id) {
-        // ...带出电话/身份证/职务/银行信息
-        getSupplierContactAndBank(newData[0].id);
-        formData.value.supId = newData[0].id;
-        formData.value.supName = newData[0].supName || "";
+      // ...带出电话/身份证/职务/银行信息
+      getSupplierContactAndBank(newData[0].id);
+      formData.value.supId = newData[0].id;
+      formData.value.supName = newData[0].supName || "";
       // }
     }
   };
@@ -542,9 +536,9 @@ export function useContractForm(
       formData.value.bidAmount = newData[0].bidAmount;
       formData.value.conTypeId = newData[0].conTypeId;
       // if (formData.value.supId != newData[0].supId) {
-        formData.value.supId = newData[0].supId;
-        formData.value.supName = newData[0].supName || "";
-        getSupplierContactAndBank(formData.value.supId);
+      formData.value.supId = newData[0].supId;
+      formData.value.supName = newData[0].supName || "";
+      getSupplierContactAndBank(formData.value.supId);
       // }
     }
     awardItemDialogVisible.value = false;
@@ -743,13 +737,6 @@ export function useContractForm(
         accountName: formData.value.accountName,
         bankAccount: formData.value.bankAccount,
         remark: formData.value.remark,
-        // 印花税信息
-        stampSubId: formData.value.stampSubId,
-        stampSubName: formData.value.stampSubName,
-        stampSubRate: formData.value.stampSubRate,
-        stampAmt: formData.value.stampAmt,
-        stampTax: formData.value.stampTax,
-        stampPeriod: formData.value.stampPeriod,
       },
       billPrices: priceTable.value,
       billPayrates: showPayrate.value === true ? payrateTable.value : [],
@@ -831,13 +818,6 @@ export function useContractForm(
       accountName: conMainExt?.accountName || "",
       bankAccount: conMainExt?.bankAccount || "",
       remark: conMainExt?.remark || "",
-      // ===== 印花税信息（纯展示）=====
-      stampSubId: conMainExt?.stampSubId ?? null,
-      stampSubName: conMainExt?.stampSubName || "",
-      stampSubRate: conMainExt?.stampSubRate ?? null,
-      stampAmt: conMainExt?.stampAmt ?? null,
-      stampTax: conMainExt?.stampTax ?? null,
-      stampPeriod: conMainExt?.stampPeriod || "",
     };
   };
 
@@ -932,6 +912,7 @@ export function useContractForm(
           billPrices = [],
           annexList,
           annexContractList,
+          stampList = [],
           cstM,
         } = res.data;
         cstMData.value = { ...cstMData.value, ...cstM };
@@ -951,6 +932,8 @@ export function useContractForm(
           billData.value,
           flowBaseData.value,
         );
+        // 印花税列表
+        stampList.value = stampList || [];
         console.log("conMain.value", conMain);
         console.log("formData.value", formData.value);
         formData.value.projName = conMain?.projName;
@@ -1184,10 +1167,7 @@ export function useContractForm(
       message: "确定要作废吗？",
       successMessage: "作废成功",
       errorMessage: false,
-      action: () =>
-        contractLedgerApi.voidContractLedger(
-          formData.value.id,
-        ),
+      action: () => contractLedgerApi.voidContractLedger(formData.value.id),
       onSuccess: () => {
         goBack();
       },
@@ -1342,6 +1322,8 @@ export function useContractForm(
     // 附件
     annexContractFileList,
     annexFileList,
+    // 印花税列表
+    stampList,
     handleUploadOtherSuccess,
     handleUploadConSuccess,
     isJianAn,
