@@ -120,7 +120,7 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <!-- 产值申报方式是：按进度确认时展示 -->
+            <!-- 产值申报方式是：按进度确认时展示，=== 当前款项类型纯前端控制，不传入数据库，仅作为“合同产值”列表的筛选=== -->
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6" v-if="formData.payMethod == 1">
               <el-form-item label="款项类型" required>
                 <el-select v-model="cust_pay_type" placeholder="请选择" style="width: 100%" :disabled="isReadonly">
@@ -1511,21 +1511,32 @@ const loadDetail = async () => {
     formData.value.selfSupplyType = prodVal.materialType;
     formData.value.taxRate = conMain.taxRate;
 
-    cust_pay_type.value = undefined; // 初始化为全部
-    let defaultList: any = [{ label: '全部', value: 'all' }];
     nonSelfSupplyTable.value = billPayrates?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
+    let defaultList: any = [{ label: '全部', value: 'all' }];
+    let hasProgressType = false;
+    let hasAcceptType = false;
     billPayrates?.forEach(el => {
       if (el.payTypeId == PROGRESS_PAY_TYPE) {
+        hasProgressType = true;
         // 进度款 2062
         defaultList.push({ label: '进度款', value: PROGRESS_PAY_TYPE })
       }
       if (el.payTypeId == ACCEPT_PAY_TYPE) {
+        hasAcceptType = true;
         // 验收款 2063
         defaultList.push({ label: '验收款', value: ACCEPT_PAY_TYPE })
       }
     });
     // 保存款项类型
     payTypeList.value = defaultList;
+    // 款项类型筛选默认值：回显数据只有一种类型时自动选中该类型，否则为「全部」
+    if (hasProgressType && !hasAcceptType) {
+      cust_pay_type.value = PROGRESS_PAY_TYPE;
+    } else if (!hasProgressType && hasAcceptType) {
+      cust_pay_type.value = ACCEPT_PAY_TYPE;
+    } else {
+      cust_pay_type.value = 'all';
+    }
 
     if (formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1) {
       materialTable.value = billMaterials?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
