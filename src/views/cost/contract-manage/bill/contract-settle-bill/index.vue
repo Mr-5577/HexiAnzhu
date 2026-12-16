@@ -138,8 +138,15 @@ const tableColumns = [
     { prop: "projName", label: "项目", minWidth: 120, fixed: "left" },
     { prop: "bizTitle", label: "标题", minWidth: 180, fixed: "left" },
     { prop: "bizNo", label: "结算单号", minWidth: 200, fixed: "left" },
+    {
+        prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left",
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            // 查看台账详情
+            viewLedgerDetail(data)
+        },
+    },
     { prop: "conName", label: "合同名称", minWidth: 180 },
-    { prop: "conSysNo", label: "合同编号", minWidth: 200 },
     { prop: "supName", label: "供应商名称", minWidth: 180 },
     { prop: "companyName", label: "甲方签约公司", minWidth: 180 },
     { prop: "majorName", label: "生产专业", width: 100 },
@@ -187,7 +194,20 @@ const tableColumns = [
     { prop: "createDate", label: "创建时间", width: 150 },
     { label: "操作", width: 140, slots: { default: "action" }, fixed: "right" },
 ];
-
+// 查看合同台账详情
+const viewLedgerDetail = ({ conId }) => {
+    if (!conId) {
+        ElMessage.warning("合同id为空，无法查看详情");
+        return
+    };
+    router.push({
+        path: "/con/contract-ledger/main",
+        query: {
+            conId: conId,
+            tab: "basic",
+        },
+    });
+}
 const buildParams = () => {
     const { createDate, finalSettleDate, ...rest } = queryParams.value;
     const params = {
@@ -294,15 +314,15 @@ const handleDetail = async ({ id }) => {
 // 删除
 const handleDelete = async ({ id }) => {
     await confirmAction({
-      message: "确定删除该数据吗？",
-      successMessage: "删除成功",
-      errorMessage: false,
-      action: () => contractSettleApi.delSettle(id),
-      onSuccess: () => {
-        resetPagination();
-        getDataList();
-      },
-      onException: (error) => console.error("删除失败:", error),
+        message: "确定删除该数据吗？",
+        successMessage: "删除成功",
+        errorMessage: false,
+        action: () => contractSettleApi.delSettle(id),
+        onSuccess: () => {
+            resetPagination();
+            getDataList();
+        },
+        onException: (error) => console.error("删除失败:", error),
     });
 };
 // 板块切换

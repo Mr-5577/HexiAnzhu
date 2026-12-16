@@ -296,7 +296,6 @@ const handleBookDetail = (row: HConMain) => {
     path: "/con/contract-ledger/main",
     query: {
       conId: row.id,
-      projId: row.projId,
       tab: "basic",
     },
   });

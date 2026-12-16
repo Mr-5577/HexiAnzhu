@@ -243,6 +243,7 @@ const getConInfo = async () => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
+      projId.value = conMain.projId; // 保存合同所属项目ID
       conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, conMain.conTypeId);
     }
   } catch (error) {
@@ -252,18 +253,11 @@ const getConInfo = async () => {
 
 // 同步路由参数
 const syncRouteState = () => {
-  console.log("同步路由参数:", route.query);
   conId.value = route.query.conId ? Number(route.query.conId) : null;
-  projId.value = route.query.projId ? Number(route.query.projId) : null;
-
   activeTab.value = getInitialTab();
   // 获取合同信息
   getConInfo();
 };
-
-// watch(() => [route.query.conId, route.query.projId], syncRouteState, {
-//   immediate: true,
-// });
 
 onMounted(async () => {
   await getConTypeList();

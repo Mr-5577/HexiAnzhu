@@ -35,13 +35,13 @@
         <div class="table-wrapper" ref="tableWrapperRef">
             <vxe-grid ref="gridRef" v-bind="gridOptions" :data="internalData" :columns="computedColumns"
                 :loading="loading" :row-config="rowConfig" :tree-config="treeConfig" :edit-config="editConfig"
-                :checkbox-config="computedCheckboxConfig" :radio-config="radioConfig"
-                :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
-                :min-height="minHeight" :max-height="maxHeight" :column-config="columnConfig"
-                :header-cell-config="headerCellConfig" :cell-config="cellConfig" :footer-cell-config="footerCellConfig"
-                :edit-rules="computedEditRules" @checkbox-change="handleCheckboxChange"
-                @checkbox-all="handleCheckboxAll" @radio-change="handleRadioChange" @edit-actived="handleEditActived"
-                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
+                :checkbox-config="computedCheckboxConfig" :radio-config="radioConfig" :tooltip-config="tooltipConfig"
+                :scroll-y="scrollYConfig" :height="computedHeight" :min-height="minHeight" :max-height="maxHeight"
+                :column-config="columnConfig" :header-cell-config="headerCellConfig" :cell-config="cellConfig"
+                :footer-cell-config="footerCellConfig" :edit-rules="computedEditRules"
+                @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
+                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
+                @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -81,6 +81,7 @@ import { ElMessage } from "element-plus";
 /** 直接取 vxe 官方属性类型，随版本升级自动同步，避免手写选项遗漏 */
 type CheckboxConfig = NonNullable<VxeGridProps["checkboxConfig"]>;
 type RadioConfig = NonNullable<VxeGridProps["radioConfig"]>;
+type ToolbarConfig = NonNullable<VxeGridProps["toolbarConfig"]>;
 
 // ===================== 类型定义 =====================
 export interface HeaderTipConfig {
@@ -275,6 +276,12 @@ interface Props {
     checkboxConfig?: CheckboxConfig;
     /** 单选框配置，透传 vxe radio-config */
     radioConfig?: RadioConfig;
+    /**
+     * 工具栏配置，透传 vxe toolbar-config（custom / size / slots 等）
+     * 默认 undefined 不渲染工具栏；需要"自定义列"等工具栏按钮时由父组件按需传入
+     * @example :toolbar-config="{ size: 'small', custom: true }"
+     */
+    toolbarConfig?: ToolbarConfig;
     /** 表头单元格配置 */
     headerCellConfig?: {
         height?: number;
@@ -797,6 +804,8 @@ const gridOptions = computed<VxeGridProps>(() => ({
     showOverflow: true, // 全局开启内容溢出显示 tooltip
     showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
     keepSource: false,
+    // 工具栏配置：默认 undefined 不显示，由父组件按需传入（透传 vxe toolbar-config）
+    toolbarConfig: props.toolbarConfig,
     // 合计行配置
     showFooter: props.showFooter,
     footerData:

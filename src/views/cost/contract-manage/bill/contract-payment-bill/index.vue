@@ -172,7 +172,14 @@ const tableColumns: TableColumnItem[] = [
    { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
    { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
    { prop: "bizNo", label: "付款单号", minWidth: 200, fixed: "left" },
-   { prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left" },
+   {
+      prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left",
+      clickable: true, // 点击单元格触发 onClick 事件
+      onClick: (data) => {
+         // 查看台账详情
+         viewLedgerDetail(data)
+      },
+   },
    { prop: "supName", label: "供应商名称", minWidth: 150 },
    { prop: "conTypeName", label: "合同分类", minWidth: 150 },
    { prop: 'reqTypeName', label: "请款类型", width: 90 },
@@ -188,7 +195,20 @@ const tableColumns: TableColumnItem[] = [
    { prop: "createDate", label: "创建时间", minWidth: 150 },
    { prop: "action", label: "操作", width: 150, fixed: "right", slots: { default: "action" } },
 ];
-
+// 查看合同台账详情
+const viewLedgerDetail = ({ conId }) => {
+   if (!conId) {
+      ElMessage.warning("合同id为空，无法查看详情");
+      return
+   };
+   router.push({
+      path: "/con/contract-ledger/main",
+      query: {
+         conId: conId,
+         tab: "basic",
+      },
+   });
+}
 // 初始化数据字典
 const { getDictList, loadDicts } = useDict(
    [dictMapping.paymentType],
