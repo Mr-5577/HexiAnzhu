@@ -11,7 +11,7 @@ export const cumulativeDataApi = {
    * @returns
    */
   getSettleData: (data: { conId: number; typeList: number[] }) => {
-    return http.formPost("/con/settleData", data);
+    return http.post("/con/settleData", data);
   },
   /**
    * @name 读取合同累计数据（产值、应付、请款、已付、欠款、扣款、已扣、变更、签证）
@@ -29,7 +29,7 @@ export const cumulativeDataApi = {
     isSaveCache?: boolean;
     excludeBillIds?: number[];
   }) => {
-    return http.formPost("/con/accum", data);
+    return http.post("/con/accum", data);
   },
   /**
    * @name 读取合同分款项类型的应付、已付统计

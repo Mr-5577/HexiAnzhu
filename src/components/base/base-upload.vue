@@ -25,7 +25,7 @@ import { ref, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import type { UploadFile, UploadProps } from "element-plus";
 import { getApiBaseUrl } from "@/utils/config";
-import { buildFileUrl } from "@/utils/file-path-util";
+import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util";
 
 // 附件信息接口
 interface AnnexInfo {
@@ -155,7 +155,7 @@ const internalFileList = computed(() => {
 
 // 上传前校验
 const handleBeforeUpload: UploadProps["beforeUpload"] = (file) => {
-  console.log("handleBeforeUpload", file);
+  // console.log("handleBeforeUpload", file);
   // 检查数量限制
   const successFiles = props.fileList.filter((f) => f.id);
   if (successFiles.length >= props.limit) {
@@ -241,7 +241,7 @@ const handleError: UploadProps["onError"] = (_, file) => {
 
 // 移除文件
 const handleRemove: UploadProps["onRemove"] = (file, fileData) => {
-  console.log("handleRemove", file, fileData);
+  // console.log("handleRemove", file, fileData);
   if (props.disabled) {
     ElMessage.warning("当前处于禁用状态，无法删除文件");
     return;
@@ -260,14 +260,24 @@ const handleRemove: UploadProps["onRemove"] = (file, fileData) => {
 
 // 预览文件
 const handlePreview: UploadProps["onPreview"] = (file: any) => {
-  console.log("handlePreview", file);
-  if(!file?.annexPath) {
+  // console.log("handlePreview", file);
+  if (!file?.annexPath) {
     ElMessage.warning("文件路径不存在，无法预览");
     return;
   }
-  const url = buildFileUrl(file.annexPath);
-  // 直接在新窗口打开
-  window.open(url, "_blank");
+  // 直接打开文件地址
+  window.open(buildFileUrl(file.annexPath), "_blank");
+  // 判断文件是否走在线预览服务，其余文件直接打开原始地址
+  // if (isOnlinePreview(file.annexPath)) {
+  //   const previewUrl = buildPreviewUrl(file.annexPath);
+  //   if (!previewUrl) {
+  //     ElMessage.warning("文件路径不存在，无法预览");
+  //     return;
+  //   }
+  //   window.open(previewUrl, "_blank");
+  // } else {
+  //   window.open(buildFileUrl(file.annexPath), "_blank");
+  // }
 };
 
 // 超出数量限制

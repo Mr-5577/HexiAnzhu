@@ -1,9 +1,10 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import dayjs from "dayjs";
 import { toBig } from "@/utils/big-number";
 import { buildCoverSheet } from "./sheet-cover";
 import { buildSheetName } from "./sheet-name";
-import type { CoverData } from "./types";
+import type { AmountType, CoverData } from "./types";
 
 /** 列表单位换算成「元的倍数」：封面/明细一律按元出纸 */
 const UNIT_FACTOR: Record<string, number> = {
@@ -18,22 +19,20 @@ const toYuan = (value: any, factor: number): number => {
   return Number(toBig(num).times(factor).toFixed(2));
 };
 
-/** 2026-12 → 2026年12月 */
-const toMonthText = (endMonth?: string): string => {
-  if (!endMonth) return "";
-  const [year, month] = String(endMonth).split("-");
-  if (!year || !month) return String(endMonth);
-  return `${year}年${Number(month)}月`;
-};
-
 export interface CoverExportOptions {
   /** 列表单位（'万元' | '元'），用于换算成元 */
   unit?: string;
-  /** 产值审批期间（YYYY-MM），用于封面的合同名称后缀 */
+  /** 产值审批期间（yyyy-MM），派生「2026年12月」样式的期间文字，用于封面/明细 */
   endMonth?: string;
+  /** 出表金额类型：1-产值（默认） 2-应付，仅影响明细表数值列 */
+  amountType?: AmountType;
   /** 下载文件名（不含扩展名） */
   fileName?: string;
 }
+
+/** 期间文字：yyyy-MM → 2026年12月；无期间返回空串 */
+export const toPeriodText = (endMonth?: string): string =>
+  endMonth ? dayjs(endMonth).format("YYYY年M月") : "";
 
 /**
  * 列表行 → 封面数据
@@ -44,6 +43,7 @@ export interface CoverExportOptions {
  *
  * 字段对应关系：
  *   projName          → 标题里的项目名称（取每一行自己的 projName，多项目混合导出不会串）
+ *   compName          → 发包方（列表行自带，每行动态取值）
  *   supName           → 供货方
  *   conName/conSysNo  → 合同名称 / 合同编号
  *   conAmt            → 合同金额
@@ -59,11 +59,12 @@ export const toCoverData = (
   const factor = UNIT_FACTOR[options.unit || "元"] ?? 1;
   return {
     projName: row?.projName || "", // 项目名称
+    compName: row?.compName, // 发包方名称（列表 compName，动态生成）
     supName: row?.supName, // 供应商名称
     conName: row?.conName, // 合同名称
     conSysNo: row?.conSysNo, // 合同系统号
+    periodText: toPeriodText(options.endMonth), // 产值期间文字
     conAmt: toYuan(row?.conAmt, factor), // 合同金额
-    periodText: toMonthText(options.endMonth), // 产值审批期间（2026-12 → 2026年12月）
     lastMonthAmt: toYuan(row?.lastMonthProdVal, factor), // 截止上月累计产值
     curMonthAmt: toYuan(row?.curMonthProdVal, factor), // 本月产值
     totalAmt: toYuan(row?.curMonthTotalProdVal, factor), // 截止本月累计产值
