@@ -91,6 +91,9 @@ export interface MaterialRecvSumGroup {
   items: MaterialRecvSumItem[];
 }
 
+/** 出表金额类型：1-产值 2-应付（明细表数值列随类型切换） */
+export type AmountType = 1 | 2;
+
 /** 明细 sheet 数据：上下文取列表行，groups 为接口返回的分组数据 */
 export interface DetailSheetData {
   /** 合同名称 */
@@ -101,6 +104,8 @@ export interface DetailSheetData {
   periodText?: string;
   /** 供应商名称 */
   supName?: string;
+  /** 金额类型：1-产值  2-应付 ，默认产值 */
+  amountType?: AmountType;
   /** 分组数据（班组 → 明细行） */
   groups?: MaterialRecvSumGroup[];
 }

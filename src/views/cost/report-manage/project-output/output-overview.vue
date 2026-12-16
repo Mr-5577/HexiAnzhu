@@ -12,8 +12,8 @@
                     </el-form-item>
 
                     <el-form-item label="项目名称" prop="projId">
-                        <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="220" :link-seg="true"
-                            :seg-ids="projLinkSegId" @change="handleSearch" />
+                        <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="'220px'"
+                            :link-seg="true" :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="合同分类" prop="conTypeIdList">
@@ -28,19 +28,19 @@
 
                     <el-form-item label="归档月份" prop="archMonth">
                         <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
-                            style="width: 220px" @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
+                            @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="产值申报月份" prop="prodValMonth">
                         <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
-                            style="width: 220px" @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
+                            @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum"
-                            placeholder="请选择产值确认方式" :width="'220px'" @change="handleSearch" />
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="单位" prop="unit">

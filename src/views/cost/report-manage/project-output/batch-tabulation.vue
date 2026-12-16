@@ -4,7 +4,7 @@
         <!-- 查询卡片 -->
         <BaseSearchCard>
             <template #form>
-                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px" class="search-form">
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
                         <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
@@ -53,13 +53,21 @@
                     </el-icon>
                     重置
                 </el-button>
-                <el-button type="primary" plain :loading="exportLoading" :disabled="selectedCount === 0"
-                    @click="handleBatchExport" class="btn-export">
-                    <el-icon>
-                        <Download />
-                    </el-icon>
-                    批量制表导出{{ selectedCount > 0 ? `（${selectedCount}）` : "" }}
-                </el-button>
+                <!-- 批量制表导出：下拉选择金额类型（导出格式，非查询条件），点击菜单项即开始导出 -->
+                <el-dropdown @command="handleBatchExport" :disabled="selectedCount === 0">
+                    <el-button type="primary" plain :loading="exportLoading" class="btn-export">
+                        批量制表导出{{ selectedCount > 0 ? `（${selectedCount}）` : "" }}
+                        <el-icon class="export-caret">
+                            <ArrowDown />
+                        </el-icon>
+                    </el-button>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item :command="1">按产值制表</el-dropdown-item>
+                            <el-dropdown-item :command="2">按应付制表</el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
             </template>
         </BaseSearchCard>
 
@@ -70,7 +78,21 @@
                 :current-page="currentPage" :cross-page-selection="true" @selection-change="handleSelectionChange"
                 @pagination-change="handlePaginationChange">
                 <template #actions="{ row }">
-                    <el-button link type="primary" @click="handleExportOne(row)">制表导出</el-button>
+                    <!-- 行内导出与批量导出共用同一套下拉：选择金额类型后立即导出当前合同 -->
+                    <el-dropdown @command="(type: AmountType) => handleExportOne(row, type)">
+                        <el-button link type="primary">
+                            制表导出
+                            <el-icon>
+                                <ArrowDown />
+                            </el-icon>
+                        </el-button>
+                        <template #dropdown>
+                            <el-dropdown-menu>
+                                <el-dropdown-item :command="1">按产值制表</el-dropdown-item>
+                                <el-dropdown-item :command="2">按应付制表</el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
                 </template>
             </vxe-editable-table>
         </div>
@@ -79,7 +101,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
-import { Download, Refresh, Search } from "@element-plus/icons-vue";
+import { ArrowDown, Refresh, Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import { ElMessage } from "element-plus";
 import { formatThousandWithPlaces } from "@/utils/big-number";
@@ -92,6 +114,7 @@ import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import { PayTypeEnum } from "@/constants/contract-manage/enums";
+import type { AmountType } from "./print/types";
 
 defineOptions({ name: "batch-tabulation" });
 
@@ -108,7 +131,7 @@ const queryParams = ref({
     projId: undefined as number | undefined,
     conTypeIdList: [] as number[],
     prodValMonth: dayjs().format("YYYY-MM"), // 产值审批期间（单月 yyyy-MM），至上月/本月/至本月的切分依据
-    payMethod: 1,   // 产值确认方式：1-按进度 2-按材料到货
+    payMethod: 2,   // 产值确认方式：1-按进度 2-按材料到货
     unit: "元",
     keyWord: undefined,
 });
@@ -267,7 +290,7 @@ const handleReset = () => {
     queryParams.value.conTypeIdList = [];
     // 5. 产值审批期间 → 当前月
     queryParams.value.prodValMonth = dayjs().format("YYYY-MM");
-    queryParams.value.payMethod = 1; // 默认按进度确认
+    queryParams.value.payMethod = 2; // 默认材料到货确认
     setDefaultConType();
     // 5. 已选合同 → 清空
     clearSelection();
@@ -280,9 +303,10 @@ const handleReset = () => {
  * 生成下载文件名：产值制表_{期间}_{份数}份
  * 期间取当前日期（YYYY-MM-DD），份数取本次制表的合同数
  */
-const buildFileName = (count: number) => {
+const buildFileName = (count: number, amountType: AmountType = 1) => {
     const period = dayjs().format("YYYY-MM-DD");
-    return `产值制表_${period}_${count}份`;
+    const amountTypeText = amountType === 1 ? "产值" : "应付";
+    return `${amountTypeText}制表_${period}_${count}份`;
 };
 
 /**
@@ -327,8 +351,9 @@ const fetchDetailGroups = async (row: any): Promise<any[]> => {
  * 封面一律按「元」出纸，换算在 toCoverData 里做；明细金额由明细接口按元返回，不做换算。
  *
  * @param rows 需要出表的合同行：批量导出传已勾选集合，行内导出传单个合同
+ * @param amountType 金额类型：1-产值 2-应付（由导出下拉菜单选择传入，默认产值）
  */
-const doExportContracts = async (rows: any[]) => {
+const doExportContracts = async (rows: any[], amountType: AmountType = 1) => {
     // ① 没有选中任何合同，直接提示返回
     if (!rows || rows.length === 0) {
         ElMessage.warning("请先勾选需要打印的合同");
@@ -346,6 +371,8 @@ const doExportContracts = async (rows: any[]) => {
             unit: queryParams.value.unit,
             // 出表上下文的产值期间 = 所选产值审批期间（封面/明细的期间文字由它派生）
             endMonth: queryParams.value.prodValMonth,
+            // 金额类型：决定明细表数值列（1=产值，2=应付）
+            amountType: amountType,
         };
         if (rows.length === 1) {
             // 单份合同：直接下载一个 xlsx（封面 + 明细）
@@ -354,7 +381,7 @@ const doExportContracts = async (rows: any[]) => {
             // 多份合同：每个合同一个 xlsx，统一打进 zip
             await exportContractsZip(rows, groupsList, {
                 ...options,
-                fileName: buildFileName(rows.length),
+                fileName: buildFileName(rows.length, amountType),
             });
         }
         // ⑤ 生成完成提示
@@ -367,11 +394,11 @@ const doExportContracts = async (rows: any[]) => {
     }
 };
 
-/** 批量导出：把已勾选的合同全部出成「封面+明细」文件并打包下载 */
-const handleBatchExport = () => doExportContracts(selectedRows.value);
+/** 批量导出：把已勾选的合同全部出成「封面+明细」文件并打包下载（command 为下拉菜单选中的金额类型） */
+const handleBatchExport = (amountType: AmountType) => doExportContracts(selectedRows.value, amountType);
 
 /** 行内导出：只出当前这一份合同，包成单元素数组复用同一套逻辑 */
-const handleExportOne = (row: any) => doExportContracts(row ? [row] : []);
+const handleExportOne = (row: any, amountType: AmountType = 1) => doExportContracts(row ? [row] : [], amountType);
 
 // ===== 基础数据 =====
 const getSegOptions = async () => {

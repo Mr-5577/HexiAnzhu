@@ -4,7 +4,7 @@ import dayjs from "dayjs";
 import { toBig } from "@/utils/big-number";
 import { buildCoverSheet } from "./sheet-cover";
 import { buildSheetName } from "./sheet-name";
-import type { CoverData } from "./types";
+import type { AmountType, CoverData } from "./types";
 
 /** 列表单位换算成「元的倍数」：封面/明细一律按元出纸 */
 const UNIT_FACTOR: Record<string, number> = {
@@ -24,6 +24,8 @@ export interface CoverExportOptions {
   unit?: string;
   /** 产值审批期间（yyyy-MM），派生「2026年12月」样式的期间文字，用于封面/明细 */
   endMonth?: string;
+  /** 出表金额类型：1-产值（默认） 2-应付，仅影响明细表数值列 */
+  amountType?: AmountType;
   /** 下载文件名（不含扩展名） */
   fileName?: string;
 }

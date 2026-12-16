@@ -60,6 +60,7 @@ const buildContractWorkbook = (
       periodText: dayjs(options.endMonth).isValid()
         ? dayjs(options.endMonth).format("YYYY年M月")
         : "",
+      amountType: options.amountType, // 金额类型：决定明细表数值列（1产值/2应付）
       groups,
     },
     buildSheetName(2, "明细", row?.conSysNo),
@@ -100,7 +101,7 @@ export async function exportContractFile(
  *
  * @param rows       已勾选的列表行
  * @param groupsList 与 rows 一一对应的明细分组数据（调用方逐合同请求后按序传入）
- * @param options    单位 / 期间；fileName 不传时按「产值制表_yyyy-MM-DD_N份」命名
+ * @param options    单位 / 期间；fileName 不传时按「制表_yyyy-MM-DD_N份」命名
  * @returns true 表示已触发下载
  */
 export async function exportContractsZip(
@@ -131,7 +132,7 @@ export async function exportContractsZip(
 
   const blob = await zip.generateAsync({ type: "blob" });
   const name =
-    options.fileName || `产值制表_${dayjs().format("YYYY-MM-DD")}_${rows.length}份`;
+    options.fileName || `制表_${dayjs().format("YYYY-MM-DD")}_${rows.length}份`;
   saveAs(blob, `${name}.zip`);
   return true;
 }
