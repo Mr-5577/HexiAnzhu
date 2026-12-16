@@ -13,12 +13,12 @@
 
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
-                            :seg-ids="projLinkSegId" />
+                            :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
 
                     <el-form-item label="付款期间" prop="payDate">
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" @change="handleSearch" />
                     </el-form-item>
 
                     <!-- <el-form-item label="单位" prop="unit">
@@ -31,7 +31,7 @@
 
                     <el-form-item label="支付公司" prop="payCompId">
                         <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
-                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
 
                 </el-form>
@@ -108,10 +108,13 @@ import { PERMISSIONS } from '@/constants/permission.ts'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import LevelControls from "@/components/business/level-controls.vue";
 import { useTreeExpand } from "@/composables/use-tree-expand";
+import { useRoute, useRouter } from "vue-router";
+import dayjs from "dayjs";
 
 defineOptions({ name: 'finance-payment-project' })
 
 const menuStore = useMenuStore();
+const router = useRouter();
 // ---------- 树形配置 ----------
 const treeConfig = {
     childrenField: 'children',
@@ -205,6 +208,10 @@ const dynamicColumns: any = computed(() => {
             label: item.proj_name,            // 二级表头：和喜域峰名邸
             minWidth: 130,
             formatter: (val: any) => formatThousandWithPlaces(val, deci.value),
+            clickable: true, // 点击单元格触发 onClick 事件
+            onClick: (data) => {
+                viewPayDetail(data, item)
+            },
         })),
     }))
 
@@ -267,6 +274,7 @@ const handleSegChange = async (val: number) => {
     if (val) {
         await getCompanyList(val)
     }
+    handleSearch()
 }
 
 // ---------- 搜索 ----------
@@ -282,7 +290,7 @@ const handleReset = async () => {
     queryParams.value.unit = '万元'
     setDefaultSeg()
     await nextTick()
-    handleSearch()
+    // handleSearch()
 }
 
 // ---------- 导出 ----------
@@ -338,7 +346,6 @@ const getDataList = async () => {
             tableData.value = treeData
             // 获取统计数据
             const summyData = getSummaryData(treeData, deci.value)
-            console.log('summyData', summyData)
             summaryData.value = summyData
             // 重算层级并默认展开一级
             await resetExpand()
@@ -348,6 +355,45 @@ const getDataList = async () => {
     } finally {
         tableLoading.value = false
     }
+}
+/**
+ * 递归收集科目树的叶子节点 sub_id（最后一层科目）
+ */
+const collectLeafSubIds = (node: any): number[] => {
+    if (!node) return [];
+    const children = node.children || [];
+    if (children.length === 0) {
+        return node.sub_id ? [node.sub_id] : [];
+    }
+    return children.flatMap((child: any) => collectLeafSubIds(child));
+};
+// 点击穿透到==请款执行明细报表
+const viewPayDetail = (row, item) => {
+    const prop = `proj_${item.proj_id}`
+    // 注意：金额按列名取值（prop 即列字段，如 'proj_31'），无数据则拦截
+    if (!row || !row[prop]) {
+        ElMessage.warning('当前科目当前项目没有数据')
+        return;
+    }
+    // 穿透参数：source 标识来源报表，明细页据此区分不同报表的参数结构
+    const params: Record<string, any> = {
+        source: 'financePaymentProject',   // 来源：财务支付分析-项目维度
+        segId: queryParams.value.segId,    // 业务板块（9999=全部，明细页已有兼容处理）
+        projId: item.proj_id,              // 项目：取点击列对应的项目（单元格语义=科目×项目，同期间维度传点击月份）
+        subIds: collectLeafSubIds(row),    // 最后一层科目ID集合（点击父级时展开为其叶子集合）
+    }
+    // 支付日期：取查询条件的付款期间（monthrange），dayjs 换算为该月首日/末日
+    if (queryParams.value.payDate && queryParams.value.payDate.length === 2) {
+        params.payDateStart = dayjs(queryParams.value.payDate[0]).startOf('month').format('YYYY-MM-DD') // 起始月第一天
+        params.payDateEnd = dayjs(queryParams.value.payDate[1]).endOf('month').format('YYYY-MM-DD')     // 结束月最后一天
+    }
+    router.push({
+        path: "/report/pay-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: new Date().getTime().toString(),
+        },
+    });
 }
 
 // ---------- 初始化 ----------

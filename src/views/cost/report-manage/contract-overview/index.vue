@@ -327,6 +327,7 @@ const handleCellPaymentDetail = (row: any) => {
     if (row) {
         const timestamp = new Date().getTime();
         const params = {
+            source: "contractOverview",
             segId: row.segId,
             projId: row.projId,
             conId: row.conId,

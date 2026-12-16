@@ -481,19 +481,49 @@ const initQueryParams = () => {
             const routeData = JSON.parse(route.query.data as string);
             console.log("解析路由参数成功", routeData);
             if (routeData) {
-                queryParams.value.wfStatus = []
-                queryParams.value.segId = routeData.segId;
-                queryParams.value.projIds = [routeData.projId];
-                queryParams.value.conId = routeData?.conId;
-                queryParams.value.bizType = routeData?.bizType;
-                queryParams.value.billId = routeData?.billId;
-                queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
-
-                if (routeData?.payDate) {
-                    // 这里处理是财务成本支付分析页面点击支付金额跳转过来
-                    queryParams.value.payDate = ['2000-01-01', routeData.payDate]
-                    const wfStatus = Number(routeData.wfStatus);
-                    queryParams.value.wfStatus = [wfStatus]
+                // 按 source 走各自分支解析
+                switch (routeData.source) {
+                    case "paymentOverview":
+                        // 来源1：请款执行概览（payment-overview）——定位到某个请款单
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.bizType = routeData?.bizType;
+                        queryParams.value.billId = routeData?.billId;
+                        break;
+                    case "contractOverview":
+                        // 来源2：合同执行概览（contract-overview）——定位到某个合同的请款
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.conId = routeData?.conId;
+                        break;
+                    case "targetPayAnalysis":
+                        // 来源3：财务成本支付对比分析报表（finance-target-pay-analysis）
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
+                        queryParams.value.payDate = ["2000-01-01", routeData.payDate];
+                        queryParams.value.wfStatus = [Number(routeData.wfStatus)];
+                        break;
+                    case "financePaymentPeriod":
+                        // 来源4：财务支付分析-期间维度（finance-payment-period）
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projIds || [];
+                        queryParams.value.finaSubIds = routeData.subIds || [];
+                        queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        break;
+                    case "financePaymentProject":
+                        // 来源5：财务支付分析-项目维度（finance-payment-project）
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.finaSubIds = routeData.subIds || [];
+                        queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        break;
+                    default:
+                        break;
                 }
                 // 根据路由参数设置默认板块
                 const segId = routeData.segId == 9999 ? 2 : routeData.segId;

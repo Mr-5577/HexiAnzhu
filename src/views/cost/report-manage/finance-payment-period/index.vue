@@ -107,9 +107,12 @@ import { formatDateRange } from '@/utils/date-util.ts'
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import LevelControls from "@/components/business/level-controls.vue";
 import { useTreeExpand } from "@/composables/use-tree-expand";
+import { useRoute, useRouter } from "vue-router";
+import dayjs from 'dayjs'
 
 defineOptions({ name: 'finance-payment-period' })
 
+const router = useRouter();
 const menuStore = useMenuStore();
 
 // ---------- 树形配置 ----------
@@ -179,6 +182,10 @@ const columns: any = computed(() => {
         label: month,                   // 列头显示，如 '2026-01'
         minWidth: 120,
         formatter: (val) => formatThousandWithPlaces(val, deci.value),
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            viewPayDetail(data, month)
+        },
     }));
 
     return [...fixedCols, ...monthCols];
@@ -323,6 +330,42 @@ const getDataList = async () => {
     } finally {
         tableLoading.value = false
     }
+}
+/**
+ * 递归收集科目树的叶子节点 sub_id（最后一层科目）
+ * 点击父级科目穿透时，展开为其全部叶子科目的集合
+ */
+const collectLeafSubIds = (node: any): number[] => {
+    if (!node) return [];
+    const children = node.children || [];
+    if (children.length === 0) {
+        return node.sub_id ? [node.sub_id] : [];
+    }
+    return children.flatMap((child: any) => collectLeafSubIds(child));
+};
+// 点击穿透到==请款执行明细报表
+const viewPayDetail = (row: any, month: string) => {
+    // 金额按列名取值（month 即列字段，如 '2026-01'），无数据则拦截
+    if (!row || !row[month]) {
+        ElMessage.warning('当前科目当前月份没有数据')
+        return;
+    }
+    // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
+    const params: Record<string, any> = {
+        source: 'financePaymentPeriod',    // 来源：财务支付分析-期间维度
+        segId: queryParams.value.segId,    // 业务板块（9999=全部，明细页已有兼容处理）
+        projIds: queryParams.value.projIds || [], // 项目集合（多选，与期间维度查询条件一致）
+        subIds: collectLeafSubIds(row),    // 最后一层科目ID集合（点击父级时展开为其叶子集合）
+        payDateStart: dayjs(month).startOf('month').format('YYYY-MM-DD'), // 当月第一天
+        payDateEnd: dayjs(month).endOf('month').format('YYYY-MM-DD'),     // 当月最后一天
+    }
+    router.push({
+        path: "/report/pay-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: new Date().getTime().toString(),
+        },
+    });
 }
 
 // ---------- 初始化 ----------

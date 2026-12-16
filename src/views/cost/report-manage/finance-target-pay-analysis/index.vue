@@ -339,7 +339,9 @@ const handleCellEventClick = (row, column) => {
         }
         const month = queryParams.value.statMonth || dayjs().format('YYYY-MM');
         const endDate = dayjs(month).endOf('month').format('YYYY-MM-DD');
+        // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
         const params = {
+            source: "targetPayAnalysis", // 来源：财务成本支付对比分析报表（payDate 为截止日，明细页按 2000-01-01 起算累计区间）
             segId: segId,
             projId: queryParams.value.projId,
             subId: row.subId,

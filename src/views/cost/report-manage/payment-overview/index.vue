@@ -551,7 +551,9 @@ const handleViewPayDetail = (row: any) => {
 const handleCellEventClick = (row: any) => {
   if (row) {
     const timestamp = new Date().getTime();
+    // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
     const params = {
+      source: "paymentOverview", // 来源：请款汇总报表
       segId: row.segId,
       projId: row.projId,
       bizType: row.bizType,
