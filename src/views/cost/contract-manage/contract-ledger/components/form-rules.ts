@@ -67,4 +67,5 @@ export const submitContractFormRules = () => ({
   bankName: optionalInputRule("开户银行"),
   accountName: optionalInputRule("银行户名"),
   bankAccount: bankCardRule("银行账号"),
+  payCondition: requiredInputRule("支付条件"),
 });

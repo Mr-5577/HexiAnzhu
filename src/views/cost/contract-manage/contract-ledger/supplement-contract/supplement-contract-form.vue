@@ -116,6 +116,14 @@
           </el-row>
           <el-row>
             <el-col :span="24">
+              <el-form-item label="支付条件" prop="payCondition">
+                <el-input v-model="formData.payCondition" :disabled="isDetail" type="textarea" :rows="3"
+                  maxlength="8000" show-word-limit placeholder="请输入支付条件" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="24">
               <el-form-item label="补充合同简述" prop="remark" required>
                 <el-input v-model="formData.remark" :disabled="isDetail" type="textarea" :rows="3" maxlength="500"
                   show-word-limit placeholder="其他需要补充说明的信息" />
@@ -505,6 +513,7 @@ const initFormData = () => ({
   bankName: "",
   accountName: "",
   bankAccount: "",
+  payCondition: "", // 支付条件（存 conAddExt，非必填）
   remark: "", // 备注
   userName: userStore.userInfo?.empName,
   createDate: dateUtil().format("YYYY-MM-DD"),
@@ -962,6 +971,7 @@ const buildSubmitParams = () => {
       supCmanIdno: formData.value.supCmanIdno || "",
       supCmanTel: formData.value.supCmanTel || "",
       supCmanJob: formData.value.supCmanJob || "",
+      payCondition: formData.value.payCondition || "",
       remark: formData.value.remark || "",
     },
     addProcesses: formData.value.addType == 1 ? tableList.value : [],
@@ -1273,6 +1283,7 @@ const getSupplementContractDetail = async () => {
         supCmanIdno: conAddExt?.supCmanIdno || "",
         supCmanTel: conAddExt?.supCmanTel || "",
         supCmanJob: conAddExt?.supCmanJob || "",
+        payCondition: conAddExt?.payCondition || "",
         remark: conAddExt?.remark || "",
         userName: conAdd.createName,
         createDate: conAdd.createDate,

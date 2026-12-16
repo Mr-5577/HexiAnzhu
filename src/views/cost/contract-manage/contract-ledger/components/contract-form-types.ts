@@ -65,6 +65,8 @@ export interface ContractFormData {
   bankName: string;
   accountName: string;
   bankAccount: string;
+  /** 支付条件（存于 conMainExt 扩展表） */
+  payCondition: string;
   remark: string;
 }
 

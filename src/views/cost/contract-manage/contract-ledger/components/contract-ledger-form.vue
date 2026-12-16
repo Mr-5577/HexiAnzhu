@@ -182,6 +182,14 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :span="24">
+              <el-form-item label="支付条件" prop="payCondition" required>
+                <el-input v-model="formData.payCondition" type="textarea" :rows="3" maxlength="8000" show-word-limit
+                  placeholder="请输入支付条件" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="24">
+            <el-col :span="24">
               <el-form-item label="合同简述" prop="remark">
                 <el-input v-model="formData.remark" type="textarea" :rows="3" maxlength="500" show-word-limit
                   placeholder="其他需要补充说明的信息" />

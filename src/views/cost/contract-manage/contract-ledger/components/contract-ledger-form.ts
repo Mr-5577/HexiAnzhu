@@ -160,6 +160,7 @@ export function useContractForm(
     bankName: "",
     accountName: "",
     bankAccount: "",
+    payCondition: "",
     remark: "",
   });
 
@@ -736,6 +737,7 @@ export function useContractForm(
         bankName: formData.value.bankName,
         accountName: formData.value.accountName,
         bankAccount: formData.value.bankAccount,
+        payCondition: formData.value.payCondition,
         remark: formData.value.remark,
       },
       billPrices: priceTable.value,
@@ -817,6 +819,7 @@ export function useContractForm(
       bankName: conMainExt?.bankName || "",
       accountName: conMainExt?.accountName || "",
       bankAccount: conMainExt?.bankAccount || "",
+      payCondition: conMainExt?.payCondition || "",
       remark: conMainExt?.remark || "",
     };
   };
