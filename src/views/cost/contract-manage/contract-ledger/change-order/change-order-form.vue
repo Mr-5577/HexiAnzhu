@@ -210,7 +210,6 @@ interface Props {
   entryType?: "contract" | "crossContract";
   projId?: number;
   conId?: number;
-  conName?: string;
   changeId?: number;
 }
 
@@ -219,7 +218,6 @@ const props = withDefaults(defineProps<Props>(), {
   entryType: "contract",
   projId: undefined,
   conId: undefined,
-  conName: "",
   changeId: undefined,
 });
 

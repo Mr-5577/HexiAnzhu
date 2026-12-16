@@ -297,7 +297,6 @@ const handleBookDetail = (row: HConMain) => {
     query: {
       conId: row.id,
       projId: row.projId,
-      conName: row.conName,
       tab: "basic",
     },
   });
