@@ -36,9 +36,9 @@
                         <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
                             label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
-                    <el-form-item label="科目名称" prop="finaSubId">
-                        <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
-                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
+                    <el-form-item label="科目名称" prop="finaSubIds">
+                        <BaseEnumCascader v-model="queryParams.finaSubIds" :options="subjectOptions" value-key="id"
+                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" multiple />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="wfStatus">
                         <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
@@ -149,7 +149,7 @@ const queryParams = ref({
     conId: undefined,
     bizType: undefined,
     billId: undefined,
-    finaSubId: undefined,
+    finaSubIds: [] as number[],
     isLocked: undefined,
     keyWord: undefined,
     wfStatus: [40],
@@ -244,7 +244,7 @@ const paginatedData = computed(() => {
 });
 
 const buildParams = () => {
-    const { applyDate, payDate, archDate, segId, ...rest } = queryParams.value;
+    const { applyDate, payDate, archDate, segId, finaSubIds, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -257,6 +257,7 @@ const buildParams = () => {
     const params = {
         ...rest,
         segIds: segIdList,
+        finaSubIds: finaSubIds?.length ? finaSubIds : undefined,
         reqDateStart: applyDate?.[0],
         reqDateEnd: applyDate?.[1],
         payDateStart: payDate?.[0],
@@ -505,7 +506,7 @@ const initQueryParams = () => {
                 queryParams.value.conId = routeData?.conId;
                 queryParams.value.bizType = routeData?.bizType;
                 queryParams.value.billId = routeData?.billId;
-                queryParams.value.finaSubId = routeData?.subId;
+                queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
 
                 if (routeData?.payDate) {
                     // 这里处理是财务成本支付分析页面点击支付金额跳转过来
