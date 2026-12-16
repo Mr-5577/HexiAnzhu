@@ -221,13 +221,13 @@ export function buildDetailSheet(
   ws.mergeCells(ROW.title, 1, ROW.title, COL_COUNT);
   setCellStyle(ws, ROW.title, 1, { size: 14 }).value =
     `材料计算汇总表${TITLE_SUFFIX[amountType]}`;
-  ws.getRow(ROW.title).height = 23;
+  ws.getRow(ROW.title).height = 30;
 
   // ===== 2. 信息行：合同名称/合同编号/产值期间/供应商名称 均取列表行 =====
   ws.mergeCells(ROW.info, 1, ROW.info, COL_COUNT);
   setCellStyle(ws, ROW.info, 1, { size: 10, align: "left" }).value =
     `合同名称：${data.conName || ""}    合同编号：${data.conSysNo || ""}    产值期间：${data.periodText || ""}    供应商名称：${data.supName || ""}`;
-  ws.getRow(ROW.info).height = 18;
+  ws.getRow(ROW.info).height = 30; // 信息行行高
 
   // ===== 3. 两级表头 =====
   // 一级表头公用列 A~E：纵向合并两行
