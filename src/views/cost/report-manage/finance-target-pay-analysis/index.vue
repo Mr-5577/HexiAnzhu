@@ -4,7 +4,7 @@
         <!-- 查询卡片 -->
         <BaseSearchCard>
             <template #form>
-                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="120px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
                         <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
                             :clearable="false" :width="'150px'" @change="handleSegChange" />
@@ -35,7 +35,7 @@
                         </el-input>
                     </el-form-item>
 
-                    <el-form-item label="金额类型" prop="amountType">
+                    <el-form-item label="目标成本是否含税" prop="amountType">
                         <el-select v-model="queryParams.amountType" placeholder="请选择类型" :clearable="false"
                             style="width: 150px" @change="handleSearch">
                             <el-option label="含税" value="TAX" />

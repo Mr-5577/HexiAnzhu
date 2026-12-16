@@ -26,7 +26,8 @@
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                             <el-form-item label="冲销单据类型" prop="srcBizType" required>
                                 <BaseEnumSelect v-model="formData.srcBizType" :options="payOffsetTypeEnum"
-                                    :width="'100%'" :clearable="false" :filterable="false" @change="changeBizType" />
+                                    :width="'100%'" :clearable="false" :filterable="false" :disabled="isReadonly"
+                                    @change="changeBizType" />
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">

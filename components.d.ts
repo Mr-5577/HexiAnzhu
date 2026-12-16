@@ -95,6 +95,7 @@ declare module 'vue' {
     ElUpload: typeof import('element-plus/es')['ElUpload']
     EmpCascader: typeof import('./src/components/business/emp-cascader.vue')['default']
     FeeTypeCascader: typeof import('./src/components/business/fee-type-cascader.vue')['default']
+    FinaSubjectCascader: typeof import('./src/components/business/fina-subject-cascader.vue')['default']
     InvoiceDetailDialog: typeof import('./src/components/business/invoice-detail-dialog.vue')['default']
     InvoiceSplitCard: typeof import('./src/components/business/invoice-split-card.vue')['default']
     LevelControls: typeof import('./src/components/business/level-controls.vue')['default']

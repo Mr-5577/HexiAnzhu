@@ -12,7 +12,7 @@
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
-                            :seg-ids="projLinkSegId" />
+                            :seg-ids="linkSegId" />
                     </el-form-item>
                     <el-form-item label="请款日期" prop="applyDate">
                         <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
@@ -36,9 +36,9 @@
                         <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
                             label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
-                    <el-form-item label="科目名称" prop="finaSubId">
-                        <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
-                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
+                    <el-form-item label="费用科目" prop="finaSubId">
+                        <FinaSubjectCascader v-model="queryParams.finaSubId" :seg-id="linkSegId" :multiple="false"
+                            :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="wfStatus">
                         <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
@@ -131,6 +131,7 @@ import { reportStatusEnum } from "../utils/common";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 
 defineOptions({ name: "payment-detail" });
 
@@ -156,7 +157,7 @@ const queryParams = ref({
     archDate: [],
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
-const projLinkSegId = computed<number>(() => {
+const linkSegId = computed<number>(() => {
     if (!queryParams.value.segId) return undefined;
     if (queryParams.value.segId === 9999) return 2;
     return queryParams.value.segId;
@@ -166,7 +167,6 @@ const projLinkSegId = computed<number>(() => {
 const segOptions = ref([]);
 const companyOptions = ref([]);
 const orgOptions = ref([]);
-const subjectOptions = ref([]);
 
 // 保存初始查询参数快照（不包含 conId）
 const initialFilters = ref<any>({});
@@ -397,22 +397,6 @@ const handleViewPayDetail = (row: any) => {
     }
 }
 
-// 项目数据
-
-// 获取业务板块下的费用科目
-const getFinaSubjectListBySegId = async (segId: number) => {
-    if (!segId) return;
-    try {
-        const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
-        if (res.code === 200) {
-            const list = res.data || [];
-            const subTreeData: any = buildTree(list);
-            subjectOptions.value = subTreeData || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
 const getSegOptions = async () => {
     try {
         const res = await dictionaryApi.getsegmentList({ isAuth: true });
@@ -457,12 +441,9 @@ const changeSeg = async (val: number) => {
             await getCompanyList(2);
             // 加载地产板块的费用组织
             await getFinaOrgListBySegId(2);
-            // 加载地产板块的费用科目
-            await getFinaSubjectListBySegId(2);
         } else {
             await getCompanyList(val);
             await getFinaOrgListBySegId(val);
-            await getFinaSubjectListBySegId(val);
         }
     }
 };
@@ -519,8 +500,6 @@ const initQueryParams = () => {
                 getCompanyList(segId);
                 // 加载板块下的费用组织
                 getFinaOrgListBySegId(segId);
-                // 加载板块下的费用科目
-                getFinaSubjectListBySegId(segId);
             }
         } catch (error) {
             console.error("解析路由参数失败，使用默认值", error);
