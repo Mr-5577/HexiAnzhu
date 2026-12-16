@@ -26,6 +26,23 @@
                             placeholder="请选择截止月份" :clearable="false" style="width: 220px" @change="handleSearch" />
                     </el-form-item>
 
+                    <el-form-item label="归档月份" prop="archMonth">
+                        <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" @change="handleSearch" />
+                    </el-form-item>
+
+                    <el-form-item label="产值申报月份" prop="prodValMonth">
+                        <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" @change="handleSearch" />
+                    </el-form-item>
+
+                    <el-form-item label="产值确认方式" prop="payMethod">
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum"
+                            placeholder="请选择产值确认方式" :width="'220px'" @change="handleSearch" />
+                    </el-form-item>
+
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -134,9 +151,6 @@
             <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" @pagination-change="handlePaginationChange">
-                <template #actions="{ row }">
-                    <el-button link type="primary" @click="handleExportOne(row)">导出制表</el-button>
-                </template>
             </vxe-editable-table>
         </div>
     </div>
@@ -160,6 +174,7 @@ import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { PayTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "project-output" });
 
@@ -167,12 +182,15 @@ const menuStore = useMenuStore();
 const router = useRouter();
 
 const queryParams = ref({
-    segId: undefined,
-    projId: undefined,
-    endMonth: dayjs().format("YYYY-MM"),
-    unit: '万元',
-    conTypeIdList: [],
-    keyWord: undefined,
+    segId: undefined, // 板块ID
+    projId: undefined, // 项目ID
+    endMonth: dayjs().format("YYYY-MM"), // 截止月份
+    archMonth: [],          // 流程归档月份范围 [起, 止]
+    prodValMonth: [],       // 产值申报月份范围 [起, 止]
+    payMethod: undefined,   // 产值确认方式：1-按进度 2-按材料到货
+    unit: '万元', // 单位
+    conTypeIdList: [], // 合同分类ID
+    keyWord: undefined, // 关键字
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
 const projLinkSegId = computed<number>(() => {
@@ -322,7 +340,6 @@ const columns: any = computed(() => {
             width: 140,
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
         },
-        { label: "操作", width: 120, fixed: "right", slots: { default: "actions" } },
     ]
 });
 const handleCellEventClick = (row: any) => {
@@ -397,7 +414,7 @@ const paginatedData = computed(() => {
 
 const buildParams = () => {
     let segIdList = []
-    const { segId, projId, ...rest } = queryParams.value;
+    const { segId, projId, archMonth, prodValMonth, ...rest } = queryParams.value;
     if (segId) {
         if (segId == 9999) {
             // 全部传空数组
@@ -410,6 +427,11 @@ const buildParams = () => {
         ...rest,
         segIdList: segIdList,
         projIdList: projId ? [projId] : [],
+        // 月份范围拆分为起止字段（yyyy-MM）
+        archMonthStart: archMonth?.[0] || undefined,
+        archMonthEnd: archMonth?.[1] || undefined,
+        prodValMonthStart: prodValMonth?.[0] || undefined,
+        prodValMonthEnd: prodValMonth?.[1] || undefined,
     };
     return params;
 }
@@ -458,6 +480,9 @@ const handleReset = () => {
     queryParams.value.unit = '万元';
     queryParams.value.keyWord = undefined;
     queryParams.value.conTypeIdList = [];
+    queryParams.value.archMonth = [];
+    queryParams.value.prodValMonth = [];
+    queryParams.value.payMethod = undefined;
     // 合同分类恢复默认：建安类叶子节点
     setDefaultConType();
     // 最后刷新表格
@@ -493,10 +518,6 @@ const doExport = async (mode: 'raw' | 'sheet') => {
         exportLoading.value = false;
     }
 };
-// 导出制表
-const handleExportOne = (row) => {
-    console.log(row);
-}
 /**
 * 获取合同分类
 */

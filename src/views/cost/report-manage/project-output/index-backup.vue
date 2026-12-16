@@ -10,22 +10,32 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="220" :link-seg="true"
                             :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-
                     <el-form-item label="截止月份" prop="endMonth">
                         <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
                             placeholder="请选择截止月份" :clearable="false" style="width: 220px" @change="handleSearch" />
                     </el-form-item>
-
+                    <el-form-item label="归档月份" prop="archMonth">
+                        <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
+                            @change="handleSearch" />
+                    </el-form-item>
+                    <el-form-item label="产值申报月份" prop="prodValMonth">
+                        <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
+                            @change="handleSearch" />
+                    </el-form-item>
+                    <el-form-item label="产值确认方式" prop="payMethod">
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" @change="handleSearch" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -156,6 +166,7 @@ import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { PayTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "project-output" });
 
@@ -163,12 +174,15 @@ const menuStore = useMenuStore();
 const router = useRouter();
 
 const queryParams = ref({
-    segId: undefined,
-    projId: undefined,
-    endMonth: dayjs().format("YYYY-MM"),
-    unit: '万元',
-    conTypeIdList: [],
-    keyWord: undefined,
+    segId: undefined, // 板块ID
+    projId: undefined, // 项目ID
+    endMonth: dayjs().format("YYYY-MM"), // 截止月份
+    archMonth: [],          // 流程归档月份范围 [起, 止]
+    prodValMonth: [],       // 产值申报月份范围 [起, 止]
+    payMethod: undefined,   // 产值确认方式：1-按进度 2-按材料到货
+    unit: '万元', // 单位
+    conTypeIdList: [], // 合同分类ID
+    keyWord: undefined, // 关键字
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
 const projLinkSegId = computed<number>(() => {
@@ -392,7 +406,7 @@ const paginatedData = computed(() => {
 
 const buildParams = () => {
     let segIdList = []
-    const { segId, projId, ...rest } = queryParams.value;
+    const { segId, projId, archMonth, prodValMonth, ...rest } = queryParams.value;
     if (segId) {
         if (segId == 9999) {
             // 全部传空数组
@@ -405,6 +419,10 @@ const buildParams = () => {
         ...rest,
         segIdList: segIdList,
         projIdList: projId ? [projId] : [],
+        archMonthStart: archMonth?.[0] || undefined,
+        archMonthEnd: archMonth?.[1] || undefined,
+        prodValMonthStart: prodValMonth?.[0] || undefined,
+        prodValMonthEnd: prodValMonth?.[1] || undefined,
     };
     return params;
 }
@@ -453,6 +471,9 @@ const handleReset = () => {
     queryParams.value.unit = '万元';
     queryParams.value.keyWord = undefined;
     queryParams.value.conTypeIdList = [];
+    queryParams.value.archMonth = [];
+    queryParams.value.prodValMonth = [];
+    queryParams.value.payMethod = undefined;
     // 合同分类恢复默认：建安类叶子节点
     setDefaultConType();
     // 最后刷新表格

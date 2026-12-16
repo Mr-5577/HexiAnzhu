@@ -1,11 +1,12 @@
+/**
+ * 封面制表 绘制方法
+ */
 import type { Borders, Workbook, Worksheet } from "exceljs";
 import { toRmbUpper } from "./rmb-upper";
 import type { CoverData } from "./types";
 
 /** 公文报表统一宋体 */
 const FONT = "宋体";
-/** 默认发包方（我方公司） */
-const DEFAULT_PARTY_A = "四川锦熙隆建筑工程有限公司";
 
 /**
  * 金额转文本：千分位 + 两位小数。
@@ -38,7 +39,7 @@ const COL_WIDTHS = [28, 20, 15, 15, 16, 13, 10, 8];
 /** 行号约定：标题也在外框内，所以标题与信息框之间不留空行 */
 const ROW = {
   title: 1,
-  partyA: 2,
+  compName: 2,
   supplier: 3,
   conName: 4,
   conNoAndAmt: 5,
@@ -150,16 +151,16 @@ export function buildCoverSheet(
   data: CoverData,
   sheetName: string,
 ): Worksheet {
-  // ===== 0. 页面设置：决定打印出来长什么样 =====
+  // ===== 0. 页面设置 =====
   const ws = workbook.addWorksheet(sheetName, {
     pageSetup: {
       paperSize: 9, // 纸张：9 = A4
-      orientation: "landscape", // 横向：内容宽约 26cm，纵向装不下
+      orientation: "portrait", // 横向:landscape  纵向: portrait
       margins: {
-        left: 0.6,
-        right: 0.6,
-        top: 0.6,
-        bottom: 0.6,
+        left: 0.3,
+        right: 0.3,
+        top: 0.3,
+        bottom: 0.3,
         header: 0.2,
         footer: 0.2,
       }, // 单位英寸
@@ -188,13 +189,13 @@ export function buildCoverSheet(
     ? `材料进度报表（${data.projName}）`
     : "材料进度报表";
   // 标题也设外框，这样整张表从第 1 行起就是闭合的（用户反馈过标题游离在框外）
-  setRangeBorder(ws, ROW.title, 1, ROW.title, 8, FULL_BORDER);
+  // setRangeBorder(ws, ROW.title, 1, ROW.title, 8, FULL_BORDER);
   ws.getRow(ROW.title).height = 48; // 22pt 标题需要更高的行
 
   // ===== 2. 合同信息框 =====
   // 三行结构一致，用数组驱动，避免复制粘贴三遍
   const infoRows: Array<{ row: number; text: string }> = [
-    { row: ROW.partyA, text: `发包方：${data.partyA || DEFAULT_PARTY_A}` },
+    { row: ROW.compName, text: `发包方：${data.compName || ""}` },
     { row: ROW.supplier, text: `供货方：${data.supName || ""}` },
     {
       row: ROW.conName,
@@ -252,7 +253,7 @@ export function buildCoverSheet(
   // 大写由 toRmbUpper 算好后直接拼进文本，不用 Excel 的 [DBNum2] 格式（WPS 下表现不一致）
   const totalText = `至本月累计进度金额：${formatAmount(
     totalAmount,
-  )} 元（大写）：${toRmbUpper(totalAmount)}`;
+  )} 元，（大写）：${toRmbUpper(totalAmount)}`;
   ws.mergeCells(totalRow, 1, totalRow, 8);
   setCellStyle(ws, totalRow, 1, { size: 14, wrap: true }).value = totalText;
   setRangeBorder(ws, totalRow, 1, totalRow, 8, FULL_BORDER);

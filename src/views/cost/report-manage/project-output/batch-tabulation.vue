@@ -4,7 +4,7 @@
         <!-- 查询卡片 -->
         <BaseSearchCard>
             <template #form>
-                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
                         <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
@@ -15,6 +15,15 @@
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="220" :link-seg="true"
                             :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
+                    <el-form-item label="产值审批期间" prop="prodValMonth">
+                        <el-date-picker v-model="queryParams.prodValMonth" type="month" value-format="YYYY-MM"
+                            placeholder="请选择产值期间" style="width: 220px" @change="handleSearch" />
+                    </el-form-item>
+
+                    <el-form-item label="产值确认方式" prop="payMethod">
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" @change="handleSearch" />
+                    </el-form-item>
 
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
@@ -23,7 +32,7 @@
 
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
+                            style="width: 220px" @change="handleSearch" disabled>
                             <el-option label="万元" value="万元" />
                             <el-option label="元" value="元" />
                         </el-select>
@@ -31,6 +40,7 @@
                 </el-form>
             </template>
             <template #actions>
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入供应商、合同名称、合同编号" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -59,7 +69,6 @@
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" :cross-page-selection="true" @selection-change="handleSelectionChange"
                 @pagination-change="handlePaginationChange">
-                <!-- 行内操作：单份合同导出 -->
                 <template #actions="{ row }">
                     <el-button link type="primary" @click="handleExportOne(row)">制表导出</el-button>
                 </template>
@@ -82,10 +91,10 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import { PayTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "batch-tabulation" });
 
-// 选中态由表格组件维护（cross-page-selection 已跨页保留），这里只接收全量结果
 const tableRef = ref();
 const selectedRows = ref<any[]>([]);
 const selectedCount = computed(() => selectedRows.value.length);
@@ -98,9 +107,10 @@ const queryParams = ref({
     segId: undefined as number | undefined,
     projId: undefined as number | undefined,
     conTypeIdList: [] as number[],
-    unit: "万元",
-    // 产值审批期间：按需求未放进条件栏，默认取当前月（出表时用于封面/明细的期间文字）
-    endMonth: dayjs().format("YYYY-MM"),
+    prodValMonth: dayjs().format("YYYY-MM"), // 产值审批期间（单月 yyyy-MM），至上月/本月/至本月的切分依据
+    payMethod: 1,   // 产值确认方式：1-按进度 2-按材料到货
+    unit: "元",
+    keyWord: undefined,
 });
 
 // 选择“全部” → 查询地产板块（orgId=2）的项目
@@ -172,7 +182,7 @@ const handlePaginationChange = (params: any) => {
 };
 
 const buildParams = () => {
-    const { segId, projId, ...rest } = queryParams.value;
+    const { segId, projId, prodValMonth, ...rest } = queryParams.value;
     let segIdList: number[] = [];
     if (segId) {
         if (segId == 9999) {
@@ -186,18 +196,37 @@ const buildParams = () => {
         ...rest,
         segIdList,
         projIdList: projId ? [projId] : [],
+        // 产值审批期间为单月：范围字段起止同值传同一个月，endMonth 供「至上月/本月/至本月」切分
+        endMonth: prodValMonth,
+        prodValMonthStart: prodValMonth || undefined,
+        prodValMonthEnd: prodValMonth || undefined,
     };
+};
+
+// ===== 查询前置校验：板块、项目、产值审批期间为必选条件 =====
+const validateQueryParams = () => {
+    if (!queryParams.value.segId) {
+        ElMessage.warning("请选择业务板块");
+        return false;
+    }
+    if (!queryParams.value.projId) {
+        ElMessage.warning("请选择项目");
+        return false;
+    }
+    if (!queryParams.value.prodValMonth) {
+        ElMessage.warning("请选择产值审批期间");
+        return false;
+    }
+    return true;
 };
 
 // 获取列表数据
 const getDataList = async () => {
     // 只要触发重新查询，之前勾选的合同一律清空，必须重新勾选
     clearSelection();
-
-    if (!queryParams.value.projId) {
+    if (!validateQueryParams()) {
         tableData.value = [];
         total.value = 0;
-        ElMessage.warning("请先选择项目");
         return;
     }
     if (submitLoading.value) return;
@@ -207,9 +236,8 @@ const getDataList = async () => {
         const params = buildParams();
         const res = await reportManageApi.getProdValReport(params);
         if (res.code === 200) {
-            const list = res.data || [];
-            tableData.value = list;
-            total.value = list.length;
+            tableData.value = res?.data || [];
+            total.value = res?.data?.length || 0;
         }
     } catch (error) {
         console.error("获取项目产值列表失败:", error);
@@ -232,10 +260,14 @@ const handleReset = () => {
     selectedDefaultSeg();
     // 2. 项目 → 清空，需重新选择
     queryParams.value.projId = undefined;
-    // 3. 单位 → 万元
-    queryParams.value.unit = "万元";
+    // 3. 单位 → 元
+    queryParams.value.unit = "元";
+    queryParams.value.keyWord = undefined;
     // 4. 合同分类 → 建安类
     queryParams.value.conTypeIdList = [];
+    // 5. 产值审批期间 → 当前月
+    queryParams.value.prodValMonth = dayjs().format("YYYY-MM");
+    queryParams.value.payMethod = 1; // 默认按进度确认
     setDefaultConType();
     // 5. 已选合同 → 清空
     clearSelection();
@@ -243,33 +275,60 @@ const handleReset = () => {
     total.value = 0;
 };
 
-// ===== 导出：封面 =====
+// ===== 导出：封面 + 明细 =====
 /**
- * 生成下载文件名：产值封面_{期间}_{份数}份
- * 期间取当前月（YYYY-MM），份数取本次出表的合同数，便于用户在下载目录里区分批次。
+ * 生成下载文件名：产值制表_{期间}_{份数}份
+ * 期间取当前日期（YYYY-MM-DD），份数取本次制表的合同数
  */
 const buildFileName = (count: number) => {
     const period = dayjs().format("YYYY-MM-DD");
-    return `产值封面_${period}_${count}份`;
+    return `产值制表_${period}_${count}份`;
 };
 
 /**
- * 导出封面 —— 批量导出与行内导出共用同一个入口
+ * 拉取单个合同的明细分组数据（班组 → 明细行）
+ * 明细接口按合同维度查询：conId 定位合同，segIdList/projIdList 取列表行自带值，
+ * endMonth 取所选产值审批期间，决定至上月/至本月/本月的切分
+ */
+const fetchDetailGroups = async (row: any): Promise<any[]> => {
+    try {
+        const res = await reportManageApi.getMaterialRecvSumReport({
+            conId: row.conId,
+            segIdList: [row.segId],
+            projIdList: [row.projId],
+            endMonth: queryParams.value.prodValMonth, // 所选产值审批期间
+        });
+        if (res.code === 200) {
+            return res.data || [];
+        }
+    } catch (error) {
+        console.error("获取合同产值明细失败:", error);
+    }
+    return [];
+};
+
+/**
+ * 导出合同文件 —— 批量导出与行内导出共用同一个入口
+ *
+ * 每个合同 = 一个 xlsx 文件（封面 + 明细 两张 sheet）：
+ *   单份合同 → 直接下载一个 xlsx
+ *   多份合同 → 逐合同拉明细后，全部 xlsx 打进一个 zip 下载
  *
  * 执行步骤：
  *   ① 空数据直接拦截，避免生成一个空文件让用户以为导出成功
  *   ② exportLoading 防重复提交：导出期间按钮转圈，防止连点下载出多个文件
- *   ③ 按需加载 export-cover（exceljs 约 1.4MB，不能放在页面初始包里）
- *   ④ 把出表所需的上下文（单位、产值期间）传给 exportCover，由它换算金额并生成工作簿
- *   ⑤ 按 exportCover 的返回值给成功提示；异常只记日志，不打断页面
+ *   ③ 并行逐合同请求明细分组数据（与 rows 一一对应）
+ *   ④ 按需加载 export-contracts（exceljs/jszip 较大，不能放在页面初始包里），
+ *      由它换算金额并生成「封面+明细」工作簿
+ *   ⑤ 按 true 返回值给成功提示；异常只记日志，不打断页面
  *   ⑥ finally 复位 loading，保证失败也能再次点击
  *
  * 金额单位说明：列表里的金额跟随「单位」下拉（万元/元），
- * 封面一律按「元」出纸，换算在 exportCover → toCoverData 里做，这里不处理。
+ * 封面一律按「元」出纸，换算在 toCoverData 里做；明细金额由明细接口按元返回，不做换算。
  *
- * @param rows 需要出封面的合同行：批量导出传已勾选集合，行内导出传单个合同
+ * @param rows 需要出表的合同行：批量导出传已勾选集合，行内导出传单个合同
  */
-const doExportCover = async (rows: any[]) => {
+const doExportContracts = async (rows: any[]) => {
     // ① 没有选中任何合同，直接提示返回
     if (!rows || rows.length === 0) {
         ElMessage.warning("请先勾选需要打印的合同");
@@ -279,29 +338,40 @@ const doExportCover = async (rows: any[]) => {
     if (exportLoading.value) return;
     try {
         exportLoading.value = true;
-        // ③ 动态引入：只有真正点导出时才加载 exceljs 相关代码
-        const { exportCover } = await import("./print/export-cover");
-        // ④ 单位 / 产值期间直接取查询条件（变更即触发查询，与当前列表数据一致）
-        const done = await exportCover(rows, {
+        // ③ 并行拉取每个合同的明细数据，保持与 rows 一一对应
+        const groupsList = await Promise.all(rows.map((row) => fetchDetailGroups(row)));
+        // ④ 动态引入：只有真正点导出时才加载 exceljs / jszip 相关代码
+        const { exportContractFile, exportContractsZip } = await import("./print/export-contracts");
+        const options = {
             unit: queryParams.value.unit,
-            endMonth: queryParams.value.endMonth,
-            fileName: buildFileName(rows.length),
-        });
-        // ⑤ done=true 表示已触发下载
-        if (done) ElMessage.success(`已生成 ${rows.length} 份封面`);
+            // 出表上下文的产值期间 = 所选产值审批期间（封面/明细的期间文字由它派生）
+            endMonth: queryParams.value.prodValMonth,
+        };
+        if (rows.length === 1) {
+            // 单份合同：直接下载一个 xlsx（封面 + 明细）
+            await exportContractFile(rows[0], groupsList[0], options);
+        } else {
+            // 多份合同：每个合同一个 xlsx，统一打进 zip
+            await exportContractsZip(rows, groupsList, {
+                ...options,
+                fileName: buildFileName(rows.length),
+            });
+        }
+        // ⑤ 生成完成提示
+        ElMessage.success(`已生成 ${rows.length} 份合同文件`);
     } catch (error) {
-        console.error("导出封面失败:", error);
+        console.error("导出合同文件失败:", error);
     } finally {
         // ⑥ 无论成功失败都要复位，否则按钮会一直转圈
         exportLoading.value = false;
     }
 };
 
-/** 批量导出：把已勾选的合同全部出成封面（一份合同一张 sheet） */
-const handleBatchExport = () => doExportCover(selectedRows.value);
+/** 批量导出：把已勾选的合同全部出成「封面+明细」文件并打包下载 */
+const handleBatchExport = () => doExportContracts(selectedRows.value);
 
 /** 行内导出：只出当前这一份合同，包成单元素数组复用同一套逻辑 */
-const handleExportOne = (row: any) => doExportCover(row ? [row] : []);
+const handleExportOne = (row: any) => doExportContracts(row ? [row] : []);
 
 // ===== 基础数据 =====
 const getSegOptions = async () => {
