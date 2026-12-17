@@ -158,9 +158,7 @@ const queryParams = ref({
 
 const projectOptions = ref([]);       // 全部项目树
 const projectCascaderRef = ref();
-
 const costMDialogVisible = ref(false);
-
 const vxeTableRef = ref();
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -222,33 +220,20 @@ const projectData = computed(() => {
 const columns: any = computed(() => {
     return [
         { prop: "subCode", label: "财务科目编码", width: 100, fixed: "left" },
+        { prop: "subName", label: "财务科目名称", minWidth: 200, fixed: "left", align: 'left', treeNode: true },
         {
-            prop: "subName",
-            label: "财务科目名称",
-            minWidth: 200,
-            fixed: "left",
-            align: 'left',
-            treeNode: true,
-        },
-        {
-            prop: "targetAmt",
-            label: "目标成本金额",
-            minWidth: 130,
+            prop: "targetAmt", label: "目标成本金额", minWidth: 130,
             formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
         },
         {
             label: "请款及支付",
             children: [
                 {
-                    prop: "factReqAmt",
-                    label: "实际请款金额",
-                    minWidth: 130,
+                    prop: "factReqAmt", label: "实际请款金额", minWidth: 130,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                 },
                 {
-                    prop: "paidAmt",
-                    label: "已支付金额",
-                    minWidth: 130,
+                    prop: "paidAmt", label: "已支付金额", minWidth: 130,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     clickable: true, // 点击单元格触发 onClick 事件
                     onClick: (row, column) => {
@@ -256,9 +241,7 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "unpaidAmt",
-                    label: "未支付金额",
-                    minWidth: 120,
+                    prop: "unpaidAmt", label: "未支付金额", minWidth: 120,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -273,9 +256,7 @@ const columns: any = computed(() => {
             label: "目标成本对比",
             children: [
                 {
-                    prop: "paidDiffAmt",
-                    label: "目标成本与已付差异",
-                    minWidth: 170,
+                    prop: "paidDiffAmt", label: "目标成本与已付差异", minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -285,9 +266,7 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "paidRate",
-                    label: "已付占目标成本比例",
-                    minWidth: 170,
+                    prop: "paidRate", label: "已付占目标成本比例", minWidth: 170,
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "已付占目标成本比例=已支付金额÷目标成本金额",
@@ -297,9 +276,7 @@ const columns: any = computed(() => {
                     formatter: (value) => formatPercent(value),
                 },
                 {
-                    prop: "unpaidDiffAmt",
-                    label: "目标成本与未付差异",
-                    minWidth: 170,
+                    prop: "unpaidDiffAmt", label: "目标成本与未付差异", minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -309,16 +286,14 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "unpaidRate",
-                    label: "未付占目标成本比例",
-                    minWidth: 170,
+                    prop: "unpaidRate", label: "未付占目标成本比例", minWidth: 170,
+                    formatter: (value) => formatPercent(value),
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "未付占目标成本比例=未支付金额÷目标成本金额",
                         placement: "top",
                         width: "200px",
                     },
-                    formatter: (value) => formatPercent(value),
                 },
             ],
         },
@@ -326,7 +301,7 @@ const columns: any = computed(() => {
 })
 // 跳转到请款执行明细表
 const handleCellEventClick = (row, column) => {
-    console.log("点击单元格事件:", row, column);
+    // console.log("点击单元格事件:", row, column);
     if (row) {
         const timestamp = new Date().getTime();
         let segId = 9999;
@@ -347,6 +322,7 @@ const handleCellEventClick = (row, column) => {
             subId: row.subId,
             payDate: endDate, // 支付日期
             wfStatus: 40, // 已审批
+            manageType: 2, // 外部合同，当前页面数据排除了内部合同，穿透到明细页时，需固定传外部合同
         };
         router.push({
             path: "/report/pay-detail",
@@ -369,7 +345,10 @@ const buildParams = () => {
     };
 };
 
-// 获取列表数据
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     tableData.value = [];
     if (!queryParams.value.projId) {

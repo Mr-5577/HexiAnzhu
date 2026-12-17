@@ -55,6 +55,10 @@
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
                 </el-form>
             </template>
             <template #actions>
@@ -132,6 +136,7 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
+import { ManageTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "payment-detail" });
 
@@ -152,6 +157,7 @@ const queryParams = ref({
     billId: undefined,
     finaSubIds: [] as number[],
     isLocked: undefined,
+    manageType: undefined,
     keyWord: undefined,
     wfStatus: [40],
     archDate: [],
@@ -181,7 +187,6 @@ const getSnapshot = (params: any) => {
 const reportEnum = computed(() => {
     return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
-
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -505,6 +510,7 @@ const initQueryParams = () => {
                         queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
                         queryParams.value.payDate = ["2000-01-01", routeData.payDate];
                         queryParams.value.wfStatus = [Number(routeData.wfStatus)];
+                        queryParams.value.manageType = Number(routeData.manageType);
                         break;
                     case "financePaymentPeriod":
                         // 来源4：财务支付分析-期间维度（finance-payment-period）
@@ -513,6 +519,7 @@ const initQueryParams = () => {
                         queryParams.value.projIds = routeData.projIds || [];
                         queryParams.value.finaSubIds = routeData.subIds || [];
                         queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        queryParams.value.manageType = Number(routeData.manageType);
                         break;
                     case "financePaymentProject":
                         // 来源5：财务支付分析-项目维度（finance-payment-project）
@@ -521,6 +528,7 @@ const initQueryParams = () => {
                         queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
                         queryParams.value.finaSubIds = routeData.subIds || [];
                         queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        queryParams.value.manageType = Number(routeData.manageType);
                         break;
                     default:
                         break;

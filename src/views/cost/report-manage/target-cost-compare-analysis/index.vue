@@ -388,7 +388,10 @@ const buildParams = () => {
     };
     return params;
 }
-// ---------- 获取列表数据 ----------
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     try {
         submitLoading.value = true;

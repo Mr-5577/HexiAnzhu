@@ -10,17 +10,15 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
                             :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="付款期间" prop="payDate">
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
+                            @change="handleSearch" />
                     </el-form-item>
-
                     <!-- <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -28,12 +26,10 @@
                             <el-option label="元" value="元" />
                         </el-select>
                     </el-form-item> -->
-
                     <el-form-item label="支付公司" prop="payCompId">
                         <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
                             valueKey="id" placeholder="请选择公司" :width="'220px'" @change="handleSearch" />
                     </el-form-item>
-
                 </el-form>
             </template>
             <template #actions>
@@ -137,7 +133,6 @@ const projLinkSegId = computed<number>(() => {
     return queryParams.value.segId;
 });
 
-
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])
 const companyOptions = ref([])
@@ -160,12 +155,8 @@ const deci = computed(() => {
     return unit === '万元' ? 4 : 2; // 根据单位设置小数位数
 })
 
-// ---------- 项目列元数据 ----------
 // 存储 header 信息，用于生成动态列
 const projectHeader = shallowRef<{ proj_id: number; proj_name: string; mgu_name: string }[]>([])
-
-// ---------- 计算属性：根据板块过滤项目树 ----------
-
 
 // ---------- 动态生成 columns ----------
 const dynamicColumns: any = computed(() => {
@@ -218,8 +209,6 @@ const dynamicColumns: any = computed(() => {
     return [...fixedCols, ...projectCols]
 })
 
-// ---------- 展开层级变更 ----------
-
 // ---------- 获取业务板块（含"全部"） ----------
 const getSegOptions = async () => {
     try {
@@ -238,9 +227,6 @@ const getSegOptions = async () => {
         console.error('获取业务板块列表失败:', error)
     }
 }
-
-// ---------- 获取项目树 ----------
-
 
 // ---------- 获取板块下的公司 ----------
 const getCompanyList = async (segId: number) => {
@@ -331,7 +317,10 @@ const buildParams = () => {
     }
 }
 
-// ---------- 获取列表数据 ----------
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     try {
         tableLoading.value = true
@@ -381,6 +370,7 @@ const viewPayDetail = (row, item) => {
         segId: queryParams.value.segId,    // 业务板块（9999=全部，明细页已有兼容处理）
         projId: item.proj_id,              // 项目：取点击列对应的项目（单元格语义=科目×项目，同期间维度传点击月份）
         subIds: collectLeafSubIds(row),    // 最后一层科目ID集合（点击父级时展开为其叶子集合）
+        manageType: 2, // 外部合同，当前页面数据排除了内部合同，穿透到明细页时，需固定传外部合同
     }
     // 支付日期：取查询条件的付款期间（monthrange），dayjs 换算为该月首日/末日
     if (queryParams.value.payDate && queryParams.value.payDate.length === 2) {

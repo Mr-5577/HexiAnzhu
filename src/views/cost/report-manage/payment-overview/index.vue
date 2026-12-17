@@ -61,6 +61,10 @@
             <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
               :width="'220px'" />
           </el-form-item>
+          <el-form-item label="管理类型" prop="manageType">
+            <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+              placeholder="请选择管理类型" :width="'220px'" />
+          </el-form-item>
         </el-form>
       </template>
       <template #actions>
@@ -180,7 +184,6 @@ import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download, Money, Edit, Document, Check, Clock } from '@element-plus/icons-vue';
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
-import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
@@ -191,7 +194,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { ReqTypeEnum } from "@/constants/contract-manage/enums";
+import { ManageTypeEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
@@ -215,6 +218,7 @@ const queryParams = ref({
   finaTypeIds: [],
   archDate: [],
   reqType: undefined,
+  manageType: undefined,
   keyWord: undefined,
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
@@ -223,7 +227,6 @@ const projLinkSegId = computed<number>(() => {
   if (queryParams.value.segId === 9999) return 2;
   return queryParams.value.segId;
 });
-
 
 // 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
 const feeTypeSegIds = computed<number[]>(() => {
@@ -258,8 +261,6 @@ const isFinanAllocDisabled = (row) => {
 const reportEnum = computed(() => {
   return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
-
-
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -568,8 +569,6 @@ const handleCellEventClick = (row: any) => {
     });
   }
 }
-
-// 项目数据
 
 const getSegOptions = async () => {
   try {

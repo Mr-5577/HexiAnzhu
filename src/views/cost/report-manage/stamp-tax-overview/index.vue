@@ -101,7 +101,6 @@ const projLinkSegId = computed<number>(() => {
     return queryParams.value.segId;
 });
 
-
 const segOptions = ref([]); // 业务板块选项
 const conTypeOptions = ref([]); // 合同分类选项
 const submitLoading = ref(false);
@@ -273,7 +272,6 @@ const getSegOptions = async () => {
         console.error("获取业务板块列表失败:", error);
     }
 };
-// 获取项目
 
 // 获取合同分类
 const getConTypeOption = async (segIds: number[]) => {

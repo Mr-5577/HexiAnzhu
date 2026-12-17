@@ -1,4 +1,4 @@
-<!-- 产值申报明细表 -->
+<!-- 项目产值明细 -->
 <template>
     <div class="output-value-detail-wrapper">
         <!-- 查询卡片 -->
@@ -10,7 +10,6 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
                         <ProjectSelector v-model="queryParams.projIdList" :width="'220px'" multiple :link-seg="true"
                             :seg-ids="projLinkSegId" />
@@ -34,6 +33,10 @@
                     <el-form-item label="解锁期间" prop="payDate">
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
@@ -85,6 +88,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { buildTree } from "@/utils/tree";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { ManageTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "output-value-detail" });
 
@@ -100,6 +104,7 @@ const queryParams = ref({
     buildPeriod: [], // 施工期间
     prodValPeriod: [], // 产值期间
     payDate: [], // 解锁期间
+    manageType: undefined, // 管理类型
     unit: "万元", // 单位
     conId: undefined, // 合同ID
     keyWord: undefined, // 关键字
@@ -117,7 +122,6 @@ const conTypeSegIds = computed<number[]>(() => {
     if (queryParams.value.segId === 9999) return [2, 7];
     return [queryParams.value.segId];
 });
-
 
 const segOptions = ref([]);
 const tableLoading = ref(false);
@@ -138,9 +142,6 @@ const getSnapshot = (params: any) => {
     const { conId, ...rest } = params;
     return JSON.parse(JSON.stringify(rest));
 };
-
-// 计算项目数据（根据板块过滤）
-
 
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
@@ -255,8 +256,6 @@ const selectedDefaultSeg = async () => {
         }
     }
 };
-
-// 获取项目
 
 const buildParams = () => {
     const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;

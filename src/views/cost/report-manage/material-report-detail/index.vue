@@ -108,9 +108,7 @@ const projLinkSegId = computed<number>(() => {
     return queryParams.value.segId;
 });
 
-
 const segOptions = ref([]);
-
 const tableLoading = ref(false);
 const tableData = ref([]);      // 过滤后的数据（供分页/统计）
 const rawTableData = ref([]);   // 接口返回的原始全量数据
@@ -129,9 +127,6 @@ const getSnapshot = (params: any) => {
     const { conId, ...rest } = params;
     return JSON.parse(JSON.stringify(rest));
 };
-
-// 板块切换后项目数据
-
 
 const columns: TableColumnItem[] = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
@@ -169,7 +164,6 @@ const columns: TableColumnItem[] = [
             { prop: "recvUser", label: "接收人", width: 90 },
         ],
     },
-
     {
         label: "产值申报",
         children: [
@@ -303,13 +297,11 @@ const getDataList = async () => {
 const handleSearch = () => {
     currentPage.value = 1;
     pageSize.value = 20;
-
     // 比较当前条件与初始快照是否一致，条件变化则清除穿透带入的 conId
     const currentSnapshot = getSnapshot(queryParams.value);
     if (JSON.stringify(currentSnapshot) !== JSON.stringify(initialFilters.value)) {
         queryParams.value.conId = undefined;
     }
-
     getDataList();
 };
 
@@ -353,9 +345,6 @@ const handleExport = async () => {
         exportLoading.value = false;
     }
 };
-
-// 项目数据
-
 
 // 业务板块数据
 const getSegOptions = async () => {

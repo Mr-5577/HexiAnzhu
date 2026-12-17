@@ -10,21 +10,17 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
                         <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
                             :seg-ids="projLinkSegId" />
                     </el-form-item>
-
                     <el-form-item label="供应商名称" prop="supName">
                         <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
                     </el-form-item>
-
                     <el-form-item label="合同状态" prop="conStatusList">
                         <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
-
                     <!-- <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -32,10 +28,13 @@
                             <el-option label="元" value="元" />
                         </el-select>
                     </el-form-item> -->
-
                     <el-form-item label="签约月份" prop="signMonth">
                         <el-date-picker v-model="queryParams.signMonth" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
+                            :filterable="false" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -116,7 +115,7 @@ import SupplierSummaryCard, { type StatItem } from './supplier-summary-card.vue'
 import { buildSupPerformTree } from '../utils/supplier-performance'
 import { PERMISSIONS } from '@/constants/permission.ts';
 import { useMenuStore } from "@/stores/menu-store";
-import { ConStatusEnum } from '@/constants/contract-manage/enums.ts';
+import { ConStatusEnum, ManageTypeEnum } from '@/constants/contract-manage/enums.ts';
 import { formatDateRange } from '@/utils/date-util.ts';
 
 defineOptions({ name: 'supplier-performance' })
@@ -137,9 +136,10 @@ const treeConfig = {
 const queryParams = ref({
     segId: undefined,
     projIdList: [],
-    supName: '',
+    supName: undefined,
     signMonth: [],
     conStatusList: [40, 60], // 合同状态,默认已审批40，已结算60
+    manageType: undefined,
     unit: '万元',
 })
 // 选择“全部” → 查询地产板块（orgId=2）的项目
@@ -149,8 +149,6 @@ const projLinkSegId = computed<number>(() => {
     return queryParams.value.segId;
 });
 
-
-// ---------- 引用与状态 ----------
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])
 const tableData = shallowRef([])
@@ -170,9 +168,6 @@ const deci = computed(() => {
     const unit = queryParams.value.unit; // 获取单位
     return unit === '万元' ? 4 : 2; // 根据单位设置小数位数
 })
-
-// ---------- 计算属性：根据板块过滤项目树 ----------
-
 
 // ---------- 动态生成 columns ----------
 const tableColumns: any = computed(() => {
@@ -204,7 +199,8 @@ const tableColumns: any = computed(() => {
                 { prop: 'changeAmt', label: `变更(${unit})`, minWidth: 120, formatter: (v) => formatThousandWithPlaces(v, deci.value) },
                 { prop: 'visaAmt', label: `签证(${unit})`, minWidth: 120, formatter: (v) => formatThousandWithPlaces(v, deci.value) },
                 {
-                    prop: 'estConAmt', label: `系统预估合同金额(${unit})`, minWidth: 180, formatter: (v) => formatThousandWithPlaces(v, deci.value), headerTip: {
+                    prop: 'estConAmt', label: `系统预估合同金额(${unit})`, minWidth: 180, formatter: (v) => formatThousandWithPlaces(v, deci.value),
+                    headerTip: {
                         icon: "QuestionFilled",
                         content: "系统预估合同金额说明：已结算：等于金额结算；未结算：等于合同+补充+变更",
                         placement: "top",
@@ -285,9 +281,6 @@ const getSegOptions = async () => {
     }
 }
 
-// ---------- 获取项目树 ----------
-
-
 // ---------- 设置默认选中第一个板块 ----------
 const setDefaultSeg = () => {
     if (segOptions.value && segOptions.value.length > 0) {
@@ -312,11 +305,11 @@ const handleSearch = () => {
 // ---------- 重置 ----------
 const handleReset = async () => {
     queryParams.value.projIdList = []
-    queryParams.value.supName = ''
+    queryParams.value.supName = undefined
     queryParams.value.signMonth = []
     queryParams.value.unit = '万元'
     queryParams.value.conStatusList = [40, 60] // 合同状态,默认已审批40，已结算60
-
+    queryParams.value.manageType = undefined // 管理类型
     setDefaultSeg()
     await nextTick()
     handleSearch()
@@ -402,73 +395,39 @@ const getSummaryStats = () => {
 
     summaryStats.value = [
         {
-            key: 'signAmt',
-            label: '签约金额',
-            value: formatThousandWithPlaces(signTotal ?? 0, deci.value),
-            icon: markRaw(Tickets),        // ✅
-            className: 'theme-blue',
-            desc: '主合同+补充合同',
+            key: 'signAmt', label: '签约金额', value: formatThousandWithPlaces(signTotal ?? 0, deci.value),
+            icon: markRaw(Tickets), className: 'theme-blue', desc: '主合同+补充合同',
         },
         {
-            key: 'prodAmt',
-            label: '产值',
-            value: formatThousandWithPlaces(totalRow.prodAmt ?? 0, deci.value),
-            icon: markRaw(TrendCharts),
-            className: 'theme-purple',
-            desc: '履约累计',
+            key: 'prodAmt', label: '产值', value: formatThousandWithPlaces(totalRow.prodAmt ?? 0, deci.value),
+            icon: markRaw(TrendCharts), className: 'theme-purple', desc: '履约累计',
         },
         {
-            key: 'payAmt',
-            label: '应付',
-            value: formatThousandWithPlaces(totalRow.payAmt ?? 0, deci.value),
-            icon: markRaw(Money),
-            className: 'theme-indigo',
-            desc: '产值×比例',
+            key: 'payAmt', label: '应付', value: formatThousandWithPlaces(totalRow.payAmt ?? 0, deci.value),
+            icon: markRaw(Money), className: 'theme-indigo', desc: '产值×比例',
         },
         {
-            key: 'factReqAmt',
-            label: '实际请款',
-            value: formatThousandWithPlaces(totalRow.factReqAmt ?? 0, deci.value),
-            icon: markRaw(Wallet),
-            className: 'theme-cyan',
-            desc: '请款+调整',
+            key: 'factReqAmt', label: '实际请款', value: formatThousandWithPlaces(totalRow.factReqAmt ?? 0, deci.value),
+            icon: markRaw(Wallet), className: 'theme-cyan', desc: '请款+调整',
         },
         {
-            key: 'paidAmt',
-            label: '已支付',
-            value: formatThousandWithPlaces(totalRow.paidAmt ?? 0, deci.value),
-            icon: markRaw(CreditCard),
-            className: 'theme-green',
-            desc: '累计付款',
+            key: 'paidAmt', label: '已支付', value: formatThousandWithPlaces(totalRow.paidAmt ?? 0, deci.value),
+            icon: markRaw(CreditCard), className: 'theme-green', desc: '累计付款',
         },
         {
-            key: 'invcAmt',
-            label: '已开票(含税)',
-            value: formatThousandWithPlaces(totalRow.invcAmt ?? 0, deci.value),
-            icon: markRaw(DocumentIcon),
-            className: 'theme-orange',
-            desc: '含税',
+            key: 'invcAmt', label: '已开票(含税)', value: formatThousandWithPlaces(totalRow.invcAmt ?? 0, deci.value),
+            icon: markRaw(DocumentIcon), className: 'theme-orange', desc: '含税',
         },
         {
-            key: 'payInvOweAmt',
-            label: '产值欠票',
-            value: formatThousandWithPlaces(totalRow.payInvOweAmt ?? 0, deci.value),
-            icon: markRaw(Warning),
-            className: 'theme-red',
-            desc: '应付−开票',
+            key: 'payInvOweAmt', label: '产值欠票', value: formatThousandWithPlaces(totalRow.payInvOweAmt ?? 0, deci.value),
+            icon: markRaw(Warning), className: 'theme-red', desc: '应付−开票',
         },
         {
-            key: 'factReqInvOweAmt',
-            label: '请款欠票',
-            value: formatThousandWithPlaces(totalRow.factReqInvOweAmt ?? 0, deci.value),
-            icon: markRaw(BellFilled),
-            className: 'theme-rose',
-            desc: '请款−开票',
+            key: 'factReqInvOweAmt', label: '请款欠票', value: formatThousandWithPlaces(totalRow.factReqInvOweAmt ?? 0, deci.value),
+            icon: markRaw(BellFilled), className: 'theme-rose', desc: '请款−开票',
         },
     ]
 }
-
-
 // ---------- 初始化 ----------
 onMounted(async () => {
     await getSegOptions()

@@ -10,39 +10,36 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="'220px'"
                             :link-seg="true" :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-
                     <el-form-item label="截止月份" prop="endMonth">
                         <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
                             placeholder="请选择截止月份" :clearable="false" style="width: 220px" @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="归档月份" prop="archMonth">
                         <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
                             @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="产值申报月份" prop="prodValMonth">
                         <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
                             @change="handleSearch" />
                     </el-form-item>
-
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                             :width="'220px'" @change="handleSearch" />
                     </el-form-item>
-
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" @change="handleSearch" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -174,7 +171,7 @@ import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { PayTypeEnum } from "@/constants/contract-manage/enums";
+import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "project-output" });
 
@@ -188,6 +185,7 @@ const queryParams = ref({
     archMonth: [],          // 流程归档月份范围 [起, 止]
     prodValMonth: [],       // 产值申报月份范围 [起, 止]
     payMethod: undefined,   // 产值确认方式：1-按进度 2-按材料到货
+    manageType: undefined, // 管理类型
     unit: '万元', // 单位
     conTypeIdList: [], // 合同分类ID
     keyWord: undefined, // 关键字
@@ -205,7 +203,6 @@ const conTypeSegIds = computed<number[]>(() => {
     if (queryParams.value.segId === 9999) return [2, 7];
     return [queryParams.value.segId];
 });
-
 
 const segOptions = ref([]);
 const conTypeTreeData = ref([]);
@@ -256,7 +253,6 @@ const statistics = computed(() => {
     };
 })
 
-
 const columns: any = computed(() => {
     const unit = queryParams.value.unit; // 获取单位
     const decimalPlaces = unit === '万元' ? 4 : 2; // 根据单位设置小数位数
@@ -267,10 +263,8 @@ const columns: any = computed(() => {
         { prop: "conSysNo", label: "合同编号", width: 200 },
         { prop: "taxRate", label: "税率", width: 80, formatter: (value) => value ? `${value}%` : '-' },
         {
-            prop: "conAmt",
-            label: `合同金额(${unit})`,
-            width: 130,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "conAmt", label: `合同金额(${unit})`, width: 130,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             headerTip: {
                 icon: "QuestionFilled",
                 content: "合同金额= 签约金额+补充金额",
@@ -279,9 +273,7 @@ const columns: any = computed(() => {
             },
         },
         {
-            prop: "completeRatio",
-            label: `累计完成比例`,
-            width: 120,
+            prop: "completeRatio", label: `累计完成比例`, width: 120,
             headerTip: {
                 icon: "QuestionFilled",
                 content: "累计产值/(签约+补充)",
@@ -292,25 +284,19 @@ const columns: any = computed(() => {
             formatter: (value) => `${roundToTwo(value)}%`,
         },
         {
-            prop: "lastMonthProdVal",
-            label: `截止上月累计产值(${unit})`,
-            width: 170,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "lastMonthProdVal", label: `截止上月累计产值(${unit})`, width: 170,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
         },
         {
-            prop: "curMonthProdVal",
-            label: `本月产值(${unit})`,
-            width: 120,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "curMonthProdVal", label: `本月产值(${unit})`, width: 120,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
                 handleCellEventClick(data);
             },
         },
         {
-            prop: "curMonthProdCnt",
-            label: `本月产值(份数)`,
-            width: 130,
+            prop: "curMonthProdCnt", label: `本月产值(份数)`, width: 130,
             headerTip: {
                 icon: "QuestionFilled",
                 content: "产值审批完成的单据数",
@@ -319,26 +305,20 @@ const columns: any = computed(() => {
             },
         },
         {
-            prop: "curMonthTotalProdVal",
-            label: `至本月累计产值(${unit})`,
-            width: 160,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "curMonthTotalProdVal", label: `至本月累计产值(${unit})`, width: 160,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
                 handleCellEventClick(data);
             },
         },
         {
-            prop: "settleAmt",
-            label: `结算金额(${unit})`,
-            width: 110,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "settleAmt", label: `结算金额(${unit})`, width: 110,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
         },
         {
-            prop: "latestProdVal",
-            label: `最新合同产值(${unit})`,
-            width: 140,
-            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces), // 格式化金额
+            prop: "latestProdVal", label: `最新合同产值(${unit})`, width: 140,
+            formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
         },
     ]
 });
@@ -360,8 +340,6 @@ const handleCellEventClick = (row: any) => {
         });
     }
 }
-// 获取项目数据
-
 // 获取业务板块
 const getSegOptions = async () => {
     try {
@@ -472,17 +450,19 @@ const handleReset = () => {
     currentPage.value = 1;
     pageSize.value = 20;
     // 重置所有查询条件为默认值
-    // 1. 业务板块 → 默认第一个
+    // 业务板块 → 默认第一个
     selectedDefaultSeg();
-    // 2. 截止月份 → 当前月
-    queryParams.value.endMonth = dayjs().format("YYYY-MM");
-    // 3. 单位 → 万元
-    queryParams.value.unit = '万元';
-    queryParams.value.keyWord = undefined;
+    queryParams.value.projId = undefined;
     queryParams.value.conTypeIdList = [];
+    // 截止月份 → 当前月
+    queryParams.value.endMonth = dayjs().format("YYYY-MM");
     queryParams.value.archMonth = [];
     queryParams.value.prodValMonth = [];
     queryParams.value.payMethod = undefined;
+    queryParams.value.manageType = undefined;
+    // 单位 → 万元
+    queryParams.value.unit = '万元';
+    queryParams.value.keyWord = undefined;
     // 合同分类恢复默认：建安类叶子节点
     setDefaultConType();
     // 最后刷新表格

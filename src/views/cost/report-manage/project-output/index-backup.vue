@@ -36,6 +36,10 @@
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                             :width="'220px'" @change="handleSearch" />
                     </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" @change="handleSearch" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch">
@@ -166,7 +170,7 @@ import { buildTree } from "@/utils/tree";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { PayTypeEnum } from "@/constants/contract-manage/enums";
+import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "project-output" });
 
@@ -180,6 +184,7 @@ const queryParams = ref({
     archMonth: [],          // 流程归档月份范围 [起, 止]
     prodValMonth: [],       // 产值申报月份范围 [起, 止]
     payMethod: undefined,   // 产值确认方式：1-按进度 2-按材料到货
+    manageType: undefined, // 合同管理类型
     unit: '万元', // 单位
     conTypeIdList: [], // 合同分类ID
     keyWord: undefined, // 关键字
@@ -474,6 +479,7 @@ const handleReset = () => {
     queryParams.value.archMonth = [];
     queryParams.value.prodValMonth = [];
     queryParams.value.payMethod = undefined;
+    queryParams.value.manageType = undefined;
     // 合同分类恢复默认：建安类叶子节点
     setDefaultConType();
     // 最后刷新表格
