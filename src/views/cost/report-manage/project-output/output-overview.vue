@@ -314,7 +314,7 @@ const INITIAL_MONTH = dayjs(INITIAL_DATE).format('YYYY-MM');
 const handleCellEventClick = (row: any, type: string) => {
     const { endMonth, unit, manageType } = queryParams.value;
 
-    const payDateMap: Record<string, string[]> = {
+    const archDateMap: Record<string, string[]> = {
         curMonthProdVal: endMonth ? [endMonth, endMonth] : [],
         curMonthTotalProdVal: endMonth ? [INITIAL_MONTH, endMonth] : [],
     };
@@ -324,7 +324,7 @@ const handleCellEventClick = (row: any, type: string) => {
         conId: row.conId,
         unit: unit,
         manageType: manageType,
-        payDate: payDateMap[type] ?? [],
+        archDate: archDateMap[type] ?? [],
     }
     router.push({
         path: "/report/output-detail",

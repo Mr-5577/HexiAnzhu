@@ -38,9 +38,14 @@
                         <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
                             placeholder="请选择管理类型" :width="'220px'" />
                     </el-form-item>
+                    <el-form-item label="审批截止月份" prop="archDate">
+                        <el-date-picker v-model="queryParams.archDate" type="monthrange" value-format="YYYY-MM"
+                            format="YYYY-MM" range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px" @change="handleSearch">
                             <el-option label="万元" value="万元" />
                             <el-option label="元" value="元" />
                         </el-select>
@@ -105,6 +110,7 @@ const queryParams = ref({
     prodValPeriod: [], // 产值期间
     payDate: [], // 解锁期间
     manageType: undefined, // 管理类型
+    archDate: [], // 截止审批月份
     unit: "万元", // 单位
     conId: undefined, // 合同ID
     keyWord: undefined, // 关键字
@@ -258,7 +264,7 @@ const selectedDefaultSeg = async () => {
 };
 
 const buildParams = () => {
-    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;
+    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, archDate, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -281,6 +287,8 @@ const buildParams = () => {
         buildPeriodEnd: formatDateRange(buildPeriod, 'end'),
         prodValPeriodStart: formatDateRange(prodValPeriod, 'start'),
         prodValPeriodEnd: formatDateRange(prodValPeriod, 'end'),
+        archDateStart: formatDateRange(archDate, 'start'),
+        archDateEnd: formatDateRange(archDate, 'end'),
     };
     return params;
 }
@@ -331,7 +339,7 @@ const initQueryParams = async () => {
                 queryParams.value.conId = routeData?.conId;
                 queryParams.value.unit = routeData?.unit || '元';
                 queryParams.value.manageType = routeData?.manageType || undefined;
-                queryParams.value.payDate = routeData?.payDate || [];
+                queryParams.value.archDate = routeData?.archDate || [];
             }
         } catch (error) {
             console.error("解析路由参数失败，使用默认值", error);

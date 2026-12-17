@@ -11,7 +11,8 @@
                             @change="changeSeg" />
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIdList">
-                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true" :seg-ids="projLinkSegId" />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="接收日期" prop="recvDate">
                         <el-date-picker v-model="queryParams.recvDate" type="daterange" range-separator="至"
@@ -26,6 +27,11 @@
                     <el-form-item label="是否申报产值" prop="isProd">
                         <BaseEnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
                             :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="审批截止月份" prop="archDate">
+                        <el-date-picker v-model="queryParams.archDate" type="monthrange" value-format="YYYY-MM"
+                            format="YYYY-MM" range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -81,6 +87,7 @@ import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import { formatDateRange } from "@/utils/date-util.ts";
 
 defineOptions({ name: "material-report-detail" });
 
@@ -97,6 +104,7 @@ const queryParams = ref({
     projIdList: [],
     recvDate: [],
     reqDate: [],
+    archDate: [],
     keyWord: undefined,
     isProd: undefined,
     conId: undefined, // 合同ID（从合同执行概览穿透带入）
@@ -243,7 +251,7 @@ const stats = computed(() => {
 });
 
 const buildParams = () => {
-    const { recvDate, reqDate, segId, isProd, ...rest } = queryParams.value;
+    const { recvDate, reqDate, archDate, segId, isProd, ...rest } = queryParams.value;
     let segIdList: number[] = [];
     if (segId) {
         if (segId == 9999) {
@@ -260,6 +268,8 @@ const buildParams = () => {
         recvDateEnd: recvDate?.[1],
         reqDateStart: reqDate?.[0],
         reqDateEnd: reqDate?.[1],
+        archDateStart: formatDateRange(archDate, 'start'),
+        archDateEnd: formatDateRange(archDate, 'end'),
     };
     return params;
 }
