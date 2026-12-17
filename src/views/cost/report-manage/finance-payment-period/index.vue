@@ -12,23 +12,19 @@
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
-                            :seg-ids="projLinkSegId" @change="handleSearch" />
+                            :seg-ids="linkSegId" />
                     </el-form-item>
                     <el-form-item label="付款期间" prop="payDate">
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
-                            @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
-                    <!-- <el-form-item label="单位" prop="unit">
-                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option label="万元" value="万元" />
-                            <el-option label="元" value="元" />
-                        </el-select>
-                    </el-form-item> -->
                     <el-form-item label="支付公司" prop="payCompId">
                         <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
-                            valueKey="id" placeholder="请选择公司" :width="'220px'" @change="handleSearch" />
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="科目名称" prop="finaSubIds">
+                        <FinaSubjectCascader v-model="queryParams.finaSubIds" :seg-id="linkSegId" :multiple="true"
+                            :width="'220px'" placeholder="请选择科目名称" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -60,12 +56,6 @@
 
         <div class="content-placeholder">
             <div class="demo-controls">
-                <!-- <div class="unit-badge">
-                    <el-icon>
-                        <Money />
-                    </el-icon>
-                    <span>单位：{{ queryParams.unit }}</span>
-                </div> -->
                 <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
                 <!-- 单位切换 -->
                 <div class="unit-switch">
@@ -96,6 +86,7 @@ import { formatThousandWithPlaces } from '@/utils/big-number'
 import { ElMessage } from 'element-plus'
 import { getSummaryData } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 import mdApi from '@/api/system/md-api.ts'
 import { buildTreeAndFillData } from '../utils/finance-payment-period.ts'
 import { PERMISSIONS } from '@/constants/permission.ts'
@@ -125,10 +116,11 @@ const queryParams = ref({
     projIds: [],
     payDate: [],
     payCompId: undefined,
+    finaSubIds: [],
     unit: '万元',
 })
 // 选择“全部” → 查询地产板块（orgId=2）的项目
-const projLinkSegId = computed<number>(() => {
+const linkSegId = computed<number>(() => {
     if (!queryParams.value.segId) return undefined;
     if (queryParams.value.segId === 9999) return 2;
     return queryParams.value.segId;
@@ -234,6 +226,7 @@ const handleSegChange = async (val: number) => {
     // 清空支付公司
     queryParams.value.payCompId = undefined
     companyOptions.value = []
+    queryParams.value.finaSubIds = []
     // 加载公司列表
     if (val) {
         await getCompanyList(val)
@@ -250,6 +243,7 @@ const handleReset = async () => {
     queryParams.value.projIds = []
     queryParams.value.payCompId = undefined
     queryParams.value.payDate = []
+    queryParams.value.finaSubIds = []
     queryParams.value.unit = '万元'
     setDefaultSeg()
     // 等待板块切换完成后再搜索
@@ -409,28 +403,6 @@ onMounted(async () => {
         margin-bottom: 12px;
         background: #fafbfc;
         position: relative;
-
-        .unit-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 12px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #b26a00; // 深琥珀，字清晰
-            background: #fff7e6; // 极浅暖黄
-            border: 1px solid #ffd591; // 柔和橙边
-            border-radius: 14px;
-            white-space: nowrap;
-            user-select: none;
-            position: absolute;
-            right: 15px;
-            top: 15px;
-
-            .el-icon {
-                font-size: 14px;
-            }
-        }
 
         .unit-switch {
             margin-left: auto;

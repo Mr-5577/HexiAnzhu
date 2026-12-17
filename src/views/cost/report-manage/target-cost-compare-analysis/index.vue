@@ -27,18 +27,18 @@
                     </el-form-item>
                     <el-form-item label="目标成本是否含税" prop="amountType">
                         <el-select v-model="queryParams.amountType" placeholder="请选择类型" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
+                            style="width: 220px">
                             <el-option label="含税" value="TAX" />
                             <el-option label="不含税" value="EXCL" />
                         </el-select>
                     </el-form-item>
                     <el-form-item label="基准版类型" prop="baseVersionType">
                         <BaseEnumSelect v-model="queryParams.baseVersionType" :options="verTypeOptions"
-                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
+                            placeholder="请选择类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="目标版类型" prop="targetVersionType">
                         <BaseEnumSelect v-model="queryParams.targetVersionType" :options="verTypeOptions"
-                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
+                            placeholder="请选择类型" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>

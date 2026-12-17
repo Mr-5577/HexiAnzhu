@@ -21,13 +21,6 @@
                         <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
                             placeholder="请选择合同状态" :width="'220px'" />
                     </el-form-item>
-                    <!-- <el-form-item label="单位" prop="unit">
-                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option label="万元" value="万元" />
-                            <el-option label="元" value="元" />
-                        </el-select>
-                    </el-form-item> -->
                     <el-form-item label="签约月份" prop="signMonth">
                         <el-date-picker v-model="queryParams.signMonth" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />

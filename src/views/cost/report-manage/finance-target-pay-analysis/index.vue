@@ -7,9 +7,8 @@
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="120px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
                         <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
-                            :clearable="false" :width="'150px'" @change="handleSegChange" />
+                            :clearable="false" :filterable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <el-cascader ref="projectCascaderRef" v-model="queryParams.projId" :options="projectData"
                             :show-all-levels="false" :props="{
@@ -22,7 +21,6 @@
                             }" placeholder="请选择项目" style="width: 220px" :clearable="false" filterable
                             @change="handleProjectChange" />
                     </el-form-item>
-
                     <el-form-item label="目标成本版本" prop="versionNo">
                         <el-input v-model="queryParams.versionNo" placeholder="请选择版本" readonly style="width: 220px"
                             @click="handleChooseVersion">
@@ -34,26 +32,20 @@
                             </template>
                         </el-input>
                     </el-form-item>
-
                     <el-form-item label="目标成本是否含税" prop="amountType">
                         <el-select v-model="queryParams.amountType" placeholder="请选择类型" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px">
                             <el-option label="含税" value="TAX" />
                             <el-option label="不含税" value="EXCL" />
                         </el-select>
                     </el-form-item>
-
-                    <!-- <el-form-item label="单位" prop="unit">
-                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
-                            <el-option label="万元" value="万元" />
-                            <el-option label="元" value="元" />
-                        </el-select>
-                    </el-form-item> -->
-
                     <el-form-item label="截止月份" prop="statMonth">
                         <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择截止月份" :clearable="false" style="width: 150px" @change="handleSearch" />
+                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="科目名称" prop="finaSubIds">
+                        <FinaSubjectCascader v-model="queryParams.finaSubIds" :seg-id="linkSegId" :multiple="true"
+                            :width="'220px'" placeholder="请选择科目名称" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -83,12 +75,7 @@
         <!-- 表格卡片 -->
         <div class="table-card">
             <div class="demo-controls">
-                <!-- <div class="unit-badge">
-                    <el-icon>
-                        <Money />
-                    </el-icon>
-                    <span>单位：{{ queryParams.unit }}</span>
-                </div> -->
+                <!-- 层级控制 -->
                 <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
 
                 <!-- 单位切换 -->
@@ -121,6 +108,7 @@ import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { bigSum, formatPercent, formatThousandWithPlaces, roundBy } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
 import ChooseCostMDialog from '@/components/business/choose-costM-dialog.vue';
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 import dayjs from "dayjs";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTreeFromFlatList } from "../utils/finance-target-pay-analysis.ts";
@@ -154,6 +142,7 @@ const queryParams = ref({
     amountType: 'TAX',           // 金额类型：TAX-含税, EXCL-不含税
     unit: '万元',
     statMonth: dayjs().format("YYYY-MM"), // 截止月份
+    finaSubIds: [],               // 财务科目ID
 });
 
 const projectOptions = ref([]);       // 全部项目树
@@ -214,6 +203,21 @@ const projectData = computed(() => {
             return projectOptions.value.filter((item) => item.orgId === 7) || [];
         default:
             return [];
+    }
+});
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const linkSegId = computed<number>(() => {
+    const seg = queryParams.value.seg;
+    if (!seg) return undefined;
+    switch (seg) {
+        case 'ALL':
+            return 2;
+        case 'DC':
+            return 2;
+        case 'JZ':
+            return 7;
+        default:
+            return undefined;
     }
 });
 
@@ -334,14 +338,15 @@ const handleCellEventClick = (row, column) => {
     }
 }
 const buildParams = () => {
-    const { seg, projId, costMid, amountType, statMonth, unit } = queryParams.value;
+    const { seg, projId, costMid, amountType, statMonth, unit, finaSubIds } = queryParams.value;
     return {
         seg,
         projId: projId || undefined,
         costMid,
         amountType,
         statMonth,
-        unit
+        unit,
+        finaSubIds,
     };
 };
 
@@ -392,6 +397,7 @@ const handleReset = async () => {
     queryParams.value.amountType = 'TAX';
     queryParams.value.unit = '万元';
     queryParams.value.statMonth = dayjs().format("YYYY-MM");
+    queryParams.value.finaSubIds = []
     // 恢复默认板块
     setDefaultSeg();
     await nextTick();
@@ -447,7 +453,9 @@ const handleSegChange = async (val: string) => {
     // 清空目标成本版本
     queryParams.value.versionNo = undefined;
     queryParams.value.costMid = undefined;
+    queryParams.value.finaSubIds = []
     await nextTick();
+    handleSearch();
 };
 
 //  项目变更 
@@ -552,28 +560,6 @@ onMounted(async () => {
             margin-bottom: 12px;
             background: #fafbfc;
             position: relative;
-
-            .unit-badge {
-                display: inline-flex;
-                align-items: center;
-                gap: 4px;
-                padding: 4px 12px;
-                font-size: 13px;
-                font-weight: 500;
-                color: #b26a00; // 深琥珀，字清晰
-                background: #fff7e6; // 极浅暖黄
-                border: 1px solid #ffd591; // 柔和橙边
-                border-radius: 14px;
-                white-space: nowrap;
-                user-select: none;
-                position: absolute;
-                right: 15px;
-                top: 15px;
-
-                .el-icon {
-                    font-size: 14px;
-                }
-            }
 
             .unit-switch {
                 margin-left: auto;

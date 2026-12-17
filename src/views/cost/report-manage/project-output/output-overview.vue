@@ -12,7 +12,7 @@
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projId">
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="'220px'"
-                            :link-seg="true" :seg-ids="projLinkSegId" @change="handleSearch" />
+                            :link-seg="true" :seg-ids="projLinkSegId" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
@@ -20,25 +20,23 @@
                     </el-form-item>
                     <el-form-item label="截止月份" prop="endMonth">
                         <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" @change="handleSearch" />
+                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="归档月份" prop="archMonth">
                         <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
-                            @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="产值申报月份" prop="prodValMonth">
                         <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px"
-                            @change="handleSearch" />
+                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
-                            :width="'220px'" @change="handleSearch" />
+                            :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="管理类型" prop="manageType">
                         <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
-                            placeholder="请选择管理类型" :width="'220px'" @change="handleSearch" />
+                            placeholder="请选择管理类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
