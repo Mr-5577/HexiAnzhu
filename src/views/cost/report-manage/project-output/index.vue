@@ -2,7 +2,7 @@
     <div class="project-output-page">
         <!-- 顶部切换 -->
         <div class="tabs-header">
-            <BaseSegmented v-model="activeTab" :options="tabOptions" />
+            <BaseSegmented v-model="activeTab" :options="filterOptions" />
         </div>
         <!-- 内容区 -->
         <div class="tab-body">
@@ -13,19 +13,30 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
+import { useMenuStore } from "@/stores/menu-store";
 import BaseSegmented from "@/components/base/base-segmented.vue";
 import OutputOverview from "./output-overview.vue";
 import BatchTabulation from "./batch-tabulation.vue";
+import { PERMISSIONS } from "@/constants/permission.ts";
 
 defineOptions({ name: "project-output" });
 
-const activeTab = ref<"output-overview" | "batch-tabulation">("output-overview");
+const menuStore = useMenuStore();
 
+const activeTab = ref<"output-overview" | "batch-tabulation">("output-overview");
 const tabOptions = [
     { label: "项目产值概览", value: "output-overview" },
     { label: "批量制表", value: "batch-tabulation" },
 ];
+const filterOptions = computed(() => {
+    // 有批量制表按钮权限，则显示批量制表选项
+    if (menuStore.hasExactPermission(PERMISSIONS.BATCH_TABULATION_EXPORT)) {
+        return tabOptions;
+    } else {
+        return tabOptions.filter(item => item.value !== "batch-tabulation");
+    }
+});
 
 </script>
 
