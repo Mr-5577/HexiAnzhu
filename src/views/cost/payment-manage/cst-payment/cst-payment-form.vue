@@ -16,7 +16,8 @@
         <!-- 立项信息 -->
         <FormCard id="card-process" icon="📝" title="立项信息" v-model:collapsed="collapsedCards.process">
           <template #header-action>
-            <el-button type="primary" plain size="small" @click.stop="refreshProcess">
+            <!-- 更新立项金额 -->
+            <el-button type="primary" plain size="small" @click.stop="loadProcessAccum">
               刷新
             </el-button>
           </template>
@@ -740,7 +741,11 @@ const loadProcessAccum = async (): Promise<boolean> => {
   const processId = cstProcessData.value.id;
   if (!processId) return false;
   try {
-    const res = await cstPaymentApi.getAccumByProcessId({ processId });
+    const params = {
+      processId,
+      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自身单据
+    }
+    const res = await cstPaymentApi.getAccumByProcessId(params);
     if (res.code === 200 && res.data) {
       cstProcessData.value.processAmt = res.data.processAmt;
       cstProcessData.value.sumAppyAmt = res.data.sumAppyAmt;
@@ -752,8 +757,6 @@ const loadProcessAccum = async (): Promise<boolean> => {
     return false;
   }
 };
-// 更新立项金额（超管手动刷新按钮）
-const refreshProcess = () => loadProcessAccum();
 
 const dedTable = ref([]);
 
@@ -1565,6 +1568,7 @@ const validateData = async () => {
 // 返回值决定是否继续：仅当接口成功且返回了数据才是 true；
 // 无关联立项（无 id）或接口失败一律 false，调用方据此中断保存/提交
 const getProcessData = (): Promise<boolean> => loadProcessAccum();
+
 // ---- 校验失败后：滚动到第一个错误项并聚焦对应控件 ----
 const focusFirstError = (invalidFields?: Record<string, any>) => {
   const firstProp = Object.keys(invalidFields ?? {})[0];

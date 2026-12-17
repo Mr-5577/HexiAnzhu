@@ -65,7 +65,7 @@ export const cstPaymentApi = {
    * @param data.id 非合同事项id
    * @returns
    */
-  getAccumByProcessId: (params: { processId: number }) => {
+  getAccumByProcessId: (params: { processId: number; excludeBillIds?: number[] }) => {
     return http.get("/ncon/cstPayment/getAccum", params);
   },
   /**

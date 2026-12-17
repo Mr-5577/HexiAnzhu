@@ -1290,7 +1290,7 @@ const getConTotal = async (inputConId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
       typeList: [0, 1, 7, 8, 10, 14],
-      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自生单据
+      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -1561,7 +1561,7 @@ const getConInfoAmt = async (conId: any) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: conId,
       typeList: [14], // 14: 已付预付款金额
-      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自生单据
+      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
