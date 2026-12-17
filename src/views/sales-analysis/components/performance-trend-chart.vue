@@ -415,7 +415,7 @@ const handleToPage = () => {
     chartType.value === "year"
       ? "/performance-analysis/annual-report"
       : "/channel-analysis/visiting-statistics";
-  const timestamp = new Date().getTime();
+      
   let params: any = {
     data: props.data,
     projIds: props.projIds,
@@ -427,7 +427,7 @@ const handleToPage = () => {
     path: path,
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };

@@ -96,7 +96,6 @@ const handleCellEventClick = (data: any) => {
   if (!projectId) return;
   // 点击项目名称跳转到 库存明细表
   if (eventName === "projName-click") {
-    const timestamp = new Date().getTime();
     const params = {
       projIds: [projectId],
       productTypes: queryParams.value.productTypes,
@@ -105,7 +104,7 @@ const handleCellEventClick = (data: any) => {
       path: "/asset-management/inventory-detail",
       query: {
         data: JSON.stringify(params),
-        _t: timestamp.toString(),
+        _t: Date.now().toString(),
       },
     });
   }

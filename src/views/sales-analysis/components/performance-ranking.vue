@@ -222,7 +222,7 @@ const handleToPage = () => {
     chartType.value === "1"
       ? "/performance-analysis/daily-report"
       : "/performance-analysis/agent-ranking";
-  const timestamp = new Date().getTime();
+      
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -231,7 +231,7 @@ const handleToPage = () => {
     path: path,
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };

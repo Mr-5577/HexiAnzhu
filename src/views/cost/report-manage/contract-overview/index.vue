@@ -285,7 +285,6 @@ const handleViewCon = ({ conId }) => {
 // 单元格点击点击查看产值明细
 const handleCellEventClick = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
             segId: row.segId,
             projId: row.projId,
@@ -295,7 +294,7 @@ const handleCellEventClick = (row: any) => {
             path: "/report/output-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }
@@ -307,7 +306,6 @@ const viewMaterialDetail = (row: any) => {
         ElMessage.warning("该合同无材料接受产值");
         return;
     };
-    const timestamp = new Date().getTime();
     const params = {
         segId: segId,
         conId: conId,
@@ -316,14 +314,13 @@ const viewMaterialDetail = (row: any) => {
         path: "/report/material-detail",
         query: {
             data: JSON.stringify(params),
-            _t: timestamp.toString(),
+            _t: Date.now().toString(),
         },
     });
 }
 // 单元格点击查看某个合同的请款明细
 const handleCellPaymentDetail = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
             source: "contractOverview",
             segId: row.segId,
@@ -334,7 +331,7 @@ const handleCellPaymentDetail = (row: any) => {
             path: "/report/pay-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }

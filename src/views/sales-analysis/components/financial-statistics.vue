@@ -176,7 +176,6 @@ const getData = async () => {
   }
 };
 const handleToPage = (path: string) => {
-  const timestamp = new Date().getTime();
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -185,7 +184,7 @@ const handleToPage = (path: string) => {
     path: path,
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };

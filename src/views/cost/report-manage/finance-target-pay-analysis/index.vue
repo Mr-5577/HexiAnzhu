@@ -307,7 +307,6 @@ const columns: any = computed(() => {
 const handleCellEventClick = (row, column) => {
     // console.log("点击单元格事件:", row, column);
     if (row) {
-        const timestamp = new Date().getTime();
         let segId = 9999;
         if (queryParams.value.seg === 'ALL') {
             segId = 9999; // 匹配请款执行明细的业务板块 全部
@@ -332,7 +331,7 @@ const handleCellEventClick = (row, column) => {
             path: "/report/pay-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }

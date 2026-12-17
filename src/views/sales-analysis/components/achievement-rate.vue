@@ -231,7 +231,6 @@ const handleChange = () => {
   });
 };
 const handelToListPage = (path: string) => {
-  const timestamp = new Date().getTime();
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -240,7 +239,7 @@ const handelToListPage = (path: string) => {
     path: path,
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };
@@ -249,7 +248,7 @@ const handleToPage = () => {
     typeVal.value == 0
       ? "/performance-analysis/annual-report"
       : "/performance-analysis/daily-report";
-  const timestamp = new Date().getTime();
+      
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -258,7 +257,7 @@ const handleToPage = () => {
     path: path,
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };
