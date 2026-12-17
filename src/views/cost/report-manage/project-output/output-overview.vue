@@ -12,7 +12,7 @@
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projId">
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="'220px'"
-                            :link-seg="true" :seg-ids="projLinkSegId" />
+                            :link-seg="true" :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"

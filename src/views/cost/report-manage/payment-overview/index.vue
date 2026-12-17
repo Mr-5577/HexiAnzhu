@@ -307,57 +307,26 @@ const columns: any = [
   { prop: "reqDesc", label: "摘要", width: 200 },
   { prop: "belongMonth", label: "费用所属月份", width: 110 },
   { prop: "accountName", label: "收款方", width: 150 },
+  { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "dedAmt", label: "其中抵房款", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "changeAmt", label: "款项调整金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   {
-    prop: "reqAmt",
-    label: "请款金额",
-    width: 100,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "dedAmt",
-    label: "其中抵房款",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "changeAmt",
-    label: "款项调整金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "factReqAmt",
-    label: "实际请款金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
   {
-    prop: "paidAmt",
-    label: "已付金额(累计)",
-    width: 130,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "paidAmt", label: "已付金额(累计)", width: 130, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
-  {
-    prop: "monthPaidAmt",
-    label: "统计月支付",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
+  { prop: "monthPaidAmt", label: "统计月支付", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
   { prop: "lastPayDate", label: "最近支付时间", width: 120 },
-  {
-    prop: "unpaidAmt",
-    label: "未付金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
+  { prop: "unpaidAmt", label: "未付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   { prop: "auditStatusName", label: "审批状态", width: 90 },
   { prop: "archDate", label: "归档日期", width: 150 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
