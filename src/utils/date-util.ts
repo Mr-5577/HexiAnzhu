@@ -4,9 +4,15 @@ import "dayjs/locale/zh-cn";
 // 设置全局为中文
 dayjs.locale("zh-cn");
 
-// 定义常用格式常量
-const DATE_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss"; // 日期时间格式：2025-12-12 14:30:25
-const DATE_FORMAT = "YYYY-MM-DD"; // 日期格式：2025-12-12
+/**
+ * 定义常用格式常量
+ */
+// 日期时间格式：2025-12-12 14:30:25
+const DATE_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss";
+// 日期格式：2025-12-12
+const DATE_FORMAT = "YYYY-MM-DD";
+// 业务初始日期（纯日期，ISO 格式）
+export const INITIAL_DATE = "2000-01-01" as const;
 
 /**
  * 格式化为日期时间字符串

@@ -72,6 +72,7 @@ import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useGoBack } from "@/composables/use-go-back";
 import { useOaApproval } from "@/composables/use-oa-approval";
 const { openApproval } = useOaApproval();
 
@@ -86,6 +87,7 @@ const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 // 使用 useTemplateRef 获取模板引用
 const reportUploadRef = useTemplateRef("reportUploadRef");
@@ -158,45 +160,14 @@ const tableColumns = computed<EditableColumn[]>(() => {
   const isEditable = billData.value?.status === 0;
   let baseColumns: EditableColumn[] = [
     { type: "index", label: "序号", width: 60, editable: false },
+    { prop: "supName", label: "供应商名称", editable: false, width: 200 },
+    { prop: "supTypeName", label: "主要服务类别", editable: false, width: 150 },
+    { prop: "registeredAmount", label: "注册资金(万)", editable: false, width: 150 },
+    { prop: "legalPerson", label: "联系人", editable: false, width: 150 },
+    { prop: "legalPhone", label: "联系电话", editable: false, width: 150 },
     {
-      prop: "supName",
-      label: "供应商名称",
-      editable: false,
-      width: 200,
-    },
-    {
-      prop: "supTypeName",
-      label: "主要服务类别",
-      editable: false,
-      width: 150,
-    },
-    {
-      prop: "registeredAmount",
-      label: "注册资金(万)",
-      editable: false,
-      width: 150,
-    },
-    {
-      prop: "legalPerson",
-      label: "联系人",
-      editable: false,
-      width: 150,
-    },
-    {
-      prop: "legalPhone",
-      label: "联系电话",
-      editable: false,
-      width: 150,
-    },
-    {
-      prop: "isInspect",
-      label: "是否考察",
-      editable: isEditable,
-      editType: "select",
-      showOverflowTooltip: false,
-      optionLabelField: "label",
-      optionValueField: "value",
-      width: 100,
+      prop: "isInspect", label: "是否考察", editable: isEditable, editType: "select", showOverflowTooltip: false,
+      optionLabelField: "label", optionValueField: "value", width: 100,
       options: [
         { label: "是", value: true },
         { label: "否", value: false },
@@ -209,27 +180,11 @@ const tableColumns = computed<EditableColumn[]>(() => {
         return undefined;
       },
     },
-    {
-      slot: "inspectAnnexName",
-      label: "考察报告",
-      // editable: false,
-      showOverflowTooltip: false,
-    },
-    {
-      prop: "remark",
-      label: "备注",
-      editable: isEditable,
-      editType: "input",
-      showOverflowTooltip: false,
-    },
+    { slot: "inspectAnnexName", label: "考察报告", showOverflowTooltip: false },
+    { prop: "remark", label: "备注", editable: isEditable, editType: "input", showOverflowTooltip: false },
   ];
   if (isEditable) {
-    baseColumns.push({
-      label: "操作",
-      width: 150,
-      slot: "actions",
-      fixed: "right",
-    });
+    baseColumns.push({ label: "操作", width: 150, slot: "actions", fixed: "right" });
   }
   return baseColumns;
 });
@@ -325,9 +280,8 @@ const handleSubmit = async () => {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
       await openApproval(submitRes.data, { delay: 800, rethrow: true });
-      // 提交成功后，关闭当前页面，跳转到单据列表页面
-      tagsStore.closeTagByPath("/supplier/inspection/edit");
-      router.go(-1); // 返回上个页面
+      // 提交成功后，关闭当前页面，返回上个页面
+      goBack();
     }
   } catch (error) {
   } finally {
@@ -342,9 +296,8 @@ const handleDelete = async () => {
     successMessage: "删除成功",
     errorMessage: false,
     onSuccess: () => {
-      // 关闭当前页面，跳转到单据列表页面
-      tagsStore.closeTagByPath("/supplier/inspection/edit");
-      router.go(-1);
+      // 关闭当前页面，返回上个页面
+      goBack();
     },
     onException: (error) => console.error("删除失败", error),
   });
@@ -357,9 +310,8 @@ const handleCancel = async () => {
     successMessage: "作废成功",
     errorMessage: false,
     onSuccess: () => {
-      // 关闭当前页面，跳转到单据列表页面
-      tagsStore.closeTagByPath("/supplier/inspection/edit");
-      router.go(-1); // 返回上个页面
+      // 关闭当前页面，返回上个页面
+      goBack();
     },
     onException: (error) => console.error("删除失败", error),
   });

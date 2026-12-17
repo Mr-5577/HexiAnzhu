@@ -5,31 +5,31 @@
         <BaseSearchCard>
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
-                    <el-form-item label="业务板块" prop="segId">
+                    <el-form-item label="业务归属" prop="segId">
                         <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
-                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            valueKey="id" :clearable="false" placeholder="请选择业务归属" :width="'220px'"
                             @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <ProjectSelector v-model="queryParams.projId" :clearable="false" :width="220" :link-seg="true"
                             :seg-ids="projLinkSegId" @change="handleSearch" />
                     </el-form-item>
-                    <el-form-item label="产值审批期间" prop="prodValMonth">
-                        <el-date-picker v-model="queryParams.prodValMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择产值期间" style="width: 220px" @change="handleSearch" />
-                    </el-form-item>
-
-                    <el-form-item label="产值确认方式" prop="payMethod">
-                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
-                            :width="'220px'" @change="handleSearch" />
-                    </el-form-item>
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-
+                    <el-form-item label="审批截止月份" prop="endMonth">
+                        <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
+                            placeholder="请选择审批截止月份" :clearable="false" style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="产值确认方式" prop="payMethod">
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
                             style="width: 220px" @change="handleSearch" disabled>
@@ -113,7 +113,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
-import { PayTypeEnum } from "@/constants/contract-manage/enums";
+import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import type { AmountType } from "./print/types";
 
 defineOptions({ name: "batch-tabulation" });
@@ -130,8 +130,9 @@ const queryParams = ref({
     segId: undefined as number | undefined,
     projId: undefined as number | undefined,
     conTypeIdList: [] as number[],
-    prodValMonth: dayjs().format("YYYY-MM"), // 产值审批期间（单月 yyyy-MM），至上月/本月/至本月的切分依据
+    endMonth: dayjs().format("YYYY-MM"), // 产值确认截止月份（单月 yyyy-MM），必填
     payMethod: 2,   // 产值确认方式：1-按进度 2-按材料到货
+    manageType: undefined, // 合同管理类型
     unit: "元",
     keyWord: undefined,
 });
@@ -205,7 +206,7 @@ const handlePaginationChange = (params: any) => {
 };
 
 const buildParams = () => {
-    const { segId, projId, prodValMonth, ...rest } = queryParams.value;
+    const { segId, projId, ...rest } = queryParams.value;
     let segIdList: number[] = [];
     if (segId) {
         if (segId == 9999) {
@@ -219,10 +220,6 @@ const buildParams = () => {
         ...rest,
         segIdList,
         projIdList: projId ? [projId] : [],
-        // 产值审批期间为单月：范围字段起止同值传同一个月，endMonth 供「至上月/本月/至本月」切分
-        endMonth: prodValMonth,
-        prodValMonthStart: prodValMonth || undefined,
-        prodValMonthEnd: prodValMonth || undefined,
     };
 };
 
@@ -236,8 +233,8 @@ const validateQueryParams = () => {
         ElMessage.warning("请选择项目");
         return false;
     }
-    if (!queryParams.value.prodValMonth) {
-        ElMessage.warning("请选择产值审批期间");
+    if (!queryParams.value.endMonth) {
+        ElMessage.warning("请选择审批截止月份");
         return false;
     }
     return true;
@@ -279,17 +276,18 @@ const handleSearch = () => {
 const handleReset = () => {
     currentPage.value = 1;
     pageSize.value = 20;
-    // 1. 业务板块 → 默认第一个
+    // 业务板块 → 默认第一个
     selectedDefaultSeg();
-    // 2. 项目 → 清空，需重新选择
+    // 项目 → 清空，需重新选择
     queryParams.value.projId = undefined;
-    // 3. 单位 → 元
+    // 单位 → 元
     queryParams.value.unit = "元";
     queryParams.value.keyWord = undefined;
-    // 4. 合同分类 → 建安类
+    queryParams.value.manageType = undefined;
+    // 合同分类 → 建安类
     queryParams.value.conTypeIdList = [];
-    // 5. 产值审批期间 → 当前月
-    queryParams.value.prodValMonth = dayjs().format("YYYY-MM");
+    // 审批截止月份 → 当前月
+    queryParams.value.endMonth = dayjs().format("YYYY-MM");
     queryParams.value.payMethod = 2; // 默认材料到货确认
     setDefaultConType();
     // 5. 已选合同 → 清空
@@ -312,7 +310,6 @@ const buildFileName = (count: number, amountType: AmountType = 1) => {
 /**
  * 拉取单个合同的明细分组数据（班组 → 明细行）
  * 明细接口按合同维度查询：conId 定位合同，segIdList/projIdList 取列表行自带值，
- * endMonth 取所选产值审批期间，决定至上月/至本月/本月的切分
  */
 const fetchDetailGroups = async (row: any): Promise<any[]> => {
     try {
@@ -320,7 +317,7 @@ const fetchDetailGroups = async (row: any): Promise<any[]> => {
             conId: row.conId,
             segIdList: [row.segId],
             projIdList: [row.projId],
-            endMonth: queryParams.value.prodValMonth, // 所选产值审批期间
+            endMonth: queryParams.value.endMonth, // 审批截止月份
         });
         if (res.code === 200) {
             return res.data || [];
@@ -370,7 +367,7 @@ const doExportContracts = async (rows: any[], amountType: AmountType = 1) => {
         const options = {
             unit: queryParams.value.unit,
             // 出表上下文的产值期间 = 所选产值审批期间（封面/明细的期间文字由它派生）
-            endMonth: queryParams.value.prodValMonth,
+            endMonth: queryParams.value.endMonth,
             // 金额类型：决定明细表数值列（1=产值，2=应付）
             amountType: amountType,
         };

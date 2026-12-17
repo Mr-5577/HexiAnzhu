@@ -137,6 +137,7 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 import { ManageTypeEnum } from "@/constants/contract-manage/enums";
+import { INITIAL_DATE } from "@/utils/date-util";
 
 defineOptions({ name: "payment-detail" });
 
@@ -508,7 +509,7 @@ const initQueryParams = () => {
                         queryParams.value.segId = routeData.segId;
                         queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
                         queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
-                        queryParams.value.payDate = ["2000-01-01", routeData.payDate];
+                        queryParams.value.payDate = [INITIAL_DATE, routeData.payDate];
                         queryParams.value.wfStatus = [Number(routeData.wfStatus)];
                         queryParams.value.manageType = Number(routeData.manageType);
                         break;

@@ -34,7 +34,9 @@
       </template>
       <template #actions="{ row }">
         <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 ||
-          row.isEnabled || isBuildingtype">编辑</el-button>
+          row.isEnabled || isBuildingtype">
+          编辑
+        </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
           明细
         </el-button>
@@ -57,8 +59,8 @@
     </base-table>
 
     <!-- 新增/编辑弹窗 -->
-    <add-edit-version-dialog v-model="dialogVisible" :project-id="currentProjectId" :edit-data="currentEditData" :verTypeOptions="verTypeOptions"
-      @success="handleSuccess" />
+    <add-edit-version-dialog v-model="dialogVisible" :project-id="currentProjectId" :edit-data="currentEditData"
+      :verTypeOptions="verTypeOptions" @success="handleSuccess" />
   </div>
 </template>
 

@@ -18,17 +18,9 @@
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-                    <el-form-item label="截止月份" prop="endMonth">
+                    <el-form-item label="审批截止月份" prop="endMonth">
                         <el-date-picker v-model="queryParams.endMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" />
-                    </el-form-item>
-                    <el-form-item label="归档月份" prop="archMonth">
-                        <el-date-picker v-model="queryParams.archMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
-                    </el-form-item>
-                    <el-form-item label="产值申报月份" prop="prodValMonth">
-                        <el-date-picker v-model="queryParams.prodValMonth" type="monthrange" value-format="YYYY-MM"
-                            range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+                            placeholder="请选择审批截止月份" :clearable="false" style="width: 220px" />
                     </el-form-item>
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
@@ -64,9 +56,6 @@
                 <el-dropdown @command="doExport"
                     :disabled="!menuStore.hasExactPermission(PERMISSIONS.PROJECT_OUTPUT_EXPORT)">
                     <el-button type="primary" plain :loading="exportLoading" class="btn-export">
-                        <!-- <el-icon>
-                            <Download />
-                        </el-icon> -->
                         导出
                         <el-icon class="export-caret">
                             <ArrowDown />
@@ -179,9 +168,7 @@ const router = useRouter();
 const queryParams = ref({
     segId: undefined, // 板块ID
     projId: undefined, // 项目ID
-    endMonth: dayjs().format("YYYY-MM"), // 截止月份
-    archMonth: [],          // 流程归档月份范围 [起, 止]
-    prodValMonth: [],       // 产值申报月份范围 [起, 止]
+    endMonth: dayjs().format("YYYY-MM"), // 审批截止月份
     payMethod: undefined,   // 产值确认方式：1-按进度 2-按材料到货
     manageType: undefined, // 管理类型
     unit: '万元', // 单位
@@ -390,7 +377,7 @@ const paginatedData = computed(() => {
 
 const buildParams = () => {
     let segIdList = []
-    const { segId, projId, archMonth, prodValMonth, ...rest } = queryParams.value;
+    const { segId, projId, ...rest } = queryParams.value;
     if (segId) {
         if (segId == 9999) {
             // 全部传空数组
@@ -403,11 +390,6 @@ const buildParams = () => {
         ...rest,
         segIdList: segIdList,
         projIdList: projId ? [projId] : [],
-        // 月份范围拆分为起止字段（yyyy-MM）
-        archMonthStart: archMonth?.[0] || undefined,
-        archMonthEnd: archMonth?.[1] || undefined,
-        prodValMonthStart: prodValMonth?.[0] || undefined,
-        prodValMonthEnd: prodValMonth?.[1] || undefined,
     };
     return params;
 }
@@ -417,6 +399,12 @@ const getDataList = async () => {
         tableData.value = [];
         total.value = 0;
         ElMessage.warning("请先选择项目");
+        return
+    }
+    if (!queryParams.value.endMonth) {
+        tableData.value = [];
+        total.value = 0;
+        ElMessage.warning("请先选择审批截止月份");
         return
     }
     if (submitLoading.value) return;
@@ -452,10 +440,8 @@ const handleReset = () => {
     selectedDefaultSeg();
     queryParams.value.projId = undefined;
     queryParams.value.conTypeIdList = [];
-    // 截止月份 → 当前月
+    // 审批截止月份 → 当前月
     queryParams.value.endMonth = dayjs().format("YYYY-MM");
-    queryParams.value.archMonth = [];
-    queryParams.value.prodValMonth = [];
     queryParams.value.payMethod = undefined;
     queryParams.value.manageType = undefined;
     // 单位 → 万元
