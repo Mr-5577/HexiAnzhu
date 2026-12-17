@@ -1115,8 +1115,6 @@ const handleSave = async () => {
       ElMessage.error("请上传结算申报文件");
       return;
     }
-    await getConMainData(formData.value.conId, true);
-    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.saveSettle(params);

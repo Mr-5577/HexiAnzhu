@@ -1592,9 +1592,6 @@ const handleSave = async () => {
       ElMessage.error("请选择关联立项！");
       return;
     }
-    // 获取选中的立项数据对应的金额信息
-    const isDataLoaded = await getProcessData();
-    if (!isDataLoaded) return;
 
     if (!(await validateData())) {
       return;

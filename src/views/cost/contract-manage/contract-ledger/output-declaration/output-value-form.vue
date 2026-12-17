@@ -829,6 +829,7 @@ const handleMainConSelect = async (data) => {
 // 更新合同累计数据
 const refreshConSumData = async () => {
   if (!formData.value.conId) return;
+  await getConDetail(formData.value.conId);
   await getConTotal(formData.value.conId);
 }
 
@@ -1957,7 +1958,9 @@ const handleSubmit = async () => {
       return false;
     }
 
+    await getConDetail(formData.value.conId);
     await getConTotal(formData.value.conId);
+    
     const isSuc = await validateProdTables();
     if (isSuc === false) {
       return false;
