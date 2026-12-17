@@ -159,6 +159,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
+import { INITIAL_DATE } from "@/utils/date-util";
 
 defineOptions({ name: "project-output" });
 
@@ -277,7 +278,7 @@ const columns: any = computed(() => {
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
-                handleCellEventClick(data);
+                handleCellEventClick(data, 'curMonthProdVal');
             },
         },
         {
@@ -294,7 +295,7 @@ const columns: any = computed(() => {
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
-                handleCellEventClick(data);
+                handleCellEventClick(data, 'curMonthTotalProdVal');
             },
         },
         {
@@ -307,23 +308,31 @@ const columns: any = computed(() => {
         },
     ]
 });
-const handleCellEventClick = (row: any) => {
-    if (row) {
-        const timestamp = new Date().getTime();
-        const params = {
-            segId: row.segId,
-            projId: row.projId,
-            conId: row.conId,
-            unit: queryParams.value.unit,
-        };
-        router.push({
-            path: "/report/output-detail",
-            query: {
-                data: JSON.stringify(params),
-                _t: timestamp.toString(),
-            },
-        });
+// 初始日期
+const INITIAL_MONTH = dayjs(INITIAL_DATE).format('YYYY-MM');
+// 穿透到项目明细报表
+const handleCellEventClick = (row: any, type: string) => {
+    const { endMonth, unit, manageType } = queryParams.value;
+
+    const payDateMap: Record<string, string[]> = {
+        curMonthProdVal: endMonth ? [endMonth, endMonth] : [],
+        curMonthTotalProdVal: endMonth ? [INITIAL_MONTH, endMonth] : [],
+    };
+    const params = {
+        segId: row.segId,
+        projId: row.projId,
+        conId: row.conId,
+        unit: unit,
+        manageType: manageType,
+        payDate: payDateMap[type] ?? [],
     }
+    router.push({
+        path: "/report/output-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: Date.now().toString(),
+        },
+    });
 }
 // 获取业务板块
 const getSegOptions = async () => {
