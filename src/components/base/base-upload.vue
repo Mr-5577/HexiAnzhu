@@ -17,6 +17,28 @@
         {{ tipTextComputed }}
       </div>
     </template>
+    <!-- 自定义文件条目：点击文件名弹出菜单，用户自选 预览 / 下载 -->
+    <!-- <template #file="{ file }">
+      <li class="el-upload-list__item is-success">
+        <el-dropdown trigger="hover" @command="(cmd) => handleFileCommand(cmd, file)">
+          <span class="file-item-name" :title="file.name">
+            <el-icon class="file-item-icon">
+              <Document />
+            </el-icon>
+            {{ file.name }}
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="preview">预览</el-dropdown-item>
+              <el-dropdown-item command="download">下载</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-icon v-if="!disabled" class="file-item-close" @click="handleRemove(file, [])">
+          <Close />
+        </el-icon>
+      </li>
+    </template> -->
   </el-upload>
 </template>
 
@@ -26,6 +48,8 @@ import { ElMessage } from "element-plus";
 import type { UploadFile, UploadProps } from "element-plus";
 import { getApiBaseUrl } from "@/utils/config";
 import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util";
+import { downloadByUrl } from "@/utils/common";
+import { commonApi } from "@/api/cost/common-api";
 
 // 附件信息接口
 interface AnnexInfo {
@@ -280,6 +304,33 @@ const handlePreview: UploadProps["onPreview"] = (file: any) => {
   // }
 };
 
+// 下载文件
+const handleDownload = async (file: any) => {
+  console.log("handleDownload", file);
+  if (file.id) {
+    try {
+      await commonApi.downloadAnnex({ annexId: file.id });
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    } catch (error) {
+      console.error("预览失败:", error);
+    }
+  }
+  // if (!file?.annexPath) {
+  //   ElMessage.warning("文件路径不存在，无法下载");
+  //   return;
+  // }
+  // await downloadByUrl(buildFileUrl(file.annexPath), file.annexName || file.name);
+};
+
+// 文件操作菜单指令分发：预览 / 下载
+const handleFileCommand = (command: string, file: any) => {
+  if (command === "preview") {
+    handlePreview(file);
+  } else if (command === "download") {
+    handleDownload(file);
+  }
+};
+
 // 超出数量限制
 const handleExceed: UploadProps["onExceed"] = () => {
   ElMessage.warning(`最多只能上传 ${props.limit} 个文件`);
@@ -351,5 +402,40 @@ defineExpose({
   font-size: 12px;
   color: #909399;
   line-height: 1.4;
+}
+
+// ✅ 自定义文件条目：文件名可点击（弹出 预览/下载 菜单）
+.file-item-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 40px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--el-color-primary);
+  cursor: pointer;
+  outline: none;
+
+  &:hover {
+    color: var(--el-color-primary-light-3);
+  }
+
+  .file-item-icon {
+    flex-shrink: 0;
+  }
+}
+
+.file-item-close {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  color: var(--el-text-color-secondary);
+
+  &:hover {
+    color: var(--el-color-danger);
+  }
 }
 </style>
