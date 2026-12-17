@@ -213,7 +213,7 @@
         </FormCard>
 
         <!-- ====== 卡片：印花税信息 ====== -->
-        <StampTaxCard :data="stampList" v-model:collapsed="collapsedCards.stamptax" />
+        <StampTaxCard :data="stampListData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片5：供方信息 ====== -->
         <FormCard id="card-supplier" icon="🏢" title="供方信息" :disabled="isReadonly"
@@ -428,7 +428,7 @@ const {
   annexContractFileList,
   annexFileList,
   // 印花税列表
-  stampList,
+  stampListData,
   handleUploadOtherSuccess,
   handleUploadConSuccess,
   isJianAn,

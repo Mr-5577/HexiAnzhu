@@ -219,7 +219,7 @@
         </FormCard>
 
         <!-- ====== 卡片：印花税信息 ====== -->
-        <StampTaxCard :data="stampList" v-model:collapsed="collapsedCards.stamptax" />
+        <StampTaxCard :data="stampListData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片6：明细事项 ====== -->
         <FormCard id="card-process" v-show="showProcess" icon="📊" title="事项明细"
@@ -540,7 +540,7 @@ const priceTable = ref([]);
 const annexContractFileList = ref([]);
 const annexFileList = ref([]);
 // 印花税列表
-const stampList = ref([]);
+const stampListData = ref([]); // 印花税列表（避免与接口返回的 stampList 字段同名遮蔽）
 
 const { addRow: addPrice, deleteRow: deletePrice } = useTableEditor(
   priceTable,
@@ -1303,8 +1303,8 @@ const getSupplementContractDetail = async () => {
         accountName: conAdd.accountName,
         bankAccount: conAdd.bankAccount,
       };
-      // 印花税列表
-      stampList.value = stampList || [];
+      // 印花税列表（stampList 为接口解构出的局部变量，stampListData 为外层 ref）
+      stampListData.value = stampList || [];
       tableList.value = addProcesses?.map((item: any) => ({
         ...item,
         uuid: uuidv4(),

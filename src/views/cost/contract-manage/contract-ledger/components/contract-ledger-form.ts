@@ -192,7 +192,7 @@ export function useContractForm(
   const annexContractFileList = ref<any[]>([]);
   const annexFileList = ref<any[]>([]);
   // 印花税列表
-  const stampList = ref<any[]>([]);
+  const stampListData = ref([]); // 印花税列表（避免与接口返回的 stampList 字段同名遮蔽）
   const paymentTypeOptions = ref<any[]>([]);
   const empTreeOptions = ref<any[]>([]);
 
@@ -915,7 +915,7 @@ export function useContractForm(
           billPrices = [],
           annexList,
           annexContractList,
-          stampList = [],
+          stampList,
           cstM,
         } = res.data;
         cstMData.value = { ...cstMData.value, ...cstM };
@@ -935,8 +935,8 @@ export function useContractForm(
           billData.value,
           flowBaseData.value,
         );
-        // 印花税列表
-        stampList.value = stampList || [];
+        // 印花税列表（stampList 为接口解构出的局部变量，stampListData 为外层 ref）
+        stampListData.value = stampList || [];
         console.log("conMain.value", conMain);
         console.log("formData.value", formData.value);
         formData.value.projName = conMain?.projName;
@@ -1326,7 +1326,7 @@ export function useContractForm(
     annexContractFileList,
     annexFileList,
     // 印花税列表
-    stampList,
+    stampListData,
     handleUploadOtherSuccess,
     handleUploadConSuccess,
     isJianAn,

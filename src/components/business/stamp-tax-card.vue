@@ -7,7 +7,7 @@
 -->
 <template>
   <FormCard :id="id" :icon="icon" :title="title" v-model:collapsed="collapsedInner">
-    <vxe-editable-table class="stamp-tax-table" :modelValue="tableData" :columns="columns" rowKey="_rowKey" readonly
+    <vxe-editable-table class="stamp-tax-table" :modelValue="tableData" :columns="columns" rowKey="id" readonly
       :minHeight="120" :maxHeight="200" />
   </FormCard>
 </template>
@@ -74,13 +74,9 @@ const columns: EditableColumn[] = [
   { prop: "stampPeriod", label: "归属期间", minWidth: 140 },
 ];
 
-// 补充行唯一键，避免后端行数据无 id 时 vxe 行 key 重复
-const tableData = computed(() =>
-  (Array.isArray(props.data) ? props.data : []).map((row, index) => ({
-    ...row,
-    _rowKey: index,
-  })),
-);
+const tableData = computed(() => {
+  return Array.isArray(props.data) ? props.data : [];
+});
 </script>
 
 <style scoped lang="scss">
