@@ -721,7 +721,19 @@ const invoiceMColumns = [
     prop: "isRepeat", label: "是否重复", width: 90,
     formatter: (val) => (val ? "是" : "否"),
   },
-  { prop: "validateMsg", label: "查验描述", width: 150 },
+  {
+    prop: "validateMsg", label: "查验描述", width: 150,
+    formatter: (value, row) => {
+      const { isValid, badStatus } = row;
+      const isBad = Number(badStatus) === 1;
+      // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+      if (isValid) {
+        return isBad ? "正常，购方主体不一致" : "正常";
+      }
+      // 查验失败：显示描述原值，badStatus=1 时拼接提示
+      return isBad ? (value ? `${value}，购方主体不一致` : "购方主体不一致") : (value || "");
+    }
+  },
   { prop: "invDate", label: "开票日期", minWidth: 120, },
   {
     prop: "totalAmt", label: "发票总金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val),

@@ -162,11 +162,23 @@ const columns: TableColumnItem[] = [
   { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
   { prop: "itemNo", label: "合同/事项编号", width: 220, fixed: "left" },
   { prop: "invNo", label: "发票号", width: 200 },
-  { prop: "billNo", label: "付款单号", width: 200 },
+  { prop: "billNo", label: "请款单号", width: 200 },
   { prop: "invStatusName", label: "发票状态", width: 100 },
   { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   { prop: "isRepeatName", label: "是否重复", width: 90 },
-  { prop: "validateMsg", label: "查验描述", width: 150 },
+  {
+    prop: "validateMsg", label: "查验描述", width: 150,
+    formatter: (value, row) => {
+      const { isValid, badStatus } = row;
+      const isBad = Number(badStatus) === 1;
+      // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+      if (isValid) {
+        return isBad ? "正常，购方主体不一致" : "正常";
+      }
+      // 查验失败：显示描述原值，badStatus=1 时拼接提示
+      return isBad ? (value ? `${value}，购方主体不一致` : "购方主体不一致") : (value || "");
+    }
+  },
   { prop: "invDate", label: "开票日期", width: 120 },
   { prop: "invcAmt", label: "发票总金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "notTaxAmt", label: "不含税金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
