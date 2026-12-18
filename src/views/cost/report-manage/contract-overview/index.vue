@@ -83,6 +83,7 @@
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
+import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
@@ -97,6 +98,7 @@ import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import { INITIAL_DATE, INITIAL_MONTH } from "@/utils/date-util";
 
 defineOptions({ name: "contract-overview" });
 
@@ -301,14 +303,18 @@ const handleCellEventClick = (row: any) => {
 }
 // 穿透到 材料接受产值明细 报表
 const viewMaterialDetail = (row: any) => {
-    const { segId, recvProdAmt, conId } = row;
+    const { segId, recvProdAmt, conId, projId } = row;
     if (!recvProdAmt) {
         ElMessage.warning("该合同无材料接受产值");
         return;
     };
+    const CURRENT_MONTH = dayjs().format('YYYY-MM'); // 当前月份
     const params = {
-        segId: segId,
+        source: "contractOverview",
         conId: conId,
+        segId: segId,
+        projId: projId,
+        archDate: [INITIAL_MONTH, CURRENT_MONTH]
     };
     router.push({
         path: "/report/material-detail",

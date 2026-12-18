@@ -13,6 +13,8 @@ const DATE_TIME_FORMAT = "YYYY-MM-DD HH:mm:ss";
 const DATE_FORMAT = "YYYY-MM-DD";
 // 业务初始日期（纯日期，ISO 格式）
 export const INITIAL_DATE = "2000-01-01" as const;
+// 业务初始月份（ISO 格式）
+export const INITIAL_MONTH = "2000-01" as const;
 
 /**
  * 格式化为日期时间字符串

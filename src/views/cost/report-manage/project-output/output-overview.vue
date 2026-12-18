@@ -159,7 +159,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
-import { INITIAL_DATE } from "@/utils/date-util";
+import { INITIAL_DATE, INITIAL_MONTH } from "@/utils/date-util";
 
 defineOptions({ name: "project-output" });
 
@@ -278,7 +278,7 @@ const columns: any = computed(() => {
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
-                handleCellEventClick(data, 'curMonthProdVal');
+                viewOutputValDetail(data, 'curMonthProdVal');
             },
         },
         {
@@ -295,7 +295,7 @@ const columns: any = computed(() => {
             formatter: (value) => formatThousandWithPlaces(value, decimalPlaces),
             clickable: true, // 点击单元格触发 onClick 事件
             onClick: (data) => {
-                handleCellEventClick(data, 'curMonthTotalProdVal');
+                viewOutputValDetail(data, 'curMonthTotalProdVal');
             },
         },
         {
@@ -308,12 +308,13 @@ const columns: any = computed(() => {
         },
     ]
 });
-// 初始日期
-const INITIAL_MONTH = dayjs(INITIAL_DATE).format('YYYY-MM');
-// 穿透到项目明细报表
-const handleCellEventClick = (row: any, type: string) => {
+// 穿透到 项目产值明细报表
+const viewOutputValDetail = (row: any, type: string) => {
     const { endMonth, unit, manageType } = queryParams.value;
-
+    if (!endMonth) {
+        ElMessage.warning("请选择审批截止月份");
+        return;
+    }
     const archDateMap: Record<string, string[]> = {
         curMonthProdVal: endMonth ? [endMonth, endMonth] : [],
         curMonthTotalProdVal: endMonth ? [INITIAL_MONTH, endMonth] : [],

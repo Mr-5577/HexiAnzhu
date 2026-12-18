@@ -103,6 +103,7 @@
 import { computed, nextTick, onMounted, ref } from "vue";
 import { ArrowDown, Refresh, Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
+import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
@@ -115,8 +116,10 @@ import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import type { AmountType } from "./print/types";
+import { INITIAL_DATE, INITIAL_MONTH } from "@/utils/date-util";
 
 defineOptions({ name: "batch-tabulation" });
+const router = useRouter();
 
 const tableRef = ref();
 const selectedRows = ref<any[]>([]);
@@ -187,19 +190,64 @@ const columns: any = computed(() => {
         {
             prop: "lastMonthProdVal", label: `截止上月累计产值(${unit})`, width: 180,
             formatter: (value: any) => formatThousandWithPlaces(value, decimalPlaces),
+            clickable: true,
+            onClick: (data) => {
+                viewMaterialDetail(data, 'lastMonthProdVal')
+            },
         },
         {
             prop: "curMonthProdVal", label: `本月产值(${unit})`, width: 180,
             formatter: (value: any) => formatThousandWithPlaces(value, decimalPlaces),
+            clickable: true,
+            onClick: (data) => {
+                viewMaterialDetail(data, 'curMonthProdVal')
+            },
         },
         {
             prop: "curMonthTotalProdVal", label: `截止本月累计产值(${unit})`, width: 180,
             formatter: (value: any) => formatThousandWithPlaces(value, decimalPlaces),
+            clickable: true,
+            onClick: (data) => {
+                viewMaterialDetail(data, 'curMonthTotalProdVal')
+            },
         },
         { label: "操作", width: 140, fixed: "right", slots: { default: "actions" } },
     ];
 });
-
+// 穿透到 材料接手产值明细报表
+const viewMaterialDetail = (data: any, type: string) => {
+    const { conId, segId, projId } = data;
+    const { endMonth } = queryParams.value; // 产值确认截止月份（单月 yyyy-MM），必填
+    if (!data[type]) {
+        ElMessage.warning("暂无产值数据！");
+        return;
+    }
+    if (!endMonth) {
+        ElMessage.warning("请选择审批截止月份");
+        return;
+    }
+    // 上月月份
+    const lastMonth = dayjs(endMonth).subtract(1, 'month').format('YYYY-MM');
+    const archDateMap: Record<string, string[]> = {
+        lastMonthProdVal: [INITIAL_MONTH, lastMonth], // 截止上月累计产值
+        curMonthProdVal: endMonth ? [endMonth, endMonth] : [], // 本月产值
+        curMonthTotalProdVal: endMonth ? [INITIAL_MONTH, endMonth] : [], // 截止本月累计产值
+    };
+    const params = {
+        source: "batchTabulation",
+        conId: conId,
+        segId: segId,
+        projId: projId,
+        archDate: archDateMap[type] ?? [],
+    };
+    router.push({
+        path: "/report/material-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: Date.now().toString(),
+        },
+    });
+}
 const handlePaginationChange = (params: any) => {
     currentPage.value = params.currentPage;
     pageSize.value = params.pageSize;

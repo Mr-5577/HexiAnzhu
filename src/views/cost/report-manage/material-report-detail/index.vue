@@ -24,14 +24,14 @@
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
-                    <el-form-item label="是否申报产值" prop="isProd">
-                        <BaseEnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
-                            :width="'220px'" />
-                    </el-form-item>
                     <el-form-item label="审批截止月份" prop="archDate">
                         <el-date-picker v-model="queryParams.archDate" type="monthrange" value-format="YYYY-MM"
                             format="YYYY-MM" range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
                             style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="是否申报产值" prop="isProd">
+                        <BaseEnumSelect v-model="queryParams.isProd" :options="isProdEnum" clearable placeholder="请选择"
+                            :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
+import dayjs from "dayjs";
 import { Search, Refresh, Download } from '@element-plus/icons-vue';
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
@@ -87,6 +88,7 @@ import MaterialStatsCard from "./material-statistics-card.vue";
 import { v4 as uuidv4 } from "uuid";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseInput from "@/components/base/base-input.vue";
+import { INITIAL_DATE } from "@/utils/date-util";
 import { formatDateRange } from "@/utils/date-util.ts";
 
 defineOptions({ name: "material-report-detail" });
@@ -104,7 +106,7 @@ const queryParams = ref({
     projIdList: [],
     recvDate: [],
     reqDate: [],
-    archDate: [],
+    archDate: [INITIAL_DATE, dayjs().format("YYYY-MM-DD")], // 默认：业务初始月份 → 当前月
     keyWord: undefined,
     isProd: undefined,
     conId: undefined, // 合同ID（从合同执行概览穿透带入）
@@ -325,6 +327,8 @@ const handleReset = () => {
             queryParams.value[key] = undefined;
         }
     });
+    // 审批截止月份 → 恢复默认（业务初始月份 → 当前月）
+    queryParams.value.archDate = [INITIAL_DATE, dayjs().format("YYYY-MM-DD")];
     // 清除路由上的穿透参数，避免刷新/回退时再次带出合同条件
     router.replace({ path: route.path, query: {} });
     // 恢复默认板块
@@ -401,20 +405,24 @@ const initQueryParams = () => {
         try {
             const routeData = JSON.parse(route.query.data as string);
             if (routeData) {
-                if (routeData.segId !== undefined && routeData.segId !== null && routeData.segId !== "") {
-                    // 路由带了板块，直接使用
-                    queryParams.value.segId = Number(routeData.segId);
-                } else {
-                    // 未带板块时优先选中“全部”（不过滤板块），避免默认板块把合同数据过滤掉
-                    const allSeg = segOptions.value.find((item) => item.id === 9999);
-                    queryParams.value.segId = allSeg ? allSeg.id : undefined;
+                // 按 source 走各自分支解析
+                // 从合同执行概览穿透过来
+                if (routeData.source === "contractOverview") {
+                    queryParams.value.conId = routeData.conId;
+                    queryParams.value.segId = routeData.segId ? Number(routeData.segId) : 9999;
+                    queryParams.value.projIdList = routeData.projId ? [Number(routeData.projId)] : [];
+                    queryParams.value.archDate = routeData.archDate ? routeData.archDate : [];
                 }
-                // 合同ID（穿透查询的核心条件）
-                queryParams.value.conId = routeData.conId;
+                // 从批量制表穿透过来
+                if (routeData.source === "batchTabulation") {
+                    queryParams.value.conId = routeData.conId;
+                    queryParams.value.segId = routeData.segId ? Number(routeData.segId) : 9999;
+                    queryParams.value.projIdList = routeData.projId ? [Number(routeData.projId)] : [];
+                    queryParams.value.archDate = routeData.archDate ? routeData.archDate : [];
+                }
             }
         } catch (error) {
-            console.error("解析路由参数失败，使用默认值", error);
-            selectedDefaultSeg();
+            console.error("解析路由参数失败:", error);
         }
     } else {
         // 没有路由参数，默认选中第一个业务板块
