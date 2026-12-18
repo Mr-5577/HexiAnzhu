@@ -216,21 +216,21 @@ const columns: any = [
                 prop: "prodAmt", label: "产值金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
                 prop: "payAmt", label: "应付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
                 prop: "unlockPayAmt", label: "解锁应付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
@@ -284,8 +284,8 @@ const handleViewCon = ({ conId }) => {
         },
     });
 }
-// 单元格点击点击查看产值明细
-const handleCellEventClick = (row: any) => {
+// 穿透到 项目产值明细报表
+const viewOutputValDetail = (row: any) => {
     if (row) {
         const params = {
             segId: row.segId,

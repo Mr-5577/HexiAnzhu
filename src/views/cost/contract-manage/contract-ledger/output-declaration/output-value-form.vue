@@ -357,7 +357,7 @@ import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-ap
 import { ACCEPT_PAY_TYPE, ADVANCE_PAY_TYPE, PayTypeEnum, PROGRESS_PAY_TYPE } from "@/constants/contract-manage/enums";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
 import { formType } from "@/types/form/form-types";
-import { toMonthFirstDay, toMonthLastDay } from "@/utils/date-util";
+import { toMonthFirstDay } from "@/utils/date-util";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
 import ChooseMaterialValDialog from "./choose-martrial-val-dialog.vue";
 import { createProdColumns, createMaterialColumns, createMaterialMinorColumns, NAV_CARDS, parseDateInput } from "./output-value-config";
@@ -560,7 +560,7 @@ const initFormData = () => ({
   costProdVal: 0, // 本次成本复核产值
   costPayAmt: 0, // 本次成本复核应付
   applyDesc: "", // 申报说明
-  prodValPeriod: dayjs().format("YYYY-MM-DD"), // 产值月份
+  prodValPeriod: toMonthFirstDay(dayjs()) || "", // 产值月份（取当月第一天）
 
   // 本次申报后累计情况
   totalProdVal: 0, // 累计产值
@@ -612,10 +612,14 @@ const addMonths = (yyyymm: string, n: number): string => {
   return toMonthFirstDay(dayjs(`${ym}-01`).add(n || 0, "month")) || "";
 };
 
-/** 将任意 YYYY-MM / YYYY-MM-DD 规整为该月最后一天 YYYY-MM-DD（手动选月后用） */
-const toMonthEnd = (val: string): string => {
-  return toMonthLastDay(val) || "";
-};
+/** 期间字段统一取月初第一天：提交/保存前兜底转换（兼容导入或历史月末数据） */
+const formatPeriods = (rows: any[] = []) =>
+  rows.map((r) => ({
+    ...r,
+    buildPeriod: toMonthFirstDay(r.buildPeriod) || "",
+    prodValPeriod: toMonthFirstDay(r.prodValPeriod) || "",
+    payDate: toMonthFirstDay(r.payDate) || "",
+  }));
 
 // ============================================================
 // 8. 明细表 - 非甲供材（按进度确认）
@@ -688,7 +692,7 @@ const addNonSelfSupply = () => {
 const handleDataChange = (data: any) => {
   const { row, field, newValue, oldValue } = data;
   if (field === 'buildPeriod' || field === 'payDate') {
-    row[field] = toMonthEnd(newValue);
+    row[field] = toMonthFirstDay(newValue) || "";
     return
   }
   // 选择款项类型时回填应付比例、是否强控、支付周期
@@ -1500,7 +1504,7 @@ const loadDetail = async () => {
     formData.value.sumOwedAmt = prodVal.sumOwedAmt;
     formData.value.status = prodVal.status;
 
-    formData.value.prodValPeriod = prodVal.prodValPeriod;
+    formData.value.prodValPeriod = toMonthFirstDay(prodVal.prodValPeriod) || "";
     formData.value.applyProdVal = prodVal.applyProdVal;
     formData.value.applyPayAmt = prodVal.applyPayAmt;
     formData.value.applyDesc = prodVal.applyDesc;
@@ -1866,14 +1870,14 @@ const buildSubmitParams = () => {
       totalPayVal: formData.value.totalPayVal ?? "",
       isMaterial: formData.value.isSelfSupply,
       materialType: formData.value.selfSupplyType,
-      prodValPeriod: formData.value.prodValPeriod,
+      prodValPeriod: toMonthFirstDay(formData.value.prodValPeriod) || "",
     },
     // billPayrates: formData.value.payMethod === 1 ? nonSelfSupplyTable.value : [],
-    billPayrates: formData.value.payMethod === 1 ? filteredNonSelfSupplyTable.value : [],
+    billPayrates: formData.value.payMethod === 1 ? formatPeriods(filteredNonSelfSupplyTable.value) : [],
     billMaterials:
       formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1
-        ? materialTable.value
-        : materialMinorTable.value,
+        ? formatPeriods(materialTable.value)
+        : formatPeriods(materialMinorTable.value),
     annexList: annexFileList.value || [],
   };
   if (cstMData.value?.allocDs && cstMData.value.allocDs?.length > 0) {
@@ -2068,7 +2072,7 @@ const handleFileSuccess = (file: any) => {
 const handleMaterialChange = (data: any) => {
   const { row, field, newValue, oldValue } = data;
   if (field === 'buildPeriod' || field === 'payDate' || field === 'prodValPeriod') {
-    row[field] = toMonthEnd(newValue);
+    row[field] = toMonthFirstDay(newValue) || "";
     return
   }
   if (field === "prodVal") {
@@ -2276,7 +2280,7 @@ const exportMaterial = async () => {
 const handleMaterialMinorChange = (data: any) => {
   const { row, field, newValue, oldValue } = data;
   if (field === 'buildPeriod' || field === 'payDate' || field === 'prodValPeriod') {
-    row[field] = toMonthEnd(newValue);
+    row[field] = toMonthFirstDay(newValue) || "";
     return
   }
   if (field === "prodVal") {

@@ -150,7 +150,6 @@ const columns: TableColumnItem[] = [
         formatter: (val) => formatThousandWithPlaces(val),
     },
     { prop: "stampPeriod", label: "归属期间", width: 100, formatter: (val) => safeFormatDate(val) },
-    { prop: "mainConSysNo", label: "主合同编号", width: 200 },
     { prop: "conStatusName", label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 110 },
