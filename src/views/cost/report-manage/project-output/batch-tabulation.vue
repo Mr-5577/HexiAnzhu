@@ -54,7 +54,7 @@
                     重置
                 </el-button>
                 <!-- 批量制表导出：下拉选择金额类型（导出格式，非查询条件），点击菜单项即开始导出 -->
-                <el-dropdown @command="handleBatchExport" :disabled="selectedCount === 0">
+                <el-dropdown @command="handleBatchExport" :disabled="selectedCount === 0 || exportLoading">
                     <el-button type="primary" plain :loading="exportLoading" class="btn-export">
                         批量制表导出{{ selectedCount > 0 ? `（${selectedCount}）` : "" }}
                         <el-icon class="export-caret">
@@ -80,7 +80,7 @@
                 <template #actions="{ row }">
                     <!-- 行内导出与批量导出共用同一套下拉：选择金额类型后立即导出当前合同 -->
                     <el-dropdown @command="(type: AmountType) => handleExportOne(row, type)">
-                        <el-button link type="primary">
+                        <el-button link type="primary" :loading="exportingKey === row.conSysNo">
                             制表导出
                             <el-icon>
                                 <ArrowDown />
@@ -104,7 +104,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { ArrowDown, Refresh, Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElNotification } from "element-plus";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
@@ -164,6 +164,7 @@ const pageSize = ref(20);
 const total = ref(0);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
+const exportingKey = ref<string | null>(null); // 行内导出中的合同编号，用于行内按钮精确转圈
 
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
@@ -386,11 +387,11 @@ const fetchDetailGroups = async (row: any): Promise<any[]> => {
  * 执行步骤：
  *   ① 空数据直接拦截，避免生成一个空文件让用户以为导出成功
  *   ② exportLoading 防重复提交：导出期间按钮转圈，防止连点下载出多个文件
- *   ③ 并行逐合同请求明细分组数据（与 rows 一一对应）
+ *   ③ 弹出"导出中"通知（duration:0 不自动关闭），并并行逐合同请求明细分组数据（与 rows 一一对应）
  *   ④ 按需加载 export-contracts（exceljs/jszip 较大，不能放在页面初始包里），
  *      由它换算金额并生成「封面+明细」工作簿
- *   ⑤ 按 true 返回值给成功提示；异常只记日志，不打断页面
- *   ⑥ finally 复位 loading，保证失败也能再次点击
+ *   ⑤ 先关闭"导出中"通知，再按成功/失败弹终态通知（失败只记日志，不打断页面）
+ *   ⑥ finally 兜底关闭未关闭的"导出中"通知并复位 loading，保证失败也能再次点击
  *
  * 金额单位说明：列表里的金额跟随「单位」下拉（万元/元），
  * 封面一律按「元」出纸，换算在 toCoverData 里做；明细金额由明细接口按元返回，不做换算。
@@ -406,9 +407,20 @@ const doExportContracts = async (rows: any[], amountType: AmountType = 1) => {
     }
     // ② 正在导出中，忽略重复点击
     if (exportLoading.value) return;
+    // 行内导出（单份）记录当前行 key，仅该行按钮转圈；批量导出由工具栏按钮转圈
+    exportingKey.value = rows.length === 1 ? rows[0].conSysNo : null;
+    let loadingNotify: any = null;
     try {
         exportLoading.value = true;
-        // ③ 并行拉取每个合同的明细数据，保持与 rows 一一对应
+        // ③ 弹出"导出中"通知（参照发票查验 loadingNotify 模式：duration:0，结束后手动 close）
+        loadingNotify = ElNotification({
+            title: "导出中",
+            message: `正在导出 ${rows.length} 份合同文件（按${amountType === 2 ? "应付" : "产值"}制表），请稍候...`,
+            type: "info",
+            position: "top-right",
+            duration: 0, // 不自动关闭
+        });
+        // 并行拉取每个合同的明细数据，保持与 rows 一一对应
         const groupsList = await Promise.all(rows.map((row) => fetchDetailGroups(row)));
         // ④ 动态引入：只有真正点导出时才加载 exceljs / jszip 相关代码
         const { exportContractFile, exportContractsZip } = await import("./print/export-contracts");
@@ -429,13 +441,33 @@ const doExportContracts = async (rows: any[], amountType: AmountType = 1) => {
                 fileName: buildFileName(rows.length, amountType),
             });
         }
-        // ⑤ 生成完成提示
-        ElMessage.success(`已生成 ${rows.length} 份合同文件`);
+        // ⑤ 先关闭"导出中"通知，再弹终态通知
+        loadingNotify?.close();
+        loadingNotify = null;
+        ElNotification({
+            title: "导出完成",
+            message: `已生成 ${rows.length} 份合同文件`,
+            type: "success",
+            position: "top-right",
+            duration: 4500,
+        });
     } catch (error) {
         console.error("导出合同文件失败:", error);
+        loadingNotify?.close();
+        loadingNotify = null;
+        ElNotification({
+            title: "导出失败",
+            message: "导出合同文件失败，请稍后重试",
+            type: "error",
+            position: "top-right",
+            duration: 4500,
+        });
     } finally {
-        // ⑥ 无论成功失败都要复位，否则按钮会一直转圈
+        // ⑥ 兜底关闭"导出中"通知（异常路径已关过一次，这里保证不残留）
+        loadingNotify?.close();
+        // 无论成功失败都要复位，否则按钮会一直转圈
         exportLoading.value = false;
+        exportingKey.value = null;
     }
 };
 
