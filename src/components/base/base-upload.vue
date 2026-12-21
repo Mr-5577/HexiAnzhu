@@ -20,7 +20,7 @@
     <!-- 自定义文件条目：点击文件名弹出菜单，用户自选 预览 / 下载 -->
     <!-- <template #file="{ file }">
       <li class="el-upload-list__item is-success">
-        <el-dropdown trigger="hover" @command="(cmd) => handleFileCommand(cmd, file)">
+        <el-dropdown trigger="hover" placement="top" @command="(cmd) => handleFileCommand(cmd, file)">
           <span class="file-item-name" :title="file.name">
             <el-icon class="file-item-icon">
               <Document />
@@ -29,8 +29,8 @@
           </span>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="preview">预览</el-dropdown-item>
-              <el-dropdown-item command="download">下载</el-dropdown-item>
+              <el-dropdown-item :icon="View" command="preview">预览</el-dropdown-item>
+              <el-dropdown-item :icon="Download" command="download">下载</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -44,11 +44,11 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
+import { Download, View } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import type { UploadFile, UploadProps } from "element-plus";
 import { getApiBaseUrl } from "@/utils/config";
 import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util";
-import { downloadByUrl } from "@/utils/common";
 import { commonApi } from "@/api/cost/common-api";
 
 // 附件信息接口
@@ -111,9 +111,7 @@ const props = withDefaults(
     fileList: () => [],
     multiple: false,
     limit: 9,
-    // accept: ".pdf,.jpg,.png,.JPEG,.doc,.docx,.xlsx,.xls",
-    accept:
-      ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt,.zip,.rar,.7z",
+    accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt,.zip,.rar,.7z",
     unrestricted: false, // 默认不开启
     maxSize: 100,
     action: "/system/uploadFile",
@@ -247,10 +245,7 @@ const handleSuccess: UploadProps["onSuccess"] = (res, file) => {
     };
 
     // 通知父组件更新列表
-    // const newFileList = [...props.fileList, newAnnex];
-    // emit("update:fileList", newFileList);
     emit("success", newAnnex);
-
     ElMessage.success(`${file.name} 上传成功`);
   } else {
     ElMessage.error(res.message || `${file.name} 上传失败`);
@@ -291,6 +286,7 @@ const handlePreview: UploadProps["onPreview"] = (file: any) => {
   }
   // 直接打开文件地址
   window.open(buildFileUrl(file.annexPath), "_blank");
+
   // 判断文件是否走在线预览服务，其余文件直接打开原始地址
   // if (isOnlinePreview(file.annexPath)) {
   //   const previewUrl = buildPreviewUrl(file.annexPath);
@@ -306,20 +302,16 @@ const handlePreview: UploadProps["onPreview"] = (file: any) => {
 
 // 下载文件
 const handleDownload = async (file: any) => {
-  console.log("handleDownload", file);
   if (file.id) {
     try {
       await commonApi.downloadAnnex({ annexId: file.id });
       await new Promise((resolve) => setTimeout(resolve, 3000));
     } catch (error) {
-      console.error("预览失败:", error);
+      console.error("下载失败:", error);
     }
+  } else {
+    ElMessage.warning("暂无附件ID，无法下载");
   }
-  // if (!file?.annexPath) {
-  //   ElMessage.warning("文件路径不存在，无法下载");
-  //   return;
-  // }
-  // await downloadByUrl(buildFileUrl(file.annexPath), file.annexName || file.name);
 };
 
 // 文件操作菜单指令分发：预览 / 下载
@@ -409,7 +401,6 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 40px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
