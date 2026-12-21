@@ -15,8 +15,8 @@
           搜索
         </el-button>
         <el-button icon="Refresh" @click="handleReset">重置</el-button>
-        <!-- 只有地产才可以信息并且业务板块默认地产，不可编辑 -->
-        <el-button type="primary" @click="handleAdd" v-if="!isBuildingtype">新增版本</el-button>
+        <!-- 只有地产板块才可以新增，且业务板块默认地产、不可编辑 -->
+        <el-button type="primary" @click="handleAdd" v-if="isRealEstateSector">新增版本</el-button>
       </el-form-item>
     </el-form>
 
@@ -33,23 +33,19 @@
         </el-tag>
       </template>
       <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 ||
-          row.isEnabled || isBuildingtype">
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="!canOperable(row)">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
           明细
         </el-button>
-        <el-button type="primary" link @click="handleApprove(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="primary" link @click="handleApprove(row)" :disabled="!canOperable(row)">
           提交审批
         </el-button>
-        <el-button type="primary" link @click="handleCancel(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="primary" link @click="handleCancel(row)" :disabled="!canOperable(row)">
           作废
         </el-button>
-        <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="!canOperable(row)">
           删除
         </el-button>
         <el-button type="primary" link @click="handleViewProcess(row)">
@@ -109,10 +105,14 @@ const { getDictList, loadDicts } = useDict(
   },
 );
 
-// 是否是建筑类型
-const isBuildingtype = computed(() => {
-  return props.buildOrgIds.includes(props.selectedData.orgId)
-})
+// 当前选中的树节点是否属于地产板块(2)
+const isRealEstateSector = computed(
+  () => Number(props.selectedData?.sectorOrgId) === 2,
+);
+
+// 行级可操作判断：仅地产类项目、未启用、草稿状态才可操作
+const canOperable = (row: HCstProjectCostM) => isRealEstateSector.value && Number(row.segId) === 2 && !Boolean(row.isEnabled) && Number(row.status ?? 0) === 0;
+
 // 当前选中的项目ID
 const currentProjectId = computed(() => {
   return props.selectedData.dataType === 1 ? props.selectedData.orgId : null;
@@ -276,9 +276,9 @@ const handleCancel = async (row: HCstProjectCostM) => {
   });
 };
 // 明细
-const handleDetail = (row) => {
-  // 当前使用、草稿状态、建筑类型时不可编辑，只能查看
-  const isDetail = row.status != 0 || row.isEnabled || isBuildingtype.value
+const handleDetail = (row: HCstProjectCostM) => {
+  // 不可操作时仅查看，可操作（地产类项目、未启用、草稿）时进入编辑
+  const isDetail = !canOperable(row);
   router.push({
     path: "/cost/cost-detail",
     query: {

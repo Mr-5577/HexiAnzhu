@@ -10,6 +10,8 @@ export interface ProjectTreeNode {
   dataType: number; // 3: 公司, 1: 项目
   dataId: number;
   companyName?: string;
+  /** 所属业务板块ID（顶层板块节点为自身orgId，其余节点继承父级板块） */
+  sectorOrgId?: number;
   children?: ProjectTreeNode[];
 }
 
