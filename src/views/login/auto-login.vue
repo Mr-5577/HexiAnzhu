@@ -154,6 +154,8 @@ const handleTokenLogin = async (
   if (dataParams === "hxaz") {
     // 存储token
     localStorage.setItem("token", token);
+    // 企微一键登录不受 90 天密码过期限制，同时覆盖可能残留的过期标记，避免路由守卫误跳重置页
+    localStorage.setItem("accountNonExpired", "true");
     // 清理state标记
     userStore.setStateTag("");
     // 显示成功提示
@@ -182,6 +184,8 @@ const handleTokenLogin = async (
 
   // 存储token
   localStorage.setItem("token", token);
+  // 企微一键登录不受 90 天密码过期限制，同时覆盖可能残留的过期标记，避免路由守卫误跳重置页
+  localStorage.setItem("accountNonExpired", "true");
   // 验证成功需要清理state标记
   userStore.setStateTag("");
   // 显示成功提示
