@@ -611,6 +611,7 @@ export const createProdColumns = (
       minWidth: 140,
       disabled: (row: any) => !row.hasVal,
       // disabledTip: "有产值时，不可编辑", // 禁用提示
+      formatter: (v: any) => formatThousandWithPlaces(v),
     },
     {
       prop: "payAmt",
@@ -622,6 +623,7 @@ export const createProdColumns = (
       minWidth: 140,
       disabled: (row: any) => row.hasVal && !!row.isCtrl, // 有产值且强控支付时，不可编辑
       // disabledTip: "有产值且强控支付时，不可编辑", // 禁用提示
+      formatter: (v: any) => formatThousandWithPlaces(v),
     },
     {
       prop: "buildPeriod",
@@ -659,6 +661,7 @@ export const createProdColumns = (
       min: 0, // 最小值
       minWidth: 140,
       showSummary: true,
+      formatter: (v: any) => formatThousandWithPlaces(v),
     },
     {
       prop: "costPayAmt",
@@ -668,6 +671,7 @@ export const createProdColumns = (
       min: 0, // 最小值
       minWidth: 140,
       showSummary: true,
+      formatter: (v: any) => formatThousandWithPlaces(v),
     },
   ]);
 };

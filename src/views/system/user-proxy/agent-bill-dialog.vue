@@ -106,6 +106,12 @@ const billColumns = computed<TableColumnItem[]>(() => {
         { prop: "projName", label: "项目名称", width: 130 },
         { prop: "bizTitle", label: "标题", minWidth: 180 },
         { prop: "billNo", label: "单据编号", width: 220 },
+        {
+            prop: "bizType", label: "单据类型", width: 130,
+            formatter: (val) => {
+                return allBizTypeEnum.find(item => item.value === val)?.label || '-'
+            }
+        },
     ];
     if (!props.readonly) {
         cols.push({ slots: { default: "action" }, label: "操作", width: 90, fixed: "right" });

@@ -1017,7 +1017,6 @@ const handleFormDataSubmit = async () => {
   try {
     submitLoading.value = true;
     await formRef.value.validate();
-    await getConMainData(formData.value.mainConId);
     // 校验各个明细表
     if (!validatePriceTable()) return;
     if (!validateProcessTable()) return;

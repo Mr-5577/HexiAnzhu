@@ -1180,6 +1180,25 @@ const generateApplyNo = async () => {
   }
 };
 
+// 根据项目同步「是否启用材料系统」：新增/带合同进入等未触发changeProject的场景也需初始化
+const syncMaterialSystem = async (projId?: number) => {
+  if (!projId) {
+    isMaterialSystem.value = false;
+    return;
+  }
+  try {
+    const res = await projectAreaApi.getInfoByProjId({ id: projId });
+    if (res.code === 200 && res.data) {
+      isMaterialSystem.value = Boolean(res.data.isUseMaterial);
+    } else {
+      isMaterialSystem.value = false;
+    }
+  } catch (error) {
+    console.error("获取项目材料系统信息失败:", error);
+    isMaterialSystem.value = false;
+  }
+};
+
 // 选择项目：回填公司/片区信息并清空原合同
 const changeProject = async (value: number) => {
   if (value) {
@@ -1275,6 +1294,8 @@ const getConDetail = async (inputConId) => {
       formData.value.signAmt = conMain?.signAmt || 0;
       formData.value.payMethod = conMain?.payMethod;
       formData.value.taxRate = conMain?.taxRate || 0;
+      // 通过合同回填项目时不会走changeProject，需在此同步是否启用材料系统
+      await syncMaterialSystem(formData.value.projId);
     }
   } catch (error) {
     console.error("查询合同详情失败:", error);
