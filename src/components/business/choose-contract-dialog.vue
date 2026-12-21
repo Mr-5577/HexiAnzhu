@@ -29,8 +29,8 @@
               <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
                 placeholder="请选择合同类型" :width="'210px'" />
             </el-form-item>
-            <!-- <el-form-item label="签署状态" prop="signStatus">
-              <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+            <!-- <el-form-item label="签约状态" prop="signStatus">
+              <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签约状态"
                 :width="'210px'" />
             </el-form-item> -->
             <el-form-item label="创建日期" prop="time">

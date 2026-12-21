@@ -30,6 +30,10 @@
                         <BaseEnumSelect v-model="queryParams.auditStatusList" :options="statusOptions" multiple
                             placeholder="请选择状态" :width="'220px'" />
                     </el-form-item>
+                    <el-form-item label="签约状态" prop="signStatus">
+                        <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" placeholder="请选择签约状态"
+                            :width="'220px'" />
+                    </el-form-item>
                 </el-form>
             </template>
             <template #actions>
@@ -57,6 +61,11 @@
             <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
                 :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
                 :current-page="currentPage" @pagination-change="handlePaginationChange">
+                <template #signStatus="{ row }">
+                    <el-tag size="small" :type="getEnumType(SignStatusEnum, row?.signStatus || 0)">
+                        {{ getEnumLabel(SignStatusEnum, row?.signStatus || 0) }}
+                    </el-tag>
+                </template>
             </vxe-editable-table>
         </div>
     </div>
@@ -81,6 +90,8 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { buildTree } from "@/utils/tree";
 import { safeFormatDate, toMonthFirstDay, toMonthLastDay } from "@/utils/date-util";
+import { SignStatusEnum } from "@/constants/contract-manage/enums";
+import { getEnumLabel, getEnumType } from "@/utils/enum";
 
 defineOptions({ name: "stamp-tax-overview" });
 
@@ -92,6 +103,7 @@ const queryParams = ref({
     periodDate: [] as string[], // 归属期间 [开始月份, 结束月份]
     auditStatusList: [] as number[], // 审批状态（多选）
     conTypeIdList: [] as number[] | undefined, // 合同分类（多选）
+    signStatus: undefined as number | undefined, // 签约状态
     keyWord: undefined as string | undefined,
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
@@ -139,6 +151,7 @@ const columns: TableColumnItem[] = [
         prop: "signAmtNotTax", label: "签约金额(不含税)", width: 140,
         formatter: (val) => formatThousandWithPlaces(val),
     },
+    { slots: { default: "signStatus" }, label: "签约状态", minWidth: 90 },
     { prop: "stampSubName", label: "印花税税目", width: 130 },
     { prop: "stampSubRate", label: "印花税率", width: 90, formatter: (val) => `${val || 0}%` },
     {
@@ -150,6 +163,7 @@ const columns: TableColumnItem[] = [
         formatter: (val) => formatThousandWithPlaces(val),
     },
     { prop: "stampPeriod", label: "归属期间", width: 100, formatter: (val) => safeFormatDate(val) },
+    { prop: "mainConSysNo", label: "主合同编号", width: 200 },
     { prop: "conStatusName", label: "审批状态", width: 100 },
     { prop: "createName", label: "创建人", width: 100 },
     { prop: "createDate", label: "创建日期", width: 110 },
