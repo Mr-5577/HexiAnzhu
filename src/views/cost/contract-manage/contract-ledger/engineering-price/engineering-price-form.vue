@@ -45,9 +45,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="计价方式" prop="priceType">
-                <el-select v-model="formData.priceType" :disabled="true" placeholder="" style="width: 100%">
-                  <el-option v-for="item in PriceTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" :width="'100%'" :disabled="true"
+                  placeholder="" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -70,8 +69,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="申报金额" prop="applyAmt" required>
-                <el-input-number v-model="formData.applyAmt" :precision="2" :controls="false"
-                  placeholder="请输入申报金额" :disabled="isReadonly" style="width: 100%" />
+                <el-input-number v-model="formData.applyAmt" :precision="2" :controls="false" placeholder="请输入申报金额"
+                  :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -181,6 +180,7 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import { PriceTypeEnum } from "@/constants/contract-manage/enums";
@@ -364,9 +364,7 @@ const handleUploadSuccess = (file: any) => {
 };
 
 const openMainConDialog = () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  }
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -550,6 +548,7 @@ const handleSubmit = async () => {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
+    // 更新合同信息
     await getConMainData(formData.value.conId, false)
     submitLoading.value = true;
     const params = buildParams();

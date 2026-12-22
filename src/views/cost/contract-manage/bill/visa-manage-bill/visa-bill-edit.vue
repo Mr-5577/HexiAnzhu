@@ -1,7 +1,7 @@
 <!-- 编辑 签证单 -->
 <template>
     <div class="visa-manage-bill-edit-page">
-        <VisaManageForm mode="edit" :visaId="visaId" :entry-type="'crossContract'" />
+        <VisaManageForm mode="edit" :visaId="visaId" :entryType="'crossContract'" />
     </div>
 </template>
 <script setup lang="ts">

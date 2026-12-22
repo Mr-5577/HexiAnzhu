@@ -269,9 +269,7 @@ const handleUploadSuccess = (file: any) => {
   tempFileList.value.push(file);
 };
 const openMainConDialog = () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  }
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -490,9 +488,6 @@ const handleSave = async () => {
   // 校验表单
   try {
     await formRef.value.validate();
-    // 更新合同信息
-    await getConMainData(formData.value.conId, true);
-    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await specialMatterApi.saveSpecial(params);

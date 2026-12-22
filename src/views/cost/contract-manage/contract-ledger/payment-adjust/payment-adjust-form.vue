@@ -264,9 +264,7 @@ const handleUploadSuccess = (file: any) => {
 };
 // 打开主合同弹窗
 const openMainConDialog = () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  }
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;

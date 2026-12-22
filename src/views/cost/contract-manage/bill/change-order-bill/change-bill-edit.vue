@@ -1,7 +1,7 @@
 <!-- 编辑 变更指令 单据 -->
 <template>
     <div class="change-bill-edit-page">
-        <ChangeOrderForm mode="edit" :entry-type="'crossContract'" :changeId="changeId" />
+        <ChangeOrderForm mode="edit" :entryType="'crossContract'" :changeId="changeId" />
     </div>
 </template>
 <script setup lang="ts">
