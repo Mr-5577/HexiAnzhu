@@ -17,7 +17,7 @@
         <FormCard id="card-process" icon="📝" title="立项信息" v-model:collapsed="collapsedCards.process">
           <template #header-action>
             <!-- 更新立项金额 -->
-            <el-button type="primary" plain size="small" @click.stop="loadProcessAccum">
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="loadProcessAccum">
               刷新
             </el-button>
           </template>
@@ -390,6 +390,7 @@ const userStore = useUserStore();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
+const cstPaymentId = ref(props.cstPaymentId);
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
@@ -743,7 +744,7 @@ const loadProcessAccum = async (): Promise<boolean> => {
   try {
     const params = {
       processId,
-      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自身单据
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
     }
     const res = await cstPaymentApi.getAccumByProcessId(params);
     if (res.code === 200 && res.data) {
@@ -900,7 +901,7 @@ const invoiceMColumns = [
     formatter: (val) => (val ? "是" : "否"),
   },
   {
-    prop: "validateMsg", label: "查验描述", width: 150, 
+    prop: "validateMsg", label: "查验描述", width: 150,
     formatter: (value, row) => {
       const { isValid, badStatus } = row;
       const isBad = Number(badStatus) === 1;
@@ -1222,11 +1223,11 @@ const getBankData = async (row) => {
 }
 
 const loadDetail = async () => {
-  if (!props.cstPaymentId) return;
+  if (!cstPaymentId.value) return;
   isBackfilling.value = true;
   try {
     const res = await cstPaymentApi.getCstPaymentDetail({
-      id: props.cstPaymentId,
+      id: cstPaymentId.value,
       isWithFlow: true,
     });
     if (res.code === 200 && res.data) {
@@ -1620,7 +1621,9 @@ const handleSave = async () => {
       const res = await cstPaymentApi.saveCstPayment(params);
       if (res.code === 200 && res.data) {
         paymentData.value.id = res.data;
+        cstPaymentId.value = res.data;
         ElMessage.success("保存成功");
+        await loadDetail();
       }
     } catch (error) {
     } finally {
@@ -1674,7 +1677,7 @@ const handleDelete = async () => {
     message: "确定要删除吗？",
     successMessage: "删除成功",
     errorMessage: false,
-    action: () => cstPaymentApi.delCstPayment({ id: props.cstPaymentId }),
+    action: () => cstPaymentApi.delCstPayment({ id: cstPaymentId.value }),
     onSuccess: () => {
       goBack();
     },
@@ -1687,10 +1690,7 @@ const handleCancel = async () => {
     message: "确定要作废吗？",
     successMessage: "作废成功",
     errorMessage: false,
-    action: () =>
-      cstPaymentApi.voidCstPayment({
-        id: props.cstPaymentId,
-      }),
+    action: () => cstPaymentApi.voidCstPayment({ id: cstPaymentId.value, }),
     onSuccess: () => {
       goBack();
     },

@@ -347,7 +347,7 @@ const getConTotal = async (inputConId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
       typeList: [0, 1, 3, 4, 7, 8, 10],
-      excludeBillIds: isAdd.value ? [] : [billData.value.id], // 编辑时需要排除自身单据
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
