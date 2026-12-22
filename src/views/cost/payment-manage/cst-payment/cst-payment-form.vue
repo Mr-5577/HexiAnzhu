@@ -103,8 +103,8 @@
                   disabled />
               </el-form-item>
             </el-col>
-            <!-- 付款税率、付款税额：仅费用类型所属大类为建安类时显示 -->
-            <template v-if="isJianAnFeeType">
+            <!-- 付款税率、付款税额：仅费用类型所属大类为建安类 且 请款类型为请款时显示 -->
+            <template v-if="showPayTaxFields">
               <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                 <el-form-item label="付款税率(%)" prop="taxRate" required>
                   <el-input-number v-model="formData.taxRate" :min="0" :max="100" :precision="2" :step="0.01"
@@ -545,6 +545,13 @@ const isJianAnFeeType = computed(() => {
   return !!(largeData && largeData.finaTypeCode === "03");
 });
 
+// 付款税率/付款税额的显示与校验条件：建安类 且 请款类型是请款时（reqType=0 请款）
+// 注意：此处直接用 formData.reqType 判断，不引用 isOffsetByInvoice（其声明在文件后部，
+// 下方付款税额 watch 为 immediate:true，setup 阶段即求值，提前引用会因 TDZ 报错）
+const showPayTaxFields = computed(
+  () => isJianAnFeeType.value && formData.value.reqType === 0,
+);
+
 const getSelectCostAllocation = (data: any) => {
   console.log("选中的成本分摊数据:", data);
   cstMData.value.allocAmt = data.allocAmt;
@@ -597,7 +604,7 @@ const getpayTypeOptions = async (segId: number) => {
   } catch (error) { }
 };
 
-// 表单校验规则（保存、提交共用）：只有建安类才加入付款税率/付款税额的校验
+// 表单校验规则（保存、提交共用）：只有建安类且请款类型为请款时才加入付款税率/付款税额的校验
 const formRules = computed(() => ({
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
@@ -622,7 +629,7 @@ const formRules = computed(() => ({
     { required: true, message: "请输入已收发票金额", trigger: "blur" },
   ],
   invOweAmt: [{ required: true, message: "请输入欠票金额", trigger: "blur" }],
-  ...(isJianAnFeeType.value
+  ...(showPayTaxFields.value
     ? {
       taxRate: [
         { required: true, message: "请输入付款税率", trigger: "change" },
@@ -673,23 +680,23 @@ const clearPayTaxFields = () => {
   paymentFormRef.value?.clearValidate(["taxRate", "taxAmt"]);
 };
 
-// 建安类：实际请款金额或付款税率变化，就按公式重算付款税额；
+// 建安类且请款：实际请款金额或付款税率变化，就按公式重算付款税额；
 // watch 不监听 taxAmt ,用户单方面手动调整税额时既不触发重算，也不会反向改动金额与税率
 watch(
   () => [
-    isJianAnFeeType.value,
+    showPayTaxFields.value,
     formData.value.factReqAmt,
     formData.value.taxRate,
   ] as const,
   (newVal, oldVal) => {
     // 编辑/详情回显期间不重算、不清空，保留后端已保存的付款税率与付款税额
     if (isBackfilling.value) return;
-    const [isJianAn] = newVal;
-    const wasJianAn = oldVal?.[0];
-    // 只在「建安 → 非建安」时清空；详情回显初期费用类型选项尚未加载导致的 false 不清空，
+    const [show] = newVal;
+    const wasShow = oldVal?.[0];
+    // 只在「显示 → 隐藏」（切为非建安或来票冲账）时清空；详情回显初期费用类型选项尚未加载导致的 false 不清空，
     // 避免把后端已保存的付款税率/税额误清
-    if (!isJianAn) {
-      if (wasJianAn === true) clearPayTaxFields();
+    if (!show) {
+      if (wasShow === true) clearPayTaxFields();
       return;
     }
     if (formData.value.taxRate == null) {
