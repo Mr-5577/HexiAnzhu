@@ -42,7 +42,8 @@
           <el-button type="primary" link class="row-link" @click="handleView(row)">
             查看
           </el-button>
-          <el-button type="primary" link class="row-link" :disabled="downloading" @click="handleDownload(row)">
+          <el-button type="primary" link class="row-link" :loading="downloadingId === row.id"
+            :disabled="!!downloadingId" @click="handleDownload(row)">
             下载
           </el-button>
           <!-- 只能删除附件来源为 手工上传的附件 -->
@@ -91,7 +92,7 @@ const dialogVisible = ref(false);
 const tableLoading = ref(false);
 const refreshing = ref(false);
 const tableData = ref<ContractAnnex[]>([]);
-const downloading = ref(false);
+const downloadingId = ref<number | string | null>(null);
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
@@ -191,22 +192,24 @@ const handleView = async (row: any) => {
 // 下载附件
 const handleDownload = async (row: any) => {
   console.log("下载附件:", row);
-  if (downloading.value) return;
-  downloading.value = true;
+  if (downloadingId.value !== null) return;
+  downloadingId.value = row.id;
   try {
     // 有 annexId 统一走后端代理下载（外链附件由后端转发，前端无需关心 CORS/跳转）
     if (row.annexId) {
       await commonApi.downloadAnnex({ annexId: row.annexId });
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      ElMessage.success(`“${row.annexName || "附件"}”下载已开始，请留意浏览器下载栏`);
     } else if (row.annexUrl) {
       await downloadByUrl(row.annexUrl, row.annexName);
+      ElMessage.success(`“${row.annexName || "附件"}”下载已开始，请留意浏览器下载栏`);
     } else {
       ElMessage.warning("暂无附件，无法下载");
     }
   } catch (error) {
     console.error("下载失败:", error);
+    ElMessage.error("附件下载失败，请稍后重试");
   } finally {
-    downloading.value = false;
+    downloadingId.value = null;
   }
 };
 
