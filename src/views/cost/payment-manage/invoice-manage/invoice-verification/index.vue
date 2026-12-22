@@ -133,6 +133,7 @@ const verifyDetailVisible = ref(false);
 const verifyData = ref({
   bizCode: undefined,
   invMid: undefined,
+  annexId: undefined,
 });
 
 // 是否有定位参数
@@ -364,6 +365,7 @@ const verifyDetail = (row: any) => {
   verifyData.value = {
     invMid: row.invId,
     bizCode: row.srcType,
+    annexId: row.annexId,
   }
   verifyDetailVisible.value = true;
 };

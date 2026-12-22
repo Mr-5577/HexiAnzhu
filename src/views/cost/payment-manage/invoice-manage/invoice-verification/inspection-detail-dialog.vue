@@ -8,22 +8,6 @@
       <div class="header-section">
         <!-- 左侧：PDF/图片 预览区 -->
         <div class="preview-box" @click="handlePreviewFile">
-          <!-- <el-image v-if="picture" :src="picture" fit="cover" class="preview-img">
-            <template #error>
-              <div class="pdf-placeholder">
-                <el-icon size="32" color="#f56c6c">
-                  <Document />
-                </el-icon>
-                <span>PDF</span>
-              </div>
-            </template>
-</el-image>
-<div v-else class="pdf-placeholder">
-  <el-icon size="32" color="#f56c6c">
-    <Document />
-  </el-icon>
-  <span>PDF</span>
-</div> -->
           <div class="pdf-placeholder">
             <el-icon size="32" color="#f56c6c">
               <Document />
@@ -229,16 +213,15 @@ import { ref, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Document } from "@element-plus/icons-vue";
 import { commonApi } from "@/api/cost/common-api";
+import { buildFileUrl } from "@/utils/file-path-util";
 
 interface Props {
   modelValue: boolean;
-  annexId?: number | undefined;
   verifyData?: any;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
-  annexId: undefined,
   verifyData: () => ({}),
 });
 
@@ -260,10 +243,6 @@ const invcData = ref<any>(null);
 // ----------------- 数据提取与映射 -----------------
 const validateRes = computed(() => invcData.value?.validateRes || {});
 const ocrRes = computed(() => invcData.value?.ocrRes || {});
-
-// 图片和 PDF 地址
-const picture = computed(() => ocrRes.value?.Picture || "");
-const fileUrl = computed(() => ocrRes.value?.FileUrl || "");
 
 // 查验结果颜色控制
 const validateClass = computed(() => {
@@ -301,11 +280,24 @@ const ocrInfo = computed(() => formatData(ocrRes.value));
 const validateInfo = computed(() => formatData(validateRes.value));
 
 // 点击预览原件
-const handlePreviewFile = () => {
-  if (fileUrl.value) {
-    window.open(fileUrl.value, "_blank");
-  } else if (picture.value) {
-    window.open(picture.value, "_blank");
+const handlePreviewFile = async () => {
+  if (props.verifyData?.annexId) {
+    try {
+      const res = await commonApi.getFileList({ annexId: props.verifyData?.annexId });
+      if (res.code === 200 && res.data && res.data.length > 0) {
+        const fileUrl = res.data[0]?.annexPath;
+        if (fileUrl) {
+          const url = buildFileUrl(fileUrl);
+          window.open(url, "_blank");
+        } else {
+          ElMessage.error("无法获取附件地址");
+        }
+      } else {
+        ElMessage.error("附件不存在");
+      }
+    } catch (error) {
+      ElMessage.error("查看附件失败，请稍后重试");
+    }
   } else {
     ElMessage.warning("暂无发票原件");
   }
