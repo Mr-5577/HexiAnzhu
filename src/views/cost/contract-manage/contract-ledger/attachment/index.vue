@@ -73,8 +73,9 @@ import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { getEnumLabel } from "@/utils/enum";
 import { FileSourceEnum, AnnexTypeEnum, AnnexConTypeEnum } from "@/constants/contract-manage/enums.ts";
+import { ElMessage } from "element-plus";
 import { commonApi } from "@/api/cost/common-api.ts";
-import { buildFileUrl } from "@/utils/file-path-util.ts";
+import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util.ts";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { downloadByUrl } from "@/utils/common.ts";
@@ -162,43 +163,50 @@ const handleUpload = () => {
 // 查看附件
 const handleView = async (row: any) => {
   console.log("查看附件:", row);
-  if (row.annexUrl) {
-    window.open(row.annexUrl, "_blank");
-  }
+  // 优先按 annexId 取系统附件（本地/外链统一由后端解析地址）；仅无 annexId 的历史行才直接打开 annexUrl
   if (row.annexId) {
     try {
       const res = await commonApi.getFileList({ annexId: row.annexId });
       if (res.code === 200 && res.data) {
         const file = res.data[0];
-        if (file && file.annexPath) {
-          const url = buildFileUrl(file.annexPath);
-          window.open(url, "_blank");
+        const annexPath = file?.annexPath || file?.annexUrl;
+        if (annexPath) {
+          const url = isOnlinePreview(annexPath) ? buildPreviewUrl(annexPath) : buildFileUrl(annexPath);
+          if (url) {
+            window.open(url, "_blank", "noopener");
+            return;
+          }
         }
       }
     } catch (error) {
       console.error("预览失败:", error);
     }
   }
+  if (row.annexUrl) {
+    window.open(buildFileUrl(row.annexUrl), "_blank", "noopener");
+    return;
+  }
+  ElMessage.error("附件不存在");
 };
 // 下载附件
 const handleDownload = async (row: any) => {
   console.log("下载附件:", row);
-  if (downloading.value) return
-  if (row.annexUrl) {
-    downloading.value = true
-    await downloadByUrl(row.annexUrl, row.annexName)
-    downloading.value = false
-  }
-  if (row.annexId) {
-    try {
-      downloading.value = true
+  if (downloading.value) return;
+  downloading.value = true;
+  try {
+    // 有 annexId 统一走后端代理下载（外链附件由后端转发，前端无需关心 CORS/跳转）
+    if (row.annexId) {
       await commonApi.downloadAnnex({ annexId: row.annexId });
       await new Promise((resolve) => setTimeout(resolve, 3000));
-    } catch (error) {
-      console.error("预览失败:", error);
-    } finally {
-      downloading.value = false
+    } else if (row.annexUrl) {
+      await downloadByUrl(row.annexUrl, row.annexName);
+    } else {
+      ElMessage.warning("暂无附件，无法下载");
     }
+  } catch (error) {
+    console.error("下载失败:", error);
+  } finally {
+    downloading.value = false;
   }
 };
 
