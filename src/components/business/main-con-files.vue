@@ -18,7 +18,7 @@ import { ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
 import { commonApi } from "@/api/cost/common-api";
-import { buildFileUrl } from "@/utils/file-path-util";
+import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util";
 
 defineOptions({ name: "MainConFiles" });
 
@@ -71,20 +71,22 @@ const handleView = async (file: any) => {
         return;
     }
     if (file.annexId) {
-        try {
-            const res = await commonApi.getFileList({ annexId: file.annexId });
-            if (res.code === 200 && res.data?.length) {
-                const target = res.data[0];
-                if (target?.annexPath) {
-                    window.open(buildFileUrl(target.annexPath), "_blank");
-                } else {
-                    ElMessage.error("无法获取附件地址");
-                }
-            } else {
+        const res = await commonApi.getFileList({ annexId: file.annexId });
+        if (res.code === 200 && res.data?.length) {
+            const annexPath = res.data?.[0]?.annexPath;
+            if (!annexPath) {
                 ElMessage.error("附件不存在");
+                return;
             }
-        } catch (error) {
-            console.error("预览失败:", error);
+            // 判断文件是否走在线预览服务，其余文件直接打开原始地址
+            const url = isOnlinePreview(annexPath) ? buildPreviewUrl(annexPath) : buildFileUrl(annexPath);
+            if (!url) {
+                ElMessage.warning("文件路径不存在，无法预览");
+                return;
+            }
+            window.open(url, "_blank", "noopener");
+        } else {
+            ElMessage.error("附件不存在");
         }
     }
 };

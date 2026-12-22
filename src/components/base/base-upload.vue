@@ -1,7 +1,7 @@
 <!-- 文件上传组件 -->
 <template>
-  <el-upload ref="uploadRef" :action="uploadUrl" :headers="headers" :file-list="internalFileList" :multiple="multiple"
-    :limit="limit" :accept="accept" :before-upload="handleBeforeUpload" :on-success="handleSuccess"
+  <el-upload ref="uploadRef" class="base-upload" :action="uploadUrl" :headers="headers" :file-list="internalFileList"
+    :multiple="multiple" :limit="limit" :accept="accept" :before-upload="handleBeforeUpload" :on-success="handleSuccess"
     :on-error="handleError" :on-remove="handleRemove" :on-exceed="handleExceed" :on-preview="handlePreview"
     :disabled="disabled">
     <template #trigger>
@@ -17,34 +17,38 @@
         {{ tipTextComputed }}
       </div>
     </template>
-    <!-- 自定义文件条目：点击文件名弹出菜单，用户自选 预览 / 下载 -->
-    <!-- <template #file="{ file }">
+    <!-- 自定义文件条目：文件名后跟 预览/下载 按钮，移除按钮在最后 -->
+    <template #file="{ file }">
       <li class="el-upload-list__item is-success">
-        <el-dropdown trigger="hover" placement="top" @command="(cmd) => handleFileCommand(cmd, file)">
-          <span class="file-item-name" :title="file.name">
-            <el-icon class="file-item-icon">
-              <Document />
-            </el-icon>
-            {{ file.name }}
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item :icon="View" command="preview">预览</el-dropdown-item>
-              <el-dropdown-item :icon="Download" command="download">下载</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <el-icon v-if="!disabled" class="file-item-close" @click="handleRemove(file, [])">
-          <Close />
-        </el-icon>
+        <span class="file-item-name" :title="file.name">
+          <el-icon>
+            <Document />
+          </el-icon>
+          {{ file.name }}
+        </span>
+        <el-tooltip content="预览" placement="top">
+          <el-icon class="file-item-action" @click="handlePreview(file)">
+            <View />
+          </el-icon>
+        </el-tooltip>
+        <el-tooltip content="下载" placement="top">
+          <el-icon class="file-item-action" @click="handleDownload(file)">
+            <Download />
+          </el-icon>
+        </el-tooltip>
+        <el-tooltip v-if="!disabled" content="移除" placement="top">
+          <el-icon class="file-item-close" @click="handleRemove(file, [])">
+            <Close />
+          </el-icon>
+        </el-tooltip>
       </li>
-    </template> -->
+    </template>
   </el-upload>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { Download, View } from "@element-plus/icons-vue";
+import { Document, Download, View } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import type { UploadFile, UploadProps } from "element-plus";
 import { getApiBaseUrl } from "@/utils/config";
@@ -279,25 +283,24 @@ const handleRemove: UploadProps["onRemove"] = (file, fileData) => {
 
 // 预览文件
 const handlePreview: UploadProps["onPreview"] = (file: any) => {
-  // console.log("handlePreview", file);
   if (!file?.annexPath) {
     ElMessage.warning("文件路径不存在，无法预览");
     return;
   }
   // 直接打开文件地址
-  window.open(buildFileUrl(file.annexPath), "_blank");
+  // window.open(buildFileUrl(file.annexPath), "_blank");
 
   // 判断文件是否走在线预览服务，其余文件直接打开原始地址
-  // if (isOnlinePreview(file.annexPath)) {
-  //   const previewUrl = buildPreviewUrl(file.annexPath);
-  //   if (!previewUrl) {
-  //     ElMessage.warning("文件路径不存在，无法预览");
-  //     return;
-  //   }
-  //   window.open(previewUrl, "_blank");
-  // } else {
-  //   window.open(buildFileUrl(file.annexPath), "_blank");
-  // }
+  if (isOnlinePreview(file.annexPath)) {
+    const previewUrl = buildPreviewUrl(file.annexPath);
+    if (!previewUrl) {
+      ElMessage.warning("文件路径不存在，无法预览");
+      return;
+    }
+    window.open(previewUrl, "_blank");
+  } else {
+    window.open(buildFileUrl(file.annexPath), "_blank");
+  }
 };
 
 // 下载文件
@@ -311,15 +314,6 @@ const handleDownload = async (file: any) => {
     }
   } else {
     ElMessage.warning("暂无附件ID，无法下载");
-  }
-};
-
-// 文件操作菜单指令分发：预览 / 下载
-const handleFileCommand = (command: string, file: any) => {
-  if (command === "preview") {
-    handlePreview(file);
-  } else if (command === "download") {
-    handleDownload(file);
   }
 };
 
@@ -362,6 +356,14 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+// ✅ 组件根节点约束：base-upload 常被放进外层 flex 容器（如 el-form-item__content），
+// 作为 flex 子项默认 min-width:auto 不收缩，长文件名会把整个组件撑宽、导致整行溢出，
+// 条目内的省略号也随之失效。min-width:0 允许根节点跟随父容器收缩，max-width:100% 兜底。
+.base-upload {
+  min-width: 0;
+  max-width: 100%;
+}
+
 :deep(.el-upload) {
   display: block;
 }
@@ -370,7 +372,11 @@ defineExpose({
   margin-top: 12px;
 
   .el-upload-list__item {
+    width: 100%;
     transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 
     &:hover {
       background-color: #f5f7fa;
@@ -396,32 +402,32 @@ defineExpose({
   line-height: 1.4;
 }
 
-// ✅ 自定义文件条目：文件名可点击（弹出 预览/下载 菜单）
+// ✅ 自定义文件条目：文件名 + 预览/下载 按钮 + 移除按钮
 .file-item-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  // 占满剩余宽度 → 操作按钮固定靠右对齐，名称长短不影响条目布局统一性
+  flex: 1;
+  // 允许 flex 收缩（默认 min-width:auto 不收缩），名称过长时截断省略，按钮始终可见
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--el-color-primary);
+  line-height: 24px; // 单行名称与操作图标的垂直对齐
+}
+
+// 预览 / 下载操作按钮（内联图标）
+.file-item-action {
+  flex-shrink: 0;
   cursor: pointer;
+  color: var(--el-color-primary);
   outline: none;
 
   &:hover {
     color: var(--el-color-primary-light-3);
   }
-
-  .file-item-icon {
-    flex-shrink: 0;
-  }
 }
 
 .file-item-close {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
+  margin-left: 6px;
   cursor: pointer;
   color: var(--el-text-color-secondary);
 
