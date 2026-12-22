@@ -26,8 +26,9 @@
           </el-button>
         </div>
       </div>
-      <base-table :columns="tableColumns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :height="'100%'"
-        :pagination="false">
+      <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #linkConType="{ row }">
           <span>{{ getEnumLabel(AnnexConTypeEnum, row?.linkConType) }}</span>
         </template>
@@ -53,7 +54,7 @@
             删除
           </el-button>
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
 
     <!-- 上传附件弹窗 -->
@@ -93,21 +94,19 @@ const tableLoading = ref(false);
 const refreshing = ref(false);
 const tableData = ref<ContractAnnex[]>([]);
 const downloadingId = ref<number | string | null>(null);
+const currentPage = ref<number>(1);
+const pageSize = ref<number>(20);
+const total = ref<number>(0);
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  { slot: "linkConType", label: "合同类型", width: 100 },
-  { prop: "linkConNo", label: "关联合同编号", width: 150 },
-  { slot: "annexType", label: "附件类型", width: 130 },
+  { slots: { default: "linkConType" }, label: "合同类型", width: 100 },
+  { prop: "linkConNo", label: "关联合同编号", width: 220 },
+  { slots: { default: "annexType" }, label: "附件类型", width: 120 },
   { prop: "annexName", label: "附件名称", minWidth: 200 },
-  { slot: "annexSrc", label: "附件来源", width: 150 },
+  { slots: { default: "annexSrc" }, label: "附件来源", width: 120 },
   { prop: "createDate", label: "上传时间", width: 180 },
-  {
-    label: "操作",
-    width: 200,
-    slot: "actions",
-    fixed: "right",
-  },
+  { label: "操作", width: 200, slots: { default: "actions" }, fixed: "right" },
 ];
 // 附件类型
 const annexTypeOptions = computed(() => getDictList(dictMapping.annexType));
@@ -117,6 +116,13 @@ const { getDictList, loadDicts } = useDict(
     dictMapping.annexType, // 附件类型
   ]
 );
+
+// 手动分页
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return tableData.value.slice(start, end)
+});
 // 获取列表数据
 const getDataList = async () => {
   if (!props.conId) {
@@ -128,6 +134,7 @@ const getDataList = async () => {
     const res = await attachmentApi.getAnnexList({ conId: props.conId });
     if (res.code === 200) {
       tableData.value = res.data;
+      total.value = res.data?.length || 0;
     }
   } catch (error) {
     console.error("获取招标需求列表失败:", error);
@@ -135,7 +142,14 @@ const getDataList = async () => {
     tableLoading.value = false;
   }
 };
-
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
+};
+const resetPagination = () => {
+  currentPage.value = 1;
+  pageSize.value = 20;
+}
 const handleDelete = async (row) => {
   await confirmAction({
     message: `确定删除“${row.annexName || ''}”附件吗？`,
@@ -149,6 +163,7 @@ const handleDelete = async (row) => {
 // 刷新按钮
 const handleRefresh = async () => {
   refreshing.value = true;
+  resetPagination();
   try {
     await getDataList();
   } finally {
@@ -233,6 +248,7 @@ const initDictData = async () => {
 // );
 onMounted(async () => {
   await initDictData();
+  resetPagination();
   getDataList();
 });
 </script>
