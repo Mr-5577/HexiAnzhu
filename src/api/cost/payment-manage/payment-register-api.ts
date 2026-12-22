@@ -79,6 +79,7 @@ export const payRegisterApi = {
    * @param data.wfStatus 流程状态筛选: 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
    * @param data.payStatus 支付状态
    * @param data.isLocked 是否已确认筛选
+   * @param data.compId 费用所属公司
    * @param data.isPayable 是否可支付筛选
    */
   getPayLedgerMain: (data: {
@@ -90,6 +91,7 @@ export const payRegisterApi = {
     wfStatus?: number[];
     isLocked?: boolean;
     payStatus?: string;
+    compId?: number;
     isPayable?: boolean;
   }) => {
     return http.post("/pay/ledger/main", data);
@@ -103,6 +105,7 @@ export const payRegisterApi = {
    * @param data.reqDateEnd 支付日期止
    * @param data.wfStatus 流程状态筛选: 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
    * @param data.isLocked 是否已确认筛选
+   * @param data.compId 费用所属公司
    */
   getPayLedgerSub: (data: {
     bizType?: string;
@@ -112,6 +115,7 @@ export const payRegisterApi = {
     reqDateEnd?: string;
     wfStatus?: number;
     isLocked?: boolean;
+    compId?: number;
   }) => {
     return http.post("/pay/ledger/sub", data);
   },
