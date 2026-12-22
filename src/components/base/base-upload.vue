@@ -61,6 +61,7 @@ interface AnnexInfo {
   annexName: string;
   annexSize?: number;
   annexPath?: string;
+  annexUrl?: string;
   annexExt?: string;
   [key: string]: any;
 }
@@ -69,6 +70,7 @@ interface FileItem extends UploadFile {
   id?: number;
   annexName?: string;
   annexPath?: string;
+  annexUrl?: string;
   annexSize?: number;
 }
 
@@ -168,7 +170,8 @@ const convertToUploadFile = (annex): UploadFile => {
   return {
     ...annex,
     name: annex.annexName,
-    url: annex.annexPath,
+    // 外链附件后端 annexPath 已是完整 URL（同时 annexUrl 也有值），本地附件仍为相对路径
+    url: annex.annexPath || annex.annexUrl,
   };
 };
 
@@ -283,23 +286,21 @@ const handleRemove: UploadProps["onRemove"] = (file, fileData) => {
 
 // 预览文件
 const handlePreview: UploadProps["onPreview"] = (file: any) => {
-  if (!file?.annexPath) {
+  const filePath = file?.annexPath || file?.annexUrl;
+  if (!filePath) {
     ElMessage.warning("文件路径不存在，无法预览");
     return;
   }
-  // 直接打开文件地址
-  // window.open(buildFileUrl(file.annexPath), "_blank");
-
   // 判断文件是否走在线预览服务，其余文件直接打开原始地址
-  if (isOnlinePreview(file.annexPath)) {
-    const previewUrl = buildPreviewUrl(file.annexPath);
+  if (isOnlinePreview(filePath)) {
+    const previewUrl = buildPreviewUrl(filePath);
     if (!previewUrl) {
       ElMessage.warning("文件路径不存在，无法预览");
       return;
     }
     window.open(previewUrl, "_blank");
   } else {
-    window.open(buildFileUrl(file.annexPath), "_blank");
+    window.open(buildFileUrl(filePath), "_blank");
   }
 };
 

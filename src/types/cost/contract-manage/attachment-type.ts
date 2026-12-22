@@ -21,8 +21,10 @@ export interface ContractAnnex {
   annexName?: string;
   /** 附件大小（关联h_sys_annex表获取） */
   annexSize?: number;
-  /** 附件路径（关联h_sys_annex表获取） */
+  /** 附件路径（关联h_sys_annex表获取；外链附件时为完整 URL） */
   annexPath?: string;
+  /** 外链附件完整 URL（历史数据兼容，优先于 annexPath 判断） */
+  annexUrl?: string;
   /** 附件后缀名（关联h_sys_annex表获取） */
   annexExt?: string;
   /** 创建人ID */

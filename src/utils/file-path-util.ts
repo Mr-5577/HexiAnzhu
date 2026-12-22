@@ -38,9 +38,14 @@ const normalizeFilePath = (filePath: string): string => {
  */
 export const buildFileUrl = (filePath: string): string => {
   if (!filePath) return "";
+  const trimmedPath = filePath.trim();
+  // 外链附件（七牛等对象存储）后端返回的是完整 URL，直接使用，不能再拼附件服务前缀
+  if (/^https?:\/\//i.test(trimmedPath)) {
+    return trimmedPath;
+  }
 
   // 1. 规范化路径（替换反斜杠）
-  let normalizedPath = normalizeFilePath(filePath);
+  let normalizedPath = normalizeFilePath(trimmedPath);
 
   // 2. 去除路径开头的斜杠（避免双斜杠）
   if (normalizedPath.startsWith("/")) {
@@ -64,7 +69,12 @@ export const buildFileUrls = (filePaths: string[]): string[] => {
  */
 export const isOnlinePreview = (filePath: string): boolean => {
   if (!filePath) return false;
-  const ext = normalizeFilePath(filePath).split(".").pop()?.toLowerCase() || "";
+  // 去掉 query/hash 再取路径末段后缀（外链 URL 可能带 ?attname= 等参数）
+  const cleanPath = normalizeFilePath(filePath.trim()).split(/[?#]/)[0];
+  const lastSegment = cleanPath.split("/").pop() || "";
+  const dotIndex = lastSegment.lastIndexOf(".");
+  if (dotIndex < 0) return false;
+  const ext = lastSegment.substring(dotIndex + 1).toLowerCase();
   return PREVIEW_OFFICE_EXTS.includes(ext);
 };
 
