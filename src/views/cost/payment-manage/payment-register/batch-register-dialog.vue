@@ -13,9 +13,8 @@
           </el-col>
           <el-col :span="8">
             <el-form-item prop="payWayId" label="支付方式" required>
-              <el-select v-model="formData.payWayId" placeholder="请选择支付方式" style="width: 100%">
-                <el-option v-for="item in payTypeOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payWayId" :options="payTypeOptions" placeholder="请选择支付方式"
+                :labelKey="'dicLabel'" :valueKey="'id'" :width="'100%'" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -28,9 +27,8 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="payCompId" label="支付公司" required>
-              <el-select v-model="formData.payCompId" placeholder="请选择支付公司" style="width: 100%">
-                <el-option v-for="item in payComOptions" :key="item.id" :label="item.compName" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payCompId" :options="payComOptions" placeholder="请选择支付公司"
+                :labelKey="'compName'" :valueKey="'id'" :width="'100%'" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -96,6 +94,7 @@ import { useMDStore } from "@/stores/md-store.ts";
 import { v4 as uuidv4 } from "uuid";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 import { bigSumNum, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 interface Props {
   modelValue: boolean;

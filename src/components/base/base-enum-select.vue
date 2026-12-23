@@ -4,7 +4,9 @@
   <el-select :model-value="modelValue" :placeholder="placeholder" :disabled="disabled" :multiple="multiple"
     :clearable="clearable" :collapse-tags="multiple" :collapse-tags-tooltip="multiple" :filterable="filterable"
     @update:model-value="handleChange" :style="wrapperStyle">
-    <el-option v-for="item in options" :key="item[valueKey]" :label="item[labelKey]" :value="item[valueKey]" />
+    <!-- 选项disabled需要考虑常量下拉是否禁用或者数据字典是否启用 -->
+    <el-option v-for="item in options" :key="item[valueKey]" :label="item[labelKey]" :value="item[valueKey]"
+      :disabled="item.disabled || item.isEnabled === false" />
   </el-select>
 </template>
 
