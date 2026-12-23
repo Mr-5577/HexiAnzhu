@@ -572,7 +572,7 @@ const isJianAn = computed(() => {
 });
 // 数据字典
 const { getDictList, loadDicts } = useDict(
-  [dictMapping.paymentType, dictMapping.dedType, dictMapping.payType],
+  [dictMapping.paymentType, dictMapping.dedType],
 );
 // 款项类型
 const paymentTypeOptions = computed(() => getDictList(dictMapping.paymentType));

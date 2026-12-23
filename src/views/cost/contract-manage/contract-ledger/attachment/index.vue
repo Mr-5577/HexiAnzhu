@@ -9,22 +9,43 @@
             {{ tableData.length }} 个
           </el-tag>
         </div>
-        <div class="pa-toolbar__actions">
-          <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
-            @click="handleRefresh">
-            <el-icon class="refresh-icon">
-              <Refresh />
-            </el-icon>
-            <span>{{ refreshing ? "刷新中" : "刷新列表" }}</span>
-          </el-button>
-          <el-button type="primary" class="add-btn" @click="handleUpload"
-            :disabled="!menuStore.hasExactPermission(PERMISSIONS.CONT_ANNEX_UPLOAD)">
-            <el-icon>
-              <Upload />
-            </el-icon>
-            <span>上传附件</span>
-          </el-button>
-        </div>
+        <BaseSearchCard>
+          <template #form>
+            <el-form :model="queryParams" ref="queryRef" :inline="true">
+              <el-form-item label="合同类型" prop="linkConType">
+                <BaseEnumSelect v-model="queryParams.linkConType" :options="AnnexConTypeEnum" clearable
+                  placeholder="请选择合同类型" :width="'220px'" />
+              </el-form-item>
+              <el-form-item label="关联合同编号" prop="linkConNo">
+                <BaseInput v-model="queryParams.linkConNo" placeholder="请输入关联合同编号" width="220px" />
+              </el-form-item>
+              <el-form-item label="附件类型" prop="annexType">
+                <BaseEnumSelect v-model="queryParams.annexType" :options="AnnexTypeEnum" clearable placeholder="请选择附件类型"
+                  :width="'220px'" />
+              </el-form-item>
+              <el-form-item label="附件名称" prop="annexName">
+                <BaseInput v-model="queryParams.annexName" placeholder="请输入附件名称" width="220px" />
+              </el-form-item>
+            </el-form>
+          </template>
+          <template #actions>
+            <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
+              :disabled="refreshing" @click="handleRefresh">
+              <el-icon class="refresh-icon">
+                <Refresh />
+              </el-icon>
+              <span>{{ refreshing ? "搜索中" : "搜索" }}</span>
+            </el-button>
+            <el-button @click="handleReset">重置</el-button>
+            <el-button type="primary" class="add-btn" @click="handleUpload"
+              :disabled="!menuStore.hasExactPermission(PERMISSIONS.CONT_ANNEX_UPLOAD)">
+              <el-icon>
+                <Upload />
+              </el-icon>
+              <span>上传附件</span>
+            </el-button>
+          </template>
+        </BaseSearchCard>
       </div>
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
@@ -71,6 +92,8 @@ import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api.ts";
 import { ContractAnnex } from "@/types/cost/contract-manage/attachment-type.ts";
 import AddAttachmentDialog from "./add-attachment-dialog.vue";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import BaseInput from "@/components/base/base-input.vue";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { getEnumLabel } from "@/utils/enum";
@@ -89,6 +112,13 @@ const props = defineProps<{
 }>();
 
 const menuStore = useMenuStore();
+const queryParams = ref({
+  linkConType: undefined, // 合同类型
+  linkConNo: undefined, // 关联合同编号
+  annexType: undefined, // 附件类型
+  annexName: undefined, // 附件名称
+});
+
 const dialogVisible = ref(false);
 const tableLoading = ref(false);
 const refreshing = ref(false);
@@ -131,7 +161,11 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await attachmentApi.getAnnexList({ conId: props.conId });
+    const params = {
+      conId: props.conId,
+      ...queryParams.value,
+    };
+    const res = await attachmentApi.getAnnexList(params);
     if (res.code === 200) {
       tableData.value = res.data;
       total.value = res.data?.length || 0;
@@ -156,7 +190,7 @@ const handleDelete = async (row) => {
     action: () => attachmentApi.delAnnex({ id: row.id }),
     successMessage: "删除成功",
     errorMessage: false,
-    onSuccess: () => getDataList(),
+    onSuccess: () => handleRefresh(),
     onException: (error) => console.error("删除失败:", error),
   });
 };
@@ -170,7 +204,16 @@ const handleRefresh = async () => {
     refreshing.value = false;
   }
 };
-
+const handleReset = () => {
+  queryParams.value = {
+    linkConType: undefined, // 合同类型
+    linkConNo: undefined, // 关联合同编号
+    annexType: undefined, // 附件类型
+    annexName: undefined, // 附件名称
+  };
+  resetPagination();
+  getDataList();
+}
 // 上传文件
 const handleUpload = () => {
   dialogVisible.value = true;
@@ -286,9 +329,6 @@ onMounted(async () => {
 
 /* 工具栏：左标题 / 右操作 */
 .pa-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 14px 0px;
   border-bottom: 1px solid #f0f2f5;
