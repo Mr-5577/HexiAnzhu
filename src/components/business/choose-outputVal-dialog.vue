@@ -50,6 +50,7 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
+import { safeFormatDate } from "@/utils/date-util";
 
 // Props
 interface Props {
@@ -109,7 +110,10 @@ const columns: any = computed(() => {
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "prodBillNo", label: "产值单号", minWidth: 200 },
     { prop: "payTypeName", label: "款项类型", width: 100 },
-    { prop: "prodValPeriod", label: "产值期间", width: 100 },
+    {
+      prop: "prodValPeriod", label: "产值期间", width: 100,// 显示 年-月
+      formatter: (val) => safeFormatDate(val),
+    },
     { prop: "costProdVal", label: "成本确认产值", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "costPayAmt", label: "成本确认应付", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
     // { prop: "usedProdVal", label: "已核销产值", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },

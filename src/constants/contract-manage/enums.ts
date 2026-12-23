@@ -8,7 +8,7 @@ export const ConPropertyEnum = [
   { value: 3, label: "战略执行" },
 ] as const;
 
-/** 签署状态 */
+/** 签约状态 */
 export const SignStatusEnum = [
   { value: 0, label: "未签约", type: "info" },
   { value: 1, label: "已签约", type: "success" },
@@ -269,3 +269,5 @@ export const getLabel = <T extends { value: number | string; label: string }>(
 export const ADVANCE_PAY_TYPE = 2061; // 预付款
 export const PROGRESS_PAY_TYPE = 2062; // 进度款
 export const ACCEPT_PAY_TYPE = 2063; // 验收款
+export const SETTLE_PAY_TYPE = 2064; // 结算款
+export const WARRANTY_PAY_TYPE = 2065; // 质保金
