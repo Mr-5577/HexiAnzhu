@@ -2,7 +2,7 @@
 <template>
   <base-modal v-model="visible" :title="dialogTitle" width="900px" :top="'15vh'" :confirm-loading="submitLoading"
     @confirm="handleSubmit" @cancel="handleClose">
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="conType-form">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="136px" class="conType-form">
       <el-row :gutter="24">
         <el-col :span="12">
           <el-form-item prop="conTypeName" label="分类名称" required>
@@ -48,7 +48,15 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item prop="isEnabled" label="是否启用">
+          <el-form-item prop="isYfkCostProdVal" label="预付款是否占产值" required>
+            <el-radio-group v-model="formData.isYfkCostProdVal">
+              <el-radio :value="true">占产值</el-radio>
+              <el-radio :value="false">不占产值</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item prop="isEnabled" label="是否启用" required>
             <el-radio-group v-model="formData.isEnabled">
               <el-radio :value="true">启用</el-radio>
               <el-radio :value="false">停用</el-radio>
@@ -125,6 +133,7 @@ const formData = ref<ContractTypeSaveParams>({
   busiTypeId: undefined,
   majorId: undefined,
   isNeedOutValue: false,
+  isYfkCostProdVal: false,
   segIds: [],
   isEnabled: true,
   sort: 999,
@@ -151,6 +160,8 @@ const formRules: FormRules = {
   segIds: [{ required: true, message: "请选择业务归属", trigger: "change" }],
   busiSpecId: [{ required: true, message: "请选择生产专业", trigger: "change" }],
   purLeadDept: [{ required: true, message: "请选择招采主导部门", trigger: "change" }],
+  isYfkCostProdVal: [{ required: true, message: "请选择", trigger: "change" }],
+  isEnabled: [{ required: true, message: "请选择", trigger: "change" }],
   sort: [{ required: true, message: "请输入排序", trigger: "blur" }],
 };
 const toNumArray = (str?: string) => str ? str.split(",").filter(Boolean).map(Number) : [];
@@ -179,6 +190,7 @@ watch(
           conTypeName: props.editData.conTypeName,
           majorId: props.editData.majorId,
           isNeedOutValue: props.editData.isNeedOutValue,
+          isYfkCostProdVal: props.editData.isYfkCostProdVal ?? false,
           isEnabled: props.editData.isEnabled,
           sort: props.editData.sort,
           remark: props.editData.remark || "",
@@ -196,6 +208,7 @@ watch(
           busiTypeId: undefined,
           majorId: null,
           isNeedOutValue: false,
+          isYfkCostProdVal: false,
           segIds: [],
           isEnabled: true,
           sort: 999,
