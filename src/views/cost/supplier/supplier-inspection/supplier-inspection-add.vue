@@ -1,10 +1,10 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName"
-      :submit-time="formData.createDate" :status="0" :button-loading="submitLoading" :save-disabled="false"
-      :submit-disabled="false" :delete-disabled="true" :void-disabled="true" :view-disabled="true" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
+    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName" :submit-time="formData.createDate"
+      :status="0" :button-loading="submitLoading" :save-disabled="false" :submit-disabled="false"
+      :delete-disabled="true" :void-disabled="true" :view-disabled="true" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
@@ -12,17 +12,12 @@
           @project-change="changeProject" />
 
         <div class="item-card">
-          <div class="section-title" @click="
-            () => {
-              console.log(tableList, validateSupplierData());
-            }
-          ">
+          <div class="section-title">
             准入单位名单
           </div>
-          <div class=""></div>
-          <editable-table ref="payWayTableRef" :row-key="'id'" :height="'300px'" v-model="tableList"
-            :columns="tableColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-            :compactEmpty="true" :editable="true">
+
+          <vxe-editable-table ref="payWayTableRef" row-key="id" height="300px" v-model="tableList"
+            :columns="tableColumns" :pagination="false">
             <template #actionBar>
               <div class="actionBar-buttons">
                 <el-button type="primary" size="small" @click="chooseSupplier">
@@ -31,7 +26,7 @@
               </div>
             </template>
             <!-- 自定义考察报告列 -->
-            <template #inspectAnnexName="{ row, column, index, update }">
+            <template #inspectAnnexName="{ row }">
               <div class="inspect-cell">
                 <!-- 有附件显示链接 -->
                 <el-link v-if="row.inspectAnnexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
@@ -51,7 +46,7 @@
                 </el-button>
               </div>
             </template>
-          </editable-table>
+          </vxe-editable-table>
           <!-- 放在表格外面的上传组件（隐藏） -->
           <Teleport to="body">
             <div style="display: none" @click.stop @mousedown.stop>
@@ -76,8 +71,8 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import BaseUpload from "@/components/base/base-upload.vue";
-import EditableTable from "@/components/base/editable-table.vue";
-import { EditableColumn } from "@/components/base/editable-table.vue";
+import VxeEditableTable from "@/components/base/vxe-editable-table.vue";
+import type { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.vue";
@@ -164,84 +159,34 @@ const formRules: FormRules = {
 const tableList = ref([]);
 const tableColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60, editable: false },
+  { prop: "supName", label: "供应商名称", editable: false, width: 200 },
   {
-    prop: "supName",
-    label: "供应商名称",
-    editable: false,
-    width: 200,
-  },
-  {
-    prop: "supTypeId",
-    label: "主要服务类别",
-    editable: true,
-    editType: "cascader",
-    showOverflowTooltip: false,
-    width: 150,
-    optionLabelField: "supTypeName",
-    optionValueField: "id",
-    options: supplierTypeList.value || [],
-    showAllLevels: false,
-    disabled: true,
+    prop: "supTypeId", label: "主要服务类别", editable: true, editType: "cascader", width: 150,
+    optionLabelField: "supTypeName", optionValueField: "id", options: supplierTypeList.value || [],
     cascaderProps: {
-      children: "children", // 指定子节点字段名
-      label: "supTypeName", // 指定标签字段名
-      value: "id", // 指定值字段名
+      childrenField: "children", // 指定子节点字段名
+      labelField: "supTypeName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
       emitPath: false, // 只返回叶子节点的值
-      showAllLevels: false, // 不显示所有层级
-      checkStrictly: false,
     },
+    disabled: true,
   },
+  { prop: "registeredAmount", label: "注册资金(万)", editable: false, width: 150 },
+  { prop: "legalPerson", label: "联系人", editable: false, width: 150 },
+  { prop: "legalPhone", label: "联系电话", editable: false, width: 150 },
   {
-    prop: "registeredAmount",
-    label: "注册资金(万)",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "legalPerson",
-    label: "联系人",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "legalPhone",
-    label: "联系电话",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "isInspect",
-    label: "是否考察",
-    editable: true,
-    editType: "select",
-    showOverflowTooltip: false,
-    optionLabelField: "label",
-    optionValueField: "value",
-    width: 150,
+    prop: "isInspect", label: "是否考察", editable: true, editType: "select",
+    optionLabelField: "label", optionValueField: "value", width: 150, placeholder: "请选择",
     options: [
       { label: "是", value: true },
       { label: "否", value: false },
     ],
   },
   {
-    slot: "inspectAnnexName",
-    label: "考察报告",
-    // editable: false,
-    showOverflowTooltip: false,
+    slots: { default: "inspectAnnexName" }, label: "考察报告", editable: false, minWidth: 150,
   },
-  {
-    prop: "remark",
-    label: "备注",
-    editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-  },
-  {
-    label: "操作",
-    width: 150,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "remark", label: "备注", editable: true, editType: "input", minWidth: 150, placeholder: "请输入备注", },
+  { label: "操作", width: 150, slots: { default: "actions" }, editable: false, fixed: "right" },
 ]);
 
 const chooseSupplier = () => {

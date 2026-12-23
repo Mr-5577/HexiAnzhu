@@ -14,11 +14,10 @@
 
         <div class="item-card">
           <div class="section-title">准入单位名单</div>
-          <editable-table ref="payWayTableRef" :row-key="'uuid'" :height="'300px'" v-model="tableList"
-            :columns="tableColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-            :compactEmpty="true" :editable="true">
+          <vxe-editable-table ref="payWayTableRef" row-key="uuid" height="300px" v-model="tableList"
+            :columns="tableColumns" :pagination="false" :readonly="billData.status !== 0">
             <!-- 自定义考察报告列 -->
-            <template #inspectAnnexName="{ row, column, index, update }">
+            <template #inspectAnnexName="{ row }">
               <div class="inspect-cell">
                 <!-- 有附件显示链接 -->
                 <el-link v-if="row.inspectAnnexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
@@ -35,7 +34,7 @@
                 </el-button>
               </div>
             </template>
-          </editable-table>
+          </vxe-editable-table>
           <!-- 放在表格外面的上传组件（隐藏） -->
           <Teleport to="body">
             <div style="display: none" @click.stop @mousedown.stop>
@@ -61,8 +60,8 @@ import { confirmAction } from "@/utils/confirm-action";
 import { useRouter, useRoute } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import BaseUpload from "@/components/base/base-upload.vue";
-import EditableTable from "@/components/base/editable-table.vue";
-import { EditableColumn } from "@/components/base/editable-table.vue";
+import VxeEditableTable from "@/components/base/vxe-editable-table.vue";
+import type { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import { commonApi } from "@/api/cost/common-api";
@@ -140,8 +139,10 @@ const flowListData = ref({
 }); // 流程ID数据
 const suppliersData = ref(null); // 关联的供应商数据
 const submitLoading = ref(false);
+
 // 超管始终可编辑；普通用户按单据状态判断（0=草稿可编辑）
 const isReadonly = computed(() => (userStore.isSuperAdmin ? false : !!billData.value.status));
+
 const formRef = ref<FormInstance>();
 const tempFileList = ref([]);
 const currentUploadRow = ref(null);
@@ -166,25 +167,18 @@ const tableColumns = computed<EditableColumn[]>(() => {
     { prop: "legalPerson", label: "联系人", editable: false, width: 150 },
     { prop: "legalPhone", label: "联系电话", editable: false, width: 150 },
     {
-      prop: "isInspect", label: "是否考察", editable: isEditable, editType: "select", showOverflowTooltip: false,
+      prop: "isInspect", label: "是否考察", editable: isEditable, editType: "select",
       optionLabelField: "label", optionValueField: "value", width: 100,
       options: [
         { label: "是", value: true },
         { label: "否", value: false },
       ],
-      // 不可编辑时显示文本
-      formatter: (row: any) => {
-        if (!isEditable) {
-          return row.isInspect ? "是" : "否";
-        }
-        return undefined;
-      },
     },
-    { slot: "inspectAnnexName", label: "考察报告", showOverflowTooltip: false },
-    { prop: "remark", label: "备注", editable: isEditable, editType: "input", showOverflowTooltip: false },
+    { slots: { default: "inspectAnnexName" }, label: "考察报告", editable: false, minWidth: 150 },
+    { prop: "remark", label: "备注", editable: isEditable, editType: "input", minWidth: 150, placeholder: "请输入备注" },
   ];
   if (isEditable) {
-    baseColumns.push({ label: "操作", width: 150, slot: "actions", fixed: "right" });
+    baseColumns.push({ label: "操作", width: 150, slots: { default: "actions" }, editable: false, fixed: "right" });
   }
   return baseColumns;
 });
