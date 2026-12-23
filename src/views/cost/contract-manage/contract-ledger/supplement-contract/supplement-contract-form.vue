@@ -313,6 +313,7 @@ import { roleApi } from "@/api/system/role-api.ts";
 
 // 组合式函数 / 状态仓库
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useMDStore } from "@/stores/md-store.ts";
 import { useTagsStore } from "@/stores/tags-store";
 import { loadOptions } from "@/composables/use-options-loader.ts";
@@ -370,6 +371,7 @@ const conAddId = ref<number | undefined>(props.addId);
 // ===================== 路由 / 状态仓库 =====================
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const mdStore = useMDStore();
 const tagsStore = useTagsStore();
 
@@ -1032,6 +1034,16 @@ const handleFormDataSubmit = async () => {
       await createConNo();
     }
     const params = buildSubmitParams()
+    if (skipOaSubmit.value) {
+      const saveRes = await supplementContractApi.editSupplementContract(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        conAddId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await getSupplementContractDetail();
+      }
+      return;
+    }
     let res;
     res = await supplementContractApi.submitSupplementContract(params);
     if (res.code === 200) {

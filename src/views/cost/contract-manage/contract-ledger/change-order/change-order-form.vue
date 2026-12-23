@@ -163,6 +163,7 @@ import { useFormLayout } from "@/composables/use-form-layout.ts";
 import { useTableEditor } from "@/composables/use-table-editor.ts";
 // —— Store ——
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 // —— 类型 / 配置 ——
 import { formType } from "@/types/form/form-types.ts";
@@ -238,6 +239,7 @@ const { getDictList, loadDicts } = useDict(
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 
 // ==================== 表单布局 ====================
@@ -776,6 +778,16 @@ const handleSubmit = async () => {
     if (!(await validateConListable(true))) return;
 
     const params = buildSubmitParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await changeOrderApi.saveChangeCon(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        changeId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await changeOrderApi.submitChangeCon(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

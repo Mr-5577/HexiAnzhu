@@ -86,6 +86,7 @@ import {
 } from "element-plus";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { commonApi } from "@/api/cost/common-api";
@@ -126,6 +127,7 @@ const emit = defineEmits<{
 const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 const { openApproval } = useOaApproval();
@@ -530,6 +532,15 @@ const handleSubmit = async () => {
     submitLoading.value = true;
 
     const params = buildSaveParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await cstProcessApi.saveCstProcess(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        processData.value.id = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const submitRes = await cstProcessApi.submitCstProcess(params);
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,已发起审批！");

@@ -325,6 +325,7 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -393,6 +394,7 @@ const visibleNavCards = NAV_CARDS;
 const router = useRouter();
 const menuStore = useMenuStore();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -1145,6 +1147,16 @@ const handleSubmit = async () => {
     await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await contractSettleApi.saveSettle(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        settleId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await contractSettleApi.submitSettle(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

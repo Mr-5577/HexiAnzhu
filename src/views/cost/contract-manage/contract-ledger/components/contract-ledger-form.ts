@@ -5,6 +5,7 @@ import { ElMessage } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
@@ -58,6 +59,7 @@ export function useContractForm(
 ) {
   const router = useRouter();
   const userStore = useUserStore();
+  const { skipOaSubmit } = useOaSubmit();
   const mdStore = useMDStore();
   const tagsStore = useTagsStore();
   const { goBack } = useGoBack();
@@ -1108,6 +1110,16 @@ export function useContractForm(
         await createConNo();
       }
       const params = buildSubmitParams();
+      if (skipOaSubmit.value) {
+        const saveRes = await contractLedgerApi.saveContractLedger(params);
+        if (saveRes.code === 200 && saveRes.data) {
+          formData.value.id = saveRes.data;
+          conId.value = formData.value.id;
+          ElMessage.success("保存成功（测试环境不提交OA）");
+          await loadContractDetail();
+        }
+        return;
+      }
       let res;
       res = await contractLedgerApi.submitContractLedger(params);
       if (res.code === 200) {

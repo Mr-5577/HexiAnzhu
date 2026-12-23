@@ -213,6 +213,7 @@ import { confirmAction } from "@/utils/confirm-action";
 import { useRouter, useRoute } from "vue-router";
 import FormCard from "@/components/base/base-form-card.vue";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
@@ -272,6 +273,7 @@ const menuStore = useMenuStore();
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
@@ -805,6 +807,16 @@ const handleSubmit = async () => {
     await formRef.value.validate();
 
     const params = buildSubmitParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await visaManagementApi.editVisa(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        visaId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await visaManagementApi.submitVisa(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

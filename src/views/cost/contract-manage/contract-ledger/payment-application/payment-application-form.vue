@@ -706,6 +706,7 @@ import {
 // 工具函数 / 组合式
 // ============================================================
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useMDStore } from "@/stores/md-store.ts";
 import { dateUtil } from "@/utils/date-util";
 import { useFormLayout } from "@/composables/use-form-layout.ts";
@@ -732,6 +733,7 @@ const { openApproval } = useOaApproval();
 // ============================================================
 const { goBack } = useGoBack();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const mdStore = useMDStore();
 const menuStore = useMenuStore();
 // ============================================================
@@ -2263,6 +2265,16 @@ const handleFormDataSubmit = async () => {
 
     const params = buildSubmitParams();
     console.log("params", params);
+    if (skipOaSubmit.value) {
+      const saveRes = await paymentRequestApi.editPay(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        paymentId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await paymentRequestApi.submitPay(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

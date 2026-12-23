@@ -347,6 +347,7 @@ import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
@@ -411,6 +412,7 @@ const { goBack } = useGoBack();
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
@@ -2005,6 +2007,18 @@ const handleSubmit = async () => {
     submitLoading.value = true;
     const params = buildSubmitParams();
     console.log("params", params);
+    if (skipOaSubmit.value) {
+      const saveRes = await outputDeclarationApi.saveProdVal(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        emit("success", formData);
+        formData.value.id = saveRes.data;
+        prodId.value = formData.value.id;
+        await loadDetail();
+      }
+      return;
+    }
     const res = await outputDeclarationApi.submitProdVal(params);
     if (res.code === 200) {
       ElMessage.success("提交成功，已发起审批！");

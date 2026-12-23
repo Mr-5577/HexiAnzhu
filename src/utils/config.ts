@@ -70,6 +70,7 @@ export const getAppTitle = (): string => config.appTitle;
 export const getAppVersion = (): string => config.appVersion;
 
 // 环境判断
+export const isDev = (): boolean => config.isDev;
 export const isDevelopment = (): boolean => config.isDev;
 export const isProduction = (): boolean => config.isProd;
 export const isStaging = (): boolean => config.isStaging;

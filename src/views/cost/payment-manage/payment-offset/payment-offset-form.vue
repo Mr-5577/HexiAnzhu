@@ -110,6 +110,7 @@ import FormCard from "@/components/base/base-form-card.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import PickInput from "@/components/base/base-pick-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formType } from "@/types/form/form-types";
@@ -134,6 +135,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isAdd = computed(() => mode.value === "add");
@@ -701,6 +703,15 @@ const handleSubmit = async () => {
         submitLoading.value = true;
         const params = buildParams();
         console.log('提交', params);
+        if (skipOaSubmit.value) {
+            const saveRes = await paymentOffsetApi.savePayOffset(params);
+            if (saveRes.code === 200 && saveRes.data) {
+                formData.value.id = saveRes.data;
+                ElMessage.success("保存成功（测试环境不提交OA）");
+                await loadDetail();
+            }
+            return;
+        }
         const res = await paymentOffsetApi.submitPayOffset(params);
         if (res.code === 200 && res.data) {
             ElMessage.success("提交成功,已发起审批！");

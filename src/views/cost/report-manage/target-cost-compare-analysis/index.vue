@@ -82,8 +82,6 @@ import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
 import { BigNumber, formatThousandWithPlaces, toBig } from '@/utils/big-number'
-import { useDict } from '@/composables/use-dict'
-import { dictMapping } from '@/utils/dict-mapping'
 import TargetCostStatistics from './target-cost-statistics.vue'
 import { ElMessage } from 'element-plus'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -108,11 +106,7 @@ const queryParams = ref({
 })
 
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
-// 目标成本版本类型
-// const verTypeOptions = computed(() => {
-//     const dictList = getDictList(dictMapping.goalCostVersionType) || []
-//     return dictList
-// })
+
 const verTypeOptions = ref([
     { value: '最新', label: '最新' },
     { value: '上一版', label: '上一版' },
@@ -329,12 +323,7 @@ const columns: any = [
         ],
     },
 ]
-// 数据字典
-const { getDictList, loadDicts } = useDict(
-    [
-        dictMapping.goalCostVersionType, // 目标成本版本类型
-    ],
-);
+
 // ---------- 获取项目数据 ----------
 const getProjectOptions = async () => {
     try {
@@ -431,7 +420,6 @@ const handleExport = async () => {
 // ---------- 生命周期 ----------
 onMounted(async () => {
     await getProjectOptions()
-    // await loadDicts();
     getDataList()
 })
 </script>

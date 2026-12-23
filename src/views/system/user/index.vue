@@ -79,10 +79,18 @@
               <UserKey />
             </el-tab-pane>
             <el-tab-pane label="超管模式" name="superAdmin" v-if="currentIsSuperAdmin">
-              <el-alert class="tip" type="warning" :closable="false" title=""
-                description="此处的超管模式仅用于前端控制，不会影响后端权限判断" />
-              <el-switch v-model="isSuperAdmin" active-text="启用超管模式" inactive-text="禁用超管模式"
-                style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949" />
+              <div>
+                <el-alert class="tip" type="warning" :closable="false" title=""
+                  description="此处的超管模式仅用于前端控制，不会影响后端权限判断" />
+                <el-switch v-model="isSuperAdmin" active-text="启用超管模式" inactive-text="禁用超管模式"
+                  style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949" />
+              </div>
+              <div v-if="showOaSubmitSwitch">
+                <el-alert class="tip" type="warning" :closable="false" title=""
+                  description="开发/测试环境下，控制ERP单据提交操作是否提交到OA" />
+                <el-switch v-model="isSubmitToOA" active-text="提交数据到OA" inactive-text="不提交数据到OA"
+                  style="--el-switch-on-color: #13ce66; --el-switch-off-color: #ff4949" />
+              </div>
             </el-tab-pane>
           </el-tabs>
         </el-card>
@@ -99,6 +107,7 @@ import RoleInfo from "./role-info.vue";
 import ResetPwd from "./reset-pwd.vue";
 import UserKey from "./user-key.vue";
 import { useUserStore } from "@/stores/user-store";
+import { isTest, isDev } from "@/utils/config";
 
 const userStore = useUserStore();
 
@@ -117,6 +126,15 @@ const currentIsSuperAdmin = computed(() => userStore.roleList?.some((role) => ro
 const isSuperAdmin = computed({
   get: () => userStore.isSuperAdmin,
   set: (value: boolean) => { userStore.isSuperAdmin = value },
+});
+
+// 开发/测试环境才显示“提交数据到OA”开关
+const showOaSubmitSwitch = isTest() || isDev();
+
+// 单据是否提交到OA，开发/测试环境下由超管用户自己控制，此状态仅用来判断单据的提交
+const isSubmitToOA = computed({
+  get: () => userStore.isSubmitToOA,
+  set: (value: boolean) => { userStore.isSubmitToOA = value },
 });
 
 onMounted(() => {

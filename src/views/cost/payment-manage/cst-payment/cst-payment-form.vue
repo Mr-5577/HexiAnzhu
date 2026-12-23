@@ -307,6 +307,7 @@ import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 import { invoiceStatusEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseUpload from "@/components/base/base-upload.vue";
@@ -387,6 +388,7 @@ const collapsedCards = reactive({
 const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
@@ -1663,6 +1665,16 @@ const handleSubmit = async () => {
     console.log("提交参数", params);
     try {
       submitLoading.value = true;
+      if (skipOaSubmit.value) {
+        const saveRes = await cstPaymentApi.saveCstPayment(params);
+        if (saveRes.code === 200 && saveRes.data) {
+          paymentData.value.id = saveRes.data;
+          cstPaymentId.value = saveRes.data;
+          ElMessage.success("保存成功（测试环境不提交OA）");
+          await loadDetail();
+        }
+        return;
+      }
       const res = await cstPaymentApi.submitCstPayment(params);
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功,已发起审批！");

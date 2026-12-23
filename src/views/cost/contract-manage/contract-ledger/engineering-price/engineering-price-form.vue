@@ -175,6 +175,7 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-price-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -213,6 +214,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -552,6 +554,16 @@ const handleSubmit = async () => {
     await getConMainData(formData.value.conId, false)
     submitLoading.value = true;
     const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await engineeringPriceApi.saveAuditPrice(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        auditPriceId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        loadDetail();
+      }
+      return;
+    }
     const res = await engineeringPriceApi.submitAuditPrice(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
