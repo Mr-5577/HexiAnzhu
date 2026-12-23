@@ -137,7 +137,7 @@ export const dictionaryApi = {
    * 根据字典分组编码获取字典项列表
    * @param data - 查询参数
    * @param data.groupCode - 分组编码（必填）
-   * @param data.onlyEnabled - 是否只返回启用的字典项，默认 true
+   * @param data.isOnlyEnable - 是否只返回启用的字典项
    * @returns Promise 字典项列表
    */
   getDicItemByGroupCode: (data: DictItemsByGroupCodeParams) => {

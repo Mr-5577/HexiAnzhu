@@ -119,7 +119,7 @@ import BaseTable from "@/components/base/base-table.vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
-
+import SummaryBar from "@/components/business/summary-bar.vue";
 
 // 数字格式化工具
 const fmtNum = (val: number | string | null | undefined, decimals = 2): string => {

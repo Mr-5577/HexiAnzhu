@@ -163,5 +163,5 @@ export interface DictItemsByGroupCodeParams {
   /** 分组编码 */
   groupCode: string;
   /** 是否只返回启用的 */
-  onlyEnabled?: boolean;
+  isOnlyEnable?: boolean;
 }

@@ -28,8 +28,8 @@ defineProps<{
   background: linear-gradient(135deg, #f0f7ff 0%, #f8fbff 100%);
   border: 1px solid #d6e4ff;
   border-radius: 8px;
-  padding: 14px 16px;
-  margin-bottom: 18px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
 
   .summary-item {
     display: flex;

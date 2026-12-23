@@ -334,6 +334,7 @@ import { bankCardRule, moneyRule, optionalInputRule, phoneRule, requiredInputRul
 import { normalizeCode } from "@/utils/common.ts";
 import { isNeedCostByConType } from "@/composables/use-contract.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
+import SummaryBar from "@/components/business/summary-bar.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
