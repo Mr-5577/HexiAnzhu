@@ -926,6 +926,30 @@ const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig, showEdit
 };
 
 /**
+ * 级联编辑选项缓存：给选项节点补充 disabled（普通枚举 disabled === true 或数据字典 isEnabled === false 均视为禁用）
+ * 以原始选项数组引用为 key，数据源不变时复用同一份映射结果
+ */
+const cascaderEditOptionsCache = new WeakMap<object, { childrenField: string; list: any[] }>();
+const getCascaderEditOptions = (options: any[], childrenField: string): any[] => {
+    const cached = cascaderEditOptionsCache.get(options);
+    if (cached && cached.childrenField === childrenField) return cached.list;
+    const mapNodes = (nodes: any[]): any[] =>
+        nodes.map((opt) => {
+            const children = opt[childrenField];
+            return {
+                ...opt,
+                disabled: opt.disabled === true || opt.isEnabled === false,
+                ...(Array.isArray(children)
+                    ? { [childrenField]: mapNodes(children) }
+                    : {}),
+            };
+        });
+    const list = mapNodes(options);
+    cascaderEditOptionsCache.set(options, { childrenField, list });
+    return list;
+};
+
+/**
  * 获取编辑渲染配置
  * @param col 列配置
  * @returns vxe-table 的 editRender 配置对象
@@ -1032,7 +1056,8 @@ const getEditRender = (col: EditableColumn): any => {
                 name: "ElCascader",
                 props: {
                     ...commonProps,
-                    options: rawOptions,
+                    // 数据字典树用 isEnabled 标识启用状态，el-cascader 识别的是 disabled，这里统一补齐
+                    options: getCascaderEditOptions(rawOptions, childrenField),
                     filterable: true,
                     showAllLevels: false, // 是否显示完整路径
                     collapseTags: true, // 多选时是否折叠tag
@@ -1095,6 +1120,8 @@ const getOptionCache = (col: EditableColumn, row?: any) => {
         const list = source.map((opt) => ({
             label: opt[labelField] || opt,
             value: opt[valueField] !== undefined ? opt[valueField] : opt,
+            // 兼容普通枚举的 disabled 与数据字典的 isEnabled === false（禁用项置灰不可选）
+            disabled: opt.disabled === true || opt.isEnabled === false,
         }));
         const labels = new Map<string, any>();
         list.forEach((o) => {
@@ -1248,6 +1275,8 @@ const convertColumn = (col: EditableColumn): any => {
             baseCol.editRender.options = dictOptions.map((d: any) => ({
                 label: d[labelField],
                 value: d[valueField],
+                // 数据字典禁用项：置灰不可选
+                disabled: d.disabled === true || d.isEnabled === false,
             }));
         }
     }
