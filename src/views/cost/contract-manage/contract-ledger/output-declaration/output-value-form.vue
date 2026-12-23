@@ -855,7 +855,7 @@ const handleMaterialSelect = async (data) => {
     if (formData.value.selfSupplyType === 1) {
       // 甲供材-主材
       list.forEach((item) => {
-        const exists = materialTable.value.some((recd) => recd.srcKeyId === item.keyid);
+        const exists = materialTable.value.some((recd) => recd.srcKeyId == item.keyid);
         if (!exists) {
           addMaterial();
           const prodVal = toBig(item.recvVal ?? 0).minus(toBig(item.dedAmt ?? 0))
@@ -888,7 +888,7 @@ const handleMaterialSelect = async (data) => {
     } else {
       // 甲供材-零星
       list.forEach((item) => {
-        const exists = materialMinorTable.value.some((recd) => recd.srcKeyId === item.keyid);
+        const exists = materialMinorTable.value.some((recd) => recd.srcKeyId == item.keyid);
         if (!exists) {
           addMaterialMinor();
           const prodValMinor = toBig(item.recvVal ?? 0).minus(toBig(item.dedAmt ?? 0))
@@ -1110,7 +1110,7 @@ const recalcMaterialPayAmt = () => {
 
 // 当前明细表是否已有调差行（srcKeyId = -1），每张表只允许一条
 const hasAdjustRow = computed(() =>
-  activeDetailTable.value.some((row: any) => row.srcKeyId === -1)
+  activeDetailTable.value.some((row: any) => row.srcKeyId == -1)
 );
 
 // 新增调差行：接收产值固定 1（约束本次申报产值 ≤ 1），其余字段沿用默认模板且保持可编辑
@@ -1131,6 +1131,10 @@ const addAdjustRow = () => {
   const row = rows[rows.length - 1];
   row.srcKeyId = -1; // 调差新增的srcKeyId默认-1，后端根据此字段判断是否为调差行
   row.recvProdAmt = 1; // 调差行接收产值固定为1，用于处理尾差
+  // 调差行不经收货选择，施工期间/产值期间/计划付款期间补默认值（引用模式下列只读）
+  row.buildPeriod = currentMonth();
+  row.prodValPeriod = currentMonth();
+  row.payDate = currentMonth();
   // 调差行参与比例分摊与尾差吸收（它位于末尾，吸收全部尾差）
   recalcMaterialPayAmt();
 };
