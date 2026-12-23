@@ -695,6 +695,9 @@ const handleDataChange = (data: any) => {
     row[field] = toMonthFirstDay(newValue) || "";
     return
   }
+  if (field === 'prodValPeriod') {
+    row.prodValPeriod = toMonthFirstDay(newValue) || "";
+  }
   // 选择款项类型时回填应付比例、是否强控、支付周期
   if (field === "payTypeId") {
     const target = billPayratesList.value.find((i) => i.payTypeId === row.payTypeId);
@@ -1915,26 +1918,6 @@ const buildSubmitParams = () => {
   return params;
 };
 
-// 同步产值期间到当前明细表
-// 手工新增模式：行级「产值期间」由用户自行填写，不被主表覆盖
-const syncProdValPeriod = async () => {
-  if (notMaterial.value === true) {
-    nonSelfSupplyTable.value.forEach((item) => {
-      item.prodValPeriod = formData.value.prodValPeriod;
-    });
-  } else if (mainMaterial.value === true) {
-    if (manualMode.value) return; // 手工新增模式：行级「产值期间」由用户自行填写，不被主表覆盖
-    materialTable.value.forEach((item) => {
-      item.prodValPeriod = formData.value.prodValPeriod;
-    });
-  } else if (miscMaterial.value === true) {
-    if (manualMode.value) return; // 手工新增模式：行级「产值期间」由用户自行填写，不被主表覆盖
-    materialMinorTable.value.forEach((item) => {
-      item.prodValPeriod = formData.value.prodValPeriod;
-    });
-  }
-};
-
 // 保存
 const handleSave = async () => {
   if (submitLoading.value) return;
@@ -1947,7 +1930,6 @@ const handleSave = async () => {
       return
     }
     submitLoading.value = true;
-    await syncProdValPeriod();
     const params = buildSubmitParams();
     console.log("params", params);
     const res = await outputDeclarationApi.saveProdVal(params);
@@ -2021,7 +2003,6 @@ const handleSubmit = async () => {
     }
 
     submitLoading.value = true;
-    await syncProdValPeriod();
     const params = buildSubmitParams();
     console.log("params", params);
     const res = await outputDeclarationApi.submitProdVal(params);

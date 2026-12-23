@@ -113,9 +113,13 @@ const getMainRefColumns = (): any[] => [
   {
     prop: "prodValPeriod",
     label: "产值期间",
-    editable: false,
+    editable: true,
+    editType: "month",
     width: 100,
     formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "prodValPeriod", required: true, message: "请选择产值期间" },
+    ],
   },
   {
     prop: "payDate",
@@ -370,9 +374,13 @@ const getMinorRefColumns = (): any[] => [
   {
     prop: "prodValPeriod",
     label: "产值期间",
-    editable: false,
+    editable: true,
+    editType: "month",
     width: 130,
     formatter: (val: any) => safeFormatDate(val),
+    editRules: [
+      { field: "prodValPeriod", required: true, message: "请选择产值期间" },
+    ],
   },
   {
     prop: "payDate",
@@ -640,10 +648,14 @@ export const createProdColumns = (
     {
       prop: "prodValPeriod",
       label: "产值期间",
-      editable: false,
+      editable: true,
+      editType: "month",
       showOverflowTooltip: false,
       minWidth: 130,
       formatter: (val) => safeFormatDate(val) || "--",
+      editRules: [
+        { field: "prodValPeriod", required: true, message: "请选择产值期间" },
+      ],
     },
     {
       prop: "payDate",
