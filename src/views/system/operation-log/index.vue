@@ -38,6 +38,11 @@
             <vxe-editable-table v-model="paginatedData" :columns="columns" :rowKey="'id'" :loading="loading"
                 :readonly="true" :pagination="true" :total="total" :page-size="pageSize" :current-page="currentPage"
                 :page-sizes="[20, 50, 100, 200]" @pagination-change="handlePaginationChange">
+                <template #actions="{ row }">
+                    <el-button link type="primary" @click="handleDetail(row)">
+                        查看详情
+                    </el-button>
+                </template>
             </vxe-editable-table>
         </div>
     </div>
@@ -70,15 +75,18 @@ const queryParams = reactive({
 // 表格列
 const columns: EditableColumn[] = [
     { type: "index", label: "序号", width: 60 },
-    { prop: "module", label: "所属模块", width: 200, formatter: (val) => val || "-" },
-    { prop: "operation", label: "操作内容", minWidth: 240, formatter: (val) => val || "-" },
-    { prop: "operatorName", label: "操作人", width: 150, formatter: (val) => val || "-" },
+    { prop: "module", label: "所属模块", width: 130, formatter: (val) => val || "-" },
+    { prop: "operation", label: "操作内容", minWidth: 200, formatter: (val) => val || "-" },
+    { prop: "operatorName", label: "操作人", width: 100, formatter: (val) => val || "-" },
     {
-        prop: "operTime", label: "操作时间", width: 200,
+        prop: "operTime", label: "操作时间", width: 180,
         formatter: (val, row) => val || "-",
     },
-    { prop: "requestUri", label: "对应接口", width: 300, formatter: (val) => val || "-" },
-    { prop: "operatorIp", label: "IP地址", width: 200, formatter: (val) => val || "-" },
+    { prop: "requestUri", label: "对应接口", width: 280, formatter: (val) => val || "-" },
+    { prop: "operatorIp", label: "IP地址", width: 150, formatter: (val) => val || "-" },
+    { prop: "status", label: "状态", width: 100, formatter: (val) => val == 1 ? '成功' : '失败' },
+    { prop: "errorMsg", label: "错误信息", minWidth: 200 },
+    // { label: "操作", width: 100, slots: { default: "actions" }, fixed: "right" },
 ];
 
 // 手动分页
@@ -105,6 +113,7 @@ const getDataList = async () => {
     try {
         loading.value = true;
         const res = await logApi.getSysOperationLog(buildQueryParams());
+        // console.log("获取操作日志:", res);
         if (res.code === 200) {
             tableData.value = res.data || [];
             total.value = res.data?.length || 0;
@@ -137,6 +146,10 @@ const handlePaginationChange = (params: any) => {
     currentPage.value = params.currentPage;
     pageSize.value = params.pageSize;
 };
+
+const handleDetail = (row: any) => {
+    console.log("操作日志详情:", row);
+}
 
 onMounted(() => {
     getDataList();
