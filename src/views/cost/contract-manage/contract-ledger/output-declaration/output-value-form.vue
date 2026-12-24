@@ -1668,10 +1668,14 @@ const validateProdTables = async () => {
       ElMessage.error("当前款项类型下没有可校验的明细！");
       return false;
     }
-    // 通用：每行必须有款项类型
+    // 通用：每行必须有款项类型，且本次申报应付不能大于本次申报产值
     for (const row of rows) {
       if (!row.payTypeId) {
         ElMessage.error("请选择款项类型！");
+        return false;
+      }
+      if (toBig(row.payAmt || 0).isGreaterThan(toBig(row.prodVal || 0))) {
+        ElMessage.error("本次申报应付不能大于本次申报产值！");
         return false;
       }
     }
@@ -1973,26 +1977,28 @@ const handleSubmit = async () => {
 
     await getConDetail(formData.value.conId);
     await getConTotal(formData.value.conId);
-    
+
     const isSuc = await validateProdTables();
     if (isSuc === false) {
       return false;
     }
 
-    // 使用 BigNumber 比较
-    const preSettleAmt = toBig(formData.value.preSettleAmt || 0);
-    const signAmt = toBig(formData.value.signAmt || 0);
-    const addAmt = toBig(formData.value.addAmt || 0);
-    const totalProdVal = toBig(formData.value.totalProdVal || 0);
-    const totalPayVal = toBig(formData.value.totalPayVal || 0);
-    let ctrlAmt: BigNumber;
-    if (preSettleAmt.isGreaterThan(0)) {
-      ctrlAmt = preSettleAmt;
-    } else {
-      ctrlAmt = signAmt.plus(addAmt);
-    }
     // ========================================================================================
-    // 当前是按照合同动态金额管控，增加了变更、签证金额 ====================
+    // 调整后是按照合同动态金额管控，增加了变更、签证金额 ，之前的判断逻辑先注释
+    // ========================================================================================
+    // 使用 BigNumber 比较
+    // const preSettleAmt = toBig(formData.value.preSettleAmt || 0);
+    // const signAmt = toBig(formData.value.signAmt || 0);
+    // const addAmt = toBig(formData.value.addAmt || 0);
+    // const totalProdVal = toBig(formData.value.totalProdVal || 0);
+    // const totalPayVal = toBig(formData.value.totalPayVal || 0);
+    // let ctrlAmt: BigNumber;
+    // if (preSettleAmt.isGreaterThan(0)) {
+    //   ctrlAmt = preSettleAmt;
+    // } else {
+    //   ctrlAmt = signAmt.plus(addAmt);
+    // }
+
     // 甲供材 不校验, 非甲供材才校验，payMethod：1=按进度确认(非甲供材)，2=按材料到货确认(甲供材)
     // if (formData.value.payMethod === 1) {
     //   if (ctrlAmt.isLessThan(totalProdVal)) {
