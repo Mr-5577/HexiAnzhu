@@ -59,6 +59,7 @@ interface Props {
   conId: number | undefined; // 合同ID
   projId: number | undefined; // 项目ID
   segId: number | undefined; // 板块ID
+  billId: number | undefined; // 单据ID
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -67,6 +68,7 @@ const props = withDefaults(defineProps<Props>(), {
   conId: undefined,
   projId: undefined,
   segId: undefined,
+  billId: undefined,
 });
 
 // Emits
@@ -153,6 +155,7 @@ const getDataList = async () => {
       archDateEnd: archDate?.[1] || undefined,
       prodValPeriodStart: prodValDate[0] || undefined,
       prodValPeriodEnd: prodValDate[1] || undefined,
+      excludePayBillId: props.billId ? [props.billId] : [], // 编辑时排除自身单据
     };
     const res = await outputDeclarationApi.getProdValCanUseList(params);
     if (res.code === 200 && res.data) {

@@ -562,11 +562,8 @@ const getSelectCostAllocation = (data: any) => {
   cstMData.value.allocWarn = data.allocWarn;
   cstMData.value.allocDs = data?.allocDs || [];
 };
-const { getDictList, getDictTree, loadDicts } = useDict(
+const { getDictList, loadDicts } = useDict(
   [dictMapping.payType, dictMapping.dedType],
-  {
-    treeDictCodes: [dictMapping.dedType],
-  },
 );
 // 清除关联立项相关信息
 const clearCstProcess = () => {

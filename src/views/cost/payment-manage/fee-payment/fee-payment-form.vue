@@ -457,9 +457,6 @@ const formData = ref(initFormData());
 // 数据字典
 const { getDictList, loadDicts } = useDict(
   [dictMapping.payType, dictMapping.dedType],
-  {
-    treeDictCodes: [dictMapping.dedType],
-  },
 );
 
 // 请款信息校验规则
