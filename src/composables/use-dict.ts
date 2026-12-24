@@ -22,7 +22,11 @@ export interface UseDictOptions {
  * @param options 配置选项
  */
 export function useDict(dictList: string[], options: UseDictOptions = {}) {
-  const { isOnlyEnable = false, immediate = false, treeDictCodes = [] } = options;
+  const {
+    isOnlyEnable = false,
+    immediate = false,
+    treeDictCodes = [],
+  } = options;
 
   // 存储字典数据（扁平结构）
   const dictListMap = reactive<Record<string, DictItem[]>>({});
@@ -54,9 +58,12 @@ export function useDict(dictList: string[], options: UseDictOptions = {}) {
         const list = res.data || [];
         // 存储扁平数据（全量）
         dictListMap[groupCode] = list;
-        // 如果该字典需要树形结构，则构建树形数据（全量）
+        
+        // 按使用方声明的 treeDictCodes 构建树形数据（全量）
         if (treeDictCodes.includes(groupCode)) {
           dictTreeMap[groupCode] = buildTree(list);
+        } else {
+          delete dictTreeMap[groupCode];
         }
       }
       return res;
