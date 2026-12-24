@@ -189,7 +189,9 @@ import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import ChoosePayDialog from "./choose-pay-dialog.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
 const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "bid-bond-refund-form" });
 
@@ -678,16 +680,6 @@ const getBillDetail = async () => {
       });
     }
   } catch (error) { }
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-refund/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-refund/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 // 验证表单数据

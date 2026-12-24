@@ -215,7 +215,20 @@ const saveSuppliers = async () => {
   );
   await Promise.all(savePromises);
 };
-
+const buildParams = () => {
+  const params = {
+    bill: {
+      ...billData.value,
+      bizTitle: formData.value.bizTitle, // 标题
+      segId: formData.value.segId, // 板块ID
+      projId: formData.value.projId, // 项目ID
+      compId: formData.value.compId, // 公司ID
+      compName: formData.value.compName, // 公司名称
+    },
+    suppliers: tableList.value || [],
+  };
+  return params;
+}
 // 保存
 const handleSave = async () => {
   if (submitLoading.value) return;
@@ -225,17 +238,7 @@ const handleSave = async () => {
     if (!validateSupplierData()) return;
     submitLoading.value = true;
     // 保存单据
-    const params = {
-      bill: {
-        ...billData.value,
-        bizTitle: formData.value.bizTitle, // 标题
-        segId: formData.value.segId, // 板块ID
-        projId: formData.value.projId, // 项目ID
-        compId: formData.value.compId, // 公司ID
-        compName: formData.value.compName, // 公司名称
-      },
-      suppliers: tableList.value || [],
-    };
+    const params = buildParams
     await supplierApi.saveSupBill(params);
 
     // 批量保存供应商
@@ -258,17 +261,7 @@ const handleSubmit = async () => {
     // 批量保存供应商
     await saveSuppliers();
 
-    const params = {
-      bill: {
-        ...billData.value,
-        bizTitle: formData.value.bizTitle, // 标题
-        segId: formData.value.segId, // 板块ID
-        projId: formData.value.projId, // 
-        compId: formData.value.compId, // 公司ID
-        compName: formData.value.compName, // 公司名称
-      },
-      suppliers: tableList.value || [],
-    };
+    const params = buildParams();
     const submitRes = await supplierApi.submitSupBill(params);
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,已发起审批！");

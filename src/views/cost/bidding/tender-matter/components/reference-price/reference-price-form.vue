@@ -115,19 +115,16 @@
 import { ref, computed, onMounted, useTemplateRef } from "vue";
 import {
   ElMessage,
-  type FormInstance,
   type FormRules,
 } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
 import type { EditableColumn } from "@/components/base/editable-table.vue";
-import { debounce, formatNumberDisplay } from "@/utils/common";
+import { formatNumberDisplay } from "@/utils/common";
 import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import BasicInfo from "../basic-info.vue";
@@ -137,7 +134,9 @@ import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api.ts";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
 const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "reference-price-form" });
 
@@ -554,16 +553,6 @@ const handleViewProcess = async () => {
   await openApproval(flowListData.value.wfFlowId, {
     errorLabel: "查看流程失败",
   });
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/reference-price/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/reference-price/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 // 获取项目扁平数据
 const getProjectOptions = async () => {
