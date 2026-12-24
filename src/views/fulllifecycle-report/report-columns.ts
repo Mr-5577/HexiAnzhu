@@ -129,12 +129,21 @@ const saleStatusTone = (s: NumStr): string => {
   if (t.indexOf("定") >= 0 || t.indexOf("认购") >= 0) return "blue";
   return "gray";
 };
+
+const reportStatusTone = (s: NumStr): string => {
+  const t = String(s || "");
+  if (!t) return "gray";
+  if (t.indexOf("无") >= 0) return "red";
+  if (t.indexOf("有") >= 0) return "green";
+  return "gray";
+};
+
 const badge = (tone: string, text: string) =>
   `<span class="badge b-${tone}">${text}</span>`;
 
 export const saleRiskListColumns = [
-  { prop: "saleOrderId", label: "交易ID", width: 90 },
-  { prop: "projName", label: "项目", width: 160 },
+  { prop: "saleOrderId", label: "交易ID", width: 60 },
+  { prop: "projName", label: "项目", width: 130 },
   { prop: "roomNum", label: "房号", width: 110 },
   {
     prop: "bigProductTypeName",
@@ -148,15 +157,15 @@ export const saleRiskListColumns = [
   {
     prop: "payWayName",
     label: "付款方式",
-    width: 100,
+    width: 95,
     formatter: ({ payWayName }: { payWayName: NumStr }) =>
       badge("gray", String(payWayName || "—")),
   },
-  { prop: "saleDate", label: "认购日期", width: 110 },
+  { prop: "saleDate", label: "认购日期", width: 100 },
   {
     prop: "saleStatusDesc",
     label: "交易状态",
-    width: 90,
+    width: 85,
     formatter: ({ saleStatusDesc }: { saleStatusDesc: NumStr }) =>
       badge(saleStatusTone(saleStatusDesc), String(saleStatusDesc || "—")),
   },
@@ -181,4 +190,23 @@ export const saleRiskListColumns = [
     formatter: ({ outstdMoney }: { outstdMoney: NumStr }) =>
       formatNumberDisplay(outstdMoney),
   },
+  {
+    prop: "pathWayName",
+    label: "来访途径",
+    tip: "指系统中登记的来访途径，尚未经过报备、人脸、来访登记等数据核实。",   
+    width: 100,
+    formatter: ({ pathWayName }: { pathWayName: NumStr }) =>
+      badge("blue", String(pathWayName || "—")),
+  },
+  {
+    prop: "reportStatus",
+    label: "报备状态",
+    tip: "此状态为初步判断，尚未经过报备、人脸、来访登记等数据交叉核实。",     
+    width: 100,
+    formatter: ({ reportStatus }: { reportStatus: NumStr }) =>
+      badge(reportStatusTone(reportStatus), String(reportStatus || "—")),
+  },  
+  { prop: "reportTime", label: "报备时间", width: 110 },
+  { prop: "qdgs", label: "渠道公司", width: 140 },
+  { prop: "qdyh", label: "渠道用户", width: 80 },
 ];
