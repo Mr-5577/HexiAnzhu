@@ -661,7 +661,7 @@ const validateAll = async () => {
         return false;
     }
     // 更新冲销明细表
-    await refreshSrcData();
+    // await refreshSrcData();
 
     if (detailTable.value.length === 0) {
         ElMessage.error("暂无冲销明细数据！");
