@@ -5,7 +5,7 @@ import { isTest, isDev } from "@/utils/config";
 
 export const useOaSubmit = () => {
   const userStore = useUserStore();
-  // 开发/测试环境且“提交数据到OA”关闭时，提交走保存接口
+  // 提交按钮是否提交到OA，开发/测试环境下，默认提交到OA，isSubmitToOA为false时，不提交到OA
   const skipOaSubmit = computed(
     () => (isTest() || isDev()) && !userStore.isSubmitToOA,
   );
