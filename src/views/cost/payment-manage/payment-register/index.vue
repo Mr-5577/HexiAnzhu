@@ -5,10 +5,11 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
           <el-form-item label="业务板块" prop="segId">
-            <SegSelector v-model="queryParams.segId" :width="220" @change="changeSeg" />
+            <SegSelector v-model="queryParams.segId" :width="220" @change="changeSeg" isAuth />
           </el-form-item>
-          <el-form-item label="项目名称" prop="projId">
-            <ProjectSelector v-model="queryParams.projId" :width="220" :link-seg="true" :seg-ids="queryParams.segId" />
+          <el-form-item label="项目名称" prop="projIds">
+            <ProjectSelector v-model="queryParams.projIds" :width="220" :link-seg="true" :seg-ids="queryParams.segId"
+              multiple />
           </el-form-item>
           <el-form-item label="费用归属期间" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="month" value-format="YYYY-MM" placeholder="费用归属期间"
@@ -153,7 +154,7 @@ const bizITypeMapping = {
 }
 
 const queryParams = ref({
-  projId: undefined,
+  projIds: [],
   segId: undefined,
   belongMonth: undefined,
   applyDate: [],
@@ -168,7 +169,7 @@ const queryParams = ref({
 });
 // 板块切换：清空项目（组件只按板块过滤数据，不清空已选值）
 const changeSeg = () => {
-  queryParams.value.projId = undefined;
+  queryParams.value.projIds = [];
   queryParams.value.compId = undefined;
   companyOptions.value = [];
   if (queryParams.value.segId) {
@@ -358,7 +359,7 @@ const resetPagination = () => {
 const handleReset = () => {
   resetPagination();
   companyOptions.value = [];
-  queryParams.value.projId = undefined;
+  queryParams.value.projIds = [];
   queryParams.value.segId = undefined;
   queryParams.value.belongMonth = undefined;
   queryParams.value.applyDate = [];

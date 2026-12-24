@@ -46,6 +46,10 @@
                         <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
                             placeholder="请选择管理类型" :width="'220px'" />
                     </el-form-item>
+                    <el-form-item label="签约状态" prop="signStatus">
+                        <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable
+                            placeholder="请选择签约状态" :width="'220px'" />
+                    </el-form-item>
                 </el-form>
             </template>
             <!-- 操作栏插槽：关键字输入框 + 按钮 -->
@@ -87,7 +91,7 @@ import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
-import { ConPropertyEnum, ConStatusEnum, ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
+import { ConPropertyEnum, ConStatusEnum, ManageTypeEnum, PayTypeEnum, SignStatusEnum } from "@/constants/contract-manage/enums";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
@@ -117,6 +121,7 @@ const queryParams = ref({
     payMethod: undefined,        // 产值确认方式
     conStatusList: [40, 60],        // 合同状态,默认已审批40，已结算60
     manageType: undefined,        // 管理类型
+    signStatus: undefined,        // 签约状态
     keyWord: undefined,        // 关键字
 });
 // 合同分类关联板块：全部(9999)按地产+建筑查询
@@ -160,6 +165,7 @@ const columns: any = [
         },
     },
     { prop: "conStatusName", label: "合同状态", width: 90, fixed: "left" },
+    { prop: "signStatusName", label: "签约状态", width: 90 },
     {
         label: "合同基本信息",
         children: [
