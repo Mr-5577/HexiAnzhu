@@ -207,7 +207,9 @@ const isDialogMode = computed(() => {
 
 // 判断查看还是编辑
 const isView = computed(() => {
-  return route.query.mode == "view" || props.dialogMode == "view";
+  // 默认为编辑模式
+  return false
+  // return route.query.mode == "view" || props.dialogMode == "view";
 });
 const defaultLevel = ref(6); // 默认展开层级
 const warningVisible = ref(false); // 预警面板展开状态
@@ -217,7 +219,6 @@ const selectedSubIds = ref([]); // 已选中的科目ID列表
 const submitLoading = ref(false); // 提交按钮加载状态
 
 // 下拉选项数据
-const productOptions = ref([]); // 产品选项
 const busiSegOptions = ref([]); // 业务归属选项
 
 // 表格数据
@@ -694,23 +695,6 @@ const getBusiSegList = async () => {
   }
 };
 
-/**
- * 获取项目产品类型列表
- */
-const getProductList = async () => {
-  if (!pageParams.value.projId) return;
-  try {
-    const res = await productTypeApi.getProductProjList({
-      projId: pageParams.value.projId,
-      withDetail: true,
-    });
-    if (res.code === 200) {
-      productOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业态列表失败:", error);
-  }
-};
 // 获取项目下的楼栋数据
 const getBuildingListByProjId = async () => {
   if (!pageParams.value.projId) return;
@@ -787,7 +771,6 @@ const loadConRelatedData = async (conId: number) => {
   if (pageParams.value.projId) {
     await getBuildingListByProjId();
     await getBusiSegList();
-    // await getProductList();
   }
 };
 // 子合同通用加载流程（补充合同 / 变更 / 签证 / 产值 / 结算）
@@ -1116,8 +1099,9 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
       level: subject.subLevel || 1,
       isLeaf: true,
       hasChildren: false,
-      busiSegId: subject.busiSegId ?? subject.busiSegId ?? undefined,
-      segName: subject.busiSegName ?? subject.segName ?? '',
+      // 业务归属以分摊明细（后端按项目科目引用填充）为权威，其次取基准科目 segId 兜底
+      busiSegId: first.busiSegId ?? subject.segId ?? subject.busiSegId ?? undefined,
+      segName: first.busiSegName ?? subject.busiSegName ?? subject.segName ?? '',
       allocRule: subject.allocRule ?? '',
       allocRuleName: subject.allocRuleName ?? '',
       allocMid: subject.allocMid ?? 0,
@@ -1158,8 +1142,9 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         level: node.subLevel || 1,
         hasChildren,
         isLeaf: !hasChildren,
-        busiSegId: node.busiSegId || undefined,
+        busiSegId: node.busiSegId ?? node.segId ?? undefined,
         segName: node.busiSegName ?? node.segName ?? undefined,
+        segId: node.segId,
         allocRule: node.allocRule ?? undefined,
         allocRuleName: node.allocRuleName ?? undefined,
         allocMid: node.allocMid ?? undefined,
@@ -1205,7 +1190,7 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         ...base,
         ...leafData,
         children: [],
-        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? undefined,
+        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? base.segId ?? undefined,
         segName: leafData?.segName ?? base.segName,
         allocRule: leafData?.allocRule ?? base.allocRule,
         allocRuleName: leafData?.allocRuleName ?? base.allocRuleName,

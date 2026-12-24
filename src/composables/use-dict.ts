@@ -1,11 +1,14 @@
 import { ref, reactive, onMounted } from "vue";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import type { DictItem, DictItemTreeNode } from "@/types/cost/master-data/dict-type";
+import type {
+  DictItem,
+  DictItemTreeNode,
+} from "@/types/cost/master-data/dict-type";
 import { buildTree } from "@/utils/tree";
 
 export interface UseDictOptions {
-  /** 是否只获取启用的字典项，默认true */
-  onlyEnabled?: boolean;
+  /** 是否只获取启用的字典项，默认false */
+  isOnlyEnable?: boolean;
   /** 是否立即加载，默认false */
   immediate?: boolean;
   /** 需要转换为树形结构的字典编码列表 */
@@ -14,13 +17,18 @@ export interface UseDictOptions {
 
 /**
  * @name 数据字典Hook
+ * @description 统一加载全量字典数据
  * @param dictList 需要加载的字典编码列表
  * @param options 配置选项
  */
 export function useDict(dictList: string[], options: UseDictOptions = {}) {
-  const { onlyEnabled = true, immediate = false, treeDictCodes = [] } = options;
+  const {
+    isOnlyEnable = false,
+    immediate = false,
+    treeDictCodes = [],
+  } = options;
 
-  // 存储过滤后的字典数据（扁平结构）
+  // 存储字典数据（扁平结构）
   const dictListMap = reactive<Record<string, DictItem[]>>({});
   // 存储树形结构的字典数据
   const dictTreeMap = reactive<Record<string, DictItemTreeNode[]>>({});
@@ -28,12 +36,6 @@ export function useDict(dictList: string[], options: UseDictOptions = {}) {
   const loading = ref(false);
   // 每个字典的独立加载状态
   const loadingMap = reactive<Record<string, boolean>>({});
-
-  /**
-   * 过滤字典数据，根据onlyEnabled决定是否过滤禁用项
-   */
-  const normalize = (items: DictItem[]) =>
-    onlyEnabled ? items.filter((item) => item.isEnabled === true) : items;
 
   /** 解析字典值，将纯数字字符串转成 number */
   const parseDictValue = (value: unknown) => {
@@ -50,17 +52,18 @@ export function useDict(dictList: string[], options: UseDictOptions = {}) {
     try {
       const res = await dictionaryApi.getDicItemByGroupCode({
         groupCode,
-        onlyEnabled,
+        isOnlyEnable,
       });
       if (res.code === 200) {
-        const raw = res.data || [];
-        const enabledList = normalize(raw);
-        const normalized = enabledList;
-        // 存储扁平数据
-        dictListMap[groupCode] = normalized;
-        // 如果该字典需要树形结构，则构建树形数据
+        const list = res.data || [];
+        // 存储扁平数据（全量）
+        dictListMap[groupCode] = list;
+        
+        // 按使用方声明的 treeDictCodes 构建树形数据（全量）
         if (treeDictCodes.includes(groupCode)) {
-          dictTreeMap[groupCode] = buildTree(normalized);
+          dictTreeMap[groupCode] = buildTree(list);
+        } else {
+          delete dictTreeMap[groupCode];
         }
       }
       return res;
@@ -121,17 +124,12 @@ export function useDict(dictList: string[], options: UseDictOptions = {}) {
    */
   const getDictLabel = (groupCode: string, value: string | number) => {
     // 先在扁平数据中查找
-    const flatItem = getDictList(groupCode).find(
-      (item) => item.id == value,
-    );
+    const flatItem = getDictList(groupCode).find((item) => item.id == value);
     if (flatItem) return flatItem.dicLabel;
 
     // 树形字典递归查找
     if (isTreeDict(groupCode)) {
-      const node = findInTree(
-        getDictTree(groupCode),
-        (n) => n.id == value,
-      );
+      const node = findInTree(getDictTree(groupCode), (n) => n.id == value);
       if (node) return node.dicLabel;
     }
 

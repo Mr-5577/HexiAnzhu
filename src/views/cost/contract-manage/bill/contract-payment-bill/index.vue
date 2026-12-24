@@ -70,8 +70,8 @@
 
       <div class="table-card">
          <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
-            :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
-            :current-page="currentPage" @pagination-change="handlePaginationChange">
+            :loading="tableLoading" :readonly="true" :show-footer="true" :pagination="true" :total="total"
+            :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange">
             <template #status="{ row }">
                <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
                   {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
@@ -172,23 +172,43 @@ const tableColumns: TableColumnItem[] = [
    { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
    { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
    { prop: "bizNo", label: "付款单号", minWidth: 200, fixed: "left" },
-   { prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left" },
+   {
+      prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left",
+      clickable: true, // 点击单元格触发 onClick 事件
+      onClick: (data) => {
+         // 查看台账详情
+         viewLedgerDetail(data)
+      },
+   },
    { prop: "supName", label: "供应商名称", minWidth: 150 },
    { prop: "conTypeName", label: "合同分类", minWidth: 150 },
    { prop: 'reqTypeName', label: "请款类型", width: 90 },
    { prop: "belongMonth", label: "归属月份", width: 90 },
-   { prop: "reqAmt", label: "申请请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-   { prop: "changeAmt", label: "扣款总金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-   { prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
-   { prop: "paidAmt", label: "实付金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
-   { prop: "unpaidAmt", label: "未付金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
+   { prop: "reqAmt", label: "申请请款金额", width: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+   { prop: "changeAmt", label: "扣款总金额", width: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+   { prop: "factReqAmt", label: "实际请款金额", width: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+   { prop: "paidAmt", label: "实付金额", minWidth: 100, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
+   { prop: "unpaidAmt", label: "未付金额", minWidth: 100, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
    // { slots: { default: "payTypeId" }, label: "款项类型", width: 90 },
    { slots: { default: "status" }, label: "审批状态", minWidth: 90 },
    { prop: "createName", label: "创建人", minWidth: 90 },
    { prop: "createDate", label: "创建时间", minWidth: 150 },
    { prop: "action", label: "操作", width: 150, fixed: "right", slots: { default: "action" } },
 ];
-
+// 查看合同台账详情
+const viewLedgerDetail = ({ conId }) => {
+   if (!conId) {
+      ElMessage.warning("合同id为空，无法查看详情");
+      return
+   };
+   router.push({
+      path: "/con/contract-ledger/main",
+      query: {
+         conId: conId,
+         tab: "basic",
+      },
+   });
+}
 // 初始化数据字典
 const { getDictList, loadDicts } = useDict(
    [dictMapping.paymentType],
@@ -292,15 +312,15 @@ const handleDetail = ({ id }) => {
 // 删除
 const handleDelete = async ({ id }) => {
    await confirmAction({
-     message: "确定删除该数据吗？",
-     successMessage: "删除成功",
-     errorMessage: false,
-     action: () => paymentRequestApi.delPay({ id }),
-     onSuccess: () => {
-       resetPagination();
-       getDataList();
-     },
-     onException: (error) => console.error("删除失败:", error),
+      message: "确定删除该数据吗？",
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () => paymentRequestApi.delPay({ id }),
+      onSuccess: () => {
+         resetPagination();
+         getDataList();
+      },
+      onException: (error) => console.error("删除失败:", error),
    });
 };
 onMounted(() => {

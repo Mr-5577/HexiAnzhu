@@ -133,7 +133,7 @@ const getSupplierList = async () => {
             projId: props.params?.projId,
             costMid: props.params?.costMid,
             prodIds: props.params?.prodIds,
-            subId: props.params?.subId,
+            subIds: props.params?.subId ? [props.params?.subId] : undefined,
         }
         const res = await reportManageApi.getDynamicReportDetail(params);
         if (res.code === 200) {

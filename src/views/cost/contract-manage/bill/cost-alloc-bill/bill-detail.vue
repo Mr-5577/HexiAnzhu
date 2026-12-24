@@ -103,7 +103,6 @@ import { billDetailColumns } from "./columns";
 import { allocStatusEnum, PayTypeEnum, bizTypeEnum, CON_BIZ_TYPES, NCON_BIZ_TYPES } from "@/constants/contract-manage/enums.ts";
 import { busiSpecIdEnum } from "@/constants/master-data/enums.ts";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api.ts";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
 import BaseInput from "@/components/base/base-input.vue";

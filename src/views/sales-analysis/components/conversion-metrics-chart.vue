@@ -320,7 +320,6 @@ const getData = async () => {
 };
 // 跳转到 转化率统计
 const handleMonthTitleClick = () => {
-  const timestamp = new Date().getTime();
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -329,13 +328,12 @@ const handleMonthTitleClick = () => {
     path: "/channel-analysis/conversion-rate",
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };
 // 跳转到 来访统计
 const handleOverallTitleClick = () => {
-  const timestamp = new Date().getTime();
   const params = {
     data: props.data,
     projIds: props.projIds,
@@ -345,7 +343,7 @@ const handleOverallTitleClick = () => {
     path: "/channel-analysis/visiting-statistics",
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };

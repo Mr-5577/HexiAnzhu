@@ -49,8 +49,8 @@
 
     <div class="table-wrapper">
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
-        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
-        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        :loading="tableLoading" :readonly="true" :show-footer="true" :pagination="true" :total="total"
+        :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange">
         <template #status="{ row }">
           <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.status || 0)">
             {{ getEnumLabel(conBillStatusEnum, row?.status || 0) }}
@@ -125,7 +125,7 @@ const columns: TableColumnItem[] = [
   { prop: "bizNo", label: "付款单号", width: 200 },
   { prop: "projName", label: "项目名称", width: 150 },
   { prop: "finaTypeName", label: "费用类型", width: 140 },
-  { prop: "reqAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "reqAmt", label: "实际请款金额", width: 120, showSummary: true, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "reqDesc", label: "请款说明", minWidth: 200 },
   { slot: "status", label: "审批状态", width: 100, slots: { default: "status" } },
   { prop: "createName", label: "创建人", width: 100 },

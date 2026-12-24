@@ -74,9 +74,8 @@ export const userApi = {
   getMyRoleList: () => {
     return http.post(`/auth/getMyRoleList`);
   },
-  // 修改密码
+  // 修改当前登录人密码（身份由后端从 JWT 获取，不再传 username）
   resetPassword: (data: {
-    username: string;
     oldPassword: string;
     password: string;
   }) => {

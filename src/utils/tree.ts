@@ -92,145 +92,114 @@ export const buildTree = <T extends { id: number; pid: number | null }>(
 };
 
 /**
- * 将扁平数据转换为树形结构（自动修复缺失父节点）--正式数据有缺失的父级节点
- * @param list 扁平数据数组
- * @returns 树形结构数组
+ * 归一化成本科目行，保证每行都带 subId（科目ID）
+ *
+ * 兼容接口两种返回形态：
+ *  - { id: 主键, subId: 科目ID }（不带 buildTree）
+ *  - { id: 科目ID }（带 buildTree，后端未返回 subId）
+ * 归一化后页面统一用 subId 取科目ID，避免字段语义漂移。
+ *
+ * @param list 原始行数据
+ * @returns 新数组（不修改原对象）
  */
-
-export const convertToTree = <
-  T extends {
-    id: number;
-    pid: number | null;
-    idPath?: string;
-    [key: string]: any;
-  },
->(
-  list: T[] = [],
-): (T & { children?: T[] })[] => {
-  if (!list?.length) return [];
-
-  const allIds = new Set(list.map((item) => item.id));
-  const map = new Map<number, T & { children?: T[] }>();
-  const tree: (T & { children?: T[] })[] = [];
-
-  list.forEach((item) => {
-    map.set(item.id, { ...item, children: [] });
-  });
-
-  list.forEach((item) => {
-    const node = map.get(item.id)!;
-    let parentId = item.pid ?? 0;
-
-    // 🔧 核心修复：父节点不存在时，从 idPath 解析
-    if (parentId !== 0 && !allIds.has(parentId) && item.idPath) {
-      const pathIds = item.idPath.replace(/^,|,$/g, "").split(",").map(Number);
-
-      // 从后往前找（从最近祖先开始）
-      for (let i = pathIds.length - 2; i >= 0; i--) {
-        if (allIds.has(pathIds[i])) {
-          parentId = pathIds[i];
-          break;
-        }
-      }
-
-      // 如果还是找不到，检查是否需要挂在根节点 25 或 272
-      if (parentId === 0 && item.idPath.includes(",25,")) {
-        if (allIds.has(25)) parentId = 25;
-        else if (allIds.has(272)) parentId = 272;
-      }
-    }
-
-    // 如果父节点仍然不存在，作为根节点
-    if (parentId === 0 || !allIds.has(parentId)) {
-      tree.push(node);
-    } else {
-      const parent = map.get(parentId);
-      if (parent) {
-        parent.children!.push(node);
-      } else {
-        tree.push(node);
-      }
-    }
-  });
-
-  // 清理空 children
-  const cleanTree = (nodes: typeof tree) => {
-    nodes.forEach((node) => {
-      if (node.children?.length === 0) {
-        delete node.children;
-      } else if (node.children) {
-        cleanTree(node.children);
-      }
-    });
-    return nodes;
-  };
-
-  return cleanTree(tree);
-};
+export const normalizeSubjectList = (list: any[] = []): any[] =>
+  list.map((row) => ({ ...row, subId: row.subId ?? row.id }));
 
 /**
- * 将扁平的科目数据转换为树形结构
- * @param flatData 扁平数据列表
- * @param rootPid 根节点的pid，默认为0
- * @returns 树形结构数据
+ * 按路径字段建科目树（路径形如 ",2,3,4,"）
+ *
+ * 入参行数据带不带 subId 都可以，内部会先归一化（见 normalizeSubjectList）。
+ * 路径字段自带完整祖先链：父级未返回时补占位节点（isVirtual=true），
+ * 保证层级完整，不会像按 id/pid 建树那样散成大量根节点。
+ *
+ * @param flatData 扁平科目数据
+ * @param options.pathKey 路径字段名，默认 idPath
+ * @param options.virtualIdPrefix 占位节点 id 前缀，默认 "v"（避免与真实 id 冲突）
+ * @returns 树形结构数据，每个节点都带 subId
  */
-export const buildSubjectTree = (
-  flatData: any[],
-  rootPid: number = 0,
+export const buildSubjectTreeByPath = (
+  flatData: any[] = [],
+  options: {
+    pathKey?: string;
+    virtualIdPrefix?: string;
+  } = {},
 ): any[] => {
-  // 1. 先构建 id -> node 的映射，方便快速查找
+  const pathKey = options.pathKey || "idPath";
+  const virtualIdPrefix = options.virtualIdPrefix || "v";
+  const rows = normalizeSubjectList(flatData);
+
   const nodeMap = new Map<number, any>();
+  const orphans: any[] = [];
 
-  // 创建节点副本，避免修改原数据
-  flatData.forEach((item) => {
-    nodeMap.set(item.id, {
-      ...item,
-      children: [], // 初始化 children 数组
+  // 取节点；父级未返回时先建占位节点
+  const ensureNode = (subId: number, level: number, pid: number) => {
+    let node = nodeMap.get(subId);
+    if (!node) {
+      node = {
+        id: `${virtualIdPrefix}${subId}`, // 占位唯一键，避免与真实 id 撞车
+        subId,
+        pid,
+        subLevel: level,
+        subName: "",
+        subCode: "",
+        children: [],
+        isVirtual: true,
+      };
+      nodeMap.set(subId, node);
+    }
+    return node;
+  };
+
+  // 1. 按路径展开，建立层级（缺失父级补占位）
+  rows.forEach((item: any) => {
+    const path: number[] = String(item[pathKey] || "")
+      .split(",")
+      .filter((v) => v !== "")
+      .map(Number);
+    if (!path.length) {
+      // 无路径字段时兜底为根节点，避免数据丢失
+      orphans.push({ ...item, children: [], isVirtual: false });
+      return;
+    }
+    path.forEach((subId, index) => {
+      ensureNode(subId, index + 1, index > 0 ? path[index - 1] : 0);
     });
-  });
-
-  const tree: any[] = [];
-
-  // 2. 遍历所有节点，建立父子关系
-  nodeMap.forEach((node) => {
-    const parentId = node.pid;
-
-    if (parentId === rootPid || parentId === 0) {
-      // 根节点：直接添加到 tree 中
-      tree.push(node);
-    } else {
-      // 非根节点：找到父节点并添加到其 children 中
-      const parent = nodeMap.get(parentId);
-      if (parent) {
-        parent.children.push(node);
-      } else {
-        // 如果父节点不存在（数据异常），作为根节点处理
-        tree.push(node);
-      }
+    // 真实数据覆盖占位内容（children 需保留）
+    const node = nodeMap.get(item.subId);
+    if (node) {
+      const children = node.children;
+      Object.assign(node, item);
+      node.children = children;
+      node.isVirtual = false;
+      node.subId = item.subId;
     }
   });
 
-  // 3. 按 subLevel 或 sort 排序（可选）
+  // 2. 组装树
+  const tree: any[] = [];
+  nodeMap.forEach((node) => {
+    const parent = node.pid ? nodeMap.get(node.pid) : undefined;
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      tree.push(node);
+    }
+  });
+  tree.push(...orphans);
+
+  // 3. 按 subLevel、科目ID 排序
   const sortNodes = (nodes: any[]) => {
-    nodes.sort((a, b) => {
-      // 先按 subLevel 排序
-      if (a.subLevel !== b.subLevel) {
-        return a.subLevel - b.subLevel;
-      }
-      // 再按 id 或 sort 排序
-      return (a.sort || a.id) - (b.sort || b.id);
-    });
+    nodes.sort(
+      (a, b) => (a.subLevel || 0) - (b.subLevel || 0) || (a.subId || 0) - (b.subId || 0),
+    );
     nodes.forEach((node) => {
-      if (node.children && node.children.length > 0) {
-        sortNodes(node.children);
-      }
+      if (node.children?.length) sortNodes(node.children);
     });
   };
   sortNodes(tree);
 
   return tree;
 };
-
 
 ////////////////////按条件查询树的节点-start////////////////////////////////////
 export interface ClassificationNode {

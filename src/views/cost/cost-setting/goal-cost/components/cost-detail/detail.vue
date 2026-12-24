@@ -73,22 +73,25 @@
                   </template>
 
                   <template v-else-if="col.prop === 'busiSegId'">
-                    <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
+                    <!-- <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw.busiSegId : item.busiSegId)" placeholder="" size="small"
                       @change="(val) => onCellEdit(item, 'busiSegId', val, index)">
                       <el-option v-for="opt in busiSegOptions" :key="opt.id" :label="opt.segName" :value="opt.id" />
                     </el-select>
-                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span>
+                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span> -->
+                    <span class="readonly-cell">{{ item._raw ? item._raw.segName : item.segName }}</span>
                   </template>
 
                   <template v-else-if="col.prop === 'allocRule'">
+                    <!-- 板块只读、分摊规则允许在编制页按行修改（保存后落入明细行 alloc_rule） -->
                     <el-select v-if="(item._raw ? item._raw.isLeaf : item.isLeaf) && !isDetail"
                       :model-value="(item._raw ? item._raw.allocRule : item.allocRule)" placeholder="" size="small"
                       @change="(val) => onCellEdit(item, 'allocRule', val, index)">
                       <el-option v-for="opt in allocRuleEnum" :key="opt.value" :label="opt.label" :value="opt.value" />
                     </el-select>
-                    <span v-else class="readonly-cell">{{ item._raw ? item._raw.allocRuleName : item.allocRuleName
-                    }}</span>
+                    <span v-else class="readonly-cell">
+                      {{ item._raw ? item._raw.allocRuleName : item.allocRuleName }}
+                    </span>
                   </template>
 
                   <template v-else>
@@ -143,9 +146,8 @@ import { useRoute } from "vue-router";
 import { v4 as uuidv4 } from "uuid";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { buildSubjectTree, buildTree, convertToTree } from "@/utils/tree";
+import { buildSubjectTreeByPath } from "@/utils/tree";
 import { allocRuleEnum } from "@/constants/master-data/enums";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { bigSumNum, roundToFour, formatThousandWithPlaces } from "@/utils/big-number.ts";
 
 defineOptions({ name: "cost-detail-list" });
@@ -851,7 +853,8 @@ const getSubjectProjList = async () => {
       buildTree: true,
     });
     if (res.code === 200) {
-      subjectOptions.value = buildSubjectTree(res.data || []);
+      // 接口 id 为主键ID、且只返回已关联科目（父级常缺失），按 idPath 建树并补占位父节点
+      subjectOptions.value = buildSubjectTreeByPath(res.data || []);
     } else {
       ElMessage.error(res.msg || "获取数据失败");
     }
@@ -895,19 +898,22 @@ const buildTreeWithProducts = (nodes: any[]): any[] => {
     const rowData: any = {
       uuid: uuidv4(),
       _meta: Object.freeze({
-        subId: node.id,
+        // 接口 id 已改为主键ID，科目ID 取 subId
+        subId: node.subId,
         subName: node.subName,
         subCode: node.subCode,
         subLevel: node.subLevel || 0,
       }),
-      subId: node.id,
+      subId: node.subId,
       subName: node.subName,
       subCode: node.subCode,
       subLevel: node.subLevel || 0,
       isLeaf: isLeaf,
       _cellDisabled: !isLeaf,
-      busiSegId: isLeaf ? node.busiSegId : null,
-      segName: isLeaf ? node.segName : "",
+      // 接口返回的是 segId / busiSegName（旧版为 segName），行内统一存成 busiSegId + segName 供表格与保存使用
+      // segId 为 0 表示未设置，归一成 null 便于表格显示与筛选
+      busiSegId: isLeaf ? node.segId || null : null,
+      segName: isLeaf ? (node.segName ?? node.busiSegName ?? "") : "",
       allocRule: isLeaf ? node.allocRule : null,
       allocRuleName: isLeaf ? node.allocRuleName : "",
       totalCostAmt: 0,

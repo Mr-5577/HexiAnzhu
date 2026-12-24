@@ -65,12 +65,12 @@ export const cstPaymentApi = {
    * @param data.id 非合同事项id
    * @returns
    */
-  getAccumByProcessId: (params: { processId: number }) => {
+  getAccumByProcessId: (params: { processId: number; excludeBillIds?: number[] }) => {
     return http.get("/ncon/cstPayment/getAccum", params);
   },
   /**
    * @name 发起/更新非合同建安支付审批流程
-   * @param data.id 非合同建安支付id
+   * @param data.id 非合同建安支付业务id
    */
   saveNconCstPaymentFlow: (data: { id: number; allowEdit?: boolean }) => {
     // showErrorMessage: false表示自己 catch 处理错误信息

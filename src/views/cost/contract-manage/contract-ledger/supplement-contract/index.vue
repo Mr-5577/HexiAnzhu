@@ -90,7 +90,6 @@ defineOptions({ name: "supplement-contract" });
 const props = defineProps<{
   projId: number | null;
   conId: number | null;
-  conName: string | "";
 }>();
 
 const router = useRouter();
@@ -186,7 +185,6 @@ const handleAdd = () => {
     query: {
       projId: props.projId,
       conId: props.conId, // 合同台账ID（合同单据ID）
-      conName: props.conName,
     },
   });
 };
@@ -197,7 +195,6 @@ const handleEdit = (row: SupplementContract) => {
       addId: row.id, // 补充合同ID
       conId: props.conId, // 合同台账ID
       projId: props.projId,
-      conName: props.conName,
     },
   });
 };

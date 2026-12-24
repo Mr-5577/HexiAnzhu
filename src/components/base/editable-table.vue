@@ -217,12 +217,6 @@ import type { TableColumnItem, DictData } from "./base-table.vue";
 /**
  * <!-- 方式一：只用 v-model（推荐） -->
  * <editable-table v-model="tableData" />
- *
- * <!-- 方式二：只用 :table-data + @update -->
- * <editable-table :table-data="tableData" @update:table-data="tableData = $event" />
- *
- * <!-- 方式三：用 v-model:table-data（等价于方式二） -->
- * <editable-table v-model:table-data="tableData" />
  */
 
 // 扩展列配置

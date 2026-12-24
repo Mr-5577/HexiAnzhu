@@ -62,75 +62,6 @@ export function throttle<T extends (...args: any[]) => any>(
 }
 
 /**
- * @name 深度克隆对象或数组
- * @param obj 要克隆的对象
- * @param cache 缓存Map，用于处理循环引用
- * @returns 克隆后的新对象
- */
-export function deepClone<T>(obj: T, cache = new WeakMap()): T {
-  // 处理基本类型和函数
-  if (obj === null || typeof obj !== "object") {
-    return obj;
-  }
-  // 处理循环引用
-  if (cache.has(obj as object)) {
-    return cache.get(obj as object);
-  }
-  // 处理日期对象
-  if (obj instanceof Date) {
-    return new Date(obj.getTime()) as unknown as T;
-  }
-  // 处理数组
-  if (obj instanceof Array) {
-    const clonedArray = obj.map((item) =>
-      deepClone(item, cache),
-    ) as unknown as T;
-    cache.set(obj as object, clonedArray);
-    return clonedArray;
-  }
-  // 处理普通对象
-  if (obj instanceof Object) {
-    const clonedObj = {} as T;
-    cache.set(obj as object, clonedObj);
-
-    for (const key in obj) {
-      if (obj.hasOwnProperty(key)) {
-        clonedObj[key] = deepClone(obj[key], cache);
-      }
-    }
-
-    return clonedObj;
-  }
-  // 其他类型直接返回
-  return obj;
-}
-
-/**
- * @name 对象转换为URL参数字符串
- * @param obj 要转换的对象
- * @param encode 是否进行URL编码，默认true
- * @returns URL参数字符串
- */
-export function objectToParams(
-  obj: Record<string, any>,
-  encode: boolean = true,
-): string {
-  const params = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(obj)) {
-    if (value !== null && value !== undefined) {
-      const stringValue = String(value);
-      params.append(
-        key,
-        encode ? encodeURIComponent(stringValue) : stringValue,
-      );
-    }
-  }
-
-  return params.toString();
-}
-
-/**
  * 等待指定时间
  * @param ms 等待时间(毫秒)，默认1000ms
  * @returns Promise对象
@@ -140,68 +71,12 @@ export function sleep(ms: number = 1000): Promise<void> {
 }
 
 /**
- * @name 复制文本到剪贴板
- * @param text 要复制的文本
- * @returns 复制是否成功的Promise
- */
-export async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      // 使用现代剪贴板API
-      await navigator.clipboard.writeText(text);
-      return true;
-    } else {
-      // 兼容旧版本浏览器的方案
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      const successful = document.execCommand("copy");
-      document.body.removeChild(textarea);
-
-      return successful;
-    }
-  } catch (error) {
-    console.error("复制到剪贴板失败:", error);
-    return false;
-  }
-}
-
-/**
  * @name 获取数据类型
  * @param value 要检测的值
  * @returns 数据类型的字符串表示
  */
-export function getType(value: any): string {
+export function obtainDataType(value: any): string {
   return Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
-}
-
-/**
- * @name 数组去重
- * @param array 要去重的数组
- * @param key 对象数组的去重键名（可选）
- * @returns 去重后的新数组
- */
-export function unique<T>(array: T[], key?: string): T[] {
-  if (!Array.isArray(array)) {
-    return [];
-  }
-
-  if (key && array.length > 0 && typeof array[0] === "object") {
-    const seen = new Set();
-    return array.filter((item) => {
-      const value = (item as any)[key];
-      if (seen.has(value)) {
-        return false;
-      }
-      seen.add(value);
-      return true;
-    });
-  }
-
-  return [...new Set(array)];
 }
 
 /**
@@ -302,39 +177,6 @@ const fallbackFormatDisplay = (num: number, decimals: number): string => {
 };
 
 /**
- * 修复浮点数精度问题
- * @param num 需要修复的数字
- * @param decimals 保留的小数位数，默认2位
- * @returns 修复后的数字
- */
-export const fixFloat = (num: number, decimals: number = 2): number => {
-  return Number(num.toFixed(decimals));
-};
-
-/**
- * 安全加法：避免浮点数精度问题
- */
-export const safeAdd = (numbers: number[], decimals: number = 2): number => {
-  const factor = Math.pow(10, decimals);
-  const total = numbers.reduce((sum, num) => {
-    return sum + Math.round((num || 0) * factor);
-  }, 0);
-  return total / factor;
-};
-
-/**
- * 安全减法
- */
-export const safeSubtract = (
-  a: number,
-  b: number,
-  decimals: number = 2,
-): number => {
-  const factor = Math.pow(10, decimals);
-  return (Math.round(a * factor) - Math.round(b * factor)) / factor;
-};
-
-/**
  * 标准化编码：去除前导零
  * @param code 原始编码
  * @returns 标准化后的编码字符串
@@ -386,4 +228,35 @@ export const downloadByUrl = async (
     console.error("文件下载失败:", error);
     return false;
   }
+};
+
+/**
+ * 计算树形数据最大深度
+ * @param data 树形数据（根节点数组）
+ * @param depth 当前深度，默认为 0
+ * @returns 树形数据最大深度
+ */
+export const calcMaxDepth = (data: any[], depth: number = 0): number => {
+  if (!data || data.length === 0) return depth - 1;
+  let max = depth;
+  for (const node of data) {
+    if (node.children && node.children.length > 0) {
+      const childDepth = calcMaxDepth(node.children, depth + 1);
+      max = Math.max(max, childDepth);
+    }
+  }
+  return max;
+};
+/**
+ * 层级映射
+ */
+export const levelMap: Record<number, string> = {
+  1: "一级科目",
+  2: "二级科目",
+  3: "三级科目",
+  4: "四级科目",
+  5: "五级科目",
+  6: "六级科目",
+  7: "七级科目",
+  8: "八级科目",
 };

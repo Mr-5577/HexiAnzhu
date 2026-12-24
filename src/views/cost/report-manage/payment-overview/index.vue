@@ -61,6 +61,10 @@
             <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
               :width="'220px'" />
           </el-form-item>
+          <el-form-item label="管理类型" prop="manageType">
+            <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+              placeholder="请选择管理类型" :width="'220px'" />
+          </el-form-item>
         </el-form>
       </template>
       <template #actions>
@@ -180,7 +184,6 @@ import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download, Money, Edit, Document, Check, Clock } from '@element-plus/icons-vue';
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
-import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
@@ -191,7 +194,7 @@ import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
-import { ReqTypeEnum } from "@/constants/contract-manage/enums";
+import { ManageTypeEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseInput from "@/components/base/base-input.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
 import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
@@ -215,6 +218,7 @@ const queryParams = ref({
   finaTypeIds: [],
   archDate: [],
   reqType: undefined,
+  manageType: undefined,
   keyWord: undefined,
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
@@ -223,7 +227,6 @@ const projLinkSegId = computed<number>(() => {
   if (queryParams.value.segId === 9999) return 2;
   return queryParams.value.segId;
 });
-
 
 // 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
 const feeTypeSegIds = computed<number[]>(() => {
@@ -258,8 +261,6 @@ const isFinanAllocDisabled = (row) => {
 const reportEnum = computed(() => {
   return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
-
-
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -306,57 +307,26 @@ const columns: any = [
   { prop: "reqDesc", label: "摘要", width: 200 },
   { prop: "belongMonth", label: "费用所属月份", width: 110 },
   { prop: "accountName", label: "收款方", width: 150 },
+  { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "dedAmt", label: "其中抵房款", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "changeAmt", label: "款项调整金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   {
-    prop: "reqAmt",
-    label: "请款金额",
-    width: 100,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "dedAmt",
-    label: "其中抵房款",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "changeAmt",
-    label: "款项调整金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "factReqAmt",
-    label: "实际请款金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
   {
-    prop: "paidAmt",
-    label: "已付金额(累计)",
-    width: 130,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "paidAmt", label: "已付金额(累计)", width: 130, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
-  {
-    prop: "monthPaidAmt",
-    label: "统计月支付",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
+  { prop: "monthPaidAmt", label: "统计月支付", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
   { prop: "lastPayDate", label: "最近支付时间", width: 120 },
-  {
-    prop: "unpaidAmt",
-    label: "未付金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
+  { prop: "unpaidAmt", label: "未付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   { prop: "auditStatusName", label: "审批状态", width: 90 },
   { prop: "archDate", label: "归档日期", width: 150 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
@@ -550,8 +520,9 @@ const handleViewPayDetail = (row: any) => {
 // 单元格点击查看某个请款单的明细
 const handleCellEventClick = (row: any) => {
   if (row) {
-    const timestamp = new Date().getTime();
+    // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
     const params = {
+      source: "paymentOverview", // 来源：请款汇总报表
       segId: row.segId,
       projId: row.projId,
       bizType: row.bizType,
@@ -561,13 +532,11 @@ const handleCellEventClick = (row: any) => {
       path: "/report/pay-detail",
       query: {
         data: JSON.stringify(params),
-        _t: timestamp.toString(),
+        _t: Date.now().toString(),
       },
     });
   }
 }
-
-// 项目数据
 
 const getSegOptions = async () => {
   try {

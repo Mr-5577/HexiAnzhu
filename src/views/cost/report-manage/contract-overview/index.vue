@@ -10,18 +10,15 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
                         <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
                             :seg-ids="projLinkSegId" />
                     </el-form-item>
-
                     <el-form-item label="签约日期" prop="signDate">
                         <el-date-picker v-model="queryParams.signDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
-
                     <!-- <el-form-item label="甲方签约公司" prop="companyId">
                         <el-select v-model="queryParams.companyId" placeholder="请选择公司" clearable filterable
                             style="width: 220px">
@@ -29,25 +26,25 @@
                                 :value="item.id" />
                         </el-select>
                     </el-form-item> -->
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
                         <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
                             :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-
                     <el-form-item label="合同类型" prop="conProperty">
                         <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum"
                             placeholder="请选择合同类型" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="产值确认方式" prop="payMethod">
                         <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                             :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="合同状态" prop="conStatusList">
                         <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" multiple
                             placeholder="请选择合同状态" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -86,10 +83,11 @@
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
+import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
-import { ConPropertyEnum, ConStatusEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
+import { ConPropertyEnum, ConStatusEnum, ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
@@ -100,6 +98,7 @@ import { PERMISSIONS } from "@/constants/permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import ProjectSelector from "@/components/business/project-selector.vue";
+import { INITIAL_DATE, INITIAL_MONTH } from "@/utils/date-util";
 
 defineOptions({ name: "contract-overview" });
 
@@ -117,6 +116,7 @@ const queryParams = ref({
     conTypeIdList: undefined,       // 合同分类（多选级联）
     payMethod: undefined,        // 产值确认方式
     conStatusList: [40, 60],        // 合同状态,默认已审批40，已结算60
+    manageType: undefined,        // 管理类型
     keyWord: undefined,        // 关键字
 });
 // 合同分类关联板块：全部(9999)按地产+建筑查询
@@ -177,9 +177,9 @@ const columns: any = [
                     return v ? `${v}%` : "-"
                 },
             },
-            { prop: "pbAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
-            { prop: "pbRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
-            { prop: "pbRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "perfBondAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             { prop: "needSettle", label: "是否需办结算", width: 110 },
         ],
     },
@@ -216,21 +216,21 @@ const columns: any = [
                 prop: "prodAmt", label: "产值金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
                 prop: "payAmt", label: "应付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
                 prop: "unlockPayAmt", label: "解锁应付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
@@ -284,10 +284,9 @@ const handleViewCon = ({ conId }) => {
         },
     });
 }
-// 单元格点击点击查看产值明细
-const handleCellEventClick = (row: any) => {
+// 穿透到 项目产值明细报表
+const viewOutputValDetail = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
             segId: row.segId,
             projId: row.projId,
@@ -297,36 +296,39 @@ const handleCellEventClick = (row: any) => {
             path: "/report/output-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }
 }
 // 穿透到 材料接受产值明细 报表
 const viewMaterialDetail = (row: any) => {
-    const { segId, recvProdAmt, conId } = row;
+    const { segId, recvProdAmt, conId, projId } = row;
     if (!recvProdAmt) {
         ElMessage.warning("该合同无材料接受产值");
         return;
     };
-    const timestamp = new Date().getTime();
+    const CURRENT_MONTH = dayjs().format('YYYY-MM'); // 当前月份
     const params = {
-        segId: segId,
+        source: "contractOverview",
         conId: conId,
+        segId: segId,
+        projId: projId,
+        archDate: [INITIAL_MONTH, CURRENT_MONTH]
     };
     router.push({
         path: "/report/material-detail",
         query: {
             data: JSON.stringify(params),
-            _t: timestamp.toString(),
+            _t: Date.now().toString(),
         },
     });
 }
 // 单元格点击查看某个合同的请款明细
 const handleCellPaymentDetail = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
+            source: "contractOverview",
             segId: row.segId,
             projId: row.projId,
             conId: row.conId,
@@ -335,7 +337,7 @@ const handleCellPaymentDetail = (row: any) => {
             path: "/report/pay-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }

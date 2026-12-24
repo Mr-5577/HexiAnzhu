@@ -69,7 +69,7 @@ const createCascaderProps = (targetType: number) => ({
   children: "children",
   checkStrictly: false,
   emitPath: false,
-  expandTrigger: 'hover',
+  expandTrigger: 'click',
   disabled: (node: any) => {
     // 如果最后节点 dataType 不是目标类型，则禁用
     const isLeaf = !node.children || node.children.length === 0;

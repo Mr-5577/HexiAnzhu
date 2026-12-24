@@ -5,9 +5,8 @@
     <BillHeader :title="'签证审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
       :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
       :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
-      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleFormDataSave"
-      @submit="handleFormDataSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess"
-      @archiving="handleArchiving" />
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :disabled="isReadonly" :model="formData" :rules="formRules" label-width="120px"
@@ -46,17 +45,14 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeType" label="变更类型">
-                <el-select v-model="formData.changeType" placeholder="" style="width: 100%" disabled>
-                  <el-option v-for="item in ChangeTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.changeType" :options="ChangeTypeEnum" :width="'100%'" placeholder=""
+                  :disabled="true" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeReasonId" label="变更原因">
-                <el-select v-model="formData.changeReasonId" placeholder="" style="width: 100%" disabled>
-                  <el-option v-for="item in changeReasonOptions" :key="item.id" :label="item.dicLabel"
-                    :value="item.id" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.changeReasonId" :options="changeReasonOptions" :width="'100%'"
+                  placeholder="" :labelKey="'dicLabel'" :valueKey="'id'" :disabled="true" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -77,10 +73,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="changeWastReasonID" label="无效成本原因" disabled>
-                <el-select v-model="formData.changeWastReasonID" placeholder="" style="width: 100%" clearable disabled>
-                  <el-option v-for="item in wasteCostReasonOptions" :key="item.id" :label="item.dicLabel"
-                    :value="item.id" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.changeWastReasonID" :options="wasteCostReasonOptions" :width="'100%'"
+                  placeholder="" :labelKey="'dicLabel'" :valueKey="'id'" :disabled="true" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -100,9 +94,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="visaType" label="签证类型">
-                <el-select v-model="formData.visaType" placeholder="请选择签证类型" style="width: 100%" disabled>
-                  <el-option v-for="item in VisaTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.visaType" :options="VisaTypeEnum" :width="'100%'" :clearable="false"
+                  :filterable="false" placeholder="请选择签证类型" :disabled="true" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -143,11 +136,9 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="wasteCostReasonId" label="无效成本原因">
-                <el-select v-model="formData.wasteCostReasonId" placeholder="" style="width: 100%" clearable
-                  :disabled="isDetail">
-                  <el-option v-for="item in wasteCostReasonOptions" :key="item.id" :label="item.dicLabel"
-                    :value="item.id" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.wasteCostReasonId" :options="wasteCostReasonOptions" :width="'100%'"
+                  :filterable="false" :labelKey="'dicLabel'" :valueKey="'id'" placeholder="请选择无效成本原因"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -222,11 +213,13 @@ import { confirmAction } from "@/utils/confirm-action";
 import { useRouter, useRoute } from "vue-router";
 import FormCard from "@/components/base/base-form-card.vue";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import { visaManagementApi } from "@/api/cost/contract-manage/visa-management-api";
 import BaseUpload from "@/components/base/base-upload.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { allocStatusEnum, allocWarnEnum, VisaTypeEnum } from "@/constants/contract-manage/enums";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
@@ -280,6 +273,7 @@ const menuStore = useMenuStore();
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
@@ -457,7 +451,7 @@ const handleAuditCutAmtChange = () => {
 // ---- 主合同选择 ----
 const mainConDialogVisible = ref(false);
 const openMainConDialog = () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -484,7 +478,7 @@ const handleMainConSelect = (data) => {
 // 选择变更
 const changeDialogVisible = ref(false);
 const openChangeDialog = async () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.conId) {
     ElMessage.warning(`请先选择合同！`);
     return;
@@ -669,7 +663,7 @@ const loadDetail = async () => {
         changeReasonId: change.changeReasonId,
         changeRemark: change.changeConent,
         changeReasonDesc: change.changeReasonDesc,
-        changeWastAmt: changeCon.wasteCostAmt,
+        changeWastAmt: changeCon.wasteCostAmt || 0,
         changeWastReasonID: changeCon.wasteCostReasonId,
 
         cstAllocStatus: bill.cstAllocStatus || "",
@@ -693,7 +687,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_VISA,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -784,7 +777,7 @@ const handleDelete = async () => {
   });
 };
 
-const handleFormDataSave = async () => {
+const handleSave = async () => {
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
@@ -806,7 +799,7 @@ const handleFormDataSave = async () => {
   }
 };
 
-const handleFormDataSubmit = async () => {
+const handleSubmit = async () => {
   if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
@@ -814,6 +807,16 @@ const handleFormDataSubmit = async () => {
     await formRef.value.validate();
 
     const params = buildSubmitParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await visaManagementApi.editVisa(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        visaId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await visaManagementApi.submitVisa(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

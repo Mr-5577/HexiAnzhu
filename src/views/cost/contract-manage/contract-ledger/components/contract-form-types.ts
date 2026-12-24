@@ -50,7 +50,7 @@ export interface ContractFormData {
   agentId: number | null;
   bldIds: number[];
   bldNames: string;
-  pbAmount: number | null;
+  perfBondAmt: number | null;
   manageType: number | null;
   payMethod: number | null;
 
@@ -65,21 +65,9 @@ export interface ContractFormData {
   bankName: string;
   accountName: string;
   bankAccount: string;
+  /** 支付条件（存于 conMainExt 扩展表） */
+  payCondition: string;
   remark: string;
-
-  // ===== 印花税信息（纯展示）=====
-  /** 印花税税目 id */
-  stampSubId: number | null;
-  /** 印花税税目名称 */
-  stampSubName: string;
-  /** 印花税税率 */
-  stampSubRate: number | string | null;
-  /** 计税依据金额 */
-  stampAmt: number | null;
-  /** 印花税额 */
-  stampTax: number | null;
-  /** 归属期间 */
-  stampPeriod: string;
 }
 
 /** 组件 Props */

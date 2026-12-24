@@ -4,7 +4,7 @@
         <!-- 查询卡片 -->
         <BaseSearchCard>
             <template #form>
-                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="120px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
                         <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
                             :clearable="false" :width="'220px'" @change="handleSegChange" />
@@ -25,20 +25,20 @@
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
-                    <el-form-item label="金额类型" prop="amountType">
+                    <el-form-item label="目标成本是否含税" prop="amountType">
                         <el-select v-model="queryParams.amountType" placeholder="请选择类型" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
+                            style="width: 220px">
                             <el-option label="含税" value="TAX" />
                             <el-option label="不含税" value="EXCL" />
                         </el-select>
                     </el-form-item>
                     <el-form-item label="基准版类型" prop="baseVersionType">
                         <BaseEnumSelect v-model="queryParams.baseVersionType" :options="verTypeOptions"
-                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
+                            placeholder="请选择类型" :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="目标版类型" prop="targetVersionType">
                         <BaseEnumSelect v-model="queryParams.targetVersionType" :options="verTypeOptions"
-                            placeholder="请选择类型" :width="'220px'" @change="handleSearch" />
+                            placeholder="请选择类型" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -82,8 +82,6 @@ import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
 import { BigNumber, formatThousandWithPlaces, toBig } from '@/utils/big-number'
-import { useDict } from '@/composables/use-dict'
-import { dictMapping } from '@/utils/dict-mapping'
 import TargetCostStatistics from './target-cost-statistics.vue'
 import { ElMessage } from 'element-plus'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
@@ -108,11 +106,7 @@ const queryParams = ref({
 })
 
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
-// 目标成本版本类型
-// const verTypeOptions = computed(() => {
-//     const dictList = getDictList(dictMapping.goalCostVersionType) || []
-//     return dictList
-// })
+
 const verTypeOptions = ref([
     { value: '最新', label: '最新' },
     { value: '上一版', label: '上一版' },
@@ -329,12 +323,7 @@ const columns: any = [
         ],
     },
 ]
-// 数据字典
-const { getDictList, loadDicts } = useDict(
-    [
-        dictMapping.goalCostVersionType, // 目标成本版本类型
-    ],
-);
+
 // ---------- 获取项目数据 ----------
 const getProjectOptions = async () => {
     try {
@@ -388,7 +377,10 @@ const buildParams = () => {
     };
     return params;
 }
-// ---------- 获取列表数据 ----------
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     try {
         submitLoading.value = true;
@@ -428,7 +420,6 @@ const handleExport = async () => {
 // ---------- 生命周期 ----------
 onMounted(async () => {
     await getProjectOptions()
-    // await loadDicts();
     getDataList()
 })
 </script>

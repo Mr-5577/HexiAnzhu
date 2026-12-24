@@ -13,9 +13,8 @@
           </el-col>
           <el-col :span="8">
             <el-form-item prop="payWayId" label="支付方式" required>
-              <el-select v-model="formData.payWayId" placeholder="请选择支付方式" style="width: 100%">
-                <el-option v-for="item in payTypeOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payWayId" :options="payTypeOptions" placeholder="请选择支付方式"
+                :labelKey="'dicLabel'" :valueKey="'id'" :width="'100%'" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -28,9 +27,8 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="payCompId" label="支付公司" required>
-              <el-select v-model="formData.payCompId" placeholder="请选择支付公司" style="width: 100%">
-                <el-option v-for="item in payComOptions" :key="item.id" :label="item.compName" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payCompId" :options="payComOptions" placeholder="请选择支付公司"
+                :labelKey="'compName'" :valueKey="'id'" :width="'100%'" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
@@ -54,8 +52,8 @@
           <el-col :span="24">
             <el-form-item label="回单照片">
               <base-upload v-model:file-list="tempFileList" :limit="1" :multiple="true" :showIcon="true" :showTip="true"
-                :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过100M'"
-                button-text="选择图片" size="default" @success="handleFileSuccess"></base-upload>
+                :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过100M'" button-text="选择图片"
+                size="default" @success="handleFileSuccess"></base-upload>
             </el-form-item>
           </el-col>
         </el-row>
@@ -70,24 +68,14 @@
               {{ formData.registrarDate || "-" }}
             </el-form-item>
           </el-col>
-          <!-- <el-col :span="6">
-            <el-form-item label-width="80px" label="修改人:">
-              {{ formData.modifier || "-" }}
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label-width="80px" label="修改日期:">
-              {{ formData.modifyDate || "-" }}
-            </el-form-item>
-          </el-col> -->
         </el-row>
       </el-form>
       <div>
         <div class="title">款项明细</div>
-        <editable-table ref="tableRef" :row-key="'uuid'" :height="'240px'" v-model="tableData" :columns="tableColumns"
-          :pagination="false" :highlight-current-row="false" :show-summary="false" :compactEmpty="true" :editable="true"
-          @selection-change="handleSelectionChange" :on-save="handleTableSave">
-        </editable-table>
+        <vxe-editable-table ref="tableRef" v-model="tableData" :row-key="'uuid'" :columns="tableColumns"
+          :readonly="false" :pagination="false" :height="'240px'" @selection-change="handleSelectionChange"
+          @data-change="handleTableChange">
+        </vxe-editable-table>
       </div>
     </div>
   </base-modal>
@@ -96,8 +84,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, reactive, nextTick } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
-import EditableTable from "@/components/base/editable-table.vue";
-import { EditableColumn } from "@/components/base/editable-table.vue";
+import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
@@ -106,7 +93,8 @@ import { useUserStore } from "@/stores/user-store";
 import { useMDStore } from "@/stores/md-store.ts";
 import { v4 as uuidv4 } from "uuid";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
-import { roundToTwo } from "@/utils/big-number";
+import { bigSumNum, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 interface Props {
   modelValue: boolean;
@@ -130,7 +118,8 @@ const dialogVisible = ref(props.modelValue);
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
 const tempFileList = ref([]);
-const selectedRows = ref([]);
+// 勾选状态只存 uuid：行数据统一从 tableData 现取，避免持有过期行对象
+const selectedUuids = ref<string[]>([]);
 const payComOptions = ref([]);
 
 const initFormData = () => ({
@@ -148,8 +137,6 @@ const initFormData = () => ({
   // 登记信息
   registrar: "", // 登记人
   registrarDate: "", // 登记日期
-  modifier: "", // 修改人
-  modifyDate: "", // 修改日期
 });
 // 表单数据
 const formData = ref(initFormData());
@@ -159,23 +146,22 @@ const tableData = ref([]);
 
 // 表格列配置
 const tableColumns = computed<EditableColumn[]>(() => [
-  { type: "selection", width: 50, fixed: "left" },
+  { type: "checkbox", width: 50, fixed: "left" },
   { prop: "finaSubDesc", label: "款项类型/事项", editable: false },
-  { prop: "finaOrgName", label: "所属组织", editable: false },
+  { prop: "finaOrgName", label: "所属组织", editable: false, width: 130 },
   { prop: "pmBankName", label: "收款方开户行", editable: false },
   { prop: "pmAccountName", label: "收款方账户名", editable: false },
   { prop: "pmBankAccount", label: "收款方账号", editable: false },
   { prop: "payWayName", label: "支付方式", editable: false, width: 100 },
-  { prop: "finaSubName", label: "科目名称", editable: false },
-  { prop: "finaSubAmt", label: "请款金额", editable: false, width: 90 },
-  { prop: "unpaidAmt", label: "未付金额", editable: false, width: 90 },
+  { prop: "finaSubName", label: "科目名称", editable: false, width: 130 },
+  { prop: "finaSubAmt", label: "请款金额", editable: false, width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "unpaidAmt", label: "未付金额", editable: false, width: 100, formatter: (val) => formatThousandWithPlaces(val) },
   {
-    prop: "currPayAmt",
-    label: "本次支付金额",
-    editable: true,
-    editType: "number",
-    showOverflowTooltip: false,
-    width: 120,
+    prop: "currPayAmt", label: "本次支付金额", editable: true, editType: "number", width: 140,
+    editRules: [
+      { field: "currPayAmt", required: true, message: "请输入金额", },
+    ],
+    formatter: (val) => formatThousandWithPlaces(val)
   },
 ]);
 
@@ -197,26 +183,28 @@ const payTypeOptions = computed(() => {
   return list.filter((item) => item.id != 2112);
 });
 
-// 计算支付金额（所有行的本次支付金额累加）
+// 计算支付金额（所有行的本次支付金额累加，用 BigNumber 求和避免浮点精度丢失，结果四舍五入保留两位小数）
 const calcTotalPayAmt = () => {
-  const total = tableData.value.reduce((sum, row) => {
-    const amt = Number(row.currPayAmt) || 0;
-    return sum + amt;
-  }, 0);
+  const total = roundToTwo(bigSumNum(tableData.value.map((row) => row.currPayAmt)));
   formData.value.payAmt = total;
   return total;
 };
 
-// 处理选择变更
+// 处理选择变更（只记录 uuid，不回存行对象）
 const handleSelectionChange = (rows: any[]) => {
-  selectedRows.value = rows;
+  selectedUuids.value = rows.map((row) => row.uuid);
+};
+
+// 取当前选中的行：始终从最新的 tableData 反查，保证拿到的是最新行对象
+const getSelectedRows = () => {
+  const uuidSet = new Set(selectedUuids.value);
+  return tableData.value.filter((row) => uuidSet.has(row.uuid));
 };
 
 // 处理单元格编辑（当本次支付金额变化时重新计算总金额）
-const handleTableSave = ({ row, column, newValue, oldValue, rowIndex }) => {
+const handleTableChange = ({ field }: { field: string }) => {
   // 如果编辑的是本次支付金额字段
-  if (column === "currPayAmt") {
-    // 使用nextTick确保值已更新
+  if (field === "currPayAmt") {
     nextTick(() => {
       calcTotalPayAmt();
     });
@@ -229,10 +217,10 @@ const handleFileSuccess = (file: any) => {
   console.log("文件列表", tempFileList.value);
 };
 
-// 构建参数
-const buildParams = () => {
+// 构建参数（rows 为当前选中的最新行）
+const buildParams = (rows: any[]) => {
   // 构建提交数据 - 将表单字段糅合到列表数据中
-  const submitList = selectedRows.value.map((row) => ({
+  const submitList = rows.map((row) => ({
     // 明细数据
     id: row.id,
     bizType: row.bizType,
@@ -265,15 +253,18 @@ const handleSubmit = async () => {
       return;
     }
 
+    // 选中行统一从最新的 tableData 反查，避免拿到过期行对象
+    const selectedTableRows = getSelectedRows();
+
     // 1. 验证是否勾选了列表数据
-    if (selectedRows.value.length === 0) {
+    if (selectedTableRows.length === 0) {
       ElMessage.warning("请先勾选款项明细！");
       submitLoading.value = false;
       return;
     }
 
     // 2. 验证勾选的数据的本次支付金额必须大于0
-    const invalidRows = selectedRows.value.filter(
+    const invalidRows = selectedTableRows.filter(
       (row) => !row.currPayAmt || Number(row.currPayAmt) <= 0,
     );
     if (invalidRows.length > 0) {
@@ -283,7 +274,7 @@ const handleSubmit = async () => {
     }
 
     // 3. 验证本次支付金额不能超过未付金额
-    const exceedRows = selectedRows.value.filter(
+    const exceedRows = selectedTableRows.filter(
       (row) => Number(row.currPayAmt) > Number(row.unpaidAmt),
     );
     if (exceedRows.length > 0) {
@@ -292,7 +283,7 @@ const handleSubmit = async () => {
       return;
     }
     // 构建参数
-    const paramList = buildParams();
+    const paramList = buildParams(selectedTableRows);
     const res = await payRegisterApi.savePayRegister(paramList);
     if (res.code === 200) {
       ElMessage.success("提交成功");
@@ -340,10 +331,11 @@ const getDetailList = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       tableData.value = list.map((item) => {
-        // 计算未付金额 = 请款金额 - 已付金额
-        const finaSubAmt = Number(item.finaSubAmt || 0);
-        const regPayAmtSum = Number(item.regPayAmtSum || 0);
-        const unpaidAmt = roundToTwo(finaSubAmt - regPayAmtSum)
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
+        const unpaidAmt = roundToTwo(
+          item.unpaidAmt ??
+          (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
+        )
 
         return {
           ...item,
@@ -367,7 +359,7 @@ const initData = async () => {
   await getCompanyListByProjId();
   await getDetailList();
   // 清空选中的行
-  selectedRows.value = [];
+  selectedUuids.value = [];
   // 重置支付金额
   formData.value.payAmt = 0;
 };

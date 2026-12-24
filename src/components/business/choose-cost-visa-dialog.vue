@@ -15,11 +15,11 @@
         </el-form-item>
       </el-form>
 
-      <base-table ref="tableRef" :row-key="'visaId'" :columns="tableColumns" :table-data="tableData"
-        :loading="tableLoading" :total="total" :current-page="currentPage" :page-size="pageSize" :height="'400px'"
-        :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange">
-      </base-table>
+      <vxe-editable-table ref="tableRef" v-model="tableData" :columns="tableColumns" :rowKey="'visaId'"
+        :height="'400px'" :loading="tableLoading" :readonly="true" :pagination="true" :total="total"
+        :page-size="pageSize" :current-page="currentPage" @pagination-change="handlePaginationChange"
+        @selection-change="handleSelectionChange">
+      </vxe-editable-table>
     </div>
   </base-modal>
 </template>
@@ -205,9 +205,9 @@ const handleReset = () => {
 };
 
 // 分页改变
-const handlePaginationChange = (page: number, size: number) => {
-  currentPage.value = page;
-  pageSize.value = size;
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
   getDataList();
 };
 

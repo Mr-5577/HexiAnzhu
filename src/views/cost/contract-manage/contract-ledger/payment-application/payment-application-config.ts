@@ -6,7 +6,12 @@ import {
   invoiceStatusEnum,
 } from "@/constants/contract-manage/enums";
 import { getEnumLabel } from "@/utils/enum";
-import { formatPercent, formatThousandWithPlaces } from "@/utils/big-number";
+import {
+  formatPercent,
+  formatThousandWithPlaces,
+  toBig,
+} from "@/utils/big-number";
+import { safeFormatDate } from "@/utils/date-util";
 
 /** 悬浮定位栏配置 */
 // —— 悬浮定位栏（仅用于界面风格，不影响逻辑）——
@@ -15,10 +20,10 @@ export const NAV_CARDS: NavCard[] = [
   { id: "card-pay", icon: "💰", label: "付款申请" },
   { id: "card-account", icon: "💳", label: "收款账号" },
   { id: "card-ded", icon: "⚖️", label: "奖罚调整" },
+  { id: "card-wrOff", icon: "📊", label: "产值核销明细" },
   { id: "card-payway", icon: "📜", label: "付款方式" },
   { id: "card-invoice", icon: "🧾", label: "发票信息" },
   { id: "card-invcSplit", icon: "🧮", label: "发票冲账明细" },
-  { id: "card-finance", icon: "📊", label: "财务分摊" },
   { id: "card-brokAnnex", icon: "📊", label: "佣金明细表" },
   { id: "card-annex", icon: "📎", label: "相关附件" },
 ];
@@ -39,9 +44,9 @@ export const createInvcColumns = () => {
     },
     {
       prop: "isValid",
-      label: "查验真假",
+      label: "查验状态",
       width: 100,
-      formatter: (val) => (val ? "真发票" : "假发票"),
+      formatter: (val) => (val ? "查验成功" : "查验失败"),
     },
     {
       prop: "isRepeat",
@@ -49,7 +54,25 @@ export const createInvcColumns = () => {
       width: 90,
       formatter: (val) => (val ? "是" : "否"),
     },
-    { prop: "validateMsg", label: "查验结果", width: 120 },
+    {
+      prop: "validateMsg",
+      label: "查验描述",
+      width: 150,
+      formatter: (value, row) => {
+        const { isValid, badStatus } = row;
+        const isBad = Number(badStatus) === 1;
+        // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+        if (isValid) {
+          return isBad ? "正常，购方主体不一致" : "正常";
+        }
+        // 查验失败：显示描述原值，badStatus=1 时拼接提示
+        return isBad
+          ? value
+            ? `${value}，购方主体不一致`
+            : "购方主体不一致"
+          : value || "";
+      },
+    },
     { prop: "invDate", label: "开票日期", minWidth: 120 },
     {
       prop: "totalAmt",
@@ -84,6 +107,119 @@ export const createInvcColumns = () => {
       fixed: "right",
     },
   ];
+};
+
+// ==================== 产值核销明细 ====================
+/**
+ * 产值核销明细列配置（数据源：VoConProdValCanUse）
+ * 成本确认值 = 该产值行的额度；已核销值 = 历史核销单（审批中/已审批）占用；可核销值 = 两者之差
+ */
+export const createWrOffColumns = () => {
+  return computed<EditableColumn[]>(() => [
+    { type: "index", label: "序号", width: 60, editable: false },
+    { prop: "prodBillNo", label: "产值单号", width: 200, editable: false },
+    {
+      prop: "prodValPeriod",
+      label: "产值期间",
+      width: 120,
+      editable: false,
+      // 显示 年-月
+      formatter: (val) => safeFormatDate(val),
+    },
+    { prop: "payTypeName", label: "款项类型", width: 110, editable: false },
+    {
+      prop: "costProdVal",
+      label: "成本确认产值",
+      width: 140,
+      editable: false,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    {
+      prop: "costPayAmt",
+      label: "成本确认应付",
+      width: 140,
+      editable: false,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    // { prop: "usedProdVal", label: "已核销产值", width: 140, editable: false, formatter: (val) => formatThousandWithPlaces(val) },
+    // {
+    //   prop: "usedPayAmt",
+    //   label: "已核销应付",
+    //   width: 140,
+    //   editable: false,
+    //   formatter: (val) => formatThousandWithPlaces(val),
+    // },
+    // { prop: "canUseProdVal", label: "可核销产值", width: 140, editable: false, formatter: (val) => formatThousandWithPlaces(val) },
+    {
+      prop: "canUsePayAmt",
+      label: "可核销应付",
+      width: 140,
+      editable: false,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    {
+      prop: "costProdValUse",
+      label: "本次核销产值",
+      width: 150,
+      editable: false,
+      editType: "number",
+      min: 0,
+      showSummary: true,
+      placeholder: "请输入本次核销产值",
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    {
+      prop: "costPayAmtUse",
+      label: "本次核销应付",
+      width: 150,
+      editable: true,
+      editType: "number",
+      min: 0,
+      showSummary: true,
+      placeholder: "请输入本次核销应付",
+      formatter: (val) => formatThousandWithPlaces(val),
+      editRules: [
+        {
+          field: "costPayAmtUse",
+          required: true,
+          message: "请输入核销应付",
+        },
+        {
+          // 本次核销应付必填校验，必须大于0，小于等于当前行的可核销应付金额
+          validator: ({ cellValue, row }: any) => {
+            // 空值交给 required 提示，避免重复报错
+            if (
+              cellValue === null ||
+              cellValue === undefined ||
+              cellValue === ""
+            )
+              return null;
+            const amt = toBig(cellValue);
+            if (amt.isNaN()) return new Error("请输入正确的金额");
+            if (!amt.gt(0)) return new Error("金额必须大于 0");
+            // 可核销应付金额
+            const canUsePayAmt = toBig(row.canUsePayAmt ?? 0);
+            if (amt.gt(canUsePayAmt)) return new Error("不能大于可核销应付");
+            return null;
+          },
+        },
+      ],
+    },
+    {
+      prop: "remark",
+      label: "备注",
+      minWidth: 180,
+      editable: true,
+      placeholder: "请输入备注",
+    },
+    {
+      label: "操作",
+      width: 120,
+      slots: { default: "actions" },
+      fixed: "right",
+      editable: false,
+    },
+  ]);
 };
 
 // ==================== 扣款事项 ====================

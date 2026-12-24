@@ -117,11 +117,9 @@ import {
   type FormRules,
 } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
-import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
 import type { EditableColumn } from "@/components/base/editable-table.vue";
@@ -133,7 +131,9 @@ import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.v
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
 const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "award-approval-form" });
 
@@ -521,16 +521,6 @@ const getBillDetail = async () => {
   } catch (error) { }
 };
 
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/award-approval/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/award-approval/edit");
-  }
-  router.go(-1); // 返回上个页面
-};
 // 验证表单数据
 const validateForm = () => {
   if (!formData.value.bizTitle) {
@@ -568,6 +558,44 @@ const validateForm = () => {
 
   return true;
 };
+const buildParams = () => {
+  const dataList = tableData.value.map((item) => {
+    return {
+      id: isAdd.value ? undefined : item.id, // 新增时不需要传id
+      tenderId: item.tenderId, // 事项ID
+      tenderItemId: item.tenderItemId, // 事项明细ID
+      tenderItemName: item.tenderItemName, // 事项明细名称
+      projId: item.projId,
+      compId: item.compId,
+      compName: item.compName,
+      projName: item.projName,
+      bldIds: item.bldIds,
+      bldNames: item.bldNames || "",
+      supId: item.supId,
+      supName: item.supName || "",
+      bidAmount: item.bidAmount ?? 0,
+      referAmount: item.referAmount ?? 0,
+      priceVariance: calculatePriceVariance(item.bidAmount, item.referAmount),
+      taxRate: item.taxRate ?? 0,
+      bidExplain: item.bidExplain || "",
+      isWinner: item.isWinner ?? false,
+    };
+  });
+  const params = {
+    bizItemCode: "ZB_DB", // 定标审批
+    bill: {
+      id: billData.value.id || undefined,
+      tenderId: props.tenderId, // 事项ID
+      bizItemCode: "ZB_DB", // 定标审批
+      bizTitle: formData.value.bizTitle, // 流程标题
+      remark: formData.value.remark, // 备注
+    },
+    tenderId: props.tenderId, // 事项ID
+    awards: dataList, // 定标详情
+    annexList: annexFileList.value, // 附件列表
+  };
+  return params;
+}
 // 保存
 const handleSave = async () => {
   if (submitLoading.value) return
@@ -575,38 +603,7 @@ const handleSave = async () => {
   if (!validateForm()) return;
   try {
     submitLoading.value = true;
-    const dataList = tableData.value.map((item) => {
-      return {
-        id: isAdd.value ? undefined : item.id, // 新增时不需要传id
-        tenderId: item.tenderId, // 事项ID
-        tenderItemId: item.tenderItemId, // 事项明细ID
-        projId: item.projId,
-        compId: item.compId,
-        bldIds: item.bldIds,
-        bldNames: item.bldNames || "",
-        supId: item.supId,
-        supName: item.supName || "",
-        bidAmount: item.bidAmount ?? 0,
-        referAmount: item.referAmount ?? 0,
-        priceVariance: calculatePriceVariance(item.bidAmount, item.referAmount),
-        taxRate: item.taxRate ?? 0,
-        bidExplain: item.bidExplain || "",
-        isWinner: item.isWinner ?? false,
-      };
-    });
-    const params = {
-      bizItemCode: "ZB_DB", // 定标审批
-      bill: {
-        id: billData.value.id || undefined,
-        tenderId: props.tenderId, // 事项ID
-        bizItemCode: "ZB_DB", // 定标审批
-        bizTitle: formData.value.bizTitle, // 流程标题
-        remark: formData.value.remark, // 备注
-      },
-      tenderId: props.tenderId, // 事项ID
-      awards: dataList, // 定标详情
-      annexList: annexFileList.value, // 附件列表
-    };
+    const params = buildParams();
     const res = await biddingManageApi.saveBill(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
@@ -626,41 +623,7 @@ const handleSubmit = async () => {
   if (!validateForm()) return;
   try {
     submitLoading.value = true;
-    const dataList = tableData.value.map((item) => {
-      return {
-        id: isAdd.value ? undefined : item.id, // 新增时不需要传id
-        tenderId: item.tenderId, // 事项ID
-        tenderItemId: item.tenderItemId, // 事项明细ID
-        tenderItemName: item.tenderItemName, // 事项明细名称
-        projId: item.projId,
-        compId: item.compId,
-        compName: item.compName,
-        projName: item.projName,
-        bldIds: item.bldIds,
-        bldNames: item.bldNames || "",
-        supId: item.supId,
-        supName: item.supName || "",
-        bidAmount: item.bidAmount ?? 0,
-        referAmount: item.referAmount ?? 0,
-        priceVariance: calculatePriceVariance(item.bidAmount, item.referAmount),
-        taxRate: item.taxRate ?? 0,
-        bidExplain: item.bidExplain || "",
-        isWinner: item.isWinner ?? false,
-      };
-    });
-    const params = {
-      bizItemCode: "ZB_DB", // 定标审批
-      bill: {
-        id: billData.value.id || undefined,
-        tenderId: props.tenderId, // 事项ID
-        bizItemCode: "ZB_DB", // 定标审批
-        bizTitle: formData.value.bizTitle, // 流程标题
-        remark: formData.value.remark, // 备注
-      },
-      tenderId: props.tenderId, // 事项ID
-      awards: dataList, // 定标详情
-      annexList: annexFileList.value, // 附件列表
-    };
+    const params = buildParams();
     const res = await biddingManageApi.submitBill(params);
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");

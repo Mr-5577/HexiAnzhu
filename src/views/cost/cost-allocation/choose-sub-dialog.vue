@@ -71,7 +71,7 @@ import { ElMessage, formatter } from "element-plus";
 import type { ElTree } from "element-plus";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
-import { buildTree } from "@/utils/tree";
+import { buildTree, normalizeSubjectList } from "@/utils/tree";
 import { filterReservedCost, filterTreeByIds } from "./helpers";
 import { bigSum, formatPercent, formatThousandWithPlaces, roundToTwo, toBig } from "@/utils/big-number";
 
@@ -678,13 +678,23 @@ const findLeafIds = (subIds: number[]): number[] => {
  * base 仅在新建副本时作初始快照；副本未设置的节点保留 base 值兜底。
  */
 const overlayCopySegToTree = (nodes: any[], copySegMap: Map<number, any>) => {
-  if (!nodes?.length || copySegMap.size === 0) return;
+  if (!nodes?.length) return;
   nodes.forEach((node: any) => {
-    const copy = copySegMap.get(node.id);
+    // 基准科目字段名是 segId / busiSegName，先统一落到节点的 busiSegId / segName，
+    // 作为项目副本未设置时的兜底显示值
+    if (node.busiSegId == null && node.segId) {
+      node.busiSegId = node.segId;
+    }
+    if (!node.segName && node.busiSegName) {
+      node.segName = node.busiSegName;
+    }
+    const copy = copySegMap.size === 0 ? undefined : copySegMap.get(node.id);
     if (copy) {
-      if (copy.busiSegId != null) {
-        node.busiSegId = copy.busiSegId;
-        node.segName = copy.busiSegName || node.segName;
+      // 项目副本的字段是 segId / busiSegName（旧版 segName），覆盖到基准树节点
+      // segId 为 0 表示项目未设置，保留基准科目兜底值
+      if (copy.segId) {
+        node.busiSegId = copy.segId;
+        node.segName = copy.segName || copy.busiSegName || node.segName;
       }
       if (copy.allocRule != null) {
         node.allocRule = copy.allocRule;
@@ -704,19 +714,21 @@ const getCostSubjectProjList = async (projectId: number) => {
   try {
     const res = await costCategoryApi.getCostSubjectProjList({
       projId: projectId,
+      segId: props.segId,
       withDetail: true,
-      segId: props.segId
+      buildTree: true,
     });
     console.log("目标成本科目列表：", res);
     if (res.code === 200) {
-      const list = res.data || [];
+      // 带 buildTree 时返回的 id 即科目ID且不含 subId，统一归一化后再按 subId 使用
+      const list = normalizeSubjectList(res.data || []);
       // 提取所有 subId，并按项目副本构建 业务归属/分摊规则 映射
       // （项目级口径以副本 seg_id/alloc_rule 为权威，base 仅作新建副本时的初始快照）
-      const subIds: any = new Set(list.map((item: any) => item.id));
+      const subIds: any = new Set(list.map((item: any) => item.subId));
       const copySegMap = new Map<number, any>();
       list.forEach((item: any) => {
-        if (item.busiSegId != null || item.allocRule != null) {
-          copySegMap.set(item.id, item);
+        if (item.segId || item.allocRule != null) {
+          copySegMap.set(item.subId, item);
         }
       });
       // 获取基础成本科目列表

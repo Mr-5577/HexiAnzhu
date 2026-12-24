@@ -40,6 +40,10 @@
             <el-date-picker v-model="queryParams.payDate" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
               start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
+          <el-form-item label="费用所属公司" prop="compId">
+            <BaseEnumSelect v-model="queryParams.compId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
+          </el-form-item>
         </el-form>
       </template>
       <template #actions>
@@ -99,18 +103,6 @@
 
         <!-- 只有已审批并且未锁定才能登记 -->
         <template #action="{ row }">
-          <!-- <el-button type="primary" link @click="batchRegister(row)" :disabled="disabledRegister(row)">
-            批量登记
-          </el-button>
-          <el-button type="primary" link @click="singleRegister(row)" :disabled="disabledRegister(row)">
-            单项登记
-          </el-button>
-          <el-button type="primary" link @click="handleView(row)" :disabled="row.flowStatus !== 40">
-            明细
-          </el-button>
-          <el-button type="primary" link @click="handleEntry(row)" :disabled="disabledEntry(row)">
-            入账
-          </el-button> -->
           <TableActions :row="row" :actions="actionList" :max-visible="2" @action="handleAction" />
         </template>
       </vxe-editable-table>
@@ -147,6 +139,7 @@ import ProjectSelector from "@/components/business/project-selector.vue";
 import TableActions from "@/components/base/table-actions.vue";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import mdApi from "@/api/system/md-api.ts";
 
 defineOptions({ name: "payment-register" });
 
@@ -169,12 +162,18 @@ const queryParams = ref({
   wfStatus: [40], // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
   payStatus: "未支付", // 未支付  部分支付  全部支付
   isLocked: undefined,
+  compId: undefined,
   reqType: 0,
   keyWord: undefined,
 });
 // 板块切换：清空项目（组件只按板块过滤数据，不清空已选值）
 const changeSeg = () => {
   queryParams.value.projId = undefined;
+  queryParams.value.compId = undefined;
+  companyOptions.value = [];
+  if (queryParams.value.segId) {
+    getCompanyList(queryParams.value.segId);
+  }
 };
 
 const tableLoading = ref(false);
@@ -187,6 +186,7 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const exportLoading = ref(false);
+const companyOptions = ref([]);
 
 const columns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
@@ -218,14 +218,17 @@ const columns: TableColumnItem[] = [
   { slots: { default: "isLocked" }, label: "是否入账", width: 90 },
   { label: "操作", width: 220, slots: { default: "action" }, fixed: "right" },
 ];
-// 是否可以登记
+// 是否可以登记：按「未付净额」判据（应付净值 − 实付净值），≤0 表示无剩余额度
+// 单独判未付净额而非支付状态：全额冲销后应付/实付净值均为 0，状态仍是“未支付”，
+// 若只看 payStatus !== '全部支付' 会把已冲销单据重新放出来诱导付款
 const canRegister = (row) => {
   const hasPermission = menuStore.hasExactPermission(PERMISSIONS.PAY_LEDGER_REG)
+  const unpaidAmt = Number(row.unpaidAmt ?? (Number(row.payableAmt || 0) - Number(row.paidAmt || 0)))
   return (
     hasPermission &&
     row.flowStatus === 40 &&      // 已审批
     !row.isLocked &&              // 未入账
-    row.payStatus !== '全部支付'   // 未全部支付
+    unpaidAmt > 0                 // 还有未付净额
   )
 }
 
@@ -314,6 +317,7 @@ const buildParams = () => {
     archDateEnd: archDate?.[1],
     payDateStart: payDate?.[0],
     payDateEnd: payDate?.[1],
+    isPayable: payStatus === '未支付' ? true : false, // 未支付时只查可支付数据
   };
 };
 // 获取列表数据
@@ -353,6 +357,7 @@ const resetPagination = () => {
 }
 const handleReset = () => {
   resetPagination();
+  companyOptions.value = [];
   queryParams.value.projId = undefined;
   queryParams.value.segId = undefined;
   queryParams.value.belongMonth = undefined;
@@ -362,6 +367,7 @@ const handleReset = () => {
   queryParams.value.wfStatus = [40]; // 0=草稿, 10=审批中, 40=已审批, 80=作废, 99=其他
   // queryParams.value.payStatus = "未支付";
   queryParams.value.isLocked = undefined;
+  queryParams.value.compId = undefined;
   queryParams.value.reqType = 0;
   queryParams.value.keyWord = undefined;
   getDataList();
@@ -537,6 +543,19 @@ const handleViewDetail = async (row) => {
       break;
   }
 }
+// 获取板块下的公司
+const getCompanyList = async (segId: number) => {
+  try {
+    const res = await mdApi.getProjCompanyList({ segId });
+    // 避免快速切换板块/重置后，旧请求晚返回覆盖当前公司选项
+    if (queryParams.value.segId !== segId) return;
+    if (res.code === 200) {
+      companyOptions.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取公司列表失败:", error);
+  }
+};
 
 onMounted(async () => {
   getDataList(); // 初始化加载数据

@@ -1,7 +1,7 @@
 <!-- 新增 变更指令 -->
 <template>
   <div class="change-order-add-page">
-    <ChangeOrderForm mode="add" :conId="conId" :projId="projId" :conName="conName" />
+    <ChangeOrderForm mode="add" :conId="conId" :projId="projId" />
   </div>
 </template>
 <script setup lang="ts">
@@ -15,7 +15,6 @@ const router = useRouter();
 
 const projId = Number(route.query.projId); // 项目ID
 const conId = Number(route.query.conId); // 合同ID
-const conName = String(route.query.conName); // 合同名称
 
 </script>
 

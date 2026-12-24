@@ -22,7 +22,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -42,7 +43,7 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="conTypeId" label="合同分类" required>
                 <BaseEnumCascader v-model="formData.conTypeId" :options="conTypeOptions" value-key="id"
-                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" />
+                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -130,7 +131,8 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="甲方经办人" prop="agentId" required>
                 <BaseEnumCascader v-model="formData.agentId" :options="empTreeOptions" value-key="orgId"
-                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人" />
+                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -154,27 +156,35 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="应缴履约保证金" prop="pbAmount" required class="is-money">
-                <el-input-number v-model="formData.pbAmount" :min="0" :precision="2" :controls="false"
+              <el-form-item label="应缴履约保证金" prop="perfBondAmt" required class="is-money">
+                <el-input-number v-model="formData.perfBondAmt" :min="0" :precision="2" :controls="false"
                   placeholder="应缴履约保证金额" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需办理结算" prop="needSettle">
                 <BaseEnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
-                  placeholder="请选择是否需办理结算" />
+                  placeholder="请选择是否需办理结算" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false"
-                  placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="印章类型" prop="sealTypes">
                 <BaseEnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
                   :disabled="!formData.needSeal || isReadonly" placeholder="请选择印章类型" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="24">
+            <el-col :span="24">
+              <el-form-item label="支付条件" prop="payCondition" required>
+                <el-input v-model="formData.payCondition" type="textarea" :rows="3" maxlength="8000" show-word-limit
+                  placeholder="请输入支付条件" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -202,8 +212,8 @@
           </DetailTableCard>
         </FormCard>
 
-        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
-        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
+        <!-- ====== 卡片：印花税信息 ====== -->
+        <StampTaxCard :data="stampListData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片5：供方信息 ====== -->
         <FormCard id="card-supplier" icon="🏢" title="供方信息" :disabled="isReadonly"
@@ -270,9 +280,9 @@
           </DetailTableCard>
         </FormCard>
 
-        <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
+        <!-- 成本分摊：合同分类允许成本分摊(isNeedCost) 且 非新增 时显示 -->
         <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-          :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus"
+          :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus"
           :warning-status="cstMData.allocWarn" :bizType="'CON_MAIN'" :bizBillId="billData.id"
           @selectData="getSelectCostAlloc" />
 
@@ -417,9 +427,12 @@ const {
   // 附件
   annexContractFileList,
   annexFileList,
+  // 印花税列表
+  stampListData,
   handleUploadOtherSuccess,
   handleUploadConSuccess,
   isJianAn,
+  isShowCostAlloc,
   getSelectCostAlloc,
 } = useContractForm(props, emit);
 

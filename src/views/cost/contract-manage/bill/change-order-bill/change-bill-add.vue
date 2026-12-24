@@ -1,7 +1,7 @@
 <!-- 变更单据 新增 -->
 <template>
     <div class="change-bill-add-page">
-        <ChangeOrderForm mode="add" :entry-type="'crossContract'" />
+        <ChangeOrderForm mode="add" :entryType="'crossContract'" />
     </div>
 </template>
 

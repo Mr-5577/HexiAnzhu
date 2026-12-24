@@ -18,7 +18,7 @@
                 <!-- ====== 卡片：请款冲销事项 ====== -->
                 <FormCard id="card-writeoff" icon="🧾" title="请款冲销事项" v-model:collapsed="collapsedCards.writeoff">
                     <template #header-action>
-                        <el-button type="primary" plain size="small" :loading="refreshing" @click.stop="refreshSrcBill">
+                        <el-button type="primary" plain size="small" :loading="refreshing" @click.stop="refreshSrcData">
                             刷新
                         </el-button>
                     </template>
@@ -26,7 +26,8 @@
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                             <el-form-item label="冲销单据类型" prop="srcBizType" required>
                                 <BaseEnumSelect v-model="formData.srcBizType" :options="payOffsetTypeEnum"
-                                    :width="'100%'" :clearable="false" :filterable="false" @change="changeBizType" />
+                                    :width="'100%'" :clearable="false" :filterable="false" :disabled="isReadonly"
+                                    @change="changeBizType" />
                             </el-form-item>
                         </el-col>
                         <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -67,8 +68,13 @@
                 <!-- ====== 卡片：冲销明细 ====== -->
                 <FormCard id="card-detail" icon="📋" title="冲销明细" v-model:collapsed="collapsedCards.detail">
                     <vxe-editable-table ref="detailTableRef" v-model="detailTable" :columns="detailColumns"
-                        :rowKey="'uuid'" :readonly="isReadonly" :show-footer="true" :pagination="false"
-                        :minHeight="'200px'" :maxHeight="'300px'" />
+                        :rowKey="'id'" :readonly="isReadonly" :show-footer="true" :pagination="false"
+                        :minHeight="'200px'" :maxHeight="'300px'">
+                        <template #actions="{ row }">
+                            <el-button link type="danger" :disabled="isReadonly"
+                                @click="handleRemoveDetail(row)">移除</el-button>
+                        </template>
+                    </vxe-editable-table>
                 </FormCard>
 
                 <!-- ====== 卡片：相关附件 ====== -->
@@ -93,10 +99,9 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted, watch, nextTick } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import type { FormInstance } from "element-plus";
-import { v4 as uuidv4 } from "uuid";
 import dayjs from "dayjs";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -105,6 +110,7 @@ import FormCard from "@/components/base/base-form-card.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import PickInput from "@/components/base/base-pick-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { formType } from "@/types/form/form-types";
@@ -129,6 +135,7 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isAdd = computed(() => mode.value === "add");
@@ -221,16 +228,15 @@ const detailColumns: any[] = [
             { prop: "finaOrgName", label: "所属组织", minWidth: 150, editable: false },
             { prop: "finaSubName", label: "科目名称", minWidth: 150, editable: false },
             {
-                prop: "finaSubAmt", label: "请款金额", minWidth: 150, editable: false,
+                prop: "payableAmt", label: "请款金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                prop: "regPayAmtSum", label: "已付金额", minWidth: 150, editable: false,
+                prop: "paidAmt", label: "已付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
             {
-                // 计算字段，未付金额 = 请款金额 - 已付金额
-                prop: "unpaidAmt", label: "未付金额", minWidth: 150, editable: false,
+                prop: "unpaidAmt", label: "未付金额", minWidth: 150, editable: false, showSummary: true,
                 formatter: (val: any) => formatThousandWithPlaces(val),
             },
         ],
@@ -259,12 +265,22 @@ const detailColumns: any[] = [
                             if (amt.eq(0)) return new Error("冲销金额不能为 0");
                             // 按冲销类型校验上限：0-请款及付款冲销，1-请款冲销，2-付款冲销
                             const paidType = Number(row.offsetPaidType);
+                            // 上限一律取「可再冲销额度」：
+                            // offsetableAmt = 分摊金额 − 其他单已生效应付冲销
+                            // regOffsetableAmt = 实付毛额 − 其他单已生效实付冲销
+                            // 未付上限 = 两者之差
+                            const offsetable = toBig(
+                                row.offsetableAmt ?? row.payableAmt ?? row.finaSubAmt ?? 0,
+                            );
+                            const regOffsetable = toBig(row.regOffsetableAmt ?? 0);
+                            const unpaidOffsetable = offsetable.minus(regOffsetable);
                             if (paidType === 2) {
-                                if (amt.gt(toBig(row.regPayAmtSum))) return new Error("冲销金额不能大于已付金额");
+                                if (amt.gt(regOffsetable)) return new Error("冲销金额不能大于可冲销实付金额");
                             } else if (paidType === 1) {
-                                if (amt.gt(toBig(row.unpaidAmt))) return new Error("冲销金额不能大于未付金额");
+                                if (amt.gt(unpaidOffsetable)) return new Error("冲销金额不能大于可冲销未付金额");
                             } else if (paidType === 0) {
-                                if (amt.gt(toBig(row.finaSubAmt))) return new Error("冲销金额不能大于请款金额");
+                                // 应付部分同样受限于可再冲销应付，用请款金额会放过已被其他冲销单冲销的部分
+                                if (amt.gt(offsetable)) return new Error("冲销金额不能大于剩余可冲销金额");
                             }
                             return null;
                         },
@@ -277,6 +293,7 @@ const detailColumns: any[] = [
             },
         ],
     },
+    { label: "操作", width: 90, fixed: "right", slots: { default: "actions" }, editable: false },
 ];
 
 const handleFileSuccess = (file: any) => {
@@ -339,11 +356,17 @@ const flattenToDetailRows = (payWays: any[] = []) => {
         (item.finaDs || []).forEach((fi: any) => {
             rows.push({
                 ...fi,
-                unpaidAmt: toBig(fi.finaSubAmt || 0).minus(toBig(fi.regPayAmtSum || 0)).toNumber(),
+                // 请款金额 = 应付净额快照（后端 payableAmt，失效时已回退实时）；老接口无该字段时回退毛分摊金额
+                payableAmt: fi.payableAmt ?? fi.finaSubAmt ?? 0,
+                // 已付金额 = 已付净额快照（后端 paidAmt）；老接口无该字段时回退实付累计
+                paidAmt: fi.paidAmt ?? fi.regPayAmtSum ?? 0,
+                // 未付后端口径：应付净额 − 已付净额；后端已返回 unpaidAmt，这里只做老接口兜底
+                unpaidAmt: fi.unpaidAmt ?? toBig(fi.payableAmt ?? fi.finaSubAmt ?? 0)
+                    .minus(toBig(fi.paidAmt ?? fi.regPayAmtSum ?? 0))
+                    .toNumber(),
                 offsetPaidType: fi.offsetPaidType ?? undefined,
                 offsetAmt: fi.offsetAmt ?? 0,
                 offsetDate: fi.offsetDate ?? dayjs().format("YYYY-MM-DD"),
-                uuid: uuidv4(),
             });
         });
     });
@@ -361,12 +384,67 @@ const writeBackToPayWays = () => {
         fina.offsetDate = row.offsetDate;
     });
 };
+
+/**
+ * 移除冲销明细：展示表与底稿同步剔除，保证该行既不显示也不提交
+ * 行身份统一用 pmWayId（payWay.id）+ fina.id，与 rowKey、writeBackToPayWays 一致
+ */
+const handleRemoveDetail = async (row: any) => {
+    try {
+        await ElMessageBox.confirm(
+            `确定移除该条冲销明细？`,
+            "移除确认",
+            { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" },
+        );
+    } catch {
+        return;
+    }
+
+    // 展示表：重新赋值触发 vxe 刷新（组件 watch 的是数组引用，splice 不生效）
+    detailTable.value = detailTable.value.filter((item: any) => item.id !== row.id);
+
+    // 底稿：摘掉对应 finaDs；该支付方式下没有明细了，整条剔除，避免提交空壳对象
+    payWaysTable.value = payWaysTable.value
+        .map((pw: any) =>
+            pw.id === row.pmWayId
+                ? { ...pw, finaDs: (pw.finaDs || []).filter((f: any) => f.id !== row.id) }
+                : pw,
+        )
+        .filter((pw: any) => (pw.finaDs || []).length > 0);
+};
 // 来源类型 → 明细数组字段名
 const PAY_WAYS_FIELD_MAP: Record<string, string> = {
     CON_PAY: "conPayWays",   // 合同请款
     NCON_CST: "nconPayWays", // 非合同请款
     NCON_FEE: "nconPayWays", // 费用报销
 };
+/**
+ * 判断分摊行是否还有可冲销额度
+ * - offsetableAmt    = 分摊金额 − 其他单已生效应付冲销（还能冲多少应付）
+ * - regOffsetableAmt = 实付毛额 − 其他单已生效实付冲销（还能冲多少实付）
+ * 两者同时为 0，说明该分摊行已被冲销完毕，不再展示给用户
+ */
+const hasOffsetable = (fi: any): boolean => {
+    // 老接口不返回可冲额度字段时，回退到应付净额 / 分摊金额
+    const offsetable = toBig(fi.offsetableAmt ?? fi.payableAmt ?? fi.finaSubAmt ?? 0);
+    const regOffsetable = toBig(fi.regOffsetableAmt ?? 0);
+    return !(offsetable.isZero() && regOffsetable.isZero());
+};
+
+/**
+ * 过滤掉已冲销完毕的分摊行
+ * - 明细层：按可冲销额度过滤 finaDs
+ * - 支付方式层：finaDs 被清空的 payWay 整条剔除，避免提交 finaDs: [] 的空壳对象
+ * 返回值同时用于展示（detailTable）和底稿（payWaysTable），保证「看到的 = 提交的」
+ */
+const filterOffsetablePayWays = (payWays: any[] = []) =>
+    payWays
+        .map((pw: any) => ({
+            ...pw,
+            finaDs: (pw.finaDs || []).filter(hasOffsetable),
+        }))
+        .filter((pw: any) => (pw.finaDs || []).length > 0);
+
 // 获取选中的冲销明细数据
 const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
     try {
@@ -374,8 +452,18 @@ const getSrcOffsetDetail = async (params: { id: number, srcType: string }) => {
         if (res.code === 200 && res.data) {
             const field = PAY_WAYS_FIELD_MAP[params.srcType || ""];
             const payWays = field ? (res.data[field] || []) : [];
-            payWaysTable.value = payWays;       // 保存底稿，结构保持不变
-            detailTable.value = flattenToDetailRows(payWays); // 明细表可编辑视图
+            // 把 finaDs 里已冲销完毕（无剩余可冲销额度）的数据过滤掉，底稿与展示共用同一份
+            const filterPayWays = filterOffsetablePayWays(payWays);
+            payWaysTable.value = filterPayWays;       // 保存底稿（已过滤，结构保持不变）
+            detailTable.value = flattenToDetailRows(filterPayWays); // 明细表可编辑视图
+            // 过滤后无可冲销明细：明确提示，避免用户误以为选单失败
+            if (!detailTable.value.length) {
+                ElMessage.warning("无可冲销数据！");
+            }
+            // 原单分摊金额被重新分摊后「请款金额」快照失效：后端已回退实时值并打标，这里提示财务核对
+            if (filterPayWays.some((pw: any) => (pw.finaDs || []).some((f: any) => f.snapshotStale))) {
+                ElMessage.warning("原请款单的分摊金额已调整，请款金额已按最新分摊回显，请核对冲销金额");
+            }
         }
     } catch (error) {
         console.log(error);
@@ -440,7 +528,7 @@ const backfillData = async (data) => {
 // 行身份用「支付方式id + 明细id」，刷新前后靠它把新旧两边的行对上
 const detailRowKey = (row: any) => `${row?.pmWayId}|${row?.id}`;
 
-const refreshSrcBill = async () => {
+const refreshSrcData = async () => {
     const { srcPaymentId, srcBizType } = formData.value;
     if (!srcPaymentId || !srcBizType) {
         ElMessage.warning("请先选择冲销请款单！");
@@ -456,8 +544,8 @@ const refreshSrcBill = async () => {
             ElMessage.error("获取最新请款单数据失败，请稍后重试");
             return;
         }
-        // 获取最新的对应支付方式明细数组
-        const payWays = res.data[PAY_WAYS_FIELD_MAP[srcBizType]] || [];
+        // 获取最新的对应支付方式明细数组（同步过滤已冲销完毕的分摊行，刷新后不再冒出来）
+        const payWays = filterOffsetablePayWays(res.data[PAY_WAYS_FIELD_MAP[srcBizType]] || []);
         // 旧行按行身份建映射，供下面把用户填过的冲销信息搬回来
         const oldRows = new Map(
             detailTable.value.map((row: any) => [detailRowKey(row), row]),
@@ -466,12 +554,11 @@ const refreshSrcBill = async () => {
         payWaysTable.value = payWays;
         detailTable.value = flattenToDetailRows(payWays).map((row: any) => {
             const old: any = oldRows.get(detailRowKey(row));
-            // 请款金额/已付金额等以最新数据为准；冲销三要素与行标识沿用旧行
+            // 请款金额/已付金额等以最新数据为准；冲销三要素沿用旧行
             // 匹配不到 = 源单新增的明细，冲销信息留空待填
             return old
                 ? {
                     ...row,
-                    uuid: old.uuid,
                     offsetPaidType: old.offsetPaidType,
                     offsetAmt: old.offsetAmt,
                     offsetDate: old.offsetDate,
@@ -526,7 +613,6 @@ const { handleArchiving } = useBillArchive({
     bizItemCode: formType.PAY_OFFSET,
     billData,
     formData,
-    flowBaseData,
     isAdd,
     onSuccess: loadDetail,
 });
@@ -574,6 +660,7 @@ const validateAll = async () => {
         focusFirstError(error as Record<string, any>);
         return false;
     }
+
     if (detailTable.value.length === 0) {
         ElMessage.error("暂无冲销明细数据！");
         return false;
@@ -614,6 +701,15 @@ const handleSubmit = async () => {
         submitLoading.value = true;
         const params = buildParams();
         console.log('提交', params);
+        if (skipOaSubmit.value) {
+            const saveRes = await paymentOffsetApi.savePayOffset(params);
+            if (saveRes.code === 200 && saveRes.data) {
+                formData.value.id = saveRes.data;
+                ElMessage.success("保存成功（测试环境不提交OA）");
+                await loadDetail();
+            }
+            return;
+        }
         const res = await paymentOffsetApi.submitPayOffset(params);
         if (res.code === 200 && res.data) {
             ElMessage.success("提交成功,已发起审批！");

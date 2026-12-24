@@ -75,6 +75,7 @@ export const PERMISSIONS = {
   PAY_OVERVIEW_EXPORT: "payment-overview:export", // 请款执行概览-导出
   PAY_DETAIL_EXPORT: "payment-detail:export", // 请款执行明细-导出
   PROJECT_OUTPUT_EXPORT: "project-output:export", // 产值申报概览-导出
+  BATCH_TABULATION_EXPORT: "project-output:tabulation", // 批量制表-导出
   OUTPUT_DETAIL_EXPORT: "output-detail:export", // 产值申报明细-导出
   EXEC_ANALYSIS_EXPORT: "exec-analysis:export", // 目标成本执行分析-导出
   COMPARE_ANALYSIS_EXPORT: "compare-analysis:export", // 目标成本对比分析-导出

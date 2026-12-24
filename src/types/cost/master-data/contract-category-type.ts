@@ -26,6 +26,8 @@ export interface ContractType {
   majorName?: string;
   /** 是否报产值：false-否，true-是 */
   isNeedOutValue: boolean;
+  /** 预付款是否占产值：true-占产值，false-不占产值 */
+  isYfkCostProdVal?: boolean;
   /** 是否启用：false-否，true-是 */
   isEnabled: boolean;
   /** 排序 */
@@ -90,6 +92,8 @@ export interface ContractTypeSaveParams {
   majorId?: number | null;
   /** 是否报产值：false-否，true-是 */
   isNeedOutValue?: boolean;
+  /** 预付款是否占产值：true-占产值，false-不占产值 */
+  isYfkCostProdVal?: boolean;
   /** 是否启用：false-禁用，true-启用 */
   isEnabled?: boolean;
   /** 备注 */

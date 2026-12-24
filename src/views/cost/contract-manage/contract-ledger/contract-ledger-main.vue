@@ -26,7 +26,7 @@
 
       <el-main class="content-area">
         <keep-alive>
-          <component :is="currentComponent" :key="activeTab" :conId="conId" :projId="projId" :conName="conName" />
+          <component :is="currentComponent" :key="activeTab" :conId="conId" :projId="projId" />
         </keep-alive>
       </el-main>
     </el-container>
@@ -174,7 +174,6 @@ const route = useRoute();
 const activeTab = ref(""); // 默认显示基本信息 basic
 const conId = ref<number | null>(null); // 合同ID
 const projId = ref<number | null>(null); // 项目ID
-const conName = ref<string | null>(null); // 合同名称
 
 const currentComponent = computed(() => {
   const tab = activeTab.value;
@@ -244,6 +243,7 @@ const getConInfo = async () => {
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
+      projId.value = conMain.projId; // 保存合同所属项目ID
       conTypeIsJianAn.value = isJianAnByConType(conTypeOptions, conMain.conTypeId);
     }
   } catch (error) {
@@ -253,19 +253,11 @@ const getConInfo = async () => {
 
 // 同步路由参数
 const syncRouteState = () => {
-  console.log("同步路由参数:", route.query);
   conId.value = route.query.conId ? Number(route.query.conId) : null;
-  projId.value = route.query.projId ? Number(route.query.projId) : null;
-  conName.value = route.query.conName ? String(route.query.conName) : null;
-
   activeTab.value = getInitialTab();
   // 获取合同信息
   getConInfo();
 };
-
-// watch(() => [route.query.conId, route.query.projId], syncRouteState, {
-//   immediate: true,
-// });
 
 onMounted(async () => {
   await getConTypeList();

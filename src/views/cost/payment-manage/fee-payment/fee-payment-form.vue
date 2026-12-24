@@ -116,7 +116,7 @@
         <FormCard ref="payWayCardRef" id="card-payWay" icon="💴" title="请款明细" v-model:collapsed="collapsedCards.payWay">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE)">
+              v-if="menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE) && isShowAlloc">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
@@ -244,6 +244,7 @@ import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 import { invoiceStatusEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseUpload from "@/components/base/base-upload.vue";
@@ -259,6 +260,7 @@ import { getEnumLabel } from "@/utils/enum";
 import { dateUtil } from "@/utils/date-util";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { buildTree } from "@/utils/tree";
+import dayjs from "dayjs";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
@@ -309,6 +311,7 @@ const NAV_CARDS = [
 const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
@@ -381,6 +384,18 @@ const finaTypeIsSale = computed(() => {
   return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
 })
 
+// 费用类型是否允许财务分摊
+const isNeedFinaAlloc = computed(() => {
+  if (!formData.value.finaTypeId) return false;
+  const targetData = feeTypeFlatOptions.value.find(
+    (item) => item.id === formData.value.finaTypeId,
+  );
+  if (!targetData) return false;
+  return !!targetData.isNeedCost;
+})
+// 财务分摊：费用类型标记为使用分摊 且 非新增 
+const isShowAlloc = computed(() => !isAdd.value && isNeedFinaAlloc.value);
+
 const billData = ref({
   id: undefined,
   bizTitle: "",
@@ -442,9 +457,6 @@ const formData = ref(initFormData());
 // 数据字典
 const { getDictList, loadDicts } = useDict(
   [dictMapping.payType, dictMapping.dedType],
-  {
-    treeDictCodes: [dictMapping.dedType],
-  },
 );
 
 // 请款信息校验规则
@@ -703,15 +715,24 @@ const invoiceMColumns = [
       return target || "--";
     },
   },
-  {
-    prop: "isValid", label: "查验真假", width: 100,
-    formatter: (val) => (val ? "真发票" : "假发票"),
-  },
+  { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   {
     prop: "isRepeat", label: "是否重复", width: 90,
     formatter: (val) => (val ? "是" : "否"),
   },
-  { prop: "validateMsg", label: "查验结果", width: 120, },
+  {
+    prop: "validateMsg", label: "查验描述", width: 150,
+    formatter: (value, row) => {
+      const { isValid, badStatus } = row;
+      const isBad = Number(badStatus) === 1;
+      // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+      if (isValid) {
+        return isBad ? "正常，购方主体不一致" : "正常";
+      }
+      // 查验失败：显示描述原值，badStatus=1 时拼接提示
+      return isBad ? (value ? `${value}，购方主体不一致` : "购方主体不一致") : (value || "");
+    }
+  },
   { prop: "invDate", label: "开票日期", minWidth: 120, },
   {
     prop: "totalAmt", label: "发票总金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val),
@@ -1073,7 +1094,6 @@ const { handleArchiving } = useBillArchive({
   billData,
   formData,
   bizIdSource: paymentData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -1100,7 +1120,7 @@ const buildSaveParams = () => {
     projId: formData.value.projId,
     compId: formData.value.compId,
     compName: formData.value.compName,
-    belongMonth: formData.value.belongMonth,
+    belongMonth: dayjs(formData.value.belongMonth).endOf("month").format("YYYY-MM-DD"),
     finaTypeId: formData.value.finaTypeId,
     reqType: formData.value.reqType,
     processNo: formData.value.processNo,
@@ -1384,18 +1404,16 @@ const handleSave = async () => {
     submitLoading.value = true;
     const params = buildSaveParams();
     console.log('params', params);
-    try {
-      const res = await feePaymentApi.saveFeePayment(params);
-      if (res.code === 200 && res.data) {
-        paymentData.value.id = res.data;
-        ElMessage.success("保存成功");
-      }
-    } finally {
-      submitLoading.value = false;
+    const res = await feePaymentApi.saveFeePayment(params);
+    if (res.code === 200 && res.data) {
+      paymentData.value.id = res.data;
+      ElMessage.success("保存成功");
     }
   } catch (error) {
     focusFirstError(error as Record<string, any>);
     return;
+  } finally {
+    submitLoading.value = false;
   }
 };
 
@@ -1413,6 +1431,15 @@ const handleSubmit = async () => {
     submitLoading.value = true;
     const params = buildSaveParams();
     try {
+      if (skipOaSubmit.value) {
+        const saveRes = await feePaymentApi.saveFeePayment(params);
+        if (saveRes.code === 200 && saveRes.data) {
+          paymentData.value.id = saveRes.data;
+          ElMessage.success("保存成功（测试环境不提交OA）");
+          await loadDetail();
+        }
+        return;
+      }
       const res = await feePaymentApi.submitFeePayment(params);
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功,已发起审批！");

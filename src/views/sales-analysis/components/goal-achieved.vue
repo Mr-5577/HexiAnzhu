@@ -353,7 +353,6 @@ const updateChart = () => {
 
 // 跳转到项目溢价统计表页面
 const handleTitleClick = () => {
-  const timestamp = new Date().getTime();
   const targetData = radioGroupList.find((v) => v.value === typeVal.value);
   const type = targetData?.type || "date";
   const params = {
@@ -365,7 +364,7 @@ const handleTitleClick = () => {
     path: "/risk-analysis/premium-stats",
     query: {
       data: JSON.stringify(params),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };
@@ -495,7 +494,6 @@ const handleChange = () => {
   });
 };
 const handleLookDetail = (item: any) => {
-  const timestamp = new Date().getTime();
   // const type = typeVal.value == 0 ? "month" : "date";
   const targetData = radioGroupList.find((v) => v.value === typeVal.value);
   const type = targetData?.type || "date";
@@ -503,7 +501,7 @@ const handleLookDetail = (item: any) => {
     path: item.path,
     query: {
       data: JSON.stringify({ ...props, type }),
-      _t: timestamp.toString(),
+      _t: Date.now().toString(),
     },
   });
 };

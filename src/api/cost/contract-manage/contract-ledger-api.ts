@@ -59,8 +59,13 @@ export const contractLedgerApi = {
   getSubConLiteInfo: (data: { billId: number }) => {
     return http.formPost("/con/bill/subBizId", data);
   },
-  /** 测试环境超级管理员归档操作 */
+  /** 
+   * @name 测试环境超级管理员归档操作
+   * @param billId - 单据ID
+   * @param bizNo - 单据编号
+   * @param bizItemCode - 单据类型编码
+   */
   oaWorkflowCallBackTest: (data: any) => {
-    return http.formPost("/workflow/oaWorkflowCallBackTest", data);
+    return http.post("/workflow/oaWorkflowCallBackTest", data);
   },
 };

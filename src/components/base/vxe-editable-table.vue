@@ -35,12 +35,13 @@
         <div class="table-wrapper" ref="tableWrapperRef">
             <vxe-grid ref="gridRef" v-bind="gridOptions" :data="internalData" :columns="computedColumns"
                 :loading="loading" :row-config="rowConfig" :tree-config="treeConfig" :edit-config="editConfig"
-                :tooltip-config="tooltipConfig" :scroll-y="scrollYConfig" :height="computedHeight"
-                :min-height="minHeight" :max-height="maxHeight" :column-config="columnConfig"
-                :header-cell-config="headerCellConfig" :cell-config="cellConfig" :footer-cell-config="footerCellConfig"
-                :edit-rules="computedEditRules" @checkbox-change="handleCheckboxChange"
-                @checkbox-all="handleCheckboxAll" @radio-change="handleRadioChange" @edit-actived="handleEditActived"
-                @edit-closed="handleEditClosed" @cell-click="handleCellClick">
+                :checkbox-config="computedCheckboxConfig" :radio-config="radioConfig" :tooltip-config="tooltipConfig"
+                :scroll-y="scrollYConfig" :height="computedHeight" :min-height="minHeight" :max-height="maxHeight"
+                :column-config="columnConfig" :header-cell-config="headerCellConfig" :cell-config="cellConfig"
+                :footer-cell-config="footerCellConfig" :edit-rules="computedEditRules"
+                @checkbox-change="handleCheckboxChange" @checkbox-all="handleCheckboxAll"
+                @radio-change="handleRadioChange" @edit-actived="handleEditActived" @edit-closed="handleEditClosed"
+                @cell-click="handleCellClick">
                 <!-- 允许外部通过具名插槽自定义单元格内容  -->
                 <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
                     <slot :name="name" v-bind="scope" />
@@ -76,6 +77,11 @@ import { Refresh, Edit } from "@element-plus/icons-vue";
 import type { VxeGridInstance, VxeGridProps } from "vxe-table";
 import { BigNumber, formatThousandWithPlaces, toBig } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
+
+/** 直接取 vxe 官方属性类型，随版本升级自动同步，避免手写选项遗漏 */
+type CheckboxConfig = NonNullable<VxeGridProps["checkboxConfig"]>;
+type RadioConfig = NonNullable<VxeGridProps["radioConfig"]>;
+type ToolbarConfig = NonNullable<VxeGridProps["toolbarConfig"]>;
 
 // ===================== 类型定义 =====================
 export interface HeaderTipConfig {
@@ -200,6 +206,11 @@ export interface EditableColumn {
     disabledDate?: (time: Date) => boolean; // 仅对日期选择器有效
     /** 选项数据，支持静态数组或动态函数 */
     options?: Array<any> | ((row: any) => Array<any>);
+    /**
+     * 按行获取选项（选项随行数据变化时使用，如"项目所属公司"随所选项目变化）
+     * 与 `options: (row) => []` 等价；编辑态与只读回显都会按当前行解析
+     */
+    getOptions?: (row: any) => Array<any>;
     /** 选项的标签字段名，默认 'label' */
     optionLabelField?: string;
     /** 选项的值字段名，默认 'value' */
@@ -259,6 +270,18 @@ interface Props {
     columns: EditableColumn[];
     /** 行数据的唯一标识字段，用于选中、编辑等场景，默认 'id' */
     rowKey?: string;
+    /** 跨页保留勾选的简写，等价于 checkboxConfig.reserve = true（要求 rowKey 唯一且稳定） */
+    crossPageSelection?: boolean;
+    /** 复选框配置，透传 vxe checkbox-config（reserve / checkMethod / checkStrictly / range 等） */
+    checkboxConfig?: CheckboxConfig;
+    /** 单选框配置，透传 vxe radio-config */
+    radioConfig?: RadioConfig;
+    /**
+     * 工具栏配置，透传 vxe toolbar-config（custom / size / slots 等）
+     * 默认 undefined 不渲染工具栏；需要"自定义列"等工具栏按钮时由父组件按需传入
+     * @example :toolbar-config="{ size: 'small', custom: true }"
+     */
+    toolbarConfig?: ToolbarConfig;
     /** 表头单元格配置 */
     headerCellConfig?: {
         height?: number;
@@ -381,6 +404,10 @@ interface Emits {
     ): void;
     /** 选择变化事件，返回选中的行数据数组 */
     (e: "selection-change", selection: any[]): void;
+    /** 复选框单行勾选变化（透传 vxe 原始参数） */
+    (e: "checkbox-change", params: any): void;
+    /** 表头全选变化（透传 vxe 原始参数） */
+    (e: "checkbox-all", params: any): void;
     /** 数据变化事件，在单元格编辑完成且值发生变化时触发 */
     (
         e: "data-change",
@@ -399,6 +426,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
     modelValue: () => [],
     rowKey: "id",
+    crossPageSelection: false,
     headerCellConfig: () => ({ height: 30 }),
     cellConfig: () => ({ height: 30 }),
     footerCellConfig: () => ({ height: 30 }),
@@ -529,6 +557,23 @@ watch(
     },
     { immediate: true },
 );
+
+/**
+ * 复选框配置：crossPageSelection 只是 reserve 的简写，
+ * 其他 vxe 选项全部由 checkboxConfig 透传，不再逐个开 prop。
+ * 未配置时原样返回（undefined），保持与组件新增该属性前完全一致，
+ * 也避免每次父级渲染都生成新对象触发 vxe 重算。
+ */
+const computedCheckboxConfig = computed<CheckboxConfig | undefined>(() => {
+    if (!props.crossPageSelection) return props.checkboxConfig;
+    return { ...props.checkboxConfig, reserve: true };
+});
+
+/**
+ * 是否启用跨页保留：以最终配置为准，
+ * 避免「父组件直接传 reserve: true」与简写开关不一致导致勾选聚合漏掉其他页
+ */
+const isCrossPageSelection = computed(() => !!computedCheckboxConfig.value?.reserve);
 
 /**
  * 行配置
@@ -685,6 +730,13 @@ const editConfig: any = computed(() => {
                 return false;
             }
 
+            // 动态选项（getOptions / 函数式 options）：vxe 的下拉编辑器只读列级的静态数组，
+            // 因此在激活编辑前，把当前行的选项写进该列的 editRender，编辑器随后的渲染即可读到。
+            // cell 模式下同一时刻只有一个编辑器，写入即被消费；若改用 row 模式，同列多行会共用最后一次写入的选项。
+            if (col.editType === "select" && !Array.isArray(col.options) && column.editRender) {
+                column.editRender.options = getOptionCache(col, row).list;
+            }
+
             // 默认允许
             return true;
         },
@@ -752,6 +804,8 @@ const gridOptions = computed<VxeGridProps>(() => ({
     showOverflow: true, // 全局开启内容溢出显示 tooltip
     showHeaderOverflow: true, // 全局开启表头内容溢出显示 tooltip
     keepSource: false,
+    // 工具栏配置：默认 undefined 不显示，由父组件按需传入（透传 vxe toolbar-config）
+    toolbarConfig: props.toolbarConfig,
     // 合计行配置
     showFooter: props.showFooter,
     footerData:
@@ -863,12 +917,36 @@ const createHeaderWithTip = (title: string, tipConfig: HeaderTipConfig, showEdit
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "2px",
-                    marginTop: "5px",
+                    // marginTop: "5px",
                 },
             },
             children,
         );
     };
+};
+
+/**
+ * 级联编辑选项缓存：给选项节点补充 disabled（普通枚举 disabled === true 或数据字典 isEnabled === false 均视为禁用）
+ * 以原始选项数组引用为 key，数据源不变时复用同一份映射结果
+ */
+const cascaderEditOptionsCache = new WeakMap<object, { childrenField: string; list: any[] }>();
+const getCascaderEditOptions = (options: any[], childrenField: string): any[] => {
+    const cached = cascaderEditOptionsCache.get(options);
+    if (cached && cached.childrenField === childrenField) return cached.list;
+    const mapNodes = (nodes: any[]): any[] =>
+        nodes.map((opt) => {
+            const children = opt[childrenField];
+            return {
+                ...opt,
+                disabled: opt.disabled === true || opt.isEnabled === false,
+                ...(Array.isArray(children)
+                    ? { [childrenField]: mapNodes(children) }
+                    : {}),
+            };
+        });
+    const list = mapNodes(options);
+    cascaderEditOptionsCache.set(options, { childrenField, list });
+    return list;
 };
 
 /**
@@ -888,9 +966,11 @@ const getEditRender = (col: EditableColumn): any => {
         case "select": {
             return {
                 name: "ElSelect",
-                options: getOptions(col),
+                options: getOptionCache(col).list,
                 props: {
                     ...commonProps,
+                    collapseTags: true,
+                    collapseTagsTooltip: true,
                     multiple: col.multiple ?? false,
                     filterable: col.filterable ?? true,
                 },
@@ -976,7 +1056,8 @@ const getEditRender = (col: EditableColumn): any => {
                 name: "ElCascader",
                 props: {
                     ...commonProps,
-                    options: rawOptions,
+                    // 数据字典树用 isEnabled 标识启用状态，el-cascader 识别的是 disabled，这里统一补齐
+                    options: getCascaderEditOptions(rawOptions, childrenField),
                     filterable: true,
                     showAllLevels: false, // 是否显示完整路径
                     collapseTags: true, // 多选时是否折叠tag
@@ -1013,21 +1094,43 @@ const getEditRender = (col: EditableColumn): any => {
 };
 
 /**
- * 获取列选项数据
+ * 取列选项的原始数组
+ * - 静态：`options: []`
+ * - 动态：`getOptions(row)` / `options: (row) => []`（必须传 row）
  */
-const getOptions = (col: EditableColumn): any[] => {
-    if (typeof col.options === "function") {
-        return [];
-    }
-    if (Array.isArray(col.options)) {
+const getOptionSource = (col: EditableColumn, row?: any): any[] => {
+    if (Array.isArray(col.options)) return col.options;
+    const dynamic =
+        col.getOptions ?? (typeof col.options === "function" ? col.options : null);
+    return (row && dynamic ? dynamic(row) : []) || [];
+};
+
+/**
+ * 选项缓存：{ list: [{label, value}], labels: 值 → 文本 }
+ * 以"选项源数组引用"为 key —— 静态列只构建一次；动态列按行各自的数组各一份，
+ * 数组被替换（如重新拉取楼栋）时自动失效，且不残留内存。
+ */
+const optionCache = new WeakMap<object, { list: any[]; labels: Map<string, any> }>();
+const getOptionCache = (col: EditableColumn, row?: any) => {
+    const source = getOptionSource(col, row);
+    let cache = optionCache.get(source);
+    if (!cache) {
         const labelField = col.optionLabelField || "label";
         const valueField = col.optionValueField || "value";
-        return col.options.map((opt) => ({
+        const list = source.map((opt) => ({
             label: opt[labelField] || opt,
             value: opt[valueField] !== undefined ? opt[valueField] : opt,
+            // 兼容普通枚举的 disabled 与数据字典的 isEnabled === false（禁用项置灰不可选）
+            disabled: opt.disabled === true || opt.isEnabled === false,
         }));
+        const labels = new Map<string, any>();
+        list.forEach((o) => {
+            if (!labels.has(String(o.value))) labels.set(String(o.value), o.label);
+        });
+        cache = { list, labels };
+        optionCache.set(source, cache);
     }
-    return [];
+    return cache;
 };
 // 级联选项 value → label 缓存
 const cascaderLabelMapCache = new WeakMap<object, Map<any, string>>();
@@ -1172,6 +1275,8 @@ const convertColumn = (col: EditableColumn): any => {
             baseCol.editRender.options = dictOptions.map((d: any) => ({
                 label: d[labelField],
                 value: d[valueField],
+                // 数据字典禁用项：置灰不可选
+                disabled: d.disabled === true || d.isEnabled === false,
             }));
         }
     }
@@ -1227,28 +1332,24 @@ const convertColumn = (col: EditableColumn): any => {
         };
     }
 
-    // ===== select 静态 options 值 → label 自动映射（只读态显示用）=====
+    // ===== select 值 → label 自动映射（只读态显示用，静态/动态选项统一走这里）=====
     // 编辑态由 ElSelect 编辑器接管显示 label，formatter 不影响编辑器内的数据（始终存 value）
     if (
         col.editType === "select" &&
-        Array.isArray(col.options) &&
-        !col.formatter &&       // 用户自定义 formatter 优先
-        !baseCol.formatter      // 已由 dict 映射时不覆盖
+        !col.formatter && // 用户自定义 formatter 优先
+        !baseCol.formatter // 已由 dict 映射时不覆盖
     ) {
-        // 复用 getOptions，兼容纯字符串数组 / 自定义字段名；用 String 作键兼容数字与字符串值
-        const labelMap = new Map<string, any>();
-        getOptions(col).forEach((o) => {
-            const key = String(o.value);
-            if (!labelMap.has(key)) labelMap.set(key, o.label);
-        });
         baseCol.formatter = (params: any) => {
             const raw = params.cellValue;
             if (raw === null || raw === undefined || raw === "") return ""; // 0 是合法枚举值
+            // 动态选项按行取，静态选项命中同一份缓存
+            const { labels } = getOptionCache(col, params.row);
+            const toLabel = (v: any) => labels.get(String(v)) ?? v;
             // 多选：逐项映射后拼接
             if (col.multiple && Array.isArray(raw)) {
-                return raw.map((v) => labelMap.get(String(v)) ?? v).join("、");
+                return raw.map(toLabel).filter((v) => v !== "" && v != null).join("、");
             }
-            return labelMap.get(String(raw)) ?? raw;
+            return toLabel(raw);
         };
     }
 
@@ -1451,21 +1552,36 @@ const handleEditClosed = (params: any) => {
 };
 
 /**
- * 复选框选择变化
+ * 同步勾选结果：跨页模式下合并「当前页已勾选」与「其他页保留勾选」
  */
-const handleCheckboxChange = (params: any) => {
-    const selection = gridRef.value?.getCheckboxRecords?.() || [];
-    selectedRows.value = selection;
+const syncSelection = () => {
+    const grid = gridRef.value;
+    if (!grid) {
+        selectedRows.value = [];
+        return;
+    }
+    const current = grid.getCheckboxRecords?.() || [];
+    const reserves = isCrossPageSelection.value
+        ? grid.getCheckboxReserveRecords?.() || []
+        : [];
+    selectedRows.value = [...current, ...reserves];
     emit("selection-change", selectedRows.value);
 };
 
 /**
- * 全选变化
+ * 复选框选择变化
+ */
+const handleCheckboxChange = (params: any) => {
+    syncSelection();
+    emit("checkbox-change", params);
+};
+
+/**
+ * 全选变化（仅作用于当前页）
  */
 const handleCheckboxAll = (params: any) => {
-    const selection = gridRef.value?.getCheckboxRecords?.() || [];
-    selectedRows.value = selection;
-    emit("selection-change", selectedRows.value);
+    syncSelection();
+    emit("checkbox-all", params);
 };
 
 /**
@@ -1559,8 +1675,10 @@ const handleRefresh = () => {
  */
 const clearSelection = () => {
     gridRef.value?.clearCheckboxRow();
+    gridRef.value?.clearCheckboxReserve(); // 跨页保留的勾选记录
     gridRef.value?.clearRadioRow?.();
     selectedRows.value = [];
+    emit("selection-change", selectedRows.value);
 };
 /**
  * 校验表格（全量校验）

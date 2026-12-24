@@ -69,22 +69,18 @@
               {{ getStatusLabel(row.supStatus) }}
             </el-tag>
           </template>
-          <!-- 审批流程 -->
-          <template #apprProcess="{ row }">
-            <!-- 审批后才有审批流程 -->
-            <el-button link type="primary" @click="handleViewProcess(row)" v-if="row.supBillId">
-              查看流程
-            </el-button>
-          </template>
-          <!-- supStatus 0=草稿；1=已审批；2=黑名单；3=作废，草稿状态可以编辑/删除 -->
+
+          <!-- supStatus 0=草稿；1=已审批；2=黑名单；3=作废，草稿状态且本人创建（或代理人员创建）可编辑/删除 -->
           <template #actions="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)" :disabled="row.supStatus !== 0">
+            <el-button link type="primary" @click="handleEdit(row)"
+              :disabled="!canOperate(row, { allowStatus: [0], statusKey: 'supStatus' })">
               编辑
             </el-button>
             <el-button type="primary" link @click="handleViewDetail(row)">
               详情
             </el-button>
-            <el-button link type="danger" @click="handleDelete(row)" :disabled="row.supStatus !== 0">
+            <el-button link type="danger" @click="handleDelete(row)"
+              :disabled="!canOperate(row, { allowStatus: [0], statusKey: 'supStatus' })">
               删除
             </el-button>
             <el-button link type="primary" @click="handleViewProcess(row)" :disabled="!row.supBillId">
@@ -117,12 +113,15 @@ import type {
   SupplierQueryParams,
 } from "@/types/cost/supplier/supplier-ledger-type";
 import { supStatusEnum } from "@/constants/supplier/enums";
-import { commonApi } from "@/api/cost/common-api";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 const router = useRouter();
 
 // 组件name，需要和菜单配置里面的name一致
 defineOptions({ name: "supplier-ledger" });
+
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 // 树形数据
 const supTypeName = ref("");
@@ -174,13 +173,7 @@ const tableColumns = [
   { label: "信用编码", prop: "uscCardNo", width: 180 },
   { label: "供应商地址", prop: "address", width: 200 },
   { label: "供应商状态", slot: "supStatus", width: 100 },
-  // { label: "审批流程", slot: "apprProcess", width: 120 },
-  {
-    slot: "actions",
-    label: "操作",
-    width: 240,
-    fixed: "right",
-  },
+  { slot: "actions", label: "操作", width: 240, fixed: "right" },
 ];
 
 const getStatusLabel = (status: number) => {

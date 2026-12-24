@@ -1,4 +1,4 @@
-<!-- 产值申报明细表 -->
+<!-- 项目产值明细 -->
 <template>
     <div class="output-value-detail-wrapper">
         <!-- 查询卡片 -->
@@ -10,7 +10,6 @@
                             valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
                             @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
                         <ProjectSelector v-model="queryParams.projIdList" :width="'220px'" multiple :link-seg="true"
                             :seg-ids="projLinkSegId" />
@@ -35,9 +34,18 @@
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="审批截止月份" prop="archDate">
+                        <el-date-picker v-model="queryParams.archDate" type="monthrange" value-format="YYYY-MM"
+                            format="YYYY-MM" range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px" @change="handleSearch">
                             <el-option label="万元" value="万元" />
                             <el-option label="元" value="元" />
                         </el-select>
@@ -85,6 +93,7 @@ import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { buildTree } from "@/utils/tree";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { ManageTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "output-value-detail" });
 
@@ -100,6 +109,8 @@ const queryParams = ref({
     buildPeriod: [], // 施工期间
     prodValPeriod: [], // 产值期间
     payDate: [], // 解锁期间
+    manageType: undefined, // 管理类型
+    archDate: [], // 截止审批月份
     unit: "万元", // 单位
     conId: undefined, // 合同ID
     keyWord: undefined, // 关键字
@@ -117,7 +128,6 @@ const conTypeSegIds = computed<number[]>(() => {
     if (queryParams.value.segId === 9999) return [2, 7];
     return [queryParams.value.segId];
 });
-
 
 const segOptions = ref([]);
 const tableLoading = ref(false);
@@ -138,9 +148,6 @@ const getSnapshot = (params: any) => {
     const { conId, ...rest } = params;
     return JSON.parse(JSON.stringify(rest));
 };
-
-// 计算项目数据（根据板块过滤）
-
 
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
@@ -256,10 +263,8 @@ const selectedDefaultSeg = async () => {
     }
 };
 
-// 获取项目
-
 const buildParams = () => {
-    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;
+    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, archDate, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -282,6 +287,8 @@ const buildParams = () => {
         buildPeriodEnd: formatDateRange(buildPeriod, 'end'),
         prodValPeriodStart: formatDateRange(prodValPeriod, 'start'),
         prodValPeriodEnd: formatDateRange(prodValPeriod, 'end'),
+        archDateStart: formatDateRange(archDate, 'start'),
+        archDateEnd: formatDateRange(archDate, 'end'),
     };
     return params;
 }
@@ -331,6 +338,8 @@ const initQueryParams = async () => {
                 queryParams.value.projIdList = routeData.projId ? [routeData.projId] : [];
                 queryParams.value.conId = routeData?.conId;
                 queryParams.value.unit = routeData?.unit || '元';
+                queryParams.value.manageType = routeData?.manageType || undefined;
+                queryParams.value.archDate = routeData?.archDate || [];
             }
         } catch (error) {
             console.error("解析路由参数失败，使用默认值", error);

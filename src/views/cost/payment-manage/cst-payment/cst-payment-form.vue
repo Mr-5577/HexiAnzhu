@@ -16,7 +16,8 @@
         <!-- 立项信息 -->
         <FormCard id="card-process" icon="📝" title="立项信息" v-model:collapsed="collapsedCards.process">
           <template #header-action>
-            <el-button type="primary" plain size="small" @click.stop="refreshProcess">
+            <!-- 更新立项金额 -->
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="loadProcessAccum">
               刷新
             </el-button>
           </template>
@@ -102,8 +103,8 @@
                   disabled />
               </el-form-item>
             </el-col>
-            <!-- 付款税率、付款税额：仅费用类型所属大类为建安类时显示 -->
-            <template v-if="isJianAnFeeType">
+            <!-- 付款税率、付款税额：仅费用类型所属大类为建安类 且 请款类型为请款时显示 -->
+            <template v-if="showPayTaxFields">
               <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
                 <el-form-item label="付款税率(%)" prop="taxRate" required>
                   <el-input-number v-model="formData.taxRate" :min="0" :max="100" :precision="2" :step="0.01"
@@ -175,7 +176,7 @@
         <FormCard id="card-payWay" icon="💴" title="请款明细" v-model:collapsed="collapsedCards.payWay">
           <div style="display: flex; justify-content: flex-end; margin-bottom: 8px">
             <el-button type="primary" size="small" :disabled="payWayTable.length == 0" @click="handleFinanceAlloc"
-              v-if="!isAdd && menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST)">
+              v-if="menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST) && isShowAlloc">
               财务分摊
             </el-button>
             <el-button type="primary" size="small" @click="addPayWay" v-if="!isReadonly && !isOffsetByInvoice">
@@ -248,8 +249,8 @@
           :invoice-amt="receivedInvoiceAmt" :readonly="isReadonly" :src-type="formType.NCON_CST"
           card-id="card-invcSplit" />
 
-        <!-- 成本分摊 费用类型所属大类为建安类 时显示 -->
-        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isJianAnType"
+        <!-- 成本分摊 -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_NCON_CST)" :visible="isShowAlloc"
           :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn" :bizType="formType.NCON_CST"
           :bizBillId="paymentData.nconBillId" @selectData="getSelectCostAllocation" />
 
@@ -306,6 +307,7 @@ import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useTagsStore } from "@/stores/tags-store";
 import { invoiceStatusEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
 import BaseUpload from "@/components/base/base-upload.vue";
@@ -386,9 +388,11 @@ const collapsedCards = reactive({
 const menuStore = useMenuStore();
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const tagsStore = useTagsStore();
 const { goBack } = useGoBack();
 
+const cstPaymentId = ref(props.cstPaymentId);
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
@@ -513,12 +517,21 @@ const finaTypeIsSale = computed(() => {
   return !!formData.value.finaTypeId && formData.value.finaTypeId == SALE_COMMISSION;
 })
 
-// 成本分摊：建安类且非新增时才显示
-const isJianAnType = computed(() => !isAdd.value && isJianAnFeeType.value);
+// 成本/财务分摊：费用类型标记为使用分摊 且 非新增 
+const isShowAlloc = computed(() => !isAdd.value && isNeedAlloc.value);
+
+// 费用类型是否需要成本/财务分摊
+const isNeedAlloc = computed(() => {
+  if (!formData.value.finaTypeId) return false;
+  const targetData = feeTypeFlatOptions.value.find(
+    (item) => item.id === formData.value.finaTypeId,
+  );
+  if (!targetData) return false;
+  return !!targetData.isNeedCost;
+})
 
 // 费用类型所属大类是不是建安类
 const isJianAnFeeType = computed(() => {
-
   // 如果没有选择费用类型，直接返回 false
   if (!formData.value.finaTypeId) return false;
   // 找到选择的费用类型
@@ -534,6 +547,13 @@ const isJianAnFeeType = computed(() => {
   return !!(largeData && largeData.finaTypeCode === "03");
 });
 
+// 付款税率/付款税额的显示与校验条件：建安类 且 请款类型是请款时（reqType=0 请款）
+// 注意：此处直接用 formData.reqType 判断，不引用 isOffsetByInvoice（其声明在文件后部，
+// 下方付款税额 watch 为 immediate:true，setup 阶段即求值，提前引用会因 TDZ 报错）
+const showPayTaxFields = computed(
+  () => isJianAnFeeType.value && formData.value.reqType === 0,
+);
+
 const getSelectCostAllocation = (data: any) => {
   console.log("选中的成本分摊数据:", data);
   cstMData.value.allocAmt = data.allocAmt;
@@ -542,11 +562,8 @@ const getSelectCostAllocation = (data: any) => {
   cstMData.value.allocWarn = data.allocWarn;
   cstMData.value.allocDs = data?.allocDs || [];
 };
-const { getDictList, getDictTree, loadDicts } = useDict(
+const { getDictList, loadDicts } = useDict(
   [dictMapping.payType, dictMapping.dedType],
-  {
-    treeDictCodes: [dictMapping.dedType],
-  },
 );
 // 清除关联立项相关信息
 const clearCstProcess = () => {
@@ -586,7 +603,7 @@ const getpayTypeOptions = async (segId: number) => {
   } catch (error) { }
 };
 
-// 表单校验规则（保存、提交共用）：只有建安类才加入付款税率/付款税额的校验
+// 表单校验规则（保存、提交共用）：只有建安类且请款类型为请款时才加入付款税率/付款税额的校验
 const formRules = computed(() => ({
   bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
@@ -611,7 +628,7 @@ const formRules = computed(() => ({
     { required: true, message: "请输入已收发票金额", trigger: "blur" },
   ],
   invOweAmt: [{ required: true, message: "请输入欠票金额", trigger: "blur" }],
-  ...(isJianAnFeeType.value
+  ...(showPayTaxFields.value
     ? {
       taxRate: [
         { required: true, message: "请输入付款税率", trigger: "change" },
@@ -662,23 +679,23 @@ const clearPayTaxFields = () => {
   paymentFormRef.value?.clearValidate(["taxRate", "taxAmt"]);
 };
 
-// 建安类：实际请款金额或付款税率变化，就按公式重算付款税额；
+// 建安类且请款：实际请款金额或付款税率变化，就按公式重算付款税额；
 // watch 不监听 taxAmt ,用户单方面手动调整税额时既不触发重算，也不会反向改动金额与税率
 watch(
   () => [
-    isJianAnFeeType.value,
+    showPayTaxFields.value,
     formData.value.factReqAmt,
     formData.value.taxRate,
   ] as const,
   (newVal, oldVal) => {
     // 编辑/详情回显期间不重算、不清空，保留后端已保存的付款税率与付款税额
     if (isBackfilling.value) return;
-    const [isJianAn] = newVal;
-    const wasJianAn = oldVal?.[0];
-    // 只在「建安 → 非建安」时清空；详情回显初期费用类型选项尚未加载导致的 false 不清空，
+    const [show] = newVal;
+    const wasShow = oldVal?.[0];
+    // 只在「显示 → 隐藏」（切为非建安或来票冲账）时清空；详情回显初期费用类型选项尚未加载导致的 false 不清空，
     // 避免把后端已保存的付款税率/税额误清
-    if (!isJianAn) {
-      if (wasJianAn === true) clearPayTaxFields();
+    if (!show) {
+      if (wasShow === true) clearPayTaxFields();
       return;
     }
     if (formData.value.taxRate == null) {
@@ -731,7 +748,11 @@ const loadProcessAccum = async (): Promise<boolean> => {
   const processId = cstProcessData.value.id;
   if (!processId) return false;
   try {
-    const res = await cstPaymentApi.getAccumByProcessId({ processId });
+    const params = {
+      processId,
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
+    }
+    const res = await cstPaymentApi.getAccumByProcessId(params);
     if (res.code === 200 && res.data) {
       cstProcessData.value.processAmt = res.data.processAmt;
       cstProcessData.value.sumAppyAmt = res.data.sumAppyAmt;
@@ -743,8 +764,6 @@ const loadProcessAccum = async (): Promise<boolean> => {
     return false;
   }
 };
-// 更新立项金额（超管手动刷新按钮）
-const refreshProcess = () => loadProcessAccum();
 
 const dedTable = ref([]);
 
@@ -882,15 +901,24 @@ const invoiceMColumns = [
       return target || "--";
     },
   },
-  {
-    prop: "isValid", label: "查验真假", width: 100,
-    formatter: (val) => (val ? "真发票" : "假发票"),
-  },
+  { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   {
     prop: "isRepeat", label: "是否重复", width: 90,
     formatter: (val) => (val ? "是" : "否"),
   },
-  { prop: "validateMsg", label: "查验结果", width: 120, },
+  {
+    prop: "validateMsg", label: "查验描述", width: 150,
+    formatter: (value, row) => {
+      const { isValid, badStatus } = row;
+      const isBad = Number(badStatus) === 1;
+      // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+      if (isValid) {
+        return isBad ? "正常，购方主体不一致" : "正常";
+      }
+      // 查验失败：显示描述原值，badStatus=1 时拼接提示
+      return isBad ? (value ? `${value}，购方主体不一致` : "购方主体不一致") : (value || "");
+    }
+  },
   { prop: "invDate", label: "开票日期", minWidth: 120, },
   { prop: "totalAmt", label: "发票总金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "notTaxAmt", label: "不含税金额", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
@@ -1201,11 +1229,11 @@ const getBankData = async (row) => {
 }
 
 const loadDetail = async () => {
-  if (!props.cstPaymentId) return;
+  if (!cstPaymentId.value) return;
   isBackfilling.value = true;
   try {
     const res = await cstPaymentApi.getCstPaymentDetail({
-      id: props.cstPaymentId,
+      id: cstPaymentId.value,
       isWithFlow: true,
     });
     if (res.code === 200 && res.data) {
@@ -1303,7 +1331,6 @@ const { handleArchiving } = useBillArchive({
   billData,
   formData,
   bizIdSource: paymentData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -1560,6 +1587,7 @@ const validateData = async () => {
 // 返回值决定是否继续：仅当接口成功且返回了数据才是 true；
 // 无关联立项（无 id）或接口失败一律 false，调用方据此中断保存/提交
 const getProcessData = (): Promise<boolean> => loadProcessAccum();
+
 // ---- 校验失败后：滚动到第一个错误项并聚焦对应控件 ----
 const focusFirstError = (invalidFields?: Record<string, any>) => {
   const firstProp = Object.keys(invalidFields ?? {})[0];
@@ -1587,9 +1615,6 @@ const handleSave = async () => {
       ElMessage.error("请选择关联立项！");
       return;
     }
-    // 获取选中的立项数据对应的金额信息
-    const isDataLoaded = await getProcessData();
-    if (!isDataLoaded) return;
 
     if (!(await validateData())) {
       return;
@@ -1602,7 +1627,9 @@ const handleSave = async () => {
       const res = await cstPaymentApi.saveCstPayment(params);
       if (res.code === 200 && res.data) {
         paymentData.value.id = res.data;
+        cstPaymentId.value = res.data;
         ElMessage.success("保存成功");
+        await loadDetail();
       }
     } catch (error) {
     } finally {
@@ -1635,6 +1662,16 @@ const handleSubmit = async () => {
     console.log("提交参数", params);
     try {
       submitLoading.value = true;
+      if (skipOaSubmit.value) {
+        const saveRes = await cstPaymentApi.saveCstPayment(params);
+        if (saveRes.code === 200 && saveRes.data) {
+          paymentData.value.id = saveRes.data;
+          cstPaymentId.value = saveRes.data;
+          ElMessage.success("保存成功（测试环境不提交OA）");
+          await loadDetail();
+        }
+        return;
+      }
       const res = await cstPaymentApi.submitCstPayment(params);
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功,已发起审批！");
@@ -1656,7 +1693,7 @@ const handleDelete = async () => {
     message: "确定要删除吗？",
     successMessage: "删除成功",
     errorMessage: false,
-    action: () => cstPaymentApi.delCstPayment({ id: props.cstPaymentId }),
+    action: () => cstPaymentApi.delCstPayment({ id: cstPaymentId.value }),
     onSuccess: () => {
       goBack();
     },
@@ -1669,10 +1706,7 @@ const handleCancel = async () => {
     message: "确定要作废吗？",
     successMessage: "作废成功",
     errorMessage: false,
-    action: () =>
-      cstPaymentApi.voidCstPayment({
-        id: props.cstPaymentId,
-      }),
+    action: () => cstPaymentApi.voidCstPayment({ id: cstPaymentId.value, }),
     onSuccess: () => {
       goBack();
     },

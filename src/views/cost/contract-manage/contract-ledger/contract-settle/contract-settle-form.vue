@@ -14,6 +14,11 @@
 
         <!-- 合同信息 -->
         <FormCard id="card-con" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.con">
+          <template #header-action>
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="refreshConSumData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -320,6 +325,7 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -348,6 +354,8 @@ import { normalizeCode } from "@/utils/common";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { useOaApproval } from "@/composables/use-oa-approval";
 import { useBillArchive } from "@/composables/use-bill-archive";
+import { isNeedCostByConType } from "@/composables/use-contract";
+import { buildTree } from "@/utils/tree";
 const { openApproval } = useOaApproval();
 
 defineOptions({ name: "contract-settle-form" });
@@ -386,6 +394,7 @@ const visibleNavCards = NAV_CARDS;
 const router = useRouter();
 const menuStore = useMenuStore();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -399,8 +408,13 @@ const isReadonly = computed(() => {
   if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
+// 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+const isNeedCostAlloc = computed(() =>
+  isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+);
 // 是否显示成本分摊
-const isShowCostAlloc = computed(() => !isAdd.value && isAllSettle.value && isJianAn.value);
+const isShowCostAlloc = computed(() => !isAdd.value && isAllSettle.value && isNeedCostAlloc.value);
+
 const billData = ref({
   id: undefined,
   bizTitle: "",
@@ -560,7 +574,7 @@ const isJianAn = computed(() => {
 });
 // 数据字典
 const { getDictList, loadDicts } = useDict(
-  [dictMapping.paymentType, dictMapping.dedType, dictMapping.payType],
+  [dictMapping.paymentType, dictMapping.dedType],
 );
 // 款项类型
 const paymentTypeOptions = computed(() => getDictList(dictMapping.paymentType));
@@ -723,7 +737,11 @@ const handleMainConSelect = async (data) => {
     await getConDedData(newData[0].id);
   }
 };
-
+const refreshConSumData = async () => {
+  if (!formData.value.conId) return;
+  await getConMainData(formData.value.conId, false); // 获取合同信息，只回填合同信息，不回填项目信息
+  await getConTotal(formData.value.conId);
+}
 // 获取主合同信息
 const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
@@ -788,6 +806,7 @@ const getConTotal = async (inputConId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
       typeList: [0, 1, 2, 3, 4, 7, 8, 10],
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -1013,7 +1032,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_SETTLE,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -1099,8 +1117,6 @@ const handleSave = async () => {
       ElMessage.error("请上传结算申报文件");
       return;
     }
-    await getConMainData(formData.value.conId, true);
-    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await contractSettleApi.saveSettle(params);
@@ -1131,6 +1147,16 @@ const handleSubmit = async () => {
     await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await contractSettleApi.saveSettle(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        settleId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await contractSettleApi.submitSettle(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");
@@ -1181,7 +1207,8 @@ const getConTypeList = async () => {
   try {
     const res = await conTypeApi.getConTypeList({ segIdList: [] });
     if (res.code === 200) {
-      conTypeOptions.value = res.data || [];
+      const list = res.data || [];
+      conTypeOptions.value = buildTree(list);
     }
   } catch (error) {
     console.error("获取合同分类失败:", error);

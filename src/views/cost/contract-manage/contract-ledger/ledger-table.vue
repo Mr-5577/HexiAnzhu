@@ -20,8 +20,8 @@
             <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
               :width="'220px'" />
           </el-form-item>
-          <el-form-item label="签署状态" prop="signStatus">
-            <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+          <el-form-item label="签约状态" prop="signStatus">
+            <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签约状态"
               :width="'220px'" />
           </el-form-item>
           <el-form-item label="创建日期" prop="time">
@@ -182,7 +182,7 @@ const columns: TableColumnItem[] = [
   { prop: "effectiveDate", label: "生效日期", minWidth: 100 },
   { prop: "expiryDate", label: "到期日期", minWidth: 100 },
   { slots: { default: "conStatus" }, label: "合同状态", minWidth: 90 },
-  { slots: { default: "signStatus" }, label: "签署状态", minWidth: 90 },
+  { slots: { default: "signStatus" }, label: "签约状态", minWidth: 90 },
   { prop: "agentName", label: "经办人", minWidth: 100 },
   { prop: "createName", label: "创建人", minWidth: 100 },
   { prop: "createDate", label: "创建时间", minWidth: 120 },
@@ -296,8 +296,6 @@ const handleBookDetail = (row: HConMain) => {
     path: "/con/contract-ledger/main",
     query: {
       conId: row.id,
-      projId: row.projId,
-      conName: row.conName,
       tab: "basic",
     },
   });

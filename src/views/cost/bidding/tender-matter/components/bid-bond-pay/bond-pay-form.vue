@@ -276,7 +276,6 @@ import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
@@ -294,7 +293,9 @@ import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import { formatNumberDisplay } from "@/utils/common.ts";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
 const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "bid-bond-pay-form" });
 
@@ -762,17 +763,6 @@ const getBillDetail = async () => {
       });
     }
   } catch (error) {}
-};
-
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-pay/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-pay/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 // 验证表单数据

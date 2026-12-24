@@ -1,7 +1,7 @@
 <!-- 新增 签证单 -->
 <template>
     <div class="visa-manage-bill-add-page">
-        <VisaManageForm mode="add" :entry-type="'crossContract'" />
+        <VisaManageForm mode="add" :entryType="'crossContract'" />
     </div>
 </template>
 <script setup lang="ts">

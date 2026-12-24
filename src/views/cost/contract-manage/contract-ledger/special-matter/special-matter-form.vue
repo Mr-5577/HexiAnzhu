@@ -14,7 +14,12 @@
 
         <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同信息</div>
+          <div class="section-title">
+            合同信息
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="updateConData">
+              刷新
+            </el-button>
+          </div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -100,6 +105,7 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -137,6 +143,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -264,9 +271,7 @@ const handleUploadSuccess = (file: any) => {
   tempFileList.value.push(file);
 };
 const openMainConDialog = () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  }
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -342,6 +347,7 @@ const getConTotal = async (inputConId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
       typeList: [0, 1, 3, 4, 7, 8, 10],
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -381,6 +387,11 @@ const getConTotal = async (inputConId) => {
     console.error("获取合同结算信息失败:", error);
   }
 };
+const updateConData = async () => {
+  if (!formData.value?.conId) return;
+  await getConMainData(formData.value.conId, false); // 获取合同信息，只回填合同信息，不回填项目信息
+  await getConTotal(formData.value.conId); // 查询合同累计数据
+}
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!specialId.value) return;
@@ -435,7 +446,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_TSSX,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -480,9 +490,6 @@ const handleSave = async () => {
   // 校验表单
   try {
     await formRef.value.validate();
-    // 更新合同信息
-    await getConMainData(formData.value.conId, true);
-    await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
     const res = await specialMatterApi.saveSpecial(params);
@@ -509,6 +516,16 @@ const handleSubmit = async () => {
     await getConTotal(formData.value.conId);
     submitLoading.value = true;
     const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await specialMatterApi.saveSpecial(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        specialId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await loadDetail();
+      }
+      return;
+    }
     const res = await specialMatterApi.submitSpecial(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

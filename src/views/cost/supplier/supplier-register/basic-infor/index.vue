@@ -8,7 +8,7 @@
             <el-form-item label="供应商类型" prop="supTypeId">
               <el-cascader v-model="formData.supTypeId" :disabled="isReadonly" :options="supplierTypeList"
                 :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
+                  expandTrigger: 'click',
                   emitPath: false,
                   checkStrictly: false,
                   value: 'id',

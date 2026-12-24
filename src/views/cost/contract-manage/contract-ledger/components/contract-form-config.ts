@@ -12,7 +12,6 @@ export const BOOL_OPTIONS = [
 
 /** 悬浮定位栏配置 */
 export const NAV_CARDS: NavCard[] = [
-  { id: "card-base", icon: "📋", label: "基础信息" },
   { id: "card-basic", icon: "📄", label: "基本信息" },
   { id: "card-contract", icon: "📑", label: "合同信息" },
   { id: "card-price", icon: "💰", label: "价款及税率" },

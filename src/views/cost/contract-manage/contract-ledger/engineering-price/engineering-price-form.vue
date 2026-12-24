@@ -14,7 +14,12 @@
 
         <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同信息</div>
+          <div class="section-title">
+            合同信息
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="updateConData">
+              刷新
+            </el-button>
+          </div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -40,9 +45,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="计价方式" prop="priceType">
-                <el-select v-model="formData.priceType" :disabled="true" placeholder="" style="width: 100%">
-                  <el-option v-for="item in PriceTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" :width="'100%'" :disabled="true"
+                  placeholder="" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -65,8 +69,8 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="申报金额" prop="applyAmt" required>
-                <el-input-number v-model="formData.applyAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入申报金额" :disabled="isReadonly" style="width: 100%" />
+                <el-input-number v-model="formData.applyAmt" :precision="2" :controls="false" placeholder="请输入申报金额"
+                  :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -171,11 +175,13 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-price-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import { PriceTypeEnum } from "@/constants/contract-manage/enums";
@@ -208,6 +214,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -298,23 +305,23 @@ const formRules: FormRules = {
     { required: true, message: "请输入申报金额", trigger: "change" },
     {
       validator: (_rule: any, value: any, callback: any) => {
+        // 空值交由 required 规则提示，这里只校验已填写的值
+        if (value === null || value === undefined || value === "") {
+          callback();
+          return;
+        }
         const amt = toBig(value);
         // 非法值兜底
         if (amt.isNaN() || !amt.isFinite()) {
           callback(new Error("申报金额格式不正确"));
           return;
         }
-        // // 不能小于 0，只能大于等于0
-        // if (amt.lt(0)) {
-        //   callback(new Error("申报金额不能小于0"));
-        //   return;
-        // }
-        // 必须大于 0
-        if (amt.lte(0)) {
-          callback(new Error("申报金额必须大于0"));
+        // 不能为 0，允许正数与负数（负数表示冲减）
+        if (amt.eq(0)) {
+          callback(new Error("申报金额不能为0"));
           return;
         }
-        // 不能大于合同金额（合同金额 > 0 时才校验，避免未选合同时误拦）
+        // 不能大于合同金额（负数冲减不受此限制；合同金额 > 0 时才校验，避免未选合同时误拦）
         const signAmt = toBig(formData.value.signAmt || 0);
         if (signAmt.gt(0) && amt.gt(signAmt)) {
           callback(new Error("申报金额不能大于合同金额"));
@@ -359,9 +366,7 @@ const handleUploadSuccess = (file: any) => {
 };
 
 const openMainConDialog = () => {
-  if (!userStore.isSuperAdmin) {
-    if (isDetail.value) return;
-  }
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -417,7 +422,10 @@ const getConMainData = async (inConId, isSelect = false) => {
     console.error("获取合同信息失败:", error);
   }
 };
-
+const updateConData = () => {
+  if (!formData.value.conId) return;
+  getConMainData(formData.value.conId, false);
+}
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!auditPriceId.value) return;
@@ -475,7 +483,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_GCHJ,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: loadDetail,
 });
@@ -543,9 +550,20 @@ const handleSubmit = async () => {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
+    // 更新合同信息
     await getConMainData(formData.value.conId, false)
     submitLoading.value = true;
     const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await engineeringPriceApi.saveAuditPrice(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        auditPriceId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        loadDetail();
+      }
+      return;
+    }
     const res = await engineeringPriceApi.submitAuditPrice(params);
     if (res.code === 200) {
       ElMessage.success("提交成功,已发起审批！");

@@ -98,6 +98,9 @@ import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api.ts";
+import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api.ts";
+import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api.ts";
 
 defineOptions({ name: "invoice-verification" });
 
@@ -130,6 +133,7 @@ const verifyDetailVisible = ref(false);
 const verifyData = ref({
   bizCode: undefined,
   invMid: undefined,
+  annexId: undefined,
 });
 
 // 是否有定位参数
@@ -159,11 +163,23 @@ const columns: TableColumnItem[] = [
   { prop: "itemName", label: "合同/事项名称", minWidth: 150, fixed: "left" },
   { prop: "itemNo", label: "合同/事项编号", width: 220, fixed: "left" },
   { prop: "invNo", label: "发票号", width: 200 },
-  { prop: "billNo", label: "付款单号", width: 200 },
+  { prop: "billNo", label: "请款单号", width: 200 },
   { prop: "invStatusName", label: "发票状态", width: 100 },
   { prop: "isValid", label: "查验状态", width: 100, formatter: (val) => val ? "查验成功" : "查验失败" },
   { prop: "isRepeatName", label: "是否重复", width: 90 },
-  { prop: "validateMsg", label: "查验描述", width: 150 },
+  {
+    prop: "validateMsg", label: "查验描述", width: 150,
+    formatter: (value, row) => {
+      const { isValid, badStatus } = row;
+      const isBad = Number(badStatus) === 1;
+      // 查验成功：不看描述原值，仅由 badStatus 决定（0-正常 1-购方主体不一致）
+      if (isValid) {
+        return isBad ? "正常，购方主体不一致" : "正常";
+      }
+      // 查验失败：显示描述原值，badStatus=1 时拼接提示
+      return isBad ? (value ? `${value}，购方主体不一致` : "购方主体不一致") : (value || "");
+    }
+  },
   { prop: "invDate", label: "开票日期", width: 120 },
   { prop: "invcAmt", label: "发票总金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
   { prop: "notTaxAmt", label: "不含税金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
@@ -349,6 +365,7 @@ const verifyDetail = (row: any) => {
   verifyData.value = {
     invMid: row.invId,
     bizCode: row.srcType,
+    annexId: row.annexId,
   }
   verifyDetailVisible.value = true;
 };
@@ -413,18 +430,38 @@ const invoiceInspect = async (row: any) => {
     loadingNotify = null
     if (result.code === 200 && result.data) {
       const { finalData, recognizeData, checkData } = result.data;
-      const params = {
-        conInvId: row.invId, //  合同发票主表ID
-        nconInvId: row.invId, // 非合同发票主表ID
-        finalData: finalData, // 查验结果
-        recognizeData: recognizeData, // 识别结果
-        checkData: checkData, // 校验结果
-      }
-      // 再保存
-      const saveRes = await invoiceManageApi.editInvoice(params)
-      if (saveRes.code === 200) {
-        ElMessage.success('查验成功，发票查验结果已保存')
-        getDataList()
+      // 查验的发票结果 InvoiceValidate=1 表示真发票
+      if (finalData?.InvoiceValidate === 1) {
+        const { srcType, invId, bizType, billId, bizId } = row
+        const params = {
+          conInvId: srcType === 'CON' ? invId : undefined, //  合同发票主表ID
+          nconInvId: srcType !== 'CON' ? invId : undefined, // 非合同发票主表ID
+          finalData: finalData, // 查验结果
+          recognizeData: recognizeData, // 识别结果
+          checkData: checkData, // 校验结果
+        }
+        // 发票查验保存
+        const saveRes = await invoiceManageApi.editInvoice(params)
+        if (saveRes.code === 200) {
+          ElMessage.success('查验成功，发票查验结果已保存，正在更新OA数据...');
+          // 更新OA数据
+          let saveFlowRes;
+          switch (bizType) {
+            case 'CON_PAY':
+              saveFlowRes = await paymentRequestApi.saveConPayFlow({ billId: billId, allowEdit: true });
+              break;
+            case 'NCON_CST':
+              saveFlowRes = await cstPaymentApi.saveNconCstPaymentFlow({ id: bizId, allowEdit: true, });
+              break;
+            case 'NCON_FEE':
+              saveFlowRes = await feePaymentApi.saveNconFeePaymentFlow({ id: bizId, allowEdit: true, });
+              break;
+          }
+          if (saveFlowRes?.code === 200) {
+            ElMessage.success("OA数据更新成功");
+          }
+          getDataList()
+        }
       }
     } else {
       ElMessage.warning(result.message || "查验失败");

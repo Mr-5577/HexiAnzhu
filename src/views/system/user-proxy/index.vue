@@ -199,9 +199,10 @@ const handleDelete = async ({ id }) => {
     });
 };
 // 点击数量列：打开账号代理列表
-const handleCellEventClick = (data) => {
-    if (!data?.id) return;
-    currentEditId.value = data.id;
+const handleCellEventClick = (row) => {
+    if (!row.billCount) return;
+    if (!row?.id) return;
+    currentEditId.value = row.id;
     accountProxyDialogVisible.value = true;
 }
 onMounted(async () => {

@@ -121,6 +121,7 @@ import { confirmAction } from "@/utils/confirm-action";
 import { dateUtil } from "@/utils/date-util.ts";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import BaseUpload from "@/components/base/base-upload.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
@@ -160,6 +161,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
@@ -342,6 +344,7 @@ const getConTotal = async (inputConId) => {
         const res = await cumulativeDataApi.getAccumData({
             conId: inputConId,
             typeList: [0, 2,],
+            excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
         });
         if (res.code === 200 && res.data) {
             const list = res.data || [];
@@ -460,6 +463,16 @@ const handleSubmit = async () => {
         await formRef.value.validate();
         submitLoading.value = true;
         const params = buildParams();
+        if (skipOaSubmit.value) {
+            const saveRes = await contractVoidApi.saveVoid(params);
+            if (saveRes.code === 200 && saveRes.data) {
+                formData.value.id = saveRes.data;
+                refundId.value = saveRes.data;
+                ElMessage.success("保存成功（测试环境不提交OA）");
+                loadDetail();
+            }
+            return;
+        }
         const res = await contractVoidApi.submitVoid(params);
         if (res.code === 200) {
             ElMessage.success("提交成功,已发起审批！");

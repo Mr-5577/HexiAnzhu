@@ -106,7 +106,7 @@ const props = withDefaults(defineProps<Props>(), {
   status: 0,
   disabled: false,
   cascaderProps: () => ({
-    expandTrigger: "hover",
+    expandTrigger: "click",
     emitPath: false,
     checkStrictly: false,
     value: "orgId",

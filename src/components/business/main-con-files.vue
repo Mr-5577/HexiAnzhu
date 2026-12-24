@@ -18,7 +18,7 @@ import { ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
 import { commonApi } from "@/api/cost/common-api";
-import { buildFileUrl } from "@/utils/file-path-util";
+import { buildFileUrl, buildPreviewUrl, isOnlinePreview } from "@/utils/file-path-util";
 
 defineOptions({ name: "MainConFiles" });
 
@@ -64,27 +64,38 @@ const getMainConFile = async (conId?: number) => {
     }
 };
 
+// 打开附件地址：office/图片等走在线预览，其余直接打开（路径可为本地相对路径或外链完整 URL）
+const openAnnexUrl = (annexPathOrUrl?: string) => {
+    if (!annexPathOrUrl) {
+        ElMessage.warning("文件路径不存在，无法预览");
+        return;
+    }
+    const url = isOnlinePreview(annexPathOrUrl) ? buildPreviewUrl(annexPathOrUrl) : buildFileUrl(annexPathOrUrl);
+    if (!url) {
+        ElMessage.warning("文件路径不存在，无法预览");
+        return;
+    }
+    window.open(url, "_blank", "noopener");
+};
+
 // 查看文件
 const handleView = async (file: any) => {
     if (file.annexUrl) {
-        window.open(file.annexUrl, "_blank");
+        openAnnexUrl(file.annexUrl);
         return;
     }
     if (file.annexId) {
-        try {
-            const res = await commonApi.getFileList({ annexId: file.annexId });
-            if (res.code === 200 && res.data?.length) {
-                const target = res.data[0];
-                if (target?.annexPath) {
-                    window.open(buildFileUrl(target.annexPath), "_blank");
-                } else {
-                    ElMessage.error("无法获取附件地址");
-                }
-            } else {
+        const res = await commonApi.getFileList({ annexId: file.annexId });
+        if (res.code === 200 && res.data?.length) {
+            const annexFile = res.data[0];
+            const annexPath = annexFile?.annexPath || annexFile?.annexUrl;
+            if (!annexPath) {
                 ElMessage.error("附件不存在");
+                return;
             }
-        } catch (error) {
-            console.error("预览失败:", error);
+            openAnnexUrl(annexPath);
+        } else {
+            ElMessage.error("附件不存在");
         }
     }
 };

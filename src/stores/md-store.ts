@@ -96,12 +96,10 @@ export const useMDStore = defineStore("md-store", () => {
 
   /**
    * 获取合同分类（对外方法）
+   * @params segIds: number[] 业务板块ID列表
    * @returns 合同分类树
    */
   const getConTypeTree = async (segIds?: number[]) => {
-    // if (conTypeOptions.value.length >0) {
-    //   return conTypeOptions.value
-    // }
     try {
       const res = await conTypeApi.getConTypeList({ segIdList: segIds || [] });
       if (res.code === 200) {

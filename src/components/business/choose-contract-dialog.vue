@@ -29,8 +29,8 @@
               <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
                 placeholder="请选择合同类型" :width="'210px'" />
             </el-form-item>
-            <!-- <el-form-item label="签署状态" prop="signStatus">
-              <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签署状态"
+            <!-- <el-form-item label="签约状态" prop="signStatus">
+              <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签约状态"
                 :width="'210px'" />
             </el-form-item> -->
             <el-form-item label="创建日期" prop="time">
@@ -53,7 +53,7 @@
 
       <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :height="'400px'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
-        :current-page="currentPage" :selectionMode="props.selectionMode" @pagination-change="handlePaginationChange"
+        :current-page="currentPage" @pagination-change="handlePaginationChange"
         @selection-change="handleSelectionChange">
         <template #conProperty="{ row }">
           {{ getLabel(ConPropertyEnum, row.conProperty) }}

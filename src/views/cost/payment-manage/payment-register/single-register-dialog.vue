@@ -19,23 +19,12 @@
             {{ formData.registrarDate || "-" }}
           </span>
         </div>
-        <!-- <div class="info-item">
-          <span class="info-label">修改人：</span>
-          <span class="info-value">{{ formData.modifier || "-" }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">修改日期：</span>
-          <span class="info-value">
-            {{ formData.modifyDate || "-" }}
-          </span>
-        </div> -->
       </div>
 
       <div class="title">款项明细</div>
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="0">
-        <editable-table ref="tableRef" :row-key="'uuid'" :height="'400px'" v-model="tableData" :columns="tableColumns"
-          :pagination="false" :highlight-current-row="false" :show-summary="false" :compactEmpty="true" :editable="true"
-          @selection-change="handleSelectionChange">
+        <vxe-editable-table ref="tableRef" v-model="tableData" :row-key="'uuid'" :columns="tableColumns"
+          :pagination="false" :height="'400px'" @selection-change="handleSelectionChange">
           <!-- 回单照片列自定义渲染 -->
           <template #receiptPhotos="{ row }">
             <div class="photo-list">
@@ -66,7 +55,7 @@
               </el-button>
             </div>
           </template>
-        </editable-table>
+        </vxe-editable-table>
       </el-form>
       <!-- 放在表格外面的上传组件（隐藏） -->
       <Teleport to="body">
@@ -88,8 +77,7 @@
 import { ref, computed, watch, nextTick } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { ElImageViewer } from "element-plus";
-import EditableTable from "@/components/base/editable-table.vue";
-import { EditableColumn } from "@/components/base/editable-table.vue";
+import { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { dateUtil } from "@/utils/date-util";
@@ -122,7 +110,9 @@ const mdStore = useMDStore();
 const dialogVisible = ref(props.modelValue);
 const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
-const selectedRows = ref([]);
+// 勾选状态只存 uuid：行数据统一从 tableData 现取，
+// 避免表格数据被整体替换（上传/清空照片）后持有过期行对象
+const selectedUuids = ref<string[]>([]);
 const tempFileList = ref([]);
 const hiddenUploadRef = ref();
 const currentUploadRow = ref(null);
@@ -149,8 +139,6 @@ const payTypeOptions = computed(() => {
 const formData = ref({
   registrar: "",
   registrarDate: "",
-  modifier: "",
-  modifyDate: "",
 });
 
 // 表格数据
@@ -158,108 +146,60 @@ const tableData = ref([]);
 
 // 表格列配置
 const tableColumns = computed<EditableColumn[]>(() => [
-  { type: "selection", width: 50, fixed: "left" },
+  { type: "checkbox", width: 50, fixed: "left" },
   { prop: "finaSubDesc", label: "款项类型/事项", editable: false, width: 120 },
   { prop: "finaOrgName", label: "所属组织", editable: false, width: 100 },
   { prop: "finaSubName", label: "科目名称", editable: false, width: 140 },
+  { prop: "pmBankName", label: "收款方开户行", editable: false, width: 120 },
+  { prop: "pmAccountName", label: "收款方账户名", editable: false, width: 120 },
+  { prop: "pmBankAccount", label: "收款方账号", editable: false, width: 140 },
   {
-    prop: "pmBankName",
-    label: "收款方开户行",
-    editable: false,
-    width: 120,
-  },
-  {
-    prop: "pmAccountName",
-    label: "收款方账户名",
-    editable: false,
-    width: 120,
-  },
-  {
-    prop: "pmBankAccount",
-    label: "收款方账号",
-    editable: false,
-    width: 140,
-  },
-  {
-    prop: "payWayId",
-    label: "支付方式",
-    editable: true,
-    editType: "select",
-    width: 130,
-    showOverflowTooltip: false,
-    optionLabelField: "dicLabel",
-    optionValueField: "id",
-    options: payTypeOptions.value || [],
+    prop: "payWayId", label: "支付方式", editable: true, editType: "select", width: 110,
+    optionLabelField: "dicLabel", optionValueField: "id", options: payTypeOptions.value || [],
+    editRules: [
+      { field: "payWayId", required: true, message: "请选择支付方式", },
+    ],
   },
   { prop: "finaSubAmt", label: "请款金额", editable: false, width: 100 },
   { prop: "unpaidAmt", label: "未付金额", editable: false, width: 100 },
   {
-    prop: "payAmt",
-    label: "支付金额",
-    editable: true,
-    editType: "number",
-    width: 120,
+    prop: "payAmt", label: "支付金额", editable: true, editType: "number", min: 0, width: 120,
+    editRules: [
+      { field: "payAmt", required: true, message: "请输入金额", },
+    ],
   },
   {
-    prop: "payDate",
-    label: "支付日期",
-    editable: true,
-    editType: "date",
-    width: 160,
+    prop: "payDate", label: "支付日期", editable: true, editType: "date", width: 160,
+    editRules: [
+      { field: "payDate", required: true, message: "请选择支付日期", },
+    ],
   },
+  { prop: "payDesc", label: "备注", editable: true, editType: "input", width: 150 },
   {
-    prop: "payDesc",
-    label: "备注",
-    editable: true,
-    editType: "input",
-    width: 150,
+    prop: "payCompId", label: "支付公司", editable: true, editType: "select", width: 140,
+    optionLabelField: "compName", optionValueField: "id", options: payComOptions.value || [],
+    editRules: [
+      { field: "payCompId", required: true, message: "请选择支付公司", },
+    ],
   },
-  {
-    prop: "payCompId",
-    label: "支付公司",
-    editable: true,
-    editType: "select",
-    width: 140,
-    showOverflowTooltip: false,
-    optionLabelField: "compName",
-    optionValueField: "id",
-    options: payComOptions.value || [],
-  },
-  {
-    prop: "bankAccount",
-    label: "支付账号",
-    editable: true,
-    editType: "input",
-    width: 150,
-  },
-
-  {
-    prop: "bankReceipt",
-    label: "银行回单号",
-    editable: true,
-    editType: "input",
-    width: 140,
-  },
-  {
-    label: "回单照片",
-    editable: false,
-    width: 160,
-    slot: "receiptPhotos",
-  },
-  {
-    label: "操作",
-    width: 180,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "bankAccount", label: "支付账号", editable: true, editType: "input", width: 150 },
+  { prop: "bankReceipt", label: "银行回单号", editable: true, editType: "input", width: 140 },
+  { label: "回单照片", editable: false, width: 160, slots: { default: "receiptPhotos" }, },
+  { label: "操作", width: 180, slots: { default: "actions" }, editable: false, fixed: "right", },
 ]);
 
 // 表单校验规则
 const formRules: FormRules = {};
 
-// 处理选择变更
+// 处理选择变更（只记录 uuid，不回存行对象）
 const handleSelectionChange = (rows: any[]) => {
-  selectedRows.value = rows;
+  selectedUuids.value = rows.map((row) => row.uuid);
+};
+
+// 取当前选中的行：始终从最新的 tableData 反查，保证拿到的是最新行对象
+const getSelectedRows = () => {
+  const uuidSet = new Set(selectedUuids.value);
+  return tableData.value.filter((row) => uuidSet.has(row.uuid));
 };
 
 // 获取显示的照片（最多显示3张）
@@ -291,16 +231,6 @@ const handleSwitch = (index: number) => {
   previewIndex.value = index;
 };
 
-// 更新行数据
-const updateRow = (rowIndex: number, data: any) => {
-  // Object.assign(tableData.value[rowIndex], data);
-  // tableData.value = [...tableData.value];
-  const row = tableData.value[rowIndex];
-  Object.keys(data).forEach((key) => {
-    row[key] = data[key];
-  });
-};
-
 // 打开上传对话框
 const openUploadForRow = (row: any) => {
   currentUploadRow.value = row;
@@ -316,14 +246,6 @@ const handleUploadSuccess = (file: any) => {
   console.log("上传组件的成功回调", file);
   tempFileList.value = [file];
   if (currentUploadRow.value) {
-    const currIndex = tableData.value.findIndex(
-      (item) => item.id === currentUploadRow.value.id,
-    );
-
-    if (currIndex === -1) {
-      currentUploadRow.value = null;
-      return;
-    }
 
     const photoItem = {
       id: file.id || Date.now(),
@@ -334,11 +256,14 @@ const handleUploadSuccess = (file: any) => {
       annexPath: file.annexPath || file.url,
     };
 
-    const currentPhotos = tableData.value[currIndex].receiptPhotos || [];
-
-    updateRow(currIndex, {
-      // receiptPhotos: [...currentPhotos, photoItem], // 多张照片
-      receiptPhotos: [photoItem], // 一张照片
+    tableData.value = tableData.value.map((item, index) => {
+      if (item.uuid === currentUploadRow.value.uuid) {
+        return {
+          ...item,
+          receiptPhotos: [photoItem], // 一张照片
+        };
+      }
+      return item;
     });
 
     // ElMessage.success("照片上传成功");
@@ -348,19 +273,21 @@ const handleUploadSuccess = (file: any) => {
 
 // 清空照片
 const clearPhotos = (row: any) => {
-  const currIndex = tableData.value.findIndex((item) => item.id === row.id);
-
-  if (currIndex !== -1) {
-    updateRow(currIndex, {
-      receiptPhotos: [],
-    });
-    ElMessage.success("已清空照片");
-  }
+  console.log("清空照片", row, tableData.value);
+  tableData.value = tableData.value.map((item, index) => {
+    if (item.uuid === row.uuid) {
+      return {
+        ...item,
+        receiptPhotos: [],
+      };
+    }
+    return item;
+  });
 };
 
-// 构建参数
-const buildParams = () => {
-  const submitList = selectedRows.value.map((item) => {
+// 构建参数（rows 为当前选中的最新行）
+const buildParams = (rows: any[]) => {
+  const submitList = rows.map((item) => {
     const { receiptPhotos, uuid, ...rest } = item;
     return {
       ...rest,
@@ -386,13 +313,16 @@ const handleSubmit = async () => {
       return;
     }
 
-    if (selectedRows.value.length === 0) {
+    // 选中行统一从最新的 tableData 反查，避免拿到过期行对象
+    const selectedTableRows = getSelectedRows();
+
+    if (selectedTableRows.length === 0) {
       ElMessage.warning("请至少选择一条款项明细");
       submitLoading.value = false;
       return;
     }
 
-    const invalidRows = selectedRows.value.filter((row) => {
+    const invalidRows = selectedTableRows.filter((row) => {
       if (!row.payDate) {
         ElMessage.warning(`请选择支付日期`);
         return true;
@@ -406,7 +336,7 @@ const handleSubmit = async () => {
         return true;
       }
       if (row.payAmt > row.unpaidAmt) {
-        ElMessage.warning(`本次支付金额不能超过未付金额`);
+        ElMessage.warning(`支付金额不能超过未付金额`);
         return true;
       }
       if (!row.payCompId) {
@@ -421,8 +351,8 @@ const handleSubmit = async () => {
       return;
     }
 
-    const paramList = buildParams();
-    console.log("提交数据:", buildParams());
+    const paramList = buildParams(selectedTableRows);
+    console.log("提交数据:", paramList);
     const res = await payRegisterApi.savePayRegister(paramList);
     if (res.code === 200) {
       ElMessage.success("登记成功");
@@ -477,10 +407,12 @@ const getDetailList = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       tableData.value = list.map((item) => {
-        // 计算未付金额 = 请款金额 - 已付金额
-        const finaSubAmt = Number(item.finaSubAmt || 0);
-        const regPayAmtSum = Number(item.regPayAmtSum || 0);
-        const unpaidAmt = roundToTwo(finaSubAmt - regPayAmtSum)
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
+        // 本地仅做兜底，避免前端各自拼公式导致与台账/报表口径不一致
+        const unpaidAmt = roundToTwo(
+          item.unpaidAmt ??
+          (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
+        )
         return {
           ...item,
           uuid: uuidv4(),
@@ -591,8 +523,8 @@ watch(dialogVisible, (val) => {
     }
 
     .photo-item {
-      width: 40px;
-      height: 40px;
+      width: 30px;
+      height: 30px;
       display: block;
     }
   }

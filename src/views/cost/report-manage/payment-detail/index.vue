@@ -12,7 +12,7 @@
                     </el-form-item>
                     <el-form-item label="项目名称" prop="projIds">
                         <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
-                            :seg-ids="projLinkSegId" />
+                            :seg-ids="linkSegId" />
                     </el-form-item>
                     <el-form-item label="请款日期" prop="applyDate">
                         <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
@@ -36,23 +36,33 @@
                         <BaseEnumCascader v-model="queryParams.finaOrgId" :options="orgOptions" value-key="id"
                             label-key="orgName" expand-trigger="hover" placeholder="请选择组织" :width="220" />
                     </el-form-item>
-                    <el-form-item label="科目名称" prop="finaSubId">
-                        <BaseEnumCascader v-model="queryParams.finaSubId" :options="subjectOptions" value-key="id"
-                            label-key="subName" expand-trigger="hover" placeholder="请选择科目" :width="220" />
+                    <el-form-item label="费用科目" prop="finaSubIds">
+                        <FinaSubjectCascader v-model="queryParams.finaSubIds" :seg-id="linkSegId" :multiple="true"
+                            :width="'220px'" />
                     </el-form-item>
                     <el-form-item label="审批状态" prop="wfStatus">
                         <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple
                             placeholder="请选择审批状态" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="入账状态" prop="isLocked">
+                        <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
+                            <el-option label="已入账" :value="true" />
+                            <el-option label="未入账" :value="false" />
+                        </el-select>
                     </el-form-item>
                     <el-form-item label="归档日期" prop="archDate">
                         <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
                 </el-form>
             </template>
             <template #actions>
-                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方" width="636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、收款方(账户名/开户行)、摘要" width="636px" />
                 <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
                     <el-icon>
                         <Search />
@@ -65,13 +75,21 @@
                     </el-icon>
                     重置
                 </el-button>
-                <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
+                <el-dropdown @command="doExport"
                     :disabled="!menuStore.hasExactPermission(PERMISSIONS.PAY_DETAIL_EXPORT)">
-                    <el-icon>
-                        <Download />
-                    </el-icon>
-                    导出
-                </el-button>
+                    <el-button type="primary" plain :loading="exportLoading">
+                        导出
+                        <el-icon class="export-caret">
+                            <ArrowDown />
+                        </el-icon>
+                    </el-button>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item command="full">全部导出</el-dropdown-item>
+                            <el-dropdown-item command="simple">简易导出</el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
             </template>
         </BaseSearchCard>
 
@@ -86,6 +104,10 @@
                     <el-tag size="small" :type="getEnumType(reportStatusEnum, row?.status || 0)">
                         {{ getEnumLabel(reportStatusEnum, row?.status || 0) }}
                     </el-tag>
+                </template>
+                <!-- 请款单号：冲销流水行（rowType=OFFSET）单号前缀 PAY_OFFSET- 可识别，点击跳冲销单详情 -->
+                <template #reqNo="{ row }">
+                    <span>{{ row?.reqNo }}</span>
                 </template>
             </vxe-editable-table>
         </div>
@@ -113,6 +135,9 @@ import { reportStatusEnum } from "../utils/common";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import BaseInput from "@/components/base/base-input.vue";
 import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
+import { ManageTypeEnum } from "@/constants/contract-manage/enums";
+import { INITIAL_DATE } from "@/utils/date-util";
 
 defineOptions({ name: "payment-detail" });
 
@@ -131,13 +156,15 @@ const queryParams = ref({
     conId: undefined,
     bizType: undefined,
     billId: undefined,
-    finaSubId: undefined,
+    finaSubIds: [] as number[],
+    isLocked: undefined,
+    manageType: undefined,
     keyWord: undefined,
     wfStatus: [40],
     archDate: [],
 });
 // 选择“全部” → 查询地产板块（orgId=2）的项目
-const projLinkSegId = computed<number>(() => {
+const linkSegId = computed<number>(() => {
     if (!queryParams.value.segId) return undefined;
     if (queryParams.value.segId === 9999) return 2;
     return queryParams.value.segId;
@@ -147,7 +174,6 @@ const projLinkSegId = computed<number>(() => {
 const segOptions = ref([]);
 const companyOptions = ref([]);
 const orgOptions = ref([]);
-const subjectOptions = ref([]);
 
 // 保存初始查询参数快照（不包含 conId）
 const initialFilters = ref<any>({});
@@ -163,7 +189,6 @@ const reportEnum = computed(() => {
     return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
 
-
 const tableLoading = ref(false);
 const tableData = ref([]);
 const currentPage = ref(1);
@@ -177,6 +202,7 @@ const columns: TableColumnItem[] = [
     {
         prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
         clickable: true, // 点击单元格触发 onClick 事件
+        slots: { default: "reqNo" },
         onClick: (data) => {
             handleViewPayDetail(data)
         },
@@ -184,7 +210,7 @@ const columns: TableColumnItem[] = [
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     {
-        prop: "reqAmt", label: "请款金额", width: 130, formatter: (v) => formatThousandWithPlaces(v),
+        prop: "finaSubAmt", label: "请款金额", width: 130, formatter: (v) => formatThousandWithPlaces(v),
         headerTip: {
             icon: "QuestionFilled",
             content: "请款单据实际请款金额",
@@ -202,7 +228,7 @@ const columns: TableColumnItem[] = [
         },
     },
     { prop: "lastPayDate", label: "支付日期", width: 100 },
-    { prop: "reqDesc", label: "摘要", width: 200 },
+    { prop: "finaSubDesc", label: "摘要", width: 200 },
     { prop: "applyUser", label: "申请人", width: 90 },
     { prop: "compName", label: "费用所属公司", width: 150 },
     { prop: "finaOrgName", label: "费用所属组织", width: 130 },
@@ -224,7 +250,7 @@ const paginatedData = computed(() => {
 });
 
 const buildParams = () => {
-    const { applyDate, payDate, archDate, segId, ...rest } = queryParams.value;
+    const { applyDate, payDate, archDate, segId, finaSubIds, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -237,6 +263,7 @@ const buildParams = () => {
     const params = {
         ...rest,
         segIds: segIdList,
+        finaSubIds: finaSubIds?.length ? finaSubIds : undefined,
         reqDateStart: applyDate?.[0],
         reqDateEnd: applyDate?.[1],
         payDateStart: payDate?.[0],
@@ -307,11 +334,13 @@ const handlePaginationChange = (params: any) => {
     pageSize.value = params.pageSize;
 };
 
-const handleExport = async () => {
+// 导出
+const doExport = async (mode: 'full' | 'simple') => {
+    if (exportLoading.value) return;
     try {
         exportLoading.value = true;
         const params = buildParams();
-        const fileBlob = await reportManageApi.exportReportSub({ ...params, isExport: true });
+        const fileBlob = await reportManageApi.exportReportSub({ ...params, isExport: true, exportMode: mode });
         if (!fileBlob || fileBlob.size === 0) {
             ElMessage.warning("导出文件为空，请检查数据");
         } else {
@@ -328,6 +357,17 @@ const handleExport = async () => {
 // 查看请款详情
 const handleViewPayDetail = (row: any) => {
     if (!row) return;
+    // 冲销流水行：跳转请款冲销单详情
+    if (row.rowType === 'OFFSET') {
+        if (!row.offsetId) return;
+        router.push({
+            path: "/pay/pay-offset/detail",
+            query: {
+                offsetId: row.offsetId, // 请款冲销ID
+            },
+        });
+        return;
+    }
     const { bizType, bizId, projId } = row;
     if (!bizType || !bizId) return;
     switch (bizType) {
@@ -364,22 +404,6 @@ const handleViewPayDetail = (row: any) => {
     }
 }
 
-// 项目数据
-
-// 获取业务板块下的费用科目
-const getFinaSubjectListBySegId = async (segId: number) => {
-    if (!segId) return;
-    try {
-        const res = await dictionaryApi.getFinaSubjectList({ segId: segId });
-        if (res.code === 200) {
-            const list = res.data || [];
-            const subTreeData: any = buildTree(list);
-            subjectOptions.value = subTreeData || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
 const getSegOptions = async () => {
     try {
         const res = await dictionaryApi.getsegmentList({ isAuth: true });
@@ -424,12 +448,9 @@ const changeSeg = async (val: number) => {
             await getCompanyList(2);
             // 加载地产板块的费用组织
             await getFinaOrgListBySegId(2);
-            // 加载地产板块的费用科目
-            await getFinaSubjectListBySegId(2);
         } else {
             await getCompanyList(val);
             await getFinaOrgListBySegId(val);
-            await getFinaSubjectListBySegId(val);
         }
     }
 };
@@ -466,19 +487,52 @@ const initQueryParams = () => {
             const routeData = JSON.parse(route.query.data as string);
             console.log("解析路由参数成功", routeData);
             if (routeData) {
-                queryParams.value.wfStatus = []
-                queryParams.value.segId = routeData.segId;
-                queryParams.value.projIds = [routeData.projId];
-                queryParams.value.conId = routeData?.conId;
-                queryParams.value.bizType = routeData?.bizType;
-                queryParams.value.billId = routeData?.billId;
-                queryParams.value.finaSubId = routeData?.subId;
-
-                if (routeData?.payDate) {
-                    // 这里处理是财务成本支付分析页面点击支付金额跳转过来
-                    queryParams.value.payDate = ['2000-01-01', routeData.payDate]
-                    const wfStatus = Number(routeData.wfStatus);
-                    queryParams.value.wfStatus = [wfStatus]
+                // 按 source 走各自分支解析
+                switch (routeData.source) {
+                    case "paymentOverview":
+                        // 来源1：请款执行概览（payment-overview）——定位到某个请款单
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.bizType = routeData?.bizType;
+                        queryParams.value.billId = routeData?.billId;
+                        break;
+                    case "contractOverview":
+                        // 来源2：合同执行概览（contract-overview）——定位到某个合同的请款
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.conId = routeData?.conId;
+                        break;
+                    case "targetPayAnalysis":
+                        // 来源3：财务成本支付对比分析报表（finance-target-pay-analysis）
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.finaSubIds = routeData?.subId ? [routeData.subId] : [];
+                        queryParams.value.payDate = [INITIAL_DATE, routeData.payDate];
+                        queryParams.value.wfStatus = [Number(routeData.wfStatus)];
+                        queryParams.value.manageType = Number(routeData.manageType);
+                        break;
+                    case "financePaymentPeriod":
+                        // 来源4：财务支付分析-期间维度（finance-payment-period）
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projIds || [];
+                        queryParams.value.finaSubIds = routeData.subIds || [];
+                        queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        queryParams.value.manageType = Number(routeData.manageType);
+                        break;
+                    case "financePaymentProject":
+                        // 来源5：财务支付分析-项目维度（finance-payment-project）
+                        queryParams.value.wfStatus = [];
+                        queryParams.value.segId = routeData.segId;
+                        queryParams.value.projIds = routeData.projId ? [routeData.projId] : [];
+                        queryParams.value.finaSubIds = routeData.subIds || [];
+                        queryParams.value.payDate = [routeData.payDateStart, routeData.payDateEnd];
+                        queryParams.value.manageType = Number(routeData.manageType);
+                        break;
+                    default:
+                        break;
                 }
                 // 根据路由参数设置默认板块
                 const segId = routeData.segId == 9999 ? 2 : routeData.segId;
@@ -486,8 +540,6 @@ const initQueryParams = () => {
                 getCompanyList(segId);
                 // 加载板块下的费用组织
                 getFinaOrgListBySegId(segId);
-                // 加载板块下的费用科目
-                getFinaSubjectListBySegId(segId);
             }
         } catch (error) {
             console.error("解析路由参数失败，使用默认值", error);

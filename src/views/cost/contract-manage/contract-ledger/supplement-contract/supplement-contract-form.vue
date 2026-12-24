@@ -16,6 +16,11 @@
 
         <!-- ====== 卡片2：主合同信息 ====== -->
         <FormCard id="card-main" icon="📄" title="主合同信息" v-model:collapsed="collapsedCards.main">
+          <template #header-action>
+            <el-button type="primary" plain size="small" @click.stop="refreshMainConData">
+              刷新
+            </el-button>
+          </template>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="主合同名称" prop="mainConId">
@@ -106,6 +111,14 @@
                   style="width: 100%">
                   <el-option v-for="item in buildingOptions" :key="item.id" :label="item.bldName" :value="item.id" />
                 </SelectWithAll>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="24">
+              <el-form-item label="支付条件" prop="payCondition">
+                <el-input v-model="formData.payCondition" :disabled="isDetail" type="textarea" :rows="3"
+                  maxlength="8000" show-word-limit placeholder="请输入支付条件" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -205,8 +218,8 @@
           </DetailTableCard>
         </FormCard>
 
-        <!-- ====== 卡片：印花税信息（纯展示，由后端带出） ====== -->
-        <StampTaxCard :data="formData" v-model:collapsed="collapsedCards.stamptax" />
+        <!-- ====== 卡片：印花税信息 ====== -->
+        <StampTaxCard :data="stampListData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片6：明细事项 ====== -->
         <FormCard id="card-process" v-show="showProcess" icon="📊" title="事项明细"
@@ -243,9 +256,9 @@
           </el-form-item>
         </FormCard>
       </el-form>
-      <!-- 成本分摊  :visible="!isAdd && isJianAn" -->
+      <!-- 成本分摊：合同分类允许成本分摊(isNeedCost) 且 非新增 时显示 -->
       <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_ADD)" style="margin-top: 15px;"
-        :visible="!isAdd && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
+        :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
         :bizType="'CON_ADD'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
 
@@ -300,6 +313,7 @@ import { roleApi } from "@/api/system/role-api.ts";
 
 // 组合式函数 / 状态仓库
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { useMDStore } from "@/stores/md-store.ts";
 import { useTagsStore } from "@/stores/tags-store";
 import { loadOptions } from "@/composables/use-options-loader.ts";
@@ -319,7 +333,9 @@ import ChooseChangeDialog from "@/components/business/choose-cost-change-dialog.
 import { NAV_CARDS, createPriceColumns, createProcessColumns } from "./supplement-contract-config.ts";
 import { bankCardRule, moneyRule, optionalInputRule, phoneRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate.ts";
 import { normalizeCode } from "@/utils/common.ts";
+import { isNeedCostByConType } from "@/composables/use-contract.ts";
 import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
+import SummaryBar from "@/components/business/summary-bar.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
@@ -355,6 +371,7 @@ const conAddId = ref<number | undefined>(props.addId);
 // ===================== 路由 / 状态仓库 =====================
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
 const mdStore = useMDStore();
 const tagsStore = useTagsStore();
 
@@ -451,6 +468,14 @@ const isJianAn = computed(() => {
   return code != null && normalizeCode(code) === normalizeCode(JIAN_AN_CODE);
 });
 
+// 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+const isNeedCostAlloc = computed(() =>
+  isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+);
+
+// 成本分摊卡片显示条件：非新增 且 合同分类允许成本分摊
+const isShowCostAlloc = computed(() => !isAdd.value && isNeedCostAlloc.value);
+
 // 悬浮定位栏已封装为 FloatNav 组件，内部自管 IntersectionObserver
 const { collapsedCards, toggleCard, formatMoney } = useFormLayout(NAV_CARDS);
 
@@ -491,6 +516,7 @@ const initFormData = () => ({
   bankName: "",
   accountName: "",
   bankAccount: "",
+  payCondition: "", // 支付条件（存 conAddExt，非必填）
   remark: "", // 备注
   userName: userStore.userInfo?.empName,
   createDate: dateUtil().format("YYYY-MM-DD"),
@@ -504,13 +530,6 @@ const initFormData = () => ({
   mainBldIds: [],
   mainBldNames: "",
   mainCompanyName: "",
-  // ===== 印花税信息（纯展示）=====
-  stampSubId: null,
-  stampSubName: "",
-  stampSubRate: null,
-  stampAmt: null,
-  stampTax: null,
-  stampPeriod: "",
 });
 
 const formData = ref(initFormData());
@@ -523,6 +542,8 @@ const priceColumns = createPriceColumns();
 const priceTable = ref([]);
 const annexContractFileList = ref([]);
 const annexFileList = ref([]);
+// 印花税列表
+const stampListData = ref([]); // 印花税列表（避免与接口返回的 stampList 字段同名遮蔽）
 
 const { addRow: addPrice, deleteRow: deletePrice } = useTableEditor(
   priceTable,
@@ -851,13 +872,19 @@ const openMainConDialog = () => {
   if (isDetail.value) return;
   mainConDialogVisible.value = true;
 };
-const handleMainConSelect = (data) => {
+const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     let newData = data || [];
-    getConMainData(newData[0].id);
+    await getConMainData(newData[0].id);
+    await getSupplierContactAndBank(newData[0].supId)
   }
 };
-
+const refreshMainConData = async () => {
+  if (formData.value.mainConId) {
+    await getConMainData(formData.value.mainConId);
+    await getSupplierContactAndBank(formData.value.supId)
+  }
+};
 const handleCancel = async () => {
   await confirmAction({
     message: "确定要作废吗？",
@@ -947,14 +974,8 @@ const buildSubmitParams = () => {
       supCmanIdno: formData.value.supCmanIdno || "",
       supCmanTel: formData.value.supCmanTel || "",
       supCmanJob: formData.value.supCmanJob || "",
+      payCondition: formData.value.payCondition || "",
       remark: formData.value.remark || "",
-      // 印花税信息
-      stampSubId: formData.value.stampSubId,
-      stampSubName: formData.value.stampSubName,
-      stampSubRate: formData.value.stampSubRate,
-      stampAmt: formData.value.stampAmt,
-      stampTax: formData.value.stampTax,
-      stampPeriod: formData.value.stampPeriod,
     },
     addProcesses: formData.value.addType == 1 ? tableList.value : [],
     billPrices: priceTable.value,
@@ -1013,6 +1034,16 @@ const handleFormDataSubmit = async () => {
       await createConNo();
     }
     const params = buildSubmitParams()
+    if (skipOaSubmit.value) {
+      const saveRes = await supplementContractApi.editSupplementContract(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        conAddId.value = formData.value.id;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        await getSupplementContractDetail();
+      }
+      return;
+    }
     let res;
     res = await supplementContractApi.submitSupplementContract(params);
     if (res.code === 200) {
@@ -1044,7 +1075,7 @@ const getEmpTreeData = async () => {
 // 获取主合同信息
 const getConMainData = async (inConId) => {
   if (!inConId) return;
-  if (inConId === formData.value.mainConId) return;
+  // if (inConId === formData.value.mainConId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
@@ -1054,8 +1085,9 @@ const getConMainData = async (inConId) => {
         conMain,
       } = res.data;
 
-      if (formData.value.projId != conMain.projId)
+      if (formData.value.projId != conMain.projId) {
         await getBuildingListByProjId(conMain.projId);
+      }
 
       formData.value.segId = conMain.segId;
       formData.value.segName = conMain.segName;
@@ -1080,18 +1112,19 @@ const getConMainData = async (inConId) => {
       formData.value.bldIds = conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [];
       formData.value.bldNames = conMain.bldNames;
 
-      if (formData.value.supId) {
-        getSupplierContactAndBank(formData.value.supId)
-      }
+      // if (formData.value.supId) {
+      //   await getSupplierContactAndBank(formData.value.supId)
+      // }
     }
   } catch (error) {
     console.error("获取合同信息失败:", error);
   }
 };
 
-const getSupplierContactAndBank = (supId) => {
+const getSupplierContactAndBank = async (supId) => {
+  if (!supId) return;
   //获取供应商联系人
-  supplierApi.getDefContactList(supId).then((res) => {
+  await supplierApi.getDefContactList(supId).then((res) => {
     if (res.code === 200) {
       formData.value.supCmanName = res.data?.contactPerson || "";
       formData.value.supCmanJob = res.data?.jobTitle || "";
@@ -1226,7 +1259,7 @@ const getSupplementContractDetail = async () => {
   try {
     const res = await supplementContractApi.getSupplementContractById(conAddId.value);
     if (res.code === 200 && res.data) {
-      const { conMain, bill, conAdd, conAddExt, addProcesses, billPrices, flowList, flowBase, annexList, annexContractList = [], cstM } = res.data;
+      const { conMain, bill, conAdd, conAddExt, addProcesses, billPrices, flowList, flowBase, annexList, annexContractList = [], stampList = [], cstM } = res.data;
       cstMData.value = { ...cstMData.value, ...cstM };
       billData.value = { ...billData.value, ...bill };
       conMainData.value = { ...conMainData.value, ...conMain }
@@ -1262,6 +1295,7 @@ const getSupplementContractDetail = async () => {
         supCmanIdno: conAddExt?.supCmanIdno || "",
         supCmanTel: conAddExt?.supCmanTel || "",
         supCmanJob: conAddExt?.supCmanJob || "",
+        payCondition: conAddExt?.payCondition || "",
         remark: conAddExt?.remark || "",
         userName: conAdd.createName,
         createDate: conAdd.createDate,
@@ -1280,14 +1314,9 @@ const getSupplementContractDetail = async () => {
         bankName: conAdd.bankName,
         accountName: conAdd.accountName,
         bankAccount: conAdd.bankAccount,
-        // ===== 印花税信息（纯展示）=====
-        stampSubId: conAddExt?.stampSubId ?? null,
-        stampSubName: conAddExt?.stampSubName || "",
-        stampSubRate: conAddExt?.stampSubRate ?? null,
-        stampAmt: conAddExt?.stampAmt ?? null,
-        stampTax: conAddExt?.stampTax ?? null,
-        stampPeriod: conAddExt?.stampPeriod || "",
       };
+      // 印花税列表（stampList 为接口解构出的局部变量，stampListData 为外层 ref）
+      stampListData.value = stampList || [];
       tableList.value = addProcesses?.map((item: any) => ({
         ...item,
         uuid: uuidv4(),
@@ -1333,7 +1362,6 @@ const { handleArchiving } = useBillArchive({
   bizItemCode: formType.CON_ADD,
   billData,
   formData,
-  flowBaseData,
   isAdd,
   onSuccess: getSupplementContractDetail,
 });
@@ -1349,6 +1377,7 @@ const initData = async () => {
     }
     // await createConNo();
     await getConMainData(conMainId.value);
+    await getSupplierContactAndBank(formData.value.supId)
     addPrice();
   }
 

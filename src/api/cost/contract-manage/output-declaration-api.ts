@@ -50,4 +50,8 @@ export const outputDeclarationApi = {
   }) => {
     return http.formPost("/con/prodVal/oaMaterialList", data);
   },
+  /** 查询可核销的产值列表 */
+  getProdValCanUseList: (data: ConProdValQueryParam) => {
+    return http.post("/con/prodVal/canUseList", data);
+  },
 };

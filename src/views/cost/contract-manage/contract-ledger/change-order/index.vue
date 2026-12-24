@@ -106,7 +106,6 @@ defineOptions({ name: "change-order" });
 const props = defineProps<{
   conId: number | null;
   projId: number | null;
-  conName: string | "";
 }>();
 
 const router = useRouter();
@@ -218,7 +217,6 @@ const handleAdd = () => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       t: Date.now(),
     },
   });
@@ -230,7 +228,6 @@ const handleEdit = async (row) => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       changeId: row.id,
     },
   });
@@ -243,7 +240,6 @@ const handleDetail = async (row) => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       changeId: row.id,
     },
   });

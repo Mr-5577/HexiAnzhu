@@ -52,6 +52,7 @@ export const useUserStore = defineStore(
     const empNo = ref(""); // 员工工号
     const roleList = ref<RoleItem[]>([]); // 角色列表
     const isSuperAdmin = ref<boolean>(false); // 是否是超管
+    const isSubmitToOA = ref<boolean>(true); // 是否提交到OA，默认提交到OA
 
     const setUserInfo = (info: UserInfo) => {
       userInfo.value = info;
@@ -94,6 +95,7 @@ export const useUserStore = defineStore(
       empNo.value = "";
       roleList.value = [];
       isSuperAdmin.value = false;
+      isSubmitToOA.value = true;
     };
 
     return {
@@ -106,6 +108,7 @@ export const useUserStore = defineStore(
       empNo,
       roleList,
       isSuperAdmin,
+      isSubmitToOA,
 
       // 方法
       setUserInfo,

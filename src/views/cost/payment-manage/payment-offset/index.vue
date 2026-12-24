@@ -113,7 +113,7 @@ const columns: TableColumnItem[] = [
     { prop: "bizTitle", label: "标题", minWidth: 200 },
     { prop: "bizNo", label: "冲销单号", width: 200 },
     { prop: "srcBizNo", label: "原单号", width: 200 },
-    { prop: "offsetAllocAmt", label: "冲销金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+    { prop: "offsetRegAmt", label: "冲销金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
     { prop: "offsetReason", label: "冲销说明", width: 180 },
     { slots: { default: "status" }, label: "审批状态", width: 90 },
     { prop: "createName", label: "创建人", width: 100 },

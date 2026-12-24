@@ -65,8 +65,6 @@ import {
 import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
@@ -75,7 +73,11 @@ import { dateUtil } from "@/utils/date-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { useOaApproval } from "@/composables/use-oa-approval";
+import { useOaSubmit } from "@/composables/use-oa-submit";
+import { useGoBack } from "@/composables/use-go-back";
 const { openApproval } = useOaApproval();
+const { skipOaSubmit } = useOaSubmit();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "bidding-demand-form" });
 
@@ -137,8 +139,6 @@ const billInfoRef = useTemplateRef("billInfoRef");
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const segOptions = ref([]);
-const projectOptions = ref([]);
 const tempFileList = ref([]); // 附件列表
 const billData = ref({
   id: undefined,
@@ -171,36 +171,6 @@ const formRules: FormRules = {
   tenderName: [{ required: true, message: "请输入招标事项", trigger: "blur" }],
 };
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList({ isAuth: false });
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
-  }
-};
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await projectAreaApi.getMguProjList();
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
-// 初始化所有下拉选项
-const initOptions = async () => {
-  await Promise.all([getSegOptions(), getProjectOptions()]);
-};
-
 // 选择项目（单据信息中的项目）
 const changeProject = async (value: number) => {
   console.log("选择项目", value);
@@ -213,6 +183,33 @@ const handleUploadSuccess = (file: any) => {
   console.log("文件列表", tempFileList.value);
 };
 
+const buildParams = () => {
+  const params = {
+    bill: {
+      ...billData.value,
+      bizItemCode: "ZB_XQ", // 招标需求
+      bizTitle: formData.value.bizTitle, // 流程标题
+      segId: formData.value.segId, // 板块ID
+      segName: formData.value.segName, // 板块ID
+      segNo: formData.value.segNo, // 板块编号
+      projId: formData.value.projId, // 项目ID
+    },
+    demand: {
+      ...demandData.value,
+      bizTitle: formData.value.bizTitle,
+      segId: formData.value.segId,
+      segName: formData.value.segName,
+      projId: formData.value.projId,
+      demandDate: formData.value.demandDate,
+      tenderName: formData.value.tenderName,
+      demandRemark: formData.value.demandRemark,
+      companyId: formData.value.compId,
+      companyName: formData.value.compName,
+    },
+    annexList: tempFileList.value,
+  };
+  return params;
+}
 // 保存
 const handleSave = async () => {
   if (submitLoading.value) return;
@@ -221,37 +218,12 @@ const handleSave = async () => {
     await formRef.value.validate();
     submitLoading.value = true;
 
-    const params = {
-      bill: {
-        ...billData.value,
-        bizItemCode: "ZB_XQ", // 招标需求
-        bizTitle: formData.value.bizTitle, // 流程标题
-        segId: formData.value.segId, // 板块ID
-        segName: formData.value.segName, // 板块ID
-        segNo: formData.value.segNo, // 板块编号
-        projId: formData.value.projId, // 项目ID
-      },
-      demand: {
-        ...demandData.value,
-        bizTitle: formData.value.bizTitle,
-        segId: formData.value.segId,
-        segName: formData.value.segName,
-        projId: formData.value.projId,
-        demandDate: formData.value.demandDate,
-        tenderName: formData.value.tenderName,
-        demandRemark: formData.value.demandRemark,
-        companyId: formData.value.compId,
-        companyName: formData.value.compName,
-      },
-      annexList: tempFileList.value,
-    };
+    const params = buildParams();
     const res = await biddingManageApi.demandSave(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
-      if (res.data) {
-        loadDetail(res.data);
-      }
       ElMessage.success("保存成功");
+      loadDetail(res.data);
     }
   } catch (error) {
     console.error("保存失败:", error);
@@ -268,30 +240,18 @@ const handleSubmit = async () => {
     await formRef.value.validate();
     submitLoading.value = true;
 
-    const params = {
-      bill: {
-        ...billData.value,
-        bizItemCode: "ZB_XQ", // 招标需求
-        bizTitle: formData.value.bizTitle, // 流程标题
-        segId: formData.value.segId, // 板块ID
-        segName: formData.value.segName, // 板块ID
-        segNo: formData.value.segNo, // 板块编号
-        projId: formData.value.projId, // 项目ID
-      },
-      demand: {
-        ...demandData.value,
-        bizTitle: formData.value.bizTitle,
-        segId: formData.value.segId,
-        segName: formData.value.segName,
-        projId: formData.value.projId,
-        demandDate: formData.value.demandDate,
-        tenderName: formData.value.tenderName,
-        demandRemark: formData.value.demandRemark,
-        companyId: formData.value.compId,
-        companyName: formData.value.compName,
-      },
-      annexList: tempFileList.value,
-    };
+    const params = buildParams();
+    if (skipOaSubmit.value) {
+      const res = await biddingManageApi.demandSave(params);
+      if (res.code === 200 && res.data) {
+        billData.value.id = res.data || undefined; // 保存单据id
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        loadDetail(res.data);
+        ElMessage.success("保存成功");
+      }
+      return;
+    }
+
     const res = await biddingManageApi.demandSubmit(params);
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");
@@ -339,16 +299,6 @@ const handleCancel = async () => {
     },
     onException: (error) => console.error("作废失败:", error),
   });
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/bidding-demand/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/bidding-demand/edit");
-  }
-  router.go(-1); // 返回上个页面
 };
 
 // 查看流程

@@ -112,4 +112,6 @@ export interface PaymentOverviewQueryParam {
   reqType?: number,
   /** 是否导出（true 时触发导出接口） */
   isExport?: boolean;
+  /** 导出模式，full=默认  simple=简易导出 */
+  exportMode?: string;
 }

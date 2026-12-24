@@ -79,7 +79,7 @@ const handleSearchTree = () => {
 };
 
 const handleNodeClick = (data: ProjectTreeNode) => {
-  console.log("handleNodeClick:", data);
+  // console.log("handleNodeClick:", data);
   // if (data.dataType === 1) {
   selectedId.value = data.treeId;
   // 触发事件，抛出选中的数据
@@ -92,6 +92,7 @@ const handleNodeClick = (data: ProjectTreeNode) => {
 const processTreeData = (
   nodes: any[],
   parentCompanyName?: string,
+  parentSectorOrgId?: number,
 ): ProjectTreeNode[] => {
   return nodes
     .map((node) => {
@@ -102,10 +103,17 @@ const processTreeData = (
         currentCompanyName = node.orgName;
       }
 
-      // 处理子节点，传递当前公司名称
+      // 确定当前节点所属业务板块ID：顶层板块节点取自身orgId，其余继承父级
+      const currentSectorOrgId = node.dataType === 4 ? node.orgId : parentSectorOrgId;
+
+      // 处理子节点，传递当前公司名称与所属板块ID
       let processedChildren: ProjectTreeNode[] = [];
       if (node.children && node.children.length > 0) {
-        processedChildren = processTreeData(node.children, currentCompanyName);
+        processedChildren = processTreeData(
+          node.children,
+          currentCompanyName,
+          currentSectorOrgId,
+        );
       }
 
       // 创建处理后的节点
@@ -122,6 +130,8 @@ const processTreeData = (
         children: processedChildren,
         // 如果是项目节点，直接存储公司名称
         companyName: node.dataType === 1 ? currentCompanyName : undefined,
+        // 所属业务板块ID，供右侧列表判断是否地产类项目
+        sectorOrgId: currentSectorOrgId,
       };
       return processedNode;
     })
