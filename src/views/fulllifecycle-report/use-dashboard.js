@@ -146,15 +146,31 @@ export function useDashboard() {
   }
 
   /* ---------------- 列表过滤（KPI 卡联动） ---------------- */
-  /** 展示记录：'outstd' 时展示全量中未回款（有欠款）的记录，否则展示全部 */
-  const displayRecords = computed(() =>
-    listFilter.value === 'outstd'
+  /* ---------------- 列表过滤（KPI 卡联动 + 渠道公司前端过滤） ---------------- */
+  /** 渠道公司关键字：随查询动作应用的前端模糊过滤（打字不生效、点搜索才过滤），不参与接口查询；
+   *  字段名以列表接口实际返回为准，命中任一候选字段即通过 */
+  const CHANNEL_FIELDS = ['qdgs']
+  const channelKeyword = ref('')
+  const matchChannel = r => {
+    const kw = channelKeyword.value.trim()
+    if (!kw) return true
+    return CHANNEL_FIELDS.some(f => String(r[f] || '').includes(kw))
+  }
+  /** 展示记录：'outstd' 时仅未回款（有欠款），再叠加渠道公司关键字过滤 */
+  const displayRecords = computed(() => {
+    let rows = listFilter.value === 'outstd'
       ? allRecords.value.filter(r => Number(r.outstdMoney) > 0)
       : allRecords.value
-  )
+    return rows.filter(matchChannel)
+  })
+  
   const displayTotal = computed(() => displayRecords.value.length)
   function setListFilter(f) {
     listFilter.value = f
+  }
+
+  function setChannelKeyword(v) {
+    channelKeyword.value = v || ''
   }
 
   return {
@@ -163,6 +179,7 @@ export function useDashboard() {
     listLoading, listError, allRecords,
     listFilter, displayRecords, displayTotal, setListFilter,
     currentTxNo, currentTx,
-    loadSaleList, loadSale, openDetailById, backToList
+    loadSaleList, loadSale, openDetailById, backToList,
+    setChannelKeyword, channelKeyword
   }
 }

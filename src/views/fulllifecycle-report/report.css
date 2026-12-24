@@ -233,6 +233,13 @@
 .tx-dashboard .page-list .tx-list-card{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
 .tx-dashboard .tx-list-card .table-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:auto;}
 .tx-dashboard .tx-list-card th{position:sticky;top:0;z-index:2;}
+/* 交易列表固定列：左侧3列(fx-l，left 偏移由组件按列宽内联) + 操作列(fx-r，right:0) */
+.tx-dashboard .tx-list-card td.fx-l{position:sticky;background:#fff;z-index:3;}
+.tx-dashboard .tx-list-card td.fx-l-last{box-shadow:1px 0 0 var(--border);}
+.tx-dashboard .tx-list-card td.fx-r{position:sticky;right:0;background:#fff;z-index:3;box-shadow:-1px 0 0 var(--border);}
+/* 行 hover 时固定列底色跟随行背景，避免固定列出现"白色断块" */
+.tx-dashboard .tx-list-card tr.clickable:hover td.fx-l,.tx-dashboard .tx-list-card tr.clickable:hover td.fx-r{background:var(--primary-bg);}
+
 
 /* ===== 第六轮补充 ===== */
 /* 查询栏再强化（覆盖 Element 按需注入样式） */
@@ -286,3 +293,6 @@
 .tx-dashboard .el-tag .el-tag__close{margin-left:4px;}
 /* 输入框前后插槽（清空按钮、日期图标） */
 .tx-dashboard .el-input__suffix,.tx-dashboard .el-input__prefix{display:flex;align-items:center;}
+/* 列字段说明 */
+.tx-dashboard .tx-list-card .col-tip{display:inline-block;margin-left:2px;font-size:12px;color:var(--gray);cursor:help;vertical-align:middle;}
+

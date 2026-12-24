@@ -35,6 +35,9 @@
               <el-date-picker v-model="queryParams.signDate" value-format="YYYY-MM-DD" type="daterange"
                 range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
             </el-form-item>
+            <el-form-item label="渠道公司" prop="channelCompany">
+              <BaseInput v-model="queryParams.channelCompany" placeholder="渠道公司关键字" />
+            </el-form-item>
           </el-form>
         </template>
         <template #actions>
@@ -109,7 +112,7 @@ const menuStore = useMenuStore();
 const {
   kpis, riskCategories,
   ownerTypes, currentTx, backToList, openDetailById,
-  apiError, listLoading, listError, loadSaleList,
+  apiError, listLoading, listError, loadSaleList,setChannelKeyword,
   listFilter, displayRecords, displayTotal, setListFilter, allRecords
 } = useDashboard()
 
@@ -133,6 +136,7 @@ const queryParams = ref({
   saleDate: [],       // 认购日期
   signDate: [],       // 签约日期
   keyWord: undefined, // 关键字
+  channelCompany: "", // 渠道公司关键字（随查询动作应用的前端模糊过滤，不传接口）
 });
 const exportLoading = ref<boolean>(false);
 const currentPage = ref<number>(1);
@@ -170,6 +174,7 @@ const handleQuery = () => {
   if (!validateQuery()) return;
   currentPage.value = 1;
   pageSize.value = 20;
+  setChannelKeyword(queryParams.value.channelCompany); // 与查询动作同步应用前端过滤
   // 全量查询一次拉取（KPI 由同一批数据汇总）
   loadSaleList(getParams());
 };
@@ -184,6 +189,7 @@ const resetQuery = () => {
     saleDate: [],
     signDate: [],
     keyWord: "",
+    channelCompany: "",
   };
   currentPage.value = 1;
   pageSize.value = 20;
@@ -193,8 +199,9 @@ const resetQuery = () => {
 const getParams = () => {
   const [saleStart, saleEnd] = queryParams.value.saleDate ?? [];
   const [signStart, signEnd] = queryParams.value.signDate ?? [];
+  const { channelCompany: _cc, ...rest } = queryParams.value;
   return {
-    ...queryParams.value,
+    ...rest,
     saleBeginDate: saleStart,
     saleEndDate: saleEnd,
     signBeginDate:signStart,
@@ -216,6 +223,7 @@ const initPageData = async () => {
     saleDate: [],
     signDate: [],
     keyWord: "",
+    channelCompany: "",
   };
 };
 
