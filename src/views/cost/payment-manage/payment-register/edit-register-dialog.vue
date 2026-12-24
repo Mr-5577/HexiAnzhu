@@ -27,7 +27,7 @@
           <el-col :span="12">
             <el-form-item label="支付公司" prop="payCompId">
               <BaseEnumSelect v-model="formData.payCompId" :options="payComOptions" placeholder="请选择支付公司"
-                :labelKey="'compName'" :valueKey="'id'" :width="'100%'" @change="handlePayCompChange" />
+                :labelKey="'compName'" :valueKey="'id'" :width="'100%'" disabled @change="handlePayCompChange" />
             </el-form-item>
           </el-col>
         </el-row>
