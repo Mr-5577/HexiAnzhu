@@ -16,6 +16,7 @@
 
 /* 固定使用的识别接口（如路径不同，按你项目实际结构调整） */
 import { commonApi } from "@/api/cost/common-api";
+import { BigNumber, toBig } from "./big-number";
 
 /* ============================ 类型定义 ============================ */
 
@@ -59,6 +60,7 @@ export interface RecognizedInvoice {
   ocrRes?: string;
   validateRes?: string;
   status: InvoiceStatus;
+  taxRate?: number | string; // 发票税率
   invoiceDs: InvoiceDetailItem[];
   /** 本次识别是否成功（API 调用 + 解析是否顺利） */
   success: boolean;
@@ -83,6 +85,14 @@ export type RecognizeInvoiceApi = (
   params: RecognizeInvoiceParams
 ) => Promise<RecognizeInvoiceResponse>;
 
+// 计算税率
+const calcTaxRate = (finalData: any): number => {
+  const notTax = toBig(finalData?.TotalPrice || 0);      // 不含税金额
+  const tax = toBig(finalData?.TotalTaxPrice || 0);      // 税额
+  if (notTax.isZero()) return 0;
+  return tax.div(notTax).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+};
+
 /* ====================== 纯函数：响应 → 标准对象 ====================== */
 
 /**
@@ -90,11 +100,10 @@ export type RecognizeInvoiceApi = (
  * 纯函数，无副作用，便于单测与复用。
  */
 export function normalizeInvoiceResult(
-  finalData: any | null | undefined,
+  resultData: any | null | undefined,
   meta: { annexId: number; annexName: string },
-  isRepeat :boolean,
 ): RecognizedInvoice {
-  
+  const { checkData, finalData, recognizeData, isRepeat } = resultData;
   if (!finalData) {
     return {
       annexId: meta.annexId,
@@ -174,9 +183,10 @@ export function normalizeInvoiceResult(
     isValid: validate === 1,
     isRepeat: isRepeat,
     validateMsg: finalData.ValidateMsg,
-    ocrRes: finalData.OCRRes || "",
-    validateRes: finalData.ValidateRes || "",
+    ocrRes: recognizeData ? JSON.stringify(recognizeData) : "",
+    validateRes: checkData ? JSON.stringify(checkData) : "",
     status,
+    taxRate: calcTaxRate(finalData), // 计算发票税率
     invoiceDs,
     success: true,
   };
@@ -197,7 +207,8 @@ export async function recognizeInvoice(
   try {
     const res = await api({ annexId, annexName });
     if (res && res.code === 200 && res.data) {
-      return normalizeInvoiceResult(res.data.finalData, { annexId, annexName },res.data.isRepeat);
+      console.log("识别结果", res.data);
+      return normalizeInvoiceResult(res.data, { annexId, annexName });
     }
     return {
       annexId,

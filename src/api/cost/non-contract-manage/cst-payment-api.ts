@@ -1,5 +1,6 @@
 import { http } from "@/axios/service";
 import { NconPaymentSaveParam } from "@/types/cost/non-contract-manage/cst-payment-type";
+import { ElMessage } from "element-plus";
 
 /**
  * 非合同 建安支付 相关接口
@@ -8,10 +9,8 @@ export const cstPaymentApi = {
   // ============================ 建安支付 ============================
   /**
    * @name 获取非合同建安支付列表
-   * @param params.projId 项目id
-   * @returns
    */
-  getCstPaymentList: (params?: { projId?: number }) => {
+  getCstPaymentList: (params?: any) => {
     return http.get("/ncon/cstPayment/list", params);
   },
   /**
@@ -66,14 +65,28 @@ export const cstPaymentApi = {
    * @param data.id 非合同事项id
    * @returns
    */
-  getAccumByProcessId: (params: { processId: number }) => {
+  getAccumByProcessId: (params: { processId: number; excludeBillIds?: number[] }) => {
     return http.get("/ncon/cstPayment/getAccum", params);
   },
   /**
    * @name 发起/更新非合同建安支付审批流程
-   * @param data.id 非合同建安支付id
+   * @param data.id 非合同建安支付业务id
    */
   saveNconCstPaymentFlow: (data: { id: number; allowEdit?: boolean }) => {
-    return http.formPost("/ncon/flow/saveNconCstPaymentFlow", data);
+    // showErrorMessage: false表示自己 catch 处理错误信息
+    return http
+      .formPost("/ncon/flow/saveNconCstPaymentFlow", data, {
+        showErrorMessage: false,
+      })
+      .catch((err) => {
+        console.log("catchErr", err.response);
+        const { status, data } = err.response;
+        if (status === 400) {
+          // 您没有该 OA 流程的操作权限，请联系管理员
+          ElMessage.info("数据保存成功！您当前无操作权限，OA未同步");
+        } else {
+          ElMessage.error(data?.message || "业务数据异常");
+        }
+      });
   },
 };

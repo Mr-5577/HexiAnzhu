@@ -3,50 +3,37 @@
   <div class="relate-qualification-page">
     <el-form :inline="true">
       <el-form-item>
-        <el-button type="primary" @click="handleAdd" v-if="!isView">
+        <el-button type="primary" @click="handleAdd" v-if="!isReadonly">
           新增资料
         </el-button>
         <el-button icon="Refresh" @click="handleRefresh">刷新列表</el-button>
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :loading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :loading="tableLoading" :pagination="false">
       <!-- 操作列 -->
-      <template #actions="{ row }" v-if="!isView">
+      <template #actions="{ row }">
         <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-        <el-button link type="danger" @click="handleDelete(row)"
-          >删除</el-button
-        >
+        <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
       </template>
     </base-table>
 
     <!-- 新增/编辑 资质弹窗 -->
-    <add-edit-annex-dialog
-      v-model="modalVisible"
-      :annexTypeOptions="annexTypeOptions"
-      :edit-data="editAnnexData"
-      :sup-id="props.supplierId"
-      @success="handleModalSuccess"
-    />
+    <add-edit-annex-dialog v-model="modalVisible" :annexTypeOptions="annexTypeOptions" :edit-data="editAnnexData"
+      :sup-id="props.supplierId" @success="handleModalSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { SupplierAnnex } from "@/types/cost/supplier/supplier-ledger-type.ts";
 import AddEditAnnexDialog from "./add-edit-annex-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
+import { useUserStore } from "@/stores/user-store";
 
 defineOptions({ name: "relate-qualification" });
 
@@ -56,7 +43,12 @@ const props = defineProps<{
   mode?: "add" | "edit" | "view";
 }>();
 
-const isView = computed(() => props.mode === "view"); // 是否为查看模式
+const userStore = useUserStore();
+// 超级管理员可编辑；否则查看模式下只读
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return props.mode === "view";
+});
 
 const tableLoading = ref(false);
 const modalVisible = ref(false);
@@ -65,22 +57,28 @@ const annexTypeOptions = ref([]);
 
 // 列表数据
 const tableData = ref<SupplierAnnex[]>([]);
+
 // 表格列配置
-const tableColumns = ref([
-  { type: "index", label: "序号", width: 60 },
-  {
-    label: "附件类型",
-    prop: "annexType",
-    minWidth: 150,
-    formatter: (row) => {
-      return annexTypeOptions.value.find((item) => item.id == row.annexType)
-        ?.dicLabel;
+const tableColumns = computed(() => {
+  const cols: any = [
+    { type: "index", label: "序号", width: 60 },
+    {
+      label: "附件类型",
+      prop: "annexType",
+      minWidth: 150,
+      formatter: (row) => {
+        return annexTypeOptions.value.find((item) => item.id == row.annexType)
+          ?.dicLabel;
+      },
     },
-  },
-  { label: "附件名称", prop: "annexName", minWidth: 200 },
-  { label: "备注", prop: "remark", minWidth: 200 },
-  { label: "操作", slot: "actions", width: 180, fixed: "right" },
-]);
+    { label: "附件名称", prop: "annexName", minWidth: 200 },
+    { label: "备注", prop: "remark", minWidth: 200 },
+  ];
+  if (!isReadonly.value) {
+    cols.push({ label: "操作", slot: "actions", width: 180, fixed: "right" });
+  }
+  return cols;
+});
 
 // 数据字典
 const { getDictList, loadDicts } = useDict([
@@ -134,24 +132,15 @@ const handleModalSuccess = () => {
 };
 
 // 删除
-const handleDelete = (row: SupplierAnnex) => {
-  ElMessageBox.confirm(`确定要删除资质"${row.annexName}"吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delAnnex({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          handleRefresh();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => {});
+const handleDelete = async (row: SupplierAnnex) => {
+  await confirmAction({
+    message: `确定要删除资质"${row.annexName}"吗？`,
+    action: () => supplierApi.delAnnex({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => handleRefresh(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 
 // watch(
@@ -167,7 +156,7 @@ const handleDelete = (row: SupplierAnnex) => {
 //   { immediate: true },
 // );
 onMounted(() => {
-  if(props.supplierId) {
+  if (props.supplierId) {
     initDictData();
     getAnnexList();
   }

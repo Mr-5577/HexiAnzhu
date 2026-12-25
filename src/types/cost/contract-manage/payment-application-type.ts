@@ -15,6 +15,53 @@ interface BaseEntity {
   /** 更新时间 */
   operDate?: string;
 }
+/** 合同支付列表查询参数 */
+export interface ConPayListQueryParam {
+  /** 合同ID，为空时按数据权限跨合同查全部 */
+  conId?: number;
+  /** 单据状态单选（null 不过滤；statusList 非空时以多选为准） */
+  status?: number;
+  /** 单据状态多选（0=草稿/10=审批中/40=已审批/80=作废/99=其他） */
+  statusList?: number[];
+  /** 单据标题模糊匹配 */
+  bizTitle?: string;
+  /** 付款单号（h_con_bill.biz_no）模糊匹配 */
+  bizNo?: string;
+  /** 合同名称模糊筛选 */
+  conName?: string;
+  /** 合同编号模糊筛选 */
+  conSysNo?: string;
+  /** 供应商ID筛选 */
+  supId?: number;
+  /** 供应商名称模糊筛选 */
+  supName?: string;
+  /** 项目ID单选筛选 */
+  projId?: number;
+  /** 项目ID多选筛选（与 projId 同为 h_con_main.proj_id 维度） */
+  projIdList?: number[];
+  /** 业务板块ID多选筛选（h_con_main.seg_id） */
+  segIdList?: number[];
+  /** 合同分类ID多选筛选（允许父级：选父级命中其全部子孙分类；受合同分类数据权限收窄） */
+  conTypeIdList?: number[];
+  /** 请款类型单选（0=请款、1=来票冲账） */
+  reqType?: number;
+  /** 归属月份区间起（含），belong_month 为 date 列，不加一天 */
+  belongMonthStart?: string;
+  /** 归属月份区间止（含） */
+  belongMonthEnd?: string;
+  /** 创建日期区间起（含，h_con_payment.create_date） */
+  createDateStart?: string;
+  /** 创建日期区间止（含当天，查询时加一天） */
+  createDateEnd?: string;
+  /** 综合模糊关键词：标题/请款说明/付款单号/合同编号/合同名称/供应商名称/创建人，任一命中即返回 */
+  keyWord?: string;
+  /** 是否导出 Excel（true 时写出文件流、不返回 JSON，导出范围不受分页限制） */
+  isExport?: boolean;
+  /** 页码（与 pageSize 同时 >0 时返回分页对象，否则返回原始数组） */
+  pageNum?: number;
+  /** 每页条数（与 pageNum 同时 >0 时返回分页对象） */
+  pageSize?: number;
+}
 
 // 扣款事项明细
 export interface HConDedUsed extends BaseEntity {
@@ -38,6 +85,19 @@ export interface HConDedUsed extends BaseEntity {
   dedLeaveAmt?: number;
   /** 扣款说明 */
   dedDesc?: string;
+}
+
+// 发票冲账明细（对应后端 HConPaymentInvcSplit，来票冲账时对上传发票总金额的分摊明细）
+// 非合同支付用 HNconPaymentInvcSplit，结构相同但单据ID字段为 nconBillId
+export interface HConPaymentInvcSplit extends BaseEntity {
+  /** 主键，自增 */
+  id?: number;
+  /** 单据ID（h_con_bill.id） */
+  conBillId?: number;
+  /** 拆分摘要 */
+  splitDesc?: string;
+  /** 拆分金额 */
+  splitAmt?: number;
 }
 
 // 发票主表
@@ -90,35 +150,6 @@ export interface HConBillInvoiceD extends BaseEntity {
   taxAmt?: number;
 }
 
-// 付款方式
-export interface HConPaymentWay extends BaseEntity {
-  /** 主键，自增 */
-  id?: number;
-  /** 单据ID */
-  conBillId?: number;
-  /** 付款方式（对应数据字典Code），如PW_ZZ=转账，PW_ZK=划账 */
-  payWay?: string;
-  /** 付款金额 */
-  payAmt?: number;
-  /** 其中抵房金额 */
-  dedRoomAmt?: number;
-}
-
-// 财务分摊
-export interface HConPaymentSub extends BaseEntity {
-  /** 主键，自增 */
-  id?: number;
-  /** 单据ID */
-  conBillId?: number;
-  /** 项目 */
-  projId?: number;
-  /** 建筑核算项目 */
-  acctProjId?: number;
-  /** 科目 */
-  subId?: number;
-  /** 金额 */
-  subAmt?: number;
-}
 
 // 付款申请主表
 export interface HConPayment extends BaseEntity {
@@ -159,7 +190,7 @@ export interface HConPayment extends BaseEntity {
   /** 请款总金额 */
   reqAmt?: number;
   /** 转履约保证金金额 */
-  pbAmount?: number;
+  perfBondAmt?: number;
   /** 奖罚总金额（扣款） */
   changeAmt?: number;
   /** 实际请款金额 */
@@ -182,22 +213,4 @@ export interface HConPayment extends BaseEntity {
   bankAccount?: string;
   /** 收款账号修改申请凭证附件 */
   modifyAccAnnex?: number;
-}
-
-// 付款申请保存参数（接口请求参数）
-export interface ConPaySaveParam {
-  /** 合同ID，用于创建 h_con_bill */
-  conId: number;
-  /** 付款申请主表 */
-  payment: HConPayment;
-  /** 扣款明细 */
-  billDeds?: HConDedUsed[];
-  /** 发票主表 */
-  invoiceMs?: HConBillInvoiceM[];
-  /** 发票子表 */
-  invoiceDs?: HConBillInvoiceD[];
-  /** 付款方式 */
-  payWays?: HConPaymentWay[];
-  /** 财务分摊 */
-  paySubs?: HConPaymentSub[];
 }

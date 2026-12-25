@@ -20,15 +20,14 @@
         </el-form-item>
       </el-form>
 
-      <base-table ref="tableRef" :row-key="'id'" :columns="tableColumns" :table-data="tableData" :loading="tableLoading"
-        :total="total" :current-page="currentPage" :page-size="pageSize" :pagination="false" :height="'440px'"
-        :highlight-current-row="true" :selectionMode="props.selectionMode" @selection-change="handleSelectionChange"
-        @pagination-change="handlePaginationChange">
+      <vxe-editable-table ref="tableRef" v-model="tableData" :columns="tableColumns" row-key="id" :height="'440px'"
+        :loading="tableLoading" :readonly="true" :virtualScroll="true" :pagination="false"
+        @selection-change="handleSelectionChange">
         <!-- 供应商类别列插槽 -->
         <template #supTypeId="{ row }">
           <span>{{ getSupTypeName(row.supTypeId) }}</span>
         </template>
-      </base-table>
+      </vxe-editable-table>
     </div>
   </base-modal>
 </template>
@@ -75,12 +74,6 @@ const confirmLoading = ref(false);
 const tableLoading = ref(false);
 // 表格数据
 const tableData = ref<Supplier[]>([]);
-// 总条数
-const total = ref(0);
-// 当前页码
-const currentPage = ref(1);
-// 每页条数
-const pageSize = ref(20);
 // 选中行数据
 const selectedRows = ref<Supplier[]>([]);
 // 表格ref
@@ -110,52 +103,17 @@ const queryParams = ref<SupplierQueryParams>({
 
 // 表格列配置
 const tableColumns = [
-  { type: "selection", width: 50, fixed: "left" },
+  { type: "radio", width: 50, fixed: "left" },
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  {
-    label: "供应商编码",
-    prop: "supCode",
-    width: 150,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "供应商名称",
-    prop: "supName",
-    width: 180,
-    showOverflowTooltip: true,
-  },
-  { label: "供应商类别", slot: "supTypeId", width: 150 },
-  {
-    label: "企业性质",
-    prop: "supNatureName",
-    width: 100,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "纳税类型",
-    prop: "taxTypeName",
-    width: 120,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "法人代表",
-    prop: "legalPerson",
-    width: 100,
-    showOverflowTooltip: true,
-  },
+  { label: "供应商编码", prop: "supCode", width: 150 },
+  { label: "供应商名称", prop: "supName", width: 180 },
+  { label: "供应商类别", width: 150, slots: { default: "supTypeId" }, },
+  { label: "企业性质", prop: "supNatureName", width: 100 },
+  { label: "纳税类型", prop: "taxTypeName", width: 120 },
+  { label: "法人代表", prop: "legalPerson", width: 100 },
   { label: "法人电话", prop: "legalPhone", width: 120 },
-  {
-    label: "信用编码",
-    prop: "uscCardNo",
-    width: 180,
-    showOverflowTooltip: true,
-  },
-  {
-    label: "供应商地址",
-    prop: "address",
-    width: 200,
-    showOverflowTooltip: true,
-  },
+  { label: "信用编码", prop: "uscCardNo", width: 180 },
+  { label: "供应商地址", prop: "address", width: 200 },
 ];
 
 // 监听modelValue
@@ -179,8 +137,6 @@ watch(dialogVisible, (val) => {
 // 重置状态
 const initState = () => {
   selectedRows.value = [];
-  currentPage.value = 1;
-  pageSize.value = 20;
   queryParams.value = {
     supCode: "",
     supName: "",
@@ -222,7 +178,6 @@ const getSupplierList = async () => {
     const res = await supplierApi.getSupplierList({ ...queryParams.value });
     if (res.code === 200) {
       tableData.value = res.data || [];
-      total.value = tableData.value.length;
     } else {
       ElMessage.error(res.message || "加载供应商列表失败");
     }
@@ -236,14 +191,6 @@ const getSupplierList = async () => {
 
 // 查询
 const handleQuery = () => {
-  currentPage.value = 1;
-  getSupplierList();
-};
-
-// 分页改变
-const handlePaginationChange = (page: number, size: number) => {
-  currentPage.value = page;
-  pageSize.value = size;
   getSupplierList();
 };
 

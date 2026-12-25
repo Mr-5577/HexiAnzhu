@@ -1,21 +1,24 @@
 <!-- 产值申报 审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'产值申报'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess">
+    <BillHeader :title="'产值申报'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving">
     </BillHeader>
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" :disabled="isReadonly || loadingForm"
         :validate-on-rule-change="false" label-width="130px" class="adapt-form">
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" />
 
         <!-- 合同信息 -->
         <FormCard id="card-base" icon="📋" title="合同信息" v-model:collapsed="collapsedCards.base">
+          <el-button type="primary" plain size="small" v-if="userStore.isSuperAdmin" @click="refreshConSumData"
+            style="position: absolute; left: 150px; top: 30px;">
+            刷新
+          </el-button>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="合同名称" prop="conId" required>
@@ -103,6 +106,14 @@
                 </el-select>
               </el-form-item>
             </el-col>
+            <!-- 产值申报方式是：按进度确认时展示 -->
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6" v-if="formData.payMethod == 1">
+              <el-form-item label="款项类型">
+                <el-select v-model="cust_pay_type" placeholder="请选择" style="width: 100%" :disabled="isReadonly">
+                  <el-option v-for="item in payTypeList" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="产值期间" prop="prodValPeriod">
                 <el-date-picker v-model="formData.prodValPeriod" type="month" value-format="YYYY-MM-DD"
@@ -151,7 +162,6 @@
                   :multiple="false"
                   :showIcon="true"
                   :showTip="true"
-                  :maxSize="20"
                   :unrestricted="true"
                   :accept="''"
                   button-text="选择文件"
@@ -168,20 +178,10 @@
         <FormCard id="card-con" icon="📋" title="合同产值" v-model:collapsed="collapsedCards.con">
           <!-- 非甲供材  产值申报方式：按进度确认 -> 显示非甲供材  -->
           <div class="detail-table" v-if="formData.payMethod == 1">
-            <!-- <div class="header-content">
-              <span class="header-title">产值明细（非甲供材）</span>
-              <el-button
-                type="primary"
-                size="small"
-                :disabled="isReadonly"
-                @click="addNonSelfSupply"
-              >
-                新增明细
-              </el-button>
-            </div> -->
-            <editable-table ref="nonSelfSupplyRef" :row-key="'uuid'" :height="'200px'" v-model="nonSelfSupplyTable"
-              :columns="prodColumns" :pagination="false" :highlight-current-row="false" :show-summary="true"
-              :summary-method="nonSelfSupplySummary" :compactEmpty="true" :on-save="handleNonSelfSupplySave">
+            <editable-table ref="nonSelfSupplyRef" :row-key="'uuid'" :height="'200px'"
+              v-model="displayNonSelfSupplyTable" :columns="prodColumns" :pagination="false"
+              :highlight-current-row="false" :show-summary="true" :summary-method="nonSelfSupplySummary"
+              :compactEmpty="true" :on-save="handleNonSelfSupplySave">
               <template #edit-buildPeriod="{ row, update }">
                 <el-date-picker v-model="row.buildPeriod" type="month" value-format="YYYY-MM-DD" format="YYYY-MM"
                   size="small" style="width: 100%" :disabled="isReadonly || !!billData.status"
@@ -190,7 +190,7 @@
               </template>
               <template #edit-payDate="{ row, update }">
                 <el-date-picker v-model="row.payDate" type="month" value-format="YYYY-MM-DD" format="YYYY-MM"
-                  size="small" style="width: 100%" :disabled="isReadonly || !!billData.status || row.isCtrl"
+                  size="small" style="width: 100%" :disabled="isReadonly || row.isCtrl"
                   @change="row.payDate = toMonthEnd(row.payDate); update(row.payDate)" />
               </template>
               <template #actions="{ row }">
@@ -209,7 +209,13 @@
           ">
             <div class="header-content">
               <span class="header-title">产值明细（甲供材-主材）</span>
-              <div>
+              <div class="header-btns">
+                <el-upload :before-upload="importMaterial" accept=".xlsx,.xls" :show-file-list="false">
+                  <el-button size="small" type="primary" :disabled="isReadonly">导入并更新</el-button>
+                </el-upload>
+                <el-button type="primary" size="small" :disabled="isReadonly" @click="exportMaterial">
+                  导出
+                </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="openMaterialDialog">
                   新增明细
                 </el-button>
@@ -230,7 +236,7 @@
               </template>
               <template #edit-payDate="{ row, update }">
                 <el-date-picker v-model="row.payDate" type="month" value-format="YYYY-MM-DD" format="YYYY-MM"
-                  size="small" style="width: 100%" :disabled="isReadonly || !!billData.status || row.hasVal"
+                  size="small" style="width: 100%" :disabled="isReadonly || row.hasVal"
                   @change="row.payDate = toMonthEnd(row.payDate); update(row.payDate)" />
               </template>
               <template #edit-payRate="{ row, update }">
@@ -258,7 +264,13 @@
           ">
             <div class="header-content">
               <span class="header-title">产值明细（甲供材-零星）</span>
-              <div>
+              <div class="header-btns">
+                <el-upload :before-upload="importMaterialMinor" accept=".xlsx,.xls" :show-file-list="false">
+                  <el-button size="small" type="primary" :disabled="isReadonly">导入并更新</el-button>
+                </el-upload>
+                <el-button type="primary" size="small" :disabled="isReadonly" @click="exportMaterialMinor">
+                  导出
+                </el-button>
                 <el-button type="primary" size="small" :disabled="isReadonly" @click="openMaterialDialog">
                   新增明细
                 </el-button>
@@ -279,7 +291,7 @@
               </template>
               <template #edit-payDate="{ row, update }">
                 <el-date-picker v-model="row.payDate" type="month" value-format="YYYY-MM-DD" format="YYYY-MM"
-                  size="small" style="width: 100%" :disabled="isReadonly || !!billData.status || row.hasVal"
+                  size="small" style="width: 100%" :disabled="isReadonly || row.hasVal"
                   @change="row.payDate = toMonthEnd(row.payDate); update(row.payDate)" />
               </template>
               <template #edit-payRate="{ row, update }">
@@ -362,29 +374,28 @@
       </el-form>
 
       <!-- 成本分摊  合同产值只有甲供材才有成本分摊 -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
-        :visible="!isAdd && formData.isSelfSupply" :cstMData="cstMData" :allocation-status="cstMData.allocStatus"
-        :warning-status="cstMData.allocWarn" :bizType="'CON_PROD'" :projId="formData.projId"
-        :projName="formData?.projName" :displayName="formData.conName" :allocAmt="formData.applyProdVal"
-        :bizBillId="billData.id" :conId="conMainData?.id" @selectData="getSelectCostAlloc" />
+      <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_PROD)" style="margin-top: 15px;"
+        :visible="!isAdd && formData.isSelfSupply" :allocation-status="cstMData.allocStatus"
+        :warning-status="cstMData.allocWarn" :bizType="'CON_PROD'" :bizBillId="billData.id"
+        @selectData="getSelectCostAlloc" />
     </div>
 
     <!-- 隐藏的上传组件 -->
     <Teleport to="body">
       <div style="display: none" @click.stop @mousedown.stop>
-        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1" :maxSize="20"
-          :multiple="false" :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
+        <base-upload ref="annexUploadRef" key="minorAnnex" v-model:file-list="tempFileList" :limit="1" :multiple="false"
+          :showIcon="true" :showTip="false" button-text="选择文件" size="default" button-type="primary"
           @success="handleUploadSuccess" />
       </div>
     </Teleport>
     <!-- ============ 悬浮定位栏 ============ -->
     <FloatNav :items="visibleNavCards" />
+    <!-- ============ 选择主合同弹窗 ============ -->
+    <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
+    <choose-material-val-dialog ref="materialDialogRef" v-model="mtDialogVisible" :selectionMode="'multiple'"
+      :conNo="formData.conSysNo" :cgType="formData.selfSupplyType" :is-uesd="false" @select="handleMaterialSelect" />
   </div>
-  <!-- ============ 选择主合同弹窗 ============ -->
-  <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-    :projId="formData.projId" @select="handleMainConSelect" />
-  <choose-material-val-dialog ref="materialDialogRef" v-model="mtDialogVisible" :selectionMode="'multiple'"
-    :conNo="formData.conSysNo" :cgType="formData.selfSupplyType" :is-uesd="false" @select="handleMaterialSelect" />
 </template>
 
 <script setup lang="ts">
@@ -392,7 +403,8 @@
 // 1. 依赖与类型导入
 // ============================================================
 import { ref, computed, onMounted, watch, nextTick, useTemplateRef } from "vue";
-import { ElMessage, ElMessageBox, type FormInstance } from "element-plus";
+import { ElMessage, type FormInstance } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
@@ -405,14 +417,14 @@ import type { EditableColumn } from "@/components/base/editable-table.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { ACCEPT_PAY_TYPE, PayTypeEnum, PROGRESS_PAY_TYPE } from "@/constants/contract-manage/enums";
+import { ACCEPT_PAY_TYPE, ADVANCE_PAY_TYPE, PayTypeEnum, PROGRESS_PAY_TYPE } from "@/constants/contract-manage/enums";
 import { buildFileUrl } from "@/utils/file-path-util";
 import { cumulativeDataApi } from "@/api/cost/contract-manage/cumulative-data-api";
 import { formType } from "@/types/form/form-types";
 import { dateUtil } from "@/utils/date-util";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
 import ChooseMaterialValDialog from "./choose-martrial-val-dialog.vue";
-import { createProdColumns, materialColumns, materialMinorColumns, NAV_CARDS } from "./output-value-config";
+import { createProdColumns, materialColumns, materialMinorColumns, NAV_CARDS, parseDateInput } from "./output-value-config";
 import { useFormLayout } from "@/composables/use-form-layout";
 import FormCard from "@/components/base/base-form-card.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
@@ -420,10 +432,18 @@ import FloatNav from "@/components/base/base-float-nav.vue";
 import { moneyRule, requiredInputRule, requiredRule } from "@/utils/form-rule-validate";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { DynamicScroller } from "vue-virtual-scroller";
+import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import * as XLSX from 'xlsx';
+import dayjs from "dayjs";
+import { useGoBack } from "@/composables/use-go-back";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "output-value-approval-form" });
 
@@ -444,6 +464,7 @@ const emit = defineEmits<{
 }>();
 
 const menuStore = useMenuStore();
+const { goBack } = useGoBack();
 // ============================================================
 // 4. 全局实例（store / route / router）
 // ============================================================
@@ -497,21 +518,25 @@ const cstMData = ref({
 });
 const flowListData = ref<any>(null);
 const flowBaseData = ref<any>(null);
+// ==========自定义字段=========
+const cust_pay_type = ref<any>('all');
+const payTypeList = ref([
+  { label: '全部', value: 'all' },
+  { label: '进度款', value: 2062 },
+  { label: '验收款', value: 2063 },
+])
+
 
 // 页面模式
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const prodId = ref<number | undefined>(props.prodId);
 
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
-  return userStore.roleList?.some((role: any) => role.isSuper);
-});
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 const isReadonly = computed(() => {
   // 超管保留编辑权限
-  if (isSuperAdmin.value) return false;
+  if (userStore.isSuperAdmin) return false;
   return isDetail.value || !!billData.value.status
 });
 
@@ -522,7 +547,6 @@ const miscMaterial = computed(() => formData.value.payMethod === 2 && formData.v
 const visibleNavCards = computed(() => NAV_CARDS);
 
 // 选项 / 附件
-const projectOptions = ref([]);
 const declaraFileList = ref([]);
 const annexFileList = ref([]);
 
@@ -541,7 +565,7 @@ const initFormData = () => ({
   segNo: "",
   projId: undefined,
   projName: "",
-  compId: "",
+  compId: null,
   compName: "",
   conBillId: undefined as number | undefined,
   flowId: null,
@@ -594,7 +618,8 @@ const formData = ref(initFormData());
 const formRules = computed(() => {
   const rules: Record<string, any> = {
     bizTitle: requiredInputRule("标题"),
-    projId: requiredRule("项目名称"),
+    projId: requiredRule("项目"),
+    compId: requiredRule("公司"),
     conId: requiredRule("合同名称"),
     applyPayAmt: moneyRule("申请产值金额"),
   };
@@ -676,6 +701,40 @@ const nonSelfSupplyTable = ref([]);
 const nonSelfSupplyRef = ref();
 const billPayratesList = ref([]);
 
+
+// 当前款项类型筛选后的明细（校验 / 提交 / 汇总都用它）
+const filteredNonSelfSupplyTable = computed(() => {
+  const type = cust_pay_type.value;
+  if (type === 'all' || type === undefined || type === null) {
+    return nonSelfSupplyTable.value;
+  }
+  return nonSelfSupplyTable.value.filter((r: any) => r.payTypeId === type);
+});
+
+// 按款项类型过滤展示：all=全量；2062=进度款；2063=验收款
+const displayNonSelfSupplyTable = computed({
+  get() {
+    return filteredNonSelfSupplyTable.value;
+  },
+  set(val: any[]) {
+    const type = cust_pay_type.value;
+    if (type === 'all' || type === undefined || type === null) {
+      nonSelfSupplyTable.value = val;
+      return;
+    }
+    // 只替换当前类型的行，其余类型原样保留
+    const valMap = new Map(val.map((r: any) => [r.uuid, r]));
+    const merged = nonSelfSupplyTable.value.map((r: any) =>
+      r.payTypeId === type && valMap.has(r.uuid) ? valMap.get(r.uuid) : r
+    );
+    const existUuids = new Set(merged.map((r: any) => r.uuid));
+    val.forEach((r: any) => {
+      if (!existUuids.has(r.uuid)) merged.push(r);
+    });
+    nonSelfSupplyTable.value = merged;
+  },
+});
+
 // 非甲供材明细中是否存在「进度款」行：存在时产值只能填在进度款行，验收款不得填产值
 const hasProgressRow = computed(() => nonSelfSupplyTable.value.some((r) => r.payTypeId === PROGRESS_PAY_TYPE));
 
@@ -737,10 +796,49 @@ const recomputeNonSelfSupply = (row: any, column: string) => {
     row.prodVal = 0;
   }
 };
-
+const updateNonSelfSupplyRow = (row: any, data: any) => {
+  const idx = nonSelfSupplyTable.value.findIndex((item: any) => item.uuid === row.uuid);
+  if (idx === -1) return;
+  const newData = [...nonSelfSupplyTable.value];
+  newData[idx] = { ...newData[idx], ...data };
+  nonSelfSupplyTable.value = newData;
+};
 const handleNonSelfSupplySave = async (data: any) => {
-  const { row, column } = data;
-  recomputeNonSelfSupply(row, column);
+  const { row, column, newValue, oldValue, rowIndex } = data;
+  // recomputeNonSelfSupply(row, column);
+
+  if (column === 'costProdVal' || column === 'costPayAmt') {
+    updateNonSelfSupplyRow(row, { [column]: newValue });
+    return
+  }
+  // 选择款项类型时回填应付比例、是否强控、支付周期
+  if (column === "payTypeId") {
+    const target = billPayratesList.value.find((i) => i.payTypeId === row.payTypeId);
+    const { payRate, isCtrl, payIntvl } = target || {};
+    row.payRate = payRate;
+    row.isCtrl = isCtrl;
+    row.payIntvl = payIntvl;
+  }
+  const prodVal = toBig(row.prodVal || 0);
+  const payRate = toBig(row.payRate || 0);
+  // 本次应付 = 本次产值 × 应付比例（强控时锁定，不强控也给默认值，仍可手改）
+  if (["prodVal", "payRate", "payTypeId", "isCtrl"].includes(column)) {
+    row.payAmt = prodVal.times(payRate).dividedBy(100)
+      .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+  }
+  // 付款期间 = 产值期间 + 支付周期(月)
+  const payIntvl = Number(row.payIntvl) || 0;
+  if (
+    (column === "prodValPeriod" || column === "payTypeId" || column === "payIntvl") &&
+    row.prodValPeriod
+  ) {
+    row.payDate = addMonths(row.prodValPeriod, payIntvl);
+  }
+  // 进度款/验收款互斥承载产值：存在进度款时，验收款行的产值强制为 0
+  if (hasProgressRow.value && row.payTypeId === ACCEPT_PAY_TYPE) {
+    row.prodVal = 0;
+  }
+  updateNonSelfSupplyRow(row, { ...row });
 };
 
 // ============================================================
@@ -873,24 +971,36 @@ const handleViewAnnex = async (row: any) => {
 // ---- 主合同选择 ----
 const mainConDialogVisible = ref(false);
 const openMainConDialog = () => {
-  if (isDetail.value) return;
-  if (!formData.value.projId) {
-    ElMessage.warning(`请先选择项目！`);
-    return;
+  if (userStore.isSuperAdmin) {
+    // 超级管理员操作
+    if (!formData.value.projId) {
+      ElMessage.warning(`请先选择项目！`);
+      return;
+    }
+    mainConDialogVisible.value = true;
+  } else {
+    if (isDetail.value) return;
+    if (!formData.value.projId) {
+      ElMessage.warning(`请先选择项目！`);
+      return;
+    }
+    mainConDialogVisible.value = true;
   }
-  mainConDialogVisible.value = true;
 };
 const handleMainConSelect = async (data) => {
   if (data && data.length > 0) {
     const newData = data || [];
-    if (formData.value.conId != newData[0].id) {
-      await getConDetail(newData[0].id);
-      await getConTotal(newData[0].id);
-      // 查询并带回款项类型数据
-      await getConPayTypeData(newData[0].id);
-    }
+    await getConDetail(newData[0].id);
+    await getConTotal(newData[0].id);
+    // 查询并带回款项类型数据
+    await getConPayTypeData(newData[0].id);
   }
 };
+// 更新合同累计数据
+const refreshConSumData = async () => {
+  if (!formData.value.conId) return;
+  await getConTotal(formData.value.conId);
+}
 
 // ---- 材料收货选择 ----
 const mtDialogVisible = ref(false);
@@ -906,6 +1016,7 @@ const handleMaterialSelect = async (data) => {
   if (data && data.length > 0) {
     const list = data || [];
     if (formData.value.selfSupplyType === 1) {
+      // 甲供材-主材
       list.forEach((item) => {
         const exists = materialTable.value.some((recd) => recd.srcKeyId === item.keyid);
         if (!exists) {
@@ -929,11 +1040,13 @@ const handleMaterialSelect = async (data) => {
           materialTable.value[dataIndex].payAmt = prodVal;
           materialTable.value[dataIndex].buildPeriod = item.recvDate;
           materialTable.value[dataIndex].payIntvl = 1;
-          materialTable.value[dataIndex].payDate = addMonths(currentMonth(), 1);
+          // 当合同产值确认方式为：“按材料到货确认” 时计划付款期间为当前月份
+          materialTable.value[dataIndex].payDate = formData.value.payMethod == 2 ? currentMonth() : addMonths(currentMonth(), 1);
           materialTable.value[dataIndex].srcOaRequestId = item.oaRequestId;
         }
       });
     } else {
+      // 甲供材-零星
       list.forEach((item) => {
         const exists = materialMinorTable.value.some((recd) => recd.srcKeyId === item.keyid);
         if (!exists) {
@@ -953,7 +1066,8 @@ const handleMaterialSelect = async (data) => {
           materialMinorTable.value[dataIndex].payAmt = prodValMinor;
           materialMinorTable.value[dataIndex].buildPeriod = item.recvDate;
           materialMinorTable.value[dataIndex].payIntvl = 1;
-          materialMinorTable.value[dataIndex].payDate = addMonths(currentMonth(), 1);
+          // 当合同产值确认方式为：“按材料到货确认” 时计划付款期间为当前月份
+          materialMinorTable.value[dataIndex].payDate = formData.value.payMethod == 2 ? currentMonth() : addMonths(currentMonth(), 1);
           materialMinorTable.value[dataIndex].srcOaRequestId = item.oaRequestId;
         }
       });
@@ -974,7 +1088,8 @@ const clearMaterialTableMinor = async (data) => {
 // 主表只汇总「当前实际显示的那张表」，不把隐藏表的脏数据也算进来。
 const activeDetailTable = computed(() => {
   const f = formData.value;
-  if (f.payMethod == 1) return nonSelfSupplyTable.value; // 非甲供材
+  // if (f.payMethod == 1) return nonSelfSupplyTable.value; // 非甲供材
+  if (f.payMethod == 1) return filteredNonSelfSupplyTable.value;
   if (f.payMethod == 2 && f.isSelfSupply === true && f.selfSupplyType == 1)
     return materialTable.value; // 甲供材-主材
   if (
@@ -1004,11 +1119,32 @@ const detailApplyPayAmt = computed(() => {
   }
   return total.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
 });
+/** 明细表 - 成本复核产值汇总 */
+const detailCostProdVal = computed(() => {
+  let total = new BigNumber(0);
+  const tableData = activeDetailTable.value;
+  for (const item of tableData) {
+    total = total.plus(toBig(item.costProdVal || 0));
+  }
+  return total.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+});
+
+/** 明细表 - 成本复核应付汇总 */
+const detailCostPayAmt = computed(() => {
+  let total = new BigNumber(0);
+  const tableData = activeDetailTable.value;
+  for (const item of tableData) {
+    total = total.plus(toBig(item.costPayAmt || 0));
+  }
+  return total.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
+});
 
 watch(
   [
     detailApplyProdVal,
     detailApplyPayAmt,
+    detailCostProdVal,
+    detailCostPayAmt,
     () => formData.value.costProdVal,
     () => formData.value.costPayAmt,
     () => formData.value.sumProdVal,
@@ -1018,6 +1154,8 @@ watch(
     const f = formData.value;
     f.applyProdVal = detailApplyProdVal.value;
     f.applyPayAmt = detailApplyPayAmt.value;
+    f.costProdVal = detailCostProdVal.value;
+    f.costPayAmt = detailCostPayAmt.value;
     // 含本单累计产值 = 累计产值 + 本次申报产值（有成本复核产值则用成本复核值）
     const sumProdVal = toBig(f.sumProdVal || 0);
     const costProdVal = toBig(f.costProdVal || 0);
@@ -1067,18 +1205,6 @@ watch(
 // ============================================================
 // 13. 数据加载
 // ============================================================
-// 获取项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 生成业务流水号
 const generateApplyNo = async () => {
   try {
@@ -1146,12 +1272,12 @@ const getConDetail = async (inputConId) => {
       formData.value.conName = conMain?.conName || "";
       formData.value.conPhyNo = conMain?.conPhyNo || "";
       formData.value.conSysNo = conMain?.conSysNo || "";
-      formData.value.supId = conMain?.supId || "";
+      formData.value.supId = conMain?.supId;
       formData.value.supName = conMain?.supName || "";
-      formData.value.conTypeId = conMain?.conTypeId || "";
+      formData.value.conTypeId = conMain?.conTypeId;
       formData.value.conTypeName = conMain?.conTypeName || "";
-      formData.value.signAmt = conMain?.signAmt || "";
-      formData.value.payMethod = conMain?.payMethod || "";
+      formData.value.signAmt = conMain?.signAmt || 0;
+      formData.value.payMethod = conMain?.payMethod;
     }
   } catch (error) {
     console.error("查询合同详情失败:", error);
@@ -1170,6 +1296,7 @@ const getConTotal = async (inputConId) => {
     const res = await cumulativeDataApi.getAccumData({
       conId: inputConId,
       typeList: [0, 1, 7, 8, 10],
+      excludeBillIds: billData.value.id ? [billData.value.id] : [], // 编辑时需要排除自身单据
     });
     if (res.code === 200 && res.data) {
       const list = res.data || [];
@@ -1215,7 +1342,7 @@ const getConTotal = async (inputConId) => {
 
     const stMap = new Map();
     res.data.forEach((item) => {
-      stMap.set(item.type, item.archivedAmt || 0);
+      stMap.set(item.type, item.archAmt || 0);
     });
 
     const [preSettleAmt, settledAmt] = [0, 1].map((type) => stMap.get(type) || 0);
@@ -1234,25 +1361,69 @@ const getConPayTypeData = async (inputConId) => {
   try {
     const res = await contractLedgerApi.getContractPayRateList({ conId: inputConId });
     if (res.code === 200 && res.data) {
+      cust_pay_type.value = 'all';
+      let defaultList: any = [{ label: '全部', value: 'all' }];
       nonSelfSupplyTable.value = [];
-      const hasItem = res.data.some((item) => item.payTypeId === PROGRESS_PAY_TYPE);
-      res.data.forEach((item) => {
+      const list = res.data || [];
+      // 是否有进度款
+      const hasProgress = list?.some((item) => item.payTypeId === PROGRESS_PAY_TYPE);
+
+      // 预付款比例（用于与进度款/验收款累加）
+      const advanceItem = list.find((item) => item.payTypeId === ADVANCE_PAY_TYPE);
+      const advanceRate = toBig(advanceItem?.payRate ?? 0);
+
+      list.forEach((item) => {
+        // 仅处理进度款、验收款
         if (item.payTypeId === PROGRESS_PAY_TYPE || item.payTypeId === ACCEPT_PAY_TYPE) {
           // 2062-进度 2063-验收
           addNonSelfSupply();
           const lastIndex = nonSelfSupplyTable.value.length - 1;
-          nonSelfSupplyTable.value[lastIndex].payTypeId = item.payTypeId;
-          nonSelfSupplyTable.value[lastIndex].payRate = item.payRate;
-          nonSelfSupplyTable.value[lastIndex].isCtrl = item.isCtrl;
-          nonSelfSupplyTable.value[lastIndex].payIntvl = item.payIntvl;
-          nonSelfSupplyTable.value[lastIndex].payDate = addMonths(currentMonth(), item.payIntvl);
+          const row = nonSelfSupplyTable.value[lastIndex];
+          row.payTypeId = item.payTypeId;
+          // row.payRate = item.payRate; // 应付比例
+          row.isCtrl = item.isCtrl;
+          row.payIntvl = item.payIntvl;
+          row.payDate = addMonths(currentMonth(), item.payIntvl);
+          // 应付比例
+          const baseRate = toBig(item.payRate ?? 0);
+
           if (item.payTypeId === PROGRESS_PAY_TYPE) {
-            nonSelfSupplyTable.value[lastIndex].hasVal = true;
-          } else if (item.payTypeId === ACCEPT_PAY_TYPE && !hasItem) {
-            nonSelfSupplyTable.value[lastIndex].hasVal = true;
+            row.hasVal = true;
+
+            // 有进度款场景 - 进度款行
+            // 应付比例 = 预付款比例 + 进度款比例；承载产值
+            row.payRate = advanceRate
+              .plus(baseRate)
+              .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+              .toNumber();
+            // 进度款
+            defaultList.push({ label: '进度款', value: 2062 })
+          } else if (item.payTypeId === ACCEPT_PAY_TYPE) {
+            if (hasProgress) {
+              row.hasVal = false;
+
+              // 有进度款场景 - 验收款行：只能录应付，不能录产值
+              // 应付比例维持合同原验收款比例
+              row.payRate = baseRate
+                .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+                .toNumber();
+            } else {
+              row.hasVal = true;
+
+              // 无进度款场景 - 验收款行：承载产值
+              // 应付比例 = 预付款比例 + 验收款比例
+              row.payRate = advanceRate
+                .plus(baseRate)
+                .decimalPlaces(2, BigNumber.ROUND_HALF_UP)
+                .toNumber();
+            }
+            // 验收款
+            defaultList.push({ label: '验收款', value: 2063 })
           }
         }
       });
+      // 保存款项类型
+      payTypeList.value = defaultList;
     }
   } catch (error) {
     console.error("加载合同支付比例信息失败:", error);
@@ -1340,7 +1511,22 @@ const loadDetail = async () => {
     formData.value.isSelfSupply = prodVal.isMaterial;
     formData.value.selfSupplyType = prodVal.materialType;
 
+    cust_pay_type.value = 'all'; // 初始化为全部
+    let defaultList: any = [{ label: '全部', value: 'all' }];
     nonSelfSupplyTable.value = billPayrates?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
+    billPayrates?.forEach(el => {
+      if (el.payTypeId == PROGRESS_PAY_TYPE) {
+        // 进度款 2062
+        defaultList.push({ label: '进度款', value: PROGRESS_PAY_TYPE })
+      }
+      if (el.payTypeId == ACCEPT_PAY_TYPE) {
+        // 验收款 2063
+        defaultList.push({ label: '验收款', value: ACCEPT_PAY_TYPE })
+      }
+    });
+    // 保存款项类型
+    payTypeList.value = defaultList;
+
     if (formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1) {
       materialTable.value = billMaterials?.map((item) => ({ ...item, uuid: uuidv4() })) || [];
     } else {
@@ -1361,7 +1547,6 @@ const loadDetail = async () => {
 const initData = async () => {
   loadingForm.value = true;
   try {
-    await getProjectOptions(); // 获取项目数据
     await initDictData();
     if (isAdd.value) {
       await generateApplyNo();
@@ -1385,9 +1570,17 @@ const validateProdTables = async () => {
   const f = formData.value;
 
   if (f.payMethod == 1) {
-    const rows = nonSelfSupplyTable.value || [];
-    if (rows.length === 0) {
+    const allRows = nonSelfSupplyTable.value || [];              // 全量
+    const rows = filteredNonSelfSupplyTable.value || [];         // 当前筛选
+
+    // 空判断用全量
+    if (allRows.length === 0) {
       ElMessage.error("请先添加产值明细！");
+      return false;
+    }
+    // 当前筛选下没有可校验的行
+    if (rows.length === 0) {
+      ElMessage.error("当前款项类型下没有可校验的明细！");
       return false;
     }
     // 通用：每行必须有款项类型
@@ -1398,45 +1591,46 @@ const validateProdTables = async () => {
       }
     }
 
+    // ★ 是否存在进度款：以全量为准
+    const hasProgress = allRows.some((r) => r.payTypeId === PROGRESS_PAY_TYPE);
     const progressRows = rows.filter((r) => r.payTypeId === PROGRESS_PAY_TYPE);
     const acceptRows = rows.filter((r) => r.payTypeId === ACCEPT_PAY_TYPE);
-    // ✅ 使用 BigNumber
+
     let appYskAmt = new BigNumber(0);
     let yskRate = new BigNumber(0);
 
-    if (progressRows.length > 0) {
-      // 存在进度款：产值只能填在进度款行，验收款不得有产值
-      for (const row of acceptRows) {
-        if (!toBig(row.prodVal || 0).isZero()) {
+    // 有进度款时：验收款不得有产值（用 hasProgress 判断，不受筛选影响）
+    if (hasProgress) {
+      for (const row of allRows) {
+        if (row.payTypeId === ACCEPT_PAY_TYPE && !toBig(row.prodVal || 0).isZero()) {
           ElMessage.error("已存在进度款，验收款不得填写产值金额！");
           return false;
         }
       }
+    }
+
+    // 进度款行逐行校验（只校验筛选出来的）
+    if (progressRows.length > 0) {
       for (const row of progressRows) {
-        if (
-          (!row.buildPeriod || !row.prodValPeriod || !row.payDate) &&
-          (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
-        ) {
+        // 本次申报产值、本次申报应付是否有值
+        const hasAmount = !toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero();
+
+        if ((!row.buildPeriod || !row.prodValPeriod || !row.payDate) && hasAmount) {
           ElMessage.error("进度款行的施工期间、产值期间、计划付款期间均不能为空！");
           return false;
         }
-        if (
-          row.payDate < row.prodValPeriod &&
-          (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
-        ) {
+        if (dayjs(row.payDate).startOf("month").isBefore(dayjs(row.prodValPeriod).startOf("month")) && hasAmount) {
           ElMessage.error("计划付款期间不能早于产值期间！");
           return false;
         }
-        if (
-          row.buildPeriod > row.prodValPeriod &&
-          (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
-        ) {
+        if (row.buildPeriod > row.prodValPeriod && hasAmount) {
           ElMessage.error("产值期间不能早于施工期间！");
           return false;
         }
       }
     }
 
+    // 验收款行逐行校验
     if (acceptRows.length > 0) {
       // 无进度款：产值必须填在验收款行
       // if (acceptRows.length === 0 && progressRows.length === 0) {
@@ -1451,8 +1645,9 @@ const validateProdTables = async () => {
           ElMessage.error("验收款行的施工期间、产值期间、计划付款期间均不能为空！");
           return false;
         }
+        // 拆开：月份比较 + 金额判断
         if (
-          row.payDate < row.prodValPeriod &&
+          dayjs(row.payDate).startOf("month").isBefore(dayjs(row.prodValPeriod).startOf("month")) &&
           (!toBig(row.prodVal || 0).isZero() || !toBig(row.payAmt || 0).isZero())
         ) {
           ElMessage.error("计划付款期间不能早于产值期间！");
@@ -1469,18 +1664,20 @@ const validateProdTables = async () => {
         appYskAmt = appYskAmt.plus(toBig(row.payAmt || 0));
       }
 
-      if (progressRows.length > 0) {
+      // ★ 这里原来是 progressRows.length > 0，改成 hasProgress
+      if (hasProgress) {
         const yskAmt = await getContractYskAmt(formData.value.conId);
         const safeYskAmt = toBig(yskAmt ?? 0);
         const safeApplyProdVal = toBig(formData.value.applyProdVal ?? 0);
-        const safeYskRate = yskRate;
-        const safeAppYskAmt = appYskAmt;
-
-        const yskOverAmt = safeYskAmt.plus(safeApplyProdVal.times(safeYskRate).dividedBy(100)).minus(safeAppYskAmt);
-        const yskCanAmt = safeYskAmt.plus(safeApplyProdVal.times(safeYskRate).dividedBy(100));
-
+        const yskOverAmt = safeYskAmt
+          .plus(safeApplyProdVal.times(yskRate).dividedBy(100))
+          .minus(appYskAmt);
+        const yskCanAmt = safeYskAmt.plus(safeApplyProdVal.times(yskRate).dividedBy(100));
         if (yskOverAmt.isLessThan(0)) {
-          ElMessage.error("验收款申报应付金额超产值！最大可申报验收款应付额度：" + yskCanAmt.decimalPlaces(2).toString() + "元。");
+          ElMessage.error(
+            "验收款申报应付金额超产值！最大可申报验收款应付额度：" +
+            yskCanAmt.decimalPlaces(2).toString() + "元。"
+          );
           return false;
         }
       }
@@ -1591,7 +1788,8 @@ const buildSubmitParams = () => {
       materialType: formData.value.selfSupplyType,
       prodValPeriod: formData.value.prodValPeriod,
     },
-    billPayrates: formData.value.payMethod === 1 ? nonSelfSupplyTable.value : [],
+    // billPayrates: formData.value.payMethod === 1 ? nonSelfSupplyTable.value : [],
+    billPayrates: formData.value.payMethod === 1 ? filteredNonSelfSupplyTable.value : [],
     billMaterials:
       formData.value.payMethod == 2 && formData.value.isSelfSupply === true && formData.value.selfSupplyType == 1
         ? materialTable.value
@@ -1625,20 +1823,9 @@ const syncProdValPeriod = async () => {
   }
 };
 
-// 返回
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/con/output-declaration/edit");
-  }
-  router.go(-1);
-};
-
 // 保存
 const handleSave = async () => {
-  if (!isSuperAdmin.value) {
+  if (!userStore.isSuperAdmin) {
     if (isDetail.value) return;
     if (!formRef.value) return;
   };
@@ -1698,28 +1885,28 @@ const handleSubmit = async () => {
       ctrlAmt = signAmt.plus(addAmt);
     }
 
-    if (ctrlAmt.isLessThan(totalProdVal)) {
-      ElMessage.error("期末累计产值金额已超合同金额！不可提交！");
-      return false;
+    // 甲供材 不校验, 非甲供材才校验，payMethod：1=按进度确认(非甲供材)，2=按材料到货确认(甲供材)
+    if (formData.value.payMethod === 1) {
+      if (ctrlAmt.isLessThan(totalProdVal)) {
+        ElMessage.error("期末累计产值金额已超合同金额！不可提交！");
+        return false;
+      }
+      if (ctrlAmt.isLessThan(totalPayVal)) {
+        ElMessage.error("期末累计应付金额已超合同金额！不可提交！");
+        return false;
+      }
     }
-    if (ctrlAmt.isLessThan(totalPayVal)) {
-      ElMessage.error("期末累计应付金额已超合同金额！不可提交！");
-      return false;
-    }
+
 
     submitLoading.value = true;
     await syncProdValPeriod();
     const params = buildSubmitParams();
+    console.log("params", params);
     const res = await outputDeclarationApi.submitProdVal(params);
     if (res.code === 200) {
       ElMessage.success("提交成功，已发起审批！");
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: res.data });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       goBack();
-      if (redirectRes.code === 200 && redirectRes.data) {
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
     emit("success", formData);
   } catch (error) {
@@ -1730,56 +1917,50 @@ const handleSubmit = async () => {
   }
 };
 
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await outputDeclarationApi.delProdVal({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => outputDeclarationApi.delProdVal({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await outputDeclarationApi.voidProdVal({ id: formData.value.id });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => outputDeclarationApi.voidProdVal({ id: formData.value.id }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({ oaRequestId: flowListData.value.wfFlowId });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
+
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_PROD,
+  billData,
+  formData,
+  isAdd,
+  onSuccess: loadDetail,
+});
 
 // ============================================================
 // 16. 附件上传回调
@@ -1802,14 +1983,297 @@ const recomputeMaterialPayAmt = (row: any, column: string) => {
       .decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
   }
 };
+const updateMaterialRow = (rowIndex: number, data: any) => {
+  const newData = [...materialTable.value];
+  newData[rowIndex] = { ...materialTable.value[rowIndex], ...data };
+  materialTable.value = newData;
+};
 const handleMaterialSave = async (data: any) => {
-  const { row, column } = data;
-  recomputeMaterialPayAmt(row, column);
+  const { row, column, newValue, oldValue, rowIndex } = data;
+  // recomputeMaterialPayAmt(row, column);
+
+
+  if (column === "prodVal") {
+    // 使用 BigNumber 处理所有数值比较
+    const safeNewValue = toBig(newValue ?? 0);
+    const safePayAmt = toBig(row.payAmt ?? 0);
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报产值不能为负数！");
+      updateMaterialRow(rowIndex, { prodVal: 0 });
+      return;
+    }
+    // 校验：应付不能大于产值
+    if (safePayAmt.isGreaterThan(safeNewValue)) {
+      ElMessage.warning("本次申报应付不能大于本次申报产值！");
+      // 将应付调整为与产值相同
+      updateMaterialRow(rowIndex, { prodVal: safeNewValue.toNumber(), payAmt: safeNewValue.toNumber() });
+      return;
+    }
+    // 正常更新产值（payAmt 保持不变，但已经通过上面的校验确保 payAmt <= prodVal）
+    updateMaterialRow(rowIndex, { prodVal: safeNewValue.toNumber() });
+    return;
+  }
+  if (column === "payAmt") {
+    // 使用 BigNumber 处理所有数值比较
+    const safeNewValue = toBig(newValue ?? 0);
+    const safeProdVal = toBig(row.prodVal ?? 0);
+    // 应付不能为负数
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报应付不能为负数！");
+      updateMaterialRow(rowIndex, { payAmt: 0 });
+      return;
+    }
+    // 应付不能大于产值
+    if (safeNewValue.isGreaterThan(safeProdVal)) {
+      ElMessage.warning("本次申报应付不能大于本次申报产值！");
+      updateMaterialRow(rowIndex, { payAmt: safeProdVal.toNumber() });
+      return;
+    }
+    // 正常更新
+    updateMaterialRow(rowIndex, { payAmt: safeNewValue.toNumber() });
+    return;
+  }
+  // 正常更新
+  updateMaterialRow(rowIndex, { [column]: newValue });
+};
+// 导入
+const importMaterial = (file) => {
+  const reader = new FileReader();
+  reader.onload = (e: any) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const importData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      console.log("导入数据：", importData);
+      const newDataList = compareAndFill(materialTable.value, importData);
+      materialTable.value = newDataList;
+    } catch {
+      ElMessage.error('文件解析失败');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  // 防止文件上传
+  return false;
+};
+
+// 数据对比回填
+const compareAndFill = (tableList, importList) => {
+  // 1. 空文件校验
+  if (!importList || !importList.length) {
+    ElMessage.warning('导入文件为空');
+    return tableList;
+  }
+
+  // 2. 是否包含 id 列
+  const hasId = importList.some(row => row.id !== undefined && row.id !== null && row.id !== '');
+  if (!hasId) {
+    ElMessage.error('导入文件缺少 "id" 列，请使用系统导出的模板');
+    return tableList;
+  }
+
+  const FIELD_MAP = {
+    '本次申报产值': 'prodVal',
+    '本次申报应付': 'payAmt',
+    '施工期间': 'buildPeriod',
+    '计划付款期间': 'payDate',
+    '成本复核产值': 'costProdVal',
+    '成本复核应付': 'costPayAmt'
+  };
+
+  // 使用 id 构建映射
+  const map = new Map(importList.map(r => [String(r.id)?.trim(), r]));
+  const matchedIds = new Set();
+  let count = 0;
+
+  const newData = tableList.map((item) => {
+    const id = String(item.id)?.trim();
+    const src = map.get(id);
+    if (!src) return item;
+
+    matchedIds.add(id);
+    const updated = { ...item };
+    let changed = false;
+
+    Object.entries(FIELD_MAP).forEach(([col, field]) => {
+      const raw = src[col];
+      if (raw === undefined || raw === null || raw === '') return;
+
+      let val;
+      // 施工期间、计划付款期间是日期处理
+      if (field === 'payDate' || field === 'buildPeriod') {
+        // 先判断是否为空值
+        // if (raw === undefined || raw === null || raw === '') return;
+        // const d = dateUtil(raw);
+        // if (!d.isValid()) return;
+        // val = d.format("YYYY-MM-DD");
+        const parsed = parseDateInput(raw);
+        if (parsed === null) return; // 解析失败则跳过该字段
+        val = parsed;
+      } else {
+        const num = Number(raw);
+        if (isNaN(num)) return;
+        val = num;
+      }
+
+      if (val !== undefined && String(val) !== String(item[field])) {
+        updated[field] = val;
+        changed = true;
+      }
+    });
+
+    // 本次申报应付不能大于本次申报产值
+    if (updated.prodVal !== undefined && updated.payAmt !== undefined) {
+      if (updated.payAmt > updated.prodVal) {
+        updated.payAmt = updated.prodVal;
+        changed = true;
+      }
+    }
+
+    if (changed) count++;
+    return changed ? updated : item;
+  });
+
+  // 提示未匹配的行
+  const unmatched = importList.filter(r => !matchedIds.has(String(r.id)?.trim()));
+  if (unmatched.length) {
+    ElMessage.warning(`有 ${unmatched.length} 行数据未匹配到表格中的 id，已忽略`);
+  }
+
+  if (count === 0 && unmatched.length === 0) {
+    ElMessage.info('导入数据与当前数据无差异，无需更新');
+  } else if (count > 0) {
+    ElMessage.success(`成功更新 ${count} 条数据`);
+  }
+
+  return newData;
+};
+
+const exportMaterial = async () => {
+  console.log("导出", materialTable.value);
+  if (!materialTable.value || materialTable.value.length === 0) {
+    ElMessage.warning("没有数据可以导出");
+    return;
+  }
+  const exportData = materialTable.value.map(item => ({
+    'id': item.id,          // 导出唯一标识,导入时需要通过这个唯一值ID进行数据回填
+    '接收单号': item.recvBillNo,
+    '材料名称': item.mtName,
+    '材料规格': item.mtModel,
+    '品牌': item.mtBrand,
+    '材质': item.mtCz,
+    '接收数量': item.recvNum,
+    '单位': item.mtUnit,
+    '单价': item.recvPrice,
+    '接收产值': item.recvProdAmt,
+    '罚款': item.fineAmt,
+    '本次申报产值': item.prodVal,
+    '本次申报应付': item.payAmt,
+    '施工期间': item.buildPeriod,
+    '产值期间': item.prodValPeriod,
+    '计划付款期间': item.payDate,
+    '成本复核产值': item.costProdVal,
+    '成本复核应付': item.costPayAmt,
+  }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  XLSX.writeFile(wb, `产值明细(甲供材-主材).xlsx`);
+}
+const updateMaterialMinorRow = (rowIndex: number, data: any) => {
+  const newData = [...materialMinorTable.value];
+  newData[rowIndex] = { ...materialMinorTable.value[rowIndex], ...data };
+  materialMinorTable.value = newData;
 };
 const handleMaterialMinorSave = async (data: any) => {
-  const { row, column } = data;
-  recomputeMaterialPayAmt(row, column);
+  const { row, column, newValue, oldValue, rowIndex } = data;
+  // recomputeMaterialPayAmt(row, column);
+  // if (column === "prodVal" || column === "payRate") {
+  //   const v = toBig(row.prodVal || 0);
+  //   const r = toBig(row.payRate || 0);
+  //   row.payAmt = v.times(r).dividedBy(100)
+  //   updateMaterialMinorRow(rowIndex, { ...row });
+  // }
+
+
+  if (column === "prodVal") {
+    // 使用 BigNumber 处理所有数值比较
+    const safeNewValue = toBig(newValue ?? 0);
+    const safePayRate = toBig(row.payRate || 0);
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报产值不能为负数！");
+      updateMaterialMinorRow(rowIndex, { prodVal: 0 });
+      return;
+    }
+    // 通过应付比例计算应付
+    const newPayAmt = safeNewValue.times(safePayRate).dividedBy(100);
+    // 正常更新
+    updateMaterialMinorRow(rowIndex, { prodVal: safeNewValue.toNumber(), payAmt: newPayAmt.toNumber() });
+    return;
+  }
+  if (column === "payAmt") {
+    // 使用 BigNumber 处理所有数值比较
+    const safeNewValue = toBig(newValue ?? 0);
+    const safeProdVal = toBig(row.prodVal ?? 0);
+    // 应付不能为负数
+    if (safeNewValue.isLessThan(0)) {
+      ElMessage.warning("本次申报应付不能为负数！");
+      updateMaterialMinorRow(rowIndex, { payAmt: 0 });
+      return;
+    }
+    // 应付不能大于产值
+    if (safeNewValue.isGreaterThan(safeProdVal)) {
+      ElMessage.warning("本次申报应付不能大于本次申报产值！");
+      updateMaterialMinorRow(rowIndex, { payAmt: safeProdVal.toNumber() });
+      return;
+    }
+    // 正常更新
+    updateMaterialMinorRow(rowIndex, { payAmt: safeNewValue.toNumber() });
+    return;
+  }
+  // 正常更新
+  updateMaterialMinorRow(rowIndex, { [column]: newValue });
 };
+
+const exportMaterialMinor = async () => {
+  console.log("导出", materialMinorTable.value);
+  if (!materialMinorTable.value || materialMinorTable.value.length === 0) {
+    ElMessage.warning("没有数据可以导出");
+    return;
+  }
+  const exportData = materialMinorTable.value.map(item => ({
+    'id': item.id,          // 导出唯一标识,导入时需要通过这个唯一值ID进行数据回填
+    '接收单号': item.recvBillNo,
+    '材料类别': item.mtName,
+    '接收产值': item.recvProdAmt,
+    '本次申报产值': item.prodVal,
+    '本次申报应付': item.payAmt,
+    '施工期间': item.buildPeriod,
+    '产值期间': item.prodValPeriod,
+    '计划付款期间': item.payDate,
+    '成本复核产值': item.costProdVal,
+    '成本复核应付': item.costPayAmt,
+  }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  XLSX.writeFile(wb, `产值明细(甲供材-零星).xlsx`);
+}
+const importMaterialMinor = (file) => {
+  const reader = new FileReader();
+  reader.onload = (e: any) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const importData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      console.log("导入数据：", importData);
+      const newDataList = compareAndFill(materialMinorTable.value, importData);
+      materialMinorTable.value = newDataList;
+    } catch {
+      ElMessage.error('文件解析失败');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  // 防止文件上传
+  return false;
+}
 
 const getSelectCostAlloc = (data: any) => {
   console.log("选中的成本分摊数据:", data);
@@ -1829,8 +2293,12 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
+
 .basic-form-content {
   height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -1841,10 +2309,8 @@ onMounted(() => {
 }
 
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
+  @include form-scroll-area;
   padding: 15px 15px 30px;
-  box-sizing: border-box;
 }
 
 .adapt-form {
@@ -1902,6 +2368,12 @@ onMounted(() => {
       font-size: 14px;
       color: #4e5969;
       font-weight: 500;
+    }
+
+    .header-btns {
+      display: flex;
+      align-items: center;
+      gap: 15px;
     }
   }
 }

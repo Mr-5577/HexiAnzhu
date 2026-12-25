@@ -44,16 +44,38 @@ function generateRequestKey(config: AxiosRequestConfig): string {
   return [method, url, JSON.stringify(params), JSON.stringify(data)].join("&");
 }
 
-// 缓存 user-store 解析结果，避免每个请求都 JSON.parse localStorage（性能优化）
-let userStoreCache: { isQueryFast?: boolean } | null = null;
-function getUserStore(): { isQueryFast?: boolean } | null {
-  if (userStoreCache) return userStoreCache;
+// 读取 user-store 中的加速开关
+// 不做跨请求缓存：缓存在首次请求时就把值冻结了，用户在大屏切换开关（setQueryFast）后请求里仍是旧值，
+// 甚至首次请求早于持久化写入时会一直是 undefined。这里每次读一次 localStorage，成本可忽略。
+function getIsQueryFast(): boolean {
   try {
-    userStoreCache = JSON.parse(localStorage.getItem("user-store") || "{}");
+    const store = JSON.parse(localStorage.getItem("user-store") || "{}");
+    // 与 user-store 中 isQueryFast 的初始值保持一致
+    return store?.isQueryFast ?? true;
   } catch {
-    userStoreCache = {};
+    return true;
   }
-  return userStoreCache;
+}
+
+// 把 isQueryFast 合并进 query 参数（GET/DELETE、无 body 或 body 不可合并时使用），
+// 已由业务传入时不覆盖
+function injectQueryFastParam(params: any, isQueryFast: boolean): any {
+  if (params instanceof URLSearchParams) {
+    if (!params.has("isQueryFast")) {
+      params.set("isQueryFast", String(isQueryFast));
+    }
+    return params;
+  }
+  if (typeof params === "string") {
+    if (params.includes("isQueryFast=")) return params;
+    return `${params}${params ? "&" : ""}isQueryFast=${isQueryFast}`;
+  }
+  if (params && typeof params === "object") {
+    return params.isQueryFast === undefined
+      ? { ...params, isQueryFast }
+      : params;
+  }
+  return { isQueryFast };
 }
 
 // 从响应头中获取文件名（兼容 RFC5987 的 filename*=UTF-8''xxx 与 ASCII filename）
@@ -122,30 +144,36 @@ service.interceptors.request.use(
     const shouldAddQueryFast = config.addQueryFast !== false;
 
     if (shouldAddQueryFast) {
-      // 只解析一次并缓存，避免每次请求都 JSON.parse localStorage（性能）
-      const isQueryFast = getUserStore()?.isQueryFast;
-
-      // isQueryFast 必须走请求体（POST/PUT/PATCH 的 data 或 GET/DELETE 的 params），
-      // 因为后端用 @RequestBody 反序列化（如销售 XsBIParam），query string 收不到该字段。
-      // 仅当 data 为普通对象且业务未自带 isQueryFast 时才注入，避免覆盖业务字段；
-      // FormData、字符串 data 等不注入，避免破坏请求格式。
+      const isQueryFast = getIsQueryFast();
       const method = config.method?.toLowerCase();
-      if (
-        (method === "post" || method === "put" || method === "patch") &&
-        config.data &&
-        typeof config.data === "object" &&
-        !Array.isArray(config.data) &&
-        !(config.data instanceof FormData) &&
-        config.data.isQueryFast === undefined
-      ) {
-        config.data = { ...config.data, isQueryFast };
-      } else if (
-        (method === "get" || method === "delete") &&
-        config.params &&
-        typeof config.params === "object" &&
-        config.params.isQueryFast === undefined
-      ) {
-        config.params = { ...config.params, isQueryFast };
+      const data = config.data;
+      // 普通对象才能安全合并字段（FormData、字符串、数组、Blob 等不能直接展开）
+      const isPlainData =
+        !!data &&
+        typeof data === "object" &&
+        !Array.isArray(data) &&
+        !(data instanceof FormData) &&
+        !(data instanceof Blob) &&
+        !(data instanceof URLSearchParams);
+
+      // isQueryFast 优先走请求体（后端用 @RequestBody 反序列化，如销售 XsBIParam），
+      // query string 收不到该字段；仅在 body 不可合并时退化为 query，保证参数一定被带上。
+      if (method === "get" || method === "delete") {
+        // GET/DELETE 无请求体，只能走 query
+        config.params = injectQueryFastParam(config.params, isQueryFast);
+      } else if (data instanceof FormData) {
+        // 表单上传：后端用 @RequestParam 接收
+        if (!data.has("isQueryFast")) {
+          data.append("isQueryFast", String(isQueryFast));
+        }
+      } else if (isPlainData) {
+        if (data.isQueryFast === undefined) {
+          config.data = { ...data, isQueryFast };
+        }
+      } else {
+        // 无 body（undefined/null）或 body 为字符串等不可合并类型：
+        // 不篡改原 body 结构，改为放进 query，确保参数随请求发出
+        config.params = injectQueryFastParam(config.params, isQueryFast);
       }
     }
 
@@ -259,6 +287,7 @@ service.interceptors.response.use(
       reader.readAsText(error.response.data);
       return Promise.reject(error);
     }
+    console.log("响应err", error.response); // for debug
 
     if (error.response) {
       const { status, data } = error.response;
@@ -266,7 +295,11 @@ service.interceptors.response.use(
 
       switch (status) {
         case 400:
-          ElMessage.error(errorMessage || "业务数据异常");
+          // 传 showErrorMessage: false：不提示，走自定义提示逻辑
+          if (error.config?.showErrorMessage !== false) {
+            ElMessage.error(errorMessage || "业务数据异常");
+          }
+          // ElMessage.error(errorMessage || "业务数据异常");
           break;
         case 401:
           ElMessage.warning("登录已过期，请重新登录");

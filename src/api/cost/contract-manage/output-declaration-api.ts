@@ -1,15 +1,28 @@
 import { http } from "@/axios/service";
+import { ConProdValQueryParam } from "@/types/cost/contract-manage/output-declaration-type";
 
 /**
  * 产值申报 相关接口
  */
 export const outputDeclarationApi = {
   /** 查询合同产值列表 */
-  getProdValList: (data: { conId: number }) => {
-    return http.formPost("/con/prodVal/list", data);
+  getProdValList: (data: ConProdValQueryParam) => {
+    return http.post("/con/prodVal/list", data);
+  },
+  /** 导出产值列表 */
+  exportConProdValList: (
+    data: ConProdValQueryParam,
+    filename: string = "合同产值.xlsx",
+  ) => {
+    return http.exportFile(
+      "/con/prodVal/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
   /** 查询单个合同产值 */
-  getProdValById: (data: { id: number ,isWithFlow? : boolean}) => {
+  getProdValById: (data: { id: number; isWithFlow?: boolean }) => {
     return http.formPost("/con/prodVal/get", data);
   },
   /** 保存合同产值（新增/修改） */
@@ -29,7 +42,16 @@ export const outputDeclarationApi = {
     return http.formPost("/con/prodVal/void", data);
   },
   /** 查询材料到货信息 */
-  getMaterialProdVal: (data: { conId?: number,conNo:string,cllb:number;isUesd?:boolean}) => {
+  getMaterialProdVal: (data: {
+    conId?: number;
+    conNo: string;
+    cllb: number;
+    isUesd?: boolean;
+  }) => {
     return http.formPost("/con/prodVal/oaMaterialList", data);
+  },
+  /** 查询可核销的产值列表 */
+  getProdValCanUseList: (data: ConProdValQueryParam) => {
+    return http.post("/con/prodVal/canUseList", data);
   },
 };

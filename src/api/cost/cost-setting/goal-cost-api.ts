@@ -176,8 +176,9 @@ export const goalCostApi = {
    * @name 发起/更新目标成本审批流程
    * @param data - 流程参数
    * @param data.costMId - 目标成本版本ID（必填）
+   * @param data.bizTitle - 目标成本版本标题（必填）
    */
-  saveCostMFlow: (data: { costMId: number }) => {
+  saveCostMFlow: (data: any) => {
     return http.formPost("/cost/bill/saveFlow", data);
   },
   /**

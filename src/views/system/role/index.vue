@@ -5,14 +5,11 @@
       <div class="search-form">
         <el-form :inline="true" :model="searchForm">
           <el-form-item>
-            <el-input
-              v-model="searchForm.roleName"
-              placeholder="搜索角色名称"
-              clearable
-              class="search-input"
-            >
+            <el-input v-model="searchForm.roleName" placeholder="搜索角色名称" clearable class="search-input">
               <template #prefix>
-                <el-icon><Search /></el-icon>
+                <el-icon>
+                  <Search />
+                </el-icon>
               </template>
             </el-input>
           </el-form-item>
@@ -22,19 +19,10 @@
             </el-checkbox>
           </el-form-item>
           <el-form-item>
-            <el-button
-              type="primary"
-              :icon="Search"
-              class="action-btn"
-              @click="handleSearch"
-            >
+            <el-button type="primary" :icon="Search" class="action-btn" @click="handleSearch">
               搜索
             </el-button>
-            <el-button
-              :icon="Refresh"
-              class="secondary-btn"
-              @click="handleReset"
-            >
+            <el-button :icon="Refresh" class="secondary-btn" @click="handleReset">
               重置
             </el-button>
           </el-form-item>
@@ -44,43 +32,30 @@
 
     <div class="content-section">
       <!-- 左侧角色列表 -->
-      <div
-        class="list-card"
-        v-loading="listLoading"
-        :element-loading-text="'数据加载中...'"
-        :element-loading-background="'rgba(0, 0, 0, 0.1)'"
-      >
+      <div class="list-card" v-loading="listLoading" :element-loading-text="'数据加载中...'"
+        :element-loading-background="'rgba(0, 0, 0, 0.1)'">
         <div class="card-header role-list">
           <span class="card-title">角色列表</span>
-          <el-button
-            :icon="Plus"
-            type="primary"
-            @click="handleAddRole"
-            :disabled="!menuStore.hasExactPermission(PERMISSIONS.ROLE_ADD)"
-          >
+          <el-button :icon="Plus" type="primary" @click="handleAddRole"
+            :disabled="!menuStore.hasExactPermission(PERMISSIONS.ROLE_ADD)">
             新增
           </el-button>
         </div>
         <el-empty description="暂无角色数据" v-if="roleList.length == 0" />
         <div class="role-content" v-else>
-          <div
-            v-for="role in roleList"
-            :key="role.id"
-            :class="['role-item', { active: activeRole?.id === role.id }]"
-            @click="handleSelectRole(role)"
-          >
+          <div v-for="role in roleList" :key="role.id" :class="['role-item', { active: activeRole?.id === role.id }]"
+            @click="handleSelectRole(role)">
             <div class="role-avatar">
-              <el-icon><Avatar /></el-icon>
+              <el-icon>
+                <Avatar />
+              </el-icon>
             </div>
             <div class="role-info">
               <div class="role-top">
                 <div class="role-name">{{ role.roleName }}</div>
-                <div
-                  class="role-status"
-                  :class="{
-                    enable: role.isEnable,
-                  }"
-                >
+                <div class="role-status" :class="{
+                  enable: role.isEnable,
+                }">
                   {{ role.isEnable ? "已启用" : "已停用" }}
                 </div>
               </div>
@@ -90,18 +65,12 @@
             </div>
             <!-- 内置角色不可编辑、删除 -->
             <div class="role-operate" v-if="!role.isInner">
-              <el-icon
-                class="edit-btn"
-                @click.stop="handleEditRole(role)"
-                v-if="menuStore.hasExactPermission(PERMISSIONS.ROLE_EDIT)"
-              >
+              <el-icon class="edit-btn" @click.stop="handleEditRole(role)"
+                v-if="menuStore.hasExactPermission(PERMISSIONS.ROLE_EDIT)">
                 <Edit />
               </el-icon>
-              <el-icon
-                class="delete-btn"
-                @click.stop="handleDeleteRole(role)"
-                v-if="menuStore.hasExactPermission(PERMISSIONS.ROLE_DEL)"
-              >
+              <el-icon class="delete-btn" @click.stop="handleDeleteRole(role)"
+                v-if="menuStore.hasExactPermission(PERMISSIONS.ROLE_DEL)">
                 <Delete />
               </el-icon>
             </div>
@@ -132,19 +101,13 @@
               <div class="form-row">
                 <div class="form-group role-center">
                   <div class="form-label">是否超管：</div>
-                  <el-tag
-                    :type="roleForm.isSuper ? 'primary' : 'info'"
-                    size="small"
-                  >
+                  <el-tag :type="roleForm.isSuper ? 'primary' : 'info'" size="small">
                     {{ roleForm.isSuper ? "是" : "否" }}
                   </el-tag>
                 </div>
                 <div class="form-group role-center">
                   <div class="form-label">角色状态：</div>
-                  <el-tag
-                    :type="roleForm.isEnable ? 'success' : 'info'"
-                    size="small"
-                  >
+                  <el-tag :type="roleForm.isEnable ? 'success' : 'info'" size="small">
                     {{ roleForm.isEnable ? "启用" : "停用" }}
                   </el-tag>
                 </div>
@@ -159,41 +122,24 @@
           </div>
           <!-- 权限信息 -->
           <div class="permission-info">
-            <el-tabs
-              v-model="activeTab"
-              class="demo-tabs"
-              @tab-click="handleClick"
-            >
+            <el-tabs v-model="activeTab" class="demo-tabs" @tab-click="handleClick">
               <el-tab-pane label="成员设置" name="first"> </el-tab-pane>
               <el-tab-pane label="菜单权限" name="second"></el-tab-pane>
               <el-tab-pane label="数据权限" name="third"> </el-tab-pane>
             </el-tabs>
             <!-- 成员设置 -->
-            <member-setting
-              v-if="activeTab === 'first'"
-              :roleId="activeRole?.id"
-            />
+            <member-setting v-if="activeTab === 'first'" :roleId="activeRole?.id" />
             <!-- 菜单权限 -->
-            <menu-permissions
-              v-if="activeTab === 'second'"
-              :roleId="activeRole?.id"
-            />
+            <menu-permissions v-if="activeTab === 'second'" :roleId="activeRole?.id" />
             <!-- 数据权限 -->
-            <data-permissions
-              v-if="activeTab === 'third'"
-              :roleId="activeRole?.id"
-              :isSuper="activeRole?.isSuper"
-            ></data-permissions>
+            <data-permissions v-if="activeTab === 'third'" :roleId="activeRole?.id"
+              :isSuper="activeRole?.isSuper"></data-permissions>
           </div>
         </template>
       </div>
     </div>
     <!-- 新增/编辑角色 -->
-    <add-edit-role
-      v-model="modalVisible"
-      :edit-data="currentData"
-      @success="handleSuccess"
-    />
+    <add-edit-role v-model="modalVisible" :edit-data="currentData" @success="handleSuccess" />
   </div>
 </template>
 
@@ -205,10 +151,10 @@ import { ref, reactive, onMounted } from "vue";
 import AddEditRole from "./components/add-edit-role.vue";
 import { roleApi } from "@/api/system/role-api.ts";
 import { RoleItem, RoleSearchForm } from "@/types/system/role-type.ts";
-import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Delete, Edit, Search, Refresh } from "@element-plus/icons-vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission.ts";
+import { confirmAction } from "@/utils/confirm-action.ts";
 const menuStore = useMenuStore();
 // 组件name，需要和菜单配置里面的name一致
 defineOptions({
@@ -322,27 +268,20 @@ const handleEditRole = (role: RoleItem) => {
 
 // 删除角色
 const handleDeleteRole = async (role: RoleItem) => {
-  try {
-    ElMessageBox.confirm("确定删除选中的角色吗?", "提示", {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    })
-      .then(async () => {
-        const response = await roleApi.delRole({ id: role.id, isDel: true });
-        if (response.code === 200) {
-          ElMessage.success("删除成功");
-          getRoleList();
-        }
-      })
-      .catch(() => {});
-  } catch (error) {
-    console.error("删除失败:", error);
-  }
+  await confirmAction({
+    message: "确定删除选中的角色吗?",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => roleApi.delRole({ id: role.id, isDel: true }),
+    onSuccess: () => {
+      getRoleList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 const activeTab = ref("first");
-const handleClick = (tab: any, event: Event) => {};
+const handleClick = (tab: any, event: Event) => { };
 
 onMounted(() => {
   getRoleList();
@@ -358,6 +297,7 @@ onMounted(() => {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4efe9 100%);
   flex: 1;
   min-height: 0;
+
   .search-card {
     margin-bottom: 6px;
     background: white;
@@ -365,6 +305,7 @@ onMounted(() => {
     padding: 15px 15px 0;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
     flex-shrink: 0;
+
     .search-form {
       .search-input {
         width: 280px;
@@ -376,6 +317,7 @@ onMounted(() => {
       }
     }
   }
+
   .content-section {
     flex: 1;
     display: flex;
@@ -383,6 +325,7 @@ onMounted(() => {
     gap: 6px;
     min-height: 0;
     flex-shrink: 0;
+
     .list-card {
       width: 600px;
       background: white;
@@ -392,36 +335,43 @@ onMounted(() => {
       display: flex; // 新增
       flex-direction: column; // 新增
       min-height: 0;
+
       .role-list {
         padding: 12px 12px;
         box-sizing: border-box;
         border-bottom: 1px solid #e8ebed;
       }
+
       .card-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-shrink: 0;
+
         .card-title {
           font-size: 16px;
           font-weight: 600;
           color: #2c3e50;
         }
       }
+
       .role-content {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
         padding: 15px;
         box-sizing: border-box;
+
         /* 自定义滚动条样式 */
         &::-webkit-scrollbar {
           width: 6px;
         }
+
         &::-webkit-scrollbar-track {
           background: #f1f5f9;
           border-radius: 3px;
         }
+
         &::-webkit-scrollbar-thumb {
           background: #dbdddf;
           border-radius: 3px;
@@ -430,6 +380,7 @@ onMounted(() => {
             background: #94a3b8;
           }
         }
+
         .role-item {
           display: flex;
           align-items: center;
@@ -440,17 +391,20 @@ onMounted(() => {
           cursor: pointer;
           transition: all 0.3s ease;
           background: #fafbfc;
+
           &:hover {
             border-color: #3b82f6;
             background: white;
             box-shadow: 0 4px 12px rgba(74, 222, 128, 0.15);
             transform: translateY(-2px);
           }
+
           &.active {
             border-color: #3b82f6;
             background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
             box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
           }
+
           .role-avatar {
             width: 30px;
             height: 30px;
@@ -467,13 +421,16 @@ onMounted(() => {
               color: white;
             }
           }
+
           .role-info {
             flex: 1;
             min-width: 0;
             margin-right: 8px;
+
             .role-top {
               display: flex;
               flex-wrap: nowrap;
+
               .role-name {
                 font-weight: 600;
                 color: #2c3e50;
@@ -484,6 +441,7 @@ onMounted(() => {
                 text-overflow: ellipsis;
                 white-space: nowrap;
               }
+
               .role-status {
                 flex-shrink: 0;
                 margin-right: 12px;
@@ -492,11 +450,13 @@ onMounted(() => {
                 padding: 0 6px 2px;
                 border-radius: 4px;
                 margin-left: 8px;
+
                 &.enable {
                   color: #059669;
                   background: #ecfdf5;
                   border: 1px solid #cdedde;
                 }
+
                 &:not(.enable) {
                   color: #8f959e;
                   background: #f7f8fa;
@@ -504,6 +464,7 @@ onMounted(() => {
                 }
               }
             }
+
             .role-desc {
               width: 100%;
               margin-top: 2px;
@@ -514,10 +475,12 @@ onMounted(() => {
               white-space: nowrap;
             }
           }
+
           .role-operate {
             flex-shrink: 0;
             display: flex;
             gap: 8px;
+
             .edit-btn,
             .delete-btn {
               width: 24px;
@@ -527,14 +490,17 @@ onMounted(() => {
               align-items: center;
               justify-content: center;
               cursor: pointer;
+
               .el-icon {
                 font-size: 14px;
               }
             }
+
             .edit-btn {
               color: #3b82f6;
               background-color: #d9e3f3;
             }
+
             .delete-btn {
               color: #ef4444;
               background-color: #ebe8e8;
@@ -543,6 +509,7 @@ onMounted(() => {
         }
       }
     }
+
     .detail-card {
       flex: 1;
       min-width: 0;
@@ -554,35 +521,42 @@ onMounted(() => {
       min-height: 0;
       display: flex;
       flex-direction: column;
+
       .card-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding-bottom: 16px;
         border-bottom: 1px solid #f1f5f9;
+
         .card-title {
           font-size: 16px;
           font-weight: 600;
           color: #2c3e50;
         }
       }
+
       .basic-info {
         .form-section {
           .form-row {
             display: flex;
             gap: 20px;
+
             .form-group {
               flex: 1;
             }
           }
+
           .form-group {
             margin-bottom: 8px;
             display: flex;
+
             // align-items: center;
             .form-label {
               width: 70px;
               min-width: 70px;
             }
+
             .form-label,
             .form-value {
               display: block;
@@ -591,12 +565,14 @@ onMounted(() => {
               font-size: 14px;
             }
           }
+
           .role-center {
             display: flex;
             align-items: center;
           }
         }
       }
+
       .permission-info {
         display: flex;
         flex-direction: column;
@@ -608,6 +584,7 @@ onMounted(() => {
     }
   }
 }
+
 .secondary-btn {
   border: 1px solid #e2e8f0;
   color: #64748b;

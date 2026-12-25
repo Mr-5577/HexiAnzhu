@@ -1,7 +1,7 @@
 <!-- 详情 建安支付 -->
 <template>
   <div class="cst-payment-detail-page">
-    <CstPaymentForm mode="detail" :cstPaymentId="cstPaymentId" @success="handleSuccess" @cancel="handleCancel" />
+    <CstPaymentForm mode="detail" :cstPaymentId="cstPaymentId" />
   </div>
 </template>
 
@@ -22,19 +22,15 @@ const parseId = (val) => {
 
 const cstPaymentId = parseId(route.query.cstPaymentId) ?? parseId(route.query.bizId) ?? 0; // 建安支付ID
 
-const handleSuccess = () => {
-  //   router.back();
-};
-
-const handleCancel = () => {
-  //   router.back();
-};
 </script>
 
 <style scoped lang="scss">
 .cst-payment-detail-page {
   width: 100%;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background-color: #fff;
 }
 </style>

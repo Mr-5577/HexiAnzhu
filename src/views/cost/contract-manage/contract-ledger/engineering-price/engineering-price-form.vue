@@ -1,88 +1,76 @@
 <!-- 工程核价 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'款项调整审批'" :contract-no="billData.bizNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status || 0" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetail || isAdd || !!billData.status" :void-disabled="isDetail || isAdd || !!billData.status"
-      :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess" />
+    <BillHeader :title="'工程核价审批'" :contract-no="billData.bizNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAdd"
+      :void-disabled="isReadonly || isAdd" :view-disabled="isAdd" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <div class="form-scroll-area">
       <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
-        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isDetail || !!billData.status"
-          :project-options="projectOptions" @project-change="changeProject" />
+        <BillInfo ref="billInfoRef" v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
+          @project-change="changeProject" @compChange="handleCompChange" />
 
-        <!-- 合同概要 -->
+        <!-- 合同信息 -->
         <div class="item-card">
-          <div class="section-title">合同概要</div>
+          <div class="section-title">
+            合同信息
+            <el-button type="primary" plain size="small" :disabled="isReadonly" @click.stop="updateConData">
+              刷新
+            </el-button>
+          </div>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="主合同名称" prop="mainConId">
-                <PickInput v-model="formData.mainConName" placeholder="请选择主合同" :readonly="isReadonly"
-                  v-model:model-value-id="formData.mainConId" @pick="openMainConDialog" @clear="clearMainCon" />
+              <el-form-item label="合同名称" prop="conId" required>
+                <PickInput v-model="formData.conName" placeholder="请选择合同" :readonly="isReadonly"
+                  v-model:model-value-id="formData.conId" @pick="openMainConDialog" @clear="clearMainCon" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同编号" prop="conSysNo">
-                <el-input v-model="formData.conSysNo" placeholder="合同系统编号" disabled style="width: 100%" />
+                <el-input v-model="formData.conSysNo" placeholder="" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="合同金额" prop="conAmt">
-                <el-input-number v-model="formData.conAmt" :min="0" :precision="2" :controls="false" placeholder="合同金额"
+              <el-form-item label="合同金额" prop="signAmt">
+                <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false" placeholder="合同金额"
                   disabled style="width: 100%" />
               </el-form-item>
             </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
-              <el-form-item label="供应商名称" prop="supName" required>
+              <el-form-item label="供应商名称" prop="supName">
                 <el-input v-model="formData.supName" clearable placeholder="" disabled />
               </el-form-item>
             </el-col>
-
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="计价方式" prop="conProperty">
-                <el-input v-model="formData.conProperty" placeholder="计价方式" disabled style="width: 100%" />
+              <el-form-item label="计价方式" prop="priceType">
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" :width="'100%'" :disabled="true"
+                  placeholder="" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="生产专业" prop="proProf">
-                <el-input v-model="formData.proProf" placeholder="生产专业" disabled style="width: 100%" />
+              <el-form-item label="合同分类" prop="conTypeName">
+                <el-input v-model="formData.conTypeName" placeholder="" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
-          <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-            <el-form-item prop="conTypeId" label="合同分类" required>
-              <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="" style="width: 100%"
-                :width="'100%'" clearable filterable disabled />
-            </el-form-item>
-          </el-col>
         </div>
 
         <!-- 申报内容 -->
         <div class="item-card">
           <div class="section-title">申报内容</div>
           <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="申报金额" prop="applyAmt" required>
-                <el-input-number v-model="formData.applyAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入申报金额" :disabled="isDetail" style="width: 100%" @change="calcCostingCutAmt" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="合同签约金额" prop="signAmt" required>
-                <el-input-number v-model="formData.signAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入合同签约金额" :disabled="isDetail" style="width: 100%" />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
             <el-col :span="24">
               <el-form-item label="申报事项说明" prop="applyDesc">
                 <el-input v-model="formData.applyDesc" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入申报事项说明" :disabled="isDetail" />
+                  placeholder="请输入申报事项说明" :disabled="isReadonly" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
+              <el-form-item label="申报金额" prop="applyAmt" required>
+                <el-input-number v-model="formData.applyAmt" :precision="2" :controls="false" placeholder="请输入申报金额"
+                  :disabled="isReadonly" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -95,13 +83,24 @@
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审核金额" prop="costingReviewAmt" required>
                 <el-input-number v-model="formData.costingReviewAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入成本审核金额" :disabled="isDetail" style="width: 100%" @change="calcCostingCutAmt" />
+                  placeholder="" disabled style="width: 100%">
+                </el-input-number>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="成本审减金额" prop="costingCutAmt" required>
-                <el-input-number v-model="formData.costingCutAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="自动计算" disabled style="width: 100%" />
+                <el-input-number v-model="formData.costingCutAmt" :precision="2" :controls="false" placeholder=""
+                  disabled style="width: 100%">
+                  <template #suffix>
+                    <span style="pointer-events: auto; cursor: help;">
+                      <el-tooltip effect="dark" content="成本审减金额 = 成本审核金额 - 申报金额" placement="top">
+                        <el-icon style="color: #909399;">
+                          <QuestionFilled />
+                        </el-icon>
+                      </el-tooltip>
+                    </span>
+                  </template>
+                </el-input-number>
               </el-form-item>
             </el-col>
           </el-row>
@@ -109,7 +108,7 @@
             <el-col :span="24">
               <el-form-item label="成本审核意见" prop="costingOpinion">
                 <el-input v-model="formData.costingOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入成本审核意见" :disabled="isDetail" />
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -121,14 +120,24 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审核金额" prop="auditReviewAmt" required>
-                <el-input-number v-model="formData.auditReviewAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="请输入审计审核金额" :disabled="isDetail" style="width: 100%" @change="calcAuditCutAmt" />
+                <el-input-number v-model="formData.auditReviewAmt" :precision="2" :controls="false"
+                  placeholder="请输入审计审核金额" disabled style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="审计审减金额" prop="auditCutAmt" required>
-                <el-input-number v-model="formData.auditCutAmt" :min="0" :precision="2" :controls="false"
-                  placeholder="自动计算" disabled style="width: 100%" />
+                <el-input-number v-model="formData.auditCutAmt" :precision="2" :controls="false" placeholder="" disabled
+                  style="width: 100%">
+                  <template #suffix>
+                    <span style="pointer-events: auto; cursor: help;">
+                      <el-tooltip effect="dark" content="审计审核金额 = 审计审核金额 - 成本审核金额" placement="top">
+                        <el-icon style="color: #909399;">
+                          <QuestionFilled />
+                        </el-icon>
+                      </el-tooltip>
+                    </span>
+                  </template>
+                </el-input-number>
               </el-form-item>
             </el-col>
           </el-row>
@@ -136,7 +145,7 @@
             <el-col :span="24">
               <el-form-item label="审计审核意见" prop="auditOpinion">
                 <el-input v-model="formData.auditOpinion" type="textarea" :rows="3" maxlength="500" show-word-limit
-                  placeholder="请输入审计审核意见" :disabled="isDetail" />
+                  placeholder="" disabled />
               </el-form-item>
             </el-col>
           </el-row>
@@ -146,9 +155,9 @@
         <div class="item-card">
           <div class="section-title">相关附件</div>
           <el-form-item label="上传附件">
-            <base-upload :disabled="isDetail" v-model:file-list="tempFileList" :limit="9" :multiple="false"
-              :showIcon="true" :showTip="true" button-text="选择文件" size="default"
-              @success="handleUploadSuccess"></base-upload>
+            <base-upload v-model:file-list="tempFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              @success="handleUploadSuccess" />
           </el-form-item>
         </div>
       </el-form>
@@ -156,26 +165,35 @@
 
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" :selectionMode="'single'"
-      :projId=formData.projId @select="handleMainConSelect" />
+      :projId="formData.projId" :compId="formData.compId" @select="handleMainConSelect" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, useTemplateRef } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { engineeringPriceApi } from "@/api/cost/contract-manage/engineering-price-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
 import BillInfo from "@/components/business/bill-components/bill-info.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
 import { dateUtil } from "@/utils/date-util";
+import { PriceTypeEnum } from "@/constants/contract-manage/enums";
+import { commonApi } from "@/api/cost/common-api";
+import { formType } from "@/types/form/form-types";
+import { useGoBack } from "@/composables/use-go-back";
+import { toBig } from "@/utils/big-number";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useBillArchive } from "@/composables/use-bill-archive";
+const { openApproval } = useOaApproval();
 
-defineOptions({ name: "special-matter-form" });
+defineOptions({ name: "engineering-price-form" });
 
 interface Props {
   mode: "add" | "edit" | "detail";
@@ -196,6 +214,8 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const userStore = useUserStore();
+const { skipOaSubmit } = useOaSubmit();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 const auditPriceId = ref<number | undefined>(props.auditPriceId);
@@ -204,10 +224,10 @@ const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
 
-
-const isReadonly = computed(
-  () => isDetail.value || !!billData.value.status,
-);
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const billData = ref({
   id: undefined,
@@ -228,35 +248,11 @@ const flowListData = ref({
   wfTitle: "",
 });
 
-
 // 初始化表单数据
 const initFormData = () => ({
-  // 工程核价字段
   id: null as number | null,
-  conBillId: null,
-  signAmt: 0,
-  applyAmt: 0,
-  applyDesc: "",
-  costingReviewAmt: 0,
-  costingCutAmt: null as number | null,
-  costingOpinion: "",
-  auditReviewAmt: 0,
-  auditCutAmt: null as number | null,
-  auditOpinion: "",
   status: 0,
-  // 合同概要字段
-  conName: "",
-  mainConName: "",
-  mainConId: "",
-  conSysNo: "",
-  conPhyNo: "",
-  conTypeId: "",
-  supName: "",
-  proProf: "",
-  conProperty: "",
-  conAmt: 0,
-  conSignDate: "",
-  // =======================其他==========================
+  conBillId: null,
   bizTitle: "",
   segId: undefined,
   segName: "",
@@ -269,106 +265,108 @@ const initFormData = () => ({
   compName: "",
   userName: "",
   createDate: "",
+  // 合同信息字段
+  conId: "", // 合同ID
+  conName: "", // 合同名称
+  conSysNo: "", // 合同系统编号
+  signAmt: 0, // 合同金额
+  supId: "", // 供应商ID
+  supName: "", // 供应商名称
+  priceType: "", // 计价方式
+  conTypeId: "", // 合同分类ID
+  conTypeName: "", // 合同分类名称
+  // 申报内容字段
+  applyAmt: 0, // 申报金额
+  applyDesc: "", // 申报事项说明
+  costingReviewAmt: 0, // 成本审核金额
+  costingCutAmt: 0, // 成本审减金额
+  costingOpinion: "", // 成本审核意见
+  auditReviewAmt: 0,  // 审计审核金额
+  auditCutAmt: 0, // 审计审减金额
+  auditOpinion: "", // 审计审核意见
 });
 
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const segOptions = ref([]);
-const projectOptions = ref([]);
 const tempFileList = ref([]);
 const mainConDialogVisible = ref(false);
-
-// 计算成本审减金额 = 成本审核金额 - 申报金额
-const calcCostingCutAmt = () => {
-  const reviewAmt = formData.value.costingReviewAmt || 0;
-  const applyAmt = formData.value.applyAmt || 0;
-  const cutAmt = reviewAmt - applyAmt;
-  formData.value.costingCutAmt = cutAmt >= 0 ? cutAmt : 0;
-};
-
-// 计算审计审减金额 = 审计审核金额 - 成本审核金额
-const calcAuditCutAmt = () => {
-  const auditAmt = formData.value.auditReviewAmt || 0;
-  const reviewAmt = formData.value.costingReviewAmt || 0;
-  const cutAmt = auditAmt - reviewAmt;
-  formData.value.auditCutAmt = cutAmt >= 0 ? cutAmt : 0;
-};
+const billInfoRef = ref();
 
 // 表单校验规则
 const formRules: FormRules = {
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "blur" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
-  signAmt: [
-    { required: true, message: "请输入合同签约金额", trigger: "change" },
-  ],
-  applyAmt: [{ required: true, message: "请输入申报金额", trigger: "change" }],
-  costingReviewAmt: [
-    { required: true, message: "请输入成本审核金额", trigger: "change" },
-  ],
-  costingCutAmt: [
-    { required: true, message: "请输入成本审减金额", trigger: "blur" },
-  ],
-  auditReviewAmt: [
-    { required: true, message: "请输入审计审核金额", trigger: "change" },
-  ],
-  auditCutAmt: [
-    { required: true, message: "请输入审计审减金额", trigger: "change" },
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
+  conId: [{ required: true, message: "请选择合同", trigger: "change" }],
+  applyDesc: [{ required: true, message: "请输入申报事项说明", trigger: "change" }],
+  applyAmt: [
+    { required: true, message: "请输入申报金额", trigger: "change" },
+    {
+      validator: (_rule: any, value: any, callback: any) => {
+        // 空值交由 required 规则提示，这里只校验已填写的值
+        if (value === null || value === undefined || value === "") {
+          callback();
+          return;
+        }
+        const amt = toBig(value);
+        // 非法值兜底
+        if (amt.isNaN() || !amt.isFinite()) {
+          callback(new Error("申报金额格式不正确"));
+          return;
+        }
+        // 不能为 0，允许正数与负数（负数表示冲减）
+        if (amt.eq(0)) {
+          callback(new Error("申报金额不能为0"));
+          return;
+        }
+        // 不能大于合同金额（负数冲减不受此限制；合同金额 > 0 时才校验，避免未选合同时误拦）
+        const signAmt = toBig(formData.value.signAmt || 0);
+        if (signAmt.gt(0) && amt.gt(signAmt)) {
+          callback(new Error("申报金额不能大于合同金额"));
+          return;
+        }
+        callback();
+      },
+      trigger: "change",
+    },
   ],
 };
+// 清空主合同信息
+const clearMainCon = () => {
+  formData.value.conName = undefined;
+  formData.value.conId = undefined;
+  formData.value.conSysNo = undefined;
+  formData.value.signAmt = undefined;
+  formData.value.supId = undefined;
+  formData.value.supName = undefined;
+  formData.value.conTypeId = undefined;
+  formData.value.conTypeName = undefined;
+  formData.value.priceType = undefined;
 
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
+  // 合同被清空后重新校验申报金额
+  if (formData.value.applyAmt) {
+    formRef.value?.validateField("applyAmt").catch(() => { });
   }
 };
-
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
-// 初始化所有下拉选项
-const initOptions = async () => {
-  await Promise.all([getSegOptions(), getProjectOptions()]);
-};
-
 // 选择项目
 const changeProject = async (value: number) => {
-  if (value) {
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.segNo = segNo || "";
-    }
-  }
+  console.log("选择项目", value);
+  clearMainCon();
+};
+// 切换公司 -> 清空合同
+const handleCompChange = () => {
+  clearMainCon();
 };
 
 // 附件上传成功
-const handleUploadSuccess = (fileList: any) => {
-  console.log("当前上传成功文件", fileList);
-  console.log("文件列表", tempFileList.value);
+const handleUploadSuccess = (file: any) => {
+  tempFileList.value.push(file);
 };
 
 const openMainConDialog = () => {
-  if (isDetail.value) return;
+  if (!userStore.isSuperAdmin && isDetail.value) return;
   if (!formData.value.projId) {
     ElMessage.warning(`请先选择项目！`);
     return;
@@ -379,102 +377,137 @@ const handleMainConSelect = (data) => {
   console.log("选择合同", data);
   if (data && data.length > 0) {
     let newData = data || [];
-    getConMainData(newData[0].id);
+    getConMainData(newData[0].id, false); // 获取合同信息，只回填合同信息，不回填项目信息
   }
 };
 
 // 获取主合同信息
-const getConMainData = async (inConId) => {
+const getConMainData = async (inConId, isSelect = false) => {
   if (!inConId) return;
-  if (inConId === formData.value.mainConId) return;
+  // if (inConId === formData.value.conId) return;
   try {
     const res = await contractLedgerApi.getContractLedgerById({
       id: inConId,
     });
     if (res.code === 200 && res.data) {
       const { conMain } = res.data;
+      if (isSelect) {
+        if (formData.value.projId != conMain.projId) {
+          await billInfoRef.value?.handleProjectChange(conMain.projId)
+        }
+        formData.value.projId = conMain.projId;
+        formData.value.projName = conMain.projName || "";
+        formData.value.segId = conMain.segId;
+        formData.value.segName = conMain.segName;
+        formData.value.compId = conMain.companyId;
+        formData.value.compName = conMain.companyName || "";
+      }
 
-      formData.value.segId = conMain.segId;
-      formData.value.segName = conMain.segName;
-      formData.value.segNo = conMain.segNo;
-      formData.value.compName = conMain.companyName;
-      formData.value.projId = conMain.projId;
-      formData.value.mainConName = conMain.conName;
-      formData.value.mainConId = conMain.id;
-
-      formData.value.conTypeId = conMain.conTypeId;
-      formData.value.conProperty = conMain.conProperty;
+      formData.value.conName = conMain.conName;
+      formData.value.conId = conMain.id;
+      formData.value.conSysNo = conMain.conSysNo;
+      formData.value.signAmt = conMain.signAmt;
+      formData.value.supId = conMain.supId;
       formData.value.supName = conMain.supName;
+      formData.value.conTypeId = conMain.conTypeId;
+      formData.value.conTypeName = conMain.conTypeName;
+      formData.value.priceType = conMain.priceType;
+
+      // 合同金额变化后，重新校验申报金额
+      if (formData.value.applyAmt) {
+        formRef.value?.validateField("applyAmt").catch(() => { });
+      }
     }
   } catch (error) {
     console.error("获取合同信息失败:", error);
   }
 };
-const clearMainCon = () => {
-  formData.value.mainConName = undefined;
-  formData.value.mainConId = undefined;
-  formData.value.conTypeId = undefined;
-  formData.value.conProperty = undefined;
-  formData.value.supName = undefined;
+const updateConData = () => {
+  if (!formData.value.conId) return;
+  getConMainData(formData.value.conId, false);
 }
-
 // 加载详情（编辑/详情模式）
 const loadDetail = async () => {
   if (!auditPriceId.value) return;
   try {
-    const res = await engineeringPriceApi.getAuditPriceDetail(auditPriceId.value);
+    const res = await engineeringPriceApi.getAuditPriceDetail({ id: auditPriceId.value, isWithFlow: true, });
     if (res.code === 200 && res.data) {
-      const data = res.data;
+      const { bill, flowBase, auditPrice, annexList, flowList } = res.data;
+      billData.value = { ...billData.value, ...bill };
+      flowListData.value = { ...flowListData.value, ...flowList };
+      flowBaseData.value = { ...flowBaseData.value, ...flowBase };
+      if (bill.conId) {
+        await getConMainData(bill.conId, false);
+      }
       // 填充表单数据
       formData.value = {
         ...formData.value,
-        id: data.id,
-        conBillId: data.conBillId,
-        signAmt: data.signAmt || 0,
-        applyAmt: data.applyAmt || 0,
-        applyDesc: data.applyDesc || "",
-        costingReviewAmt: data.costingReviewAmt || 0,
-        costingCutAmt: data.costingCutAmt,
-        costingOpinion: data.costingOpinion || "",
-        auditReviewAmt: data.auditReviewAmt || 0,
-        auditCutAmt: data.auditCutAmt,
-        auditOpinion: data.auditOpinion || "",
-        status: data.status || 0,
-        // 如果有合同概要数据也一并填充
-        conName: data.conName || "",
-        conSysNo: data.conSysNo || "",
-        conPhyNo: data.conPhyNo || "",
-        supName: data.supName || "",
-        conAmt: data.conAmt || 0,
-        segId: data.segId,
-        projId: data.projId,
+        id: auditPrice.id,
+        status: auditPrice.status,
+        conBillId: auditPrice.conBillId,
+        bizTitle: bill.bizTitle,
+        segId: flowBase.segId,
+        segName: flowBase.segName,
+        segNo: flowBase.segNo,
+        deptName: flowBase.deptName,
+        mguName: flowBase.mguName,
+        projId: flowBase.projId,
+        projName: flowBase.projName,
+        compId: flowBase.compId,
+        compName: flowBase.compName,
+        userName: flowBase.userName,
+        createDate: auditPrice.createDate,
+        conId: bill.conId,
+
+        applyAmt: auditPrice.applyAmt,
+        applyDesc: auditPrice.applyDesc,
+        costingReviewAmt: auditPrice.costingReviewAmt,
+        costingCutAmt: auditPrice.costingCutAmt,
+        costingOpinion: auditPrice.costingOpinion,
+        auditReviewAmt: auditPrice.auditReviewAmt,
+        auditCutAmt: auditPrice.auditCutAmt,
+        auditOpinion: auditPrice.auditOpinion,
       };
+      if (annexList && annexList.length > 0) {
+        tempFileList.value = annexList;
+      }
     }
   } catch (error) {
     console.error("加载详情失败:", error);
     ElMessage.error("加载数据失败");
   }
 };
-const handleSave = async () => {
-  console.log("保存");
-}
-// 提交表单
-const handleSubmit = async () => {
-  if (isDetail.value) return;
-  if (!formRef.value) return;
-  try {
-    await formRef.value.validate();
-  } catch (error) {
-    ElMessage.error("请检查表单！");
-    return;
-  }
-  try {
-    submitLoading.value = true;
 
-    // 构建提交参数
-    const params = {
+// 归档（测试环境超管专用）
+const { handleArchiving } = useBillArchive({
+  bizItemCode: formType.CON_GCHJ,
+  billData,
+  formData,
+  isAdd,
+  onSuccess: loadDetail,
+});
+
+// 构建参数
+const buildParams = () => {
+  const params = {
+    bill: {
+      ...billData.value,
+      id: billData.value.id || undefined,
+      bizNo: billData.value.bizNo || undefined,
+      bizTitle: formData.value.bizTitle,
+      bizItemCode: formType.CON_GCHJ,
+      segId: formData.value.segId,
+      segName: formData.value.segName,
+      segNo: formData.value.segNo,
+      projId: formData.value.projId,
+      compId: formData.value.compId,
+      compName: formData.value.compName,
+      conId: formData.value.conId,
+    },
+    auditPrice: {
       id: formData.value.id,
       conBillId: formData.value.conBillId,
+      status: formData.value.status,
       signAmt: formData.value.signAmt,
       applyAmt: formData.value.applyAmt,
       applyDesc: formData.value.applyDesc,
@@ -484,48 +517,121 @@ const handleSubmit = async () => {
       auditReviewAmt: formData.value.auditReviewAmt,
       auditCutAmt: formData.value.auditCutAmt,
       auditOpinion: formData.value.auditOpinion,
-      status: formData.value.status,
-      segId: formData.value.segId,
-      projId: formData.value.projId,
-    };
-
-    let res;
-    // if (isEdit.value && formData.value.id) {
-    //   res = await engineeringPriceApi.editAuditPrice(params);
-    // } else {
-    //   const submitParams = {
-    //     conId: props.conId,
-    //     auditPrice: params,
-    //   };
-    //   res = await engineeringPriceApi.addAuditPrice(submitParams);
-    // }
-
-    // if (res.code === 200) {
-    //   ElMessage.success(isEdit.value ? "修改成功" : "新增成功");
-    //   emit("success", res.data);
-    // }
+    },
+    annexList: tempFileList.value || [],
+  }
+  return params;
+}
+// 保存
+const handleSave = async () => {
+  if (submitLoading.value) return;
+  if (!formRef.value) return;
+  try {
+    // 校验表单
+    await formRef.value.validate();
+    submitLoading.value = true;
+    const params = buildParams();
+    const res = await engineeringPriceApi.saveAuditPrice(params);
+    if (res.code === 200 && res.data) {
+      formData.value.id = res.data;
+      auditPriceId.value = res.data;
+      ElMessage.success("保存成功");
+      loadDetail();
+    }
+  } catch (error) {
+    console.log("失败", error);
+  } finally {
+    submitLoading.value = false;
+  }
+}
+// 提交
+const handleSubmit = async () => {
+  if (submitLoading.value) return;
+  if (!formRef.value) return;
+  try {
+    await formRef.value.validate();
+    // 更新合同信息
+    await getConMainData(formData.value.conId, false)
+    submitLoading.value = true;
+    const params = buildParams();
+    if (skipOaSubmit.value) {
+      const saveRes = await engineeringPriceApi.saveAuditPrice(params);
+      if (saveRes.code === 200 && saveRes.data) {
+        formData.value.id = saveRes.data;
+        auditPriceId.value = saveRes.data;
+        ElMessage.success("保存成功（测试环境不提交OA）");
+        loadDetail();
+      }
+      return;
+    }
+    const res = await engineeringPriceApi.submitAuditPrice(params);
+    if (res.code === 200) {
+      ElMessage.success("提交成功,已发起审批！");
+      await openApproval(res.data, { delay: 800, rethrow: true });
+      goBack();
+    }
   } catch (error) {
     console.error("表单验证失败:", error);
   } finally {
     submitLoading.value = false;
   }
 };
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => engineeringPriceApi.delAuditPrice(auditPriceId.value),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
+}
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () => engineeringPriceApi.voidAuditPrice(auditPriceId.value),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
+}
+const handleViewProcess = async () => {
+  if (!flowListData.value?.wfFlowId) {
+    ElMessage.warning("暂无流程信息");
+    return;
+  }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
+}
 
-// 删除
-const handleDelete = () => { };
-
-// 作废
-const handleCancel = () => { };
-
-// 查看流程
-const handleViewProcess = () => { };
+// 生成单据编号
+const createBillNo = async () => {
+  try {
+    const conRes = await commonApi.getBillNo({ bizType: formType.CON_GCHJ });
+    if (conRes.code === 200) {
+      billData.value.bizNo = conRes.data;
+    }
+  } catch (error) {
+    console.error("生成编号失败:", error);
+  }
+};
 
 // 初始化数据
 const initData = async () => {
-  formData.value.userName = userStore.userInfo?.empName || "";
-  formData.value.createDate = dateUtil().format("YYYY-MM-DD");
-  await initOptions();
   if (isAdd.value) {
+    formData.value.userName = userStore.userInfo?.empName || "";
+    formData.value.createDate = dateUtil().format("YYYY-MM-DD");
+    await createBillNo();
+    if (props.conId) {
+      // 从合同入口进入：回填项目、公司、合同全部信息
+      await getConMainData(props.conId, true); // 获取合同信息
+    }
   } else {
     if (auditPriceId.value) {
       await loadDetail();
@@ -539,22 +645,24 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
+
 .basic-form-content {
   height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: #f8fafc;
+  background: #f5f7fa;
   border-radius: 8px;
   overflow: hidden;
   padding: 0;
 }
 
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 15px 15px 30px;
-  box-sizing: border-box;
+  @include form-scroll-area;
+  padding: 15px 15px;
 }
 
 .adapt-form {

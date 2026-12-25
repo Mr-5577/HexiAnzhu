@@ -9,7 +9,7 @@
             <span>数据加载中...</span>
         </div>
         <!-- 单据内容 -->
-        <PaymentApplicationForm v-if="projId && businessId" mode="edit" :paymentId="businessId" :projId="projId"
+        <PaymentApplicationForm v-if="projId && businessId" :mode="'edit'" :paymentId="businessId" :projId="projId"
             :conId="bizId" />
 
     </div>
@@ -73,7 +73,7 @@ onMounted(async () => {
 <style scoped lang="scss">
 .oa-open-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
     overflow: hidden;
 }

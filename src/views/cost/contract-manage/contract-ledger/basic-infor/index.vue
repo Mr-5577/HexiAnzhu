@@ -101,7 +101,6 @@ import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
@@ -120,7 +119,7 @@ import BaseTable from "@/components/base/base-table.vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { v4 as uuidv4 } from "uuid";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums";
-
+import SummaryBar from "@/components/business/summary-bar.vue";
 
 // 数字格式化工具
 const fmtNum = (val: number | string | null | undefined, decimals = 2): string => {
@@ -182,10 +181,9 @@ const initFormData = () => ({
   settleAmt: null,
   flowId: null,
   agentId: null,
-  proProf: null,
   bldIds: [],
   bldNames: "",
-  pbAmount: null,
+  perfBondAmt: null,
   manageType: null,
   payMethod: null,
   needSeal: false,
@@ -206,17 +204,9 @@ const formData = ref(initFormData());
 // 下拉选项数据（用于显示名称映射）
 const companyOptions = ref([]);
 const segOptions = ref([]);
-const conTypeOptions = ref([]);
 const projectOptions = ref([]);
 const supplierOptions = ref([]);
-const proProfOptions = ref([]);
-const acctProjOptions = ref([]);
 const paymentTypeOptions = ref([]);
-const payRateOptions = ref([
-  { id: 1, name: "节点" },
-  { id: 2, name: "比例" },
-  { id: 3, name: "材料" },
-]);
 
 // 明细表数据
 const priceTable = ref([]);
@@ -444,38 +434,9 @@ const paynodeColumns = computed<TableColumnItem[]>(() => [
 
 // 数据字典
 const { getDictList, loadDicts } = useDict(
-  [dictMapping.proProf, dictMapping.paymentType],
+  [dictMapping.paymentType],
   { treeDictCodes: [] },
 );
-
-// 获取名称映射方法
-const getConTypeName = (id: number) => {
-  const find = (list: any[], targetId: number): string => {
-    for (const item of list) {
-      if (item.id === targetId) return item.conTypeName;
-      if (item.children) {
-        const result = find(item.children, targetId);
-        if (result) return result;
-      }
-    }
-    return "";
-  };
-  return find(conTypeOptions.value, id);
-};
-
-const getCompanyName = (id: number) => {
-  const find = (list: any[], targetId: number): string => {
-    for (const item of list) {
-      if (item.id === targetId) return item.mguName;
-      if (item.children) {
-        const result = find(item.children, targetId);
-        if (result) return result;
-      }
-    }
-    return "";
-  };
-  return find(companyOptions.value, id);
-};
 
 const getProjectName = (id: number) => {
   const find = (list: any[], targetId: number): string => {
@@ -499,16 +460,6 @@ const getSegName = (id: number) => {
 const getSupplierName = (id: number) => {
   const item = supplierOptions.value.find((v: any) => v.id === id);
   return item?.supName || "";
-};
-
-const getAcctProjName = (id: number) => {
-  const item = acctProjOptions.value.find((v: any) => v.id === id);
-  return item?.dicLabel || "";
-};
-
-const getProProfName = (id: number) => {
-  const item = proProfOptions.value.find((v: any) => v.id === id);
-  return item?.dicLabel || "";
 };
 
 const getPaymentTypeName = (id: number) => {
@@ -585,7 +536,7 @@ const basicFields = computed<DescField[]>(() => {
     { label: "管理类型：", value: d.manageTypeLabel },
     { label: "计价方式：", value: d.priceTypeLabel },
     { label: "产值确认方式：", value: d.payMethodLabel },
-    { label: "应收履约保证金：", value: fmtMoney(f.pbAmount), money: true },
+    { label: "应收履约保证金：", value: fmtMoney(f.perfBondAmt), money: true },
     // { label: "签约金额(含税)：", value: fmtMoney(f.signAmt), money: true },
     // { label: "签约金额(不含税)：", value: fmtMoney(f.signExclAmt), money: true },
     // { label: "税额：", value: fmtMoney(f.taxAmt), money: true },
@@ -752,7 +703,7 @@ const getCompanyList = async () => {
 // 获取业务板块列表
 const getSegOptions = async () => {
   try {
-    const res = await dictionaryApi.getsegmentList();
+    const res = await dictionaryApi.getsegmentList({ isAuth: false });
     if (res.code === 200) {
       segOptions.value = res.data || [];
     }
@@ -785,22 +736,9 @@ const getSupplierList = async () => {
   }
 };
 
-// 获取合同分类
-const getConTypeList = async () => {
-  try {
-    const res = await conTypeApi.getConTypeList();
-    if (res.code === 200) {
-      conTypeOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取合同分类失败:", error);
-  }
-};
-
 // 初始化数据字典
 const initDictData = async () => {
   await loadDicts();
-  proProfOptions.value = getDictList(dictMapping.proProf);
   paymentTypeOptions.value = getDictList(dictMapping.paymentType);
 };
 
@@ -811,7 +749,6 @@ const initOptions = async () => {
     getSegOptions(),
     getProjectOptions(),
     getSupplierList(),
-    getConTypeList(),
     initDictData(),
   ]);
 };
@@ -847,10 +784,9 @@ const parseContractData = (conMain: any, conMainExt: any) => {
     settleAmt: conMain.settleAmt,
     flowId: conMain.flowId,
     agentId: conMain.agentId,
-    proProf: conMain.proProf,
     bldIds: conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [],
     bldNames: conMain.bldNames || "",
-    pbAmount: conMain.pbAmount,
+    perfBondAmt: conMain.perfBondAmt,
     manageType: conMain.manageType,
     payMethod: conMain.payMethod,
     needSeal: conMainExt?.needSeal ?? false,
@@ -938,6 +874,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
 .contract-basic {
   --cb-primary: #409eff;
   --cb-border: #ebeef5;
@@ -945,7 +882,8 @@ onBeforeUnmount(() => {
   --cb-text: #303133;
   --cb-text-secondary: #909399;
   --cb-money: #d97706;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -961,8 +899,7 @@ onBeforeUnmount(() => {
 }
 
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
+  @include form-scroll-area;
   padding: 0 16px 24px;
   scroll-behavior: smooth;
 }

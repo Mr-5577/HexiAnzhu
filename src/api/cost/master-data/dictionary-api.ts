@@ -137,7 +137,7 @@ export const dictionaryApi = {
    * 根据字典分组编码获取字典项列表
    * @param data - 查询参数
    * @param data.groupCode - 分组编码（必填）
-   * @param data.onlyEnabled - 是否只返回启用的字典项，默认 true
+   * @param data.isOnlyEnable - 是否只返回启用的字典项
    * @returns Promise 字典项列表
    */
   getDicItemByGroupCode: (data: DictItemsByGroupCodeParams) => {
@@ -156,10 +156,10 @@ export const dictionaryApi = {
   /**
    * 根据业务板块查询费用类型
    * @param data - 查询参数
-   * @param data.segId - 业务板块ID
+   * @param data.segIdList - 业务板块ID
    */
-  getCostTypeListBySegId: (data: { segId: number }) => {
-    return http.formPost("/mainData/finaType/getList", data);
+  getCostTypeListBySegId: (data: { segIdList: number[] }) => {
+    return http.post("/mainData/finaType/getList", data);
   },
 
   /**

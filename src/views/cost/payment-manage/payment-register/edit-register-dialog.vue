@@ -20,18 +20,14 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="支付方式" prop="payWayId">
-              <el-select v-model="formData.payWayId" placeholder="请选择支付方式" style="width: 100%"
-                @change="handlePayWayChange">
-                <el-option v-for="item in payTypeOptions" :key="item.id" :label="item.dicLabel" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payWayId" :options="payTypeOptions" placeholder="请选择支付方式"
+                :labelKey="'dicLabel'" :valueKey="'id'" :width="'100%'" @change="handlePayWayChange" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="支付公司" prop="payCompId">
-              <el-select v-model="formData.payCompId" placeholder="请选择支付公司" style="width: 100%"
-                @change="handlePayCompChange">
-                <el-option v-for="item in payComOptions" :key="item.id" :label="item.compName" :value="item.id" />
-              </el-select>
+              <BaseEnumSelect v-model="formData.payCompId" :options="payComOptions" placeholder="请选择支付公司"
+                :labelKey="'compName'" :valueKey="'id'" :width="'100%'" disabled @change="handlePayCompChange" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -73,8 +69,8 @@
         <el-form-item label="照片">
           <div class="photo-upload-area">
             <base-upload v-model:file-list="annexFileList" :limit="1" :multiple="true" :showIcon="true" :showTip="true"
-              :maxSize="20" :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过20M'"
-              button-text="选择图片" size="default" @success="handleUploadSuccess" />
+              :accept="'.pdf,.jpg,.jpeg,.png'" :tipText="'支持上传pdf、jpg、jpeg、png格式文件，单个文件不超过100M'" button-text="选择图片"
+              size="default" @success="handleUploadSuccess" />
           </div>
         </el-form-item>
       </el-form>
@@ -93,6 +89,7 @@ import BaseUpload from "@/components/base/base-upload.vue";
 import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 import { commonApi } from "@/api/cost/common-api";
 import { buildFileUrl } from "@/utils/file-path-util";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 interface Props {
   modelValue: boolean;

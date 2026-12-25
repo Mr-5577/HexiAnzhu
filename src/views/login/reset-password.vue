@@ -72,21 +72,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import type { FormInstance, FormRules } from "element-plus";
 import { ElMessage } from "element-plus";
-import { useUserStore } from "@/stores/user-store";
 import { md5 } from "@/utils/crypto";
 import { userApi } from "@/api/system/user-api";
 
 const router = useRouter();
-const userStore = useUserStore();
-
-// 获取用户名
-const username = computed(() => {
-  return userStore?.empNo || "";
-});
 
 interface PwdForm {
   oldPassword: string;
@@ -147,8 +140,8 @@ const handleSubmit = async () => {
 
   try {
     saveLoading.value = true;
+    // 身份由后端从 JWT 当前登录人获取，重置页不再依赖 empNo
     const params = {
-      username: username.value,
       oldPassword: md5(formData.value.oldPassword),
       password: md5(formData.value.password),
     };

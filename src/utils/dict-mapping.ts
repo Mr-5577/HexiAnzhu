@@ -25,8 +25,6 @@ export const dictMapping = {
   payMethod: "PAY_METHOD",
   /** 退还方式 */
   refundMethod: "REFUND_METHOD",
-  /** 生产专业 */
-  proProf: "PRO_PROF",
   /** 核算项目 */
   acctProj: "ACCT_PROJ",
   /** 附件类型 */
@@ -41,6 +39,10 @@ export const dictMapping = {
   payType: "PAY_TYPE",
   /** 扣款类型 */
   dedType: "DED_TYPE",
+  /** 合同所属业务类型 */
+  conBusiType: "CON_BUSI_TYPE",
+  /** 印花税税目 */
+  stampDuty: "Stamp_Duty",
 } as const;
 
 // 导出类型，用于类型提示

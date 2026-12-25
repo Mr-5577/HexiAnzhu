@@ -338,7 +338,6 @@ const bindChartClickEvent = () => {
     }
   }
   if (path) {
-    const timestamp = new Date().getTime();
     const params = {
       data: props.data,
       projIds: props.projIds,
@@ -347,7 +346,7 @@ const bindChartClickEvent = () => {
       path: path,
       query: {
         data: JSON.stringify(params),
-        _t: timestamp.toString(),
+        _t: Date.now().toString(),
       },
     });
   }

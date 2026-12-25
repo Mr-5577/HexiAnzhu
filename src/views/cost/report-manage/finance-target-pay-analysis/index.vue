@@ -4,19 +4,15 @@
         <!-- 查询卡片 -->
         <BaseSearchCard>
             <template #form>
-                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
+                <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="120px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 150px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :filterable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <el-cascader ref="projectCascaderRef" v-model="queryParams.projId" :options="projectData"
                             :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
+                                expandTrigger: 'click',
                                 emitPath: false,
                                 checkStrictly: false,
                                 value: 'orgId',
@@ -25,7 +21,6 @@
                             }" placeholder="请选择项目" style="width: 220px" :clearable="false" filterable
                             @change="handleProjectChange" />
                     </el-form-item>
-
                     <el-form-item label="目标成本版本" prop="versionNo">
                         <el-input v-model="queryParams.versionNo" placeholder="请选择版本" readonly style="width: 220px"
                             @click="handleChooseVersion">
@@ -37,26 +32,20 @@
                             </template>
                         </el-input>
                     </el-form-item>
-
-                    <el-form-item label="金额类型" prop="amountType">
+                    <el-form-item label="目标成本是否含税" prop="amountType">
                         <el-select v-model="queryParams.amountType" placeholder="请选择类型" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px">
                             <el-option label="含税" value="TAX" />
                             <el-option label="不含税" value="EXCL" />
                         </el-select>
                     </el-form-item>
-
-                    <!-- <el-form-item label="单位" prop="unit">
-                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
-                            <el-option label="万元" value="万元" />
-                            <el-option label="元" value="元" />
-                        </el-select>
-                    </el-form-item> -->
-
                     <el-form-item label="截止月份" prop="statMonth">
                         <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM"
-                            placeholder="请选择截止月份" :clearable="false" style="width: 150px" @change="handleSearch" />
+                            placeholder="请选择截止月份" :clearable="false" style="width: 220px" />
+                    </el-form-item>
+                    <el-form-item label="科目名称" prop="finaSubIds">
+                        <FinaSubjectCascader v-model="queryParams.finaSubIds" :seg-id="linkSegId" :multiple="true"
+                            :width="'220px'" placeholder="请选择科目名称" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -86,26 +75,8 @@
         <!-- 表格卡片 -->
         <div class="table-card">
             <div class="demo-controls">
-                <!-- <div class="unit-badge">
-                    <el-icon>
-                        <Money />
-                    </el-icon>
-                    <span>单位：{{ queryParams.unit }}</span>
-                </div> -->
-                <span class="control-label">科目层级</span>
-                <div class="level-btn-group">
-                    <el-button size="small" :type="expandLevel === 999 ? 'primary' : ''"
-                        @click="handleExpandLevel(999)">
-                        全部展开
-                    </el-button>
-                    <el-button size="small" :type="expandLevel === 0 ? 'primary' : ''" @click="handleExpandLevel(0)">
-                        全部收起
-                    </el-button>
-                    <el-button v-for="level in maxDepth" :key="level" size="small"
-                        :type="expandLevel === level ? 'primary' : ''" @click="handleExpandLevel(level)">
-                        {{ levelMap[level] || level + '级' }}
-                    </el-button>
-                </div>
+                <!-- 层级控制 -->
+                <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
 
                 <!-- 单位切换 -->
                 <div class="unit-switch">
@@ -137,13 +108,17 @@ import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { bigSum, formatPercent, formatThousandWithPlaces, roundBy } from "@/utils/big-number";
 import { ElMessage } from "element-plus";
 import ChooseCostMDialog from '@/components/business/choose-costM-dialog.vue';
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 import dayjs from "dayjs";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTreeFromFlatList } from "../utils/finance-target-pay-analysis.ts";
-import { calcMaxDepth, levelMap, segEnum } from '../utils/common.ts'
+import { segEnum } from '../utils/common.ts'
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import LevelControls from "@/components/business/level-controls.vue";
+import { useTreeExpand } from "@/composables/use-tree-expand";
 
 defineOptions({ name: "target-cost-payment-analysis" });
 
@@ -167,21 +142,23 @@ const queryParams = ref({
     amountType: 'TAX',           // 金额类型：TAX-含税, EXCL-不含税
     unit: '万元',
     statMonth: dayjs().format("YYYY-MM"), // 截止月份
+    finaSubIds: [],               // 财务科目ID
 });
 
 const projectOptions = ref([]);       // 全部项目树
 const projectCascaderRef = ref();
-
 const costMDialogVisible = ref(false);
-
 const vxeTableRef = ref();
 const tableLoading = ref(false);
 const tableData = ref([]);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
 
-const maxDepth = ref(0);
-const expandLevel = ref(1);
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级），默认展开一级
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData, {
+    initialLevel: 1,
+    emptyMessage: '暂无数据',
+});
 
 // 根据单位保留小数位数
 const deci = computed(() => {
@@ -228,37 +205,39 @@ const projectData = computed(() => {
             return [];
     }
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const linkSegId = computed<number>(() => {
+    const seg = queryParams.value.seg;
+    if (!seg) return undefined;
+    switch (seg) {
+        case 'ALL':
+            return 2;
+        case 'DC':
+            return 2;
+        case 'JZ':
+            return 7;
+        default:
+            return undefined;
+    }
+});
 
 const columns: any = computed(() => {
     return [
         { prop: "subCode", label: "财务科目编码", width: 100, fixed: "left" },
+        { prop: "subName", label: "财务科目名称", minWidth: 200, fixed: "left", align: 'left', treeNode: true },
         {
-            prop: "subName",
-            label: "财务科目名称",
-            minWidth: 200,
-            fixed: "left",
-            align: 'left',
-            treeNode: true,
-        },
-        {
-            prop: "targetAmt",
-            label: "目标成本金额",
-            minWidth: 130,
+            prop: "targetAmt", label: "目标成本金额", minWidth: 130,
             formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
         },
         {
             label: "请款及支付",
             children: [
                 {
-                    prop: "factReqAmt",
-                    label: "实际请款金额",
-                    minWidth: 130,
+                    prop: "factReqAmt", label: "实际请款金额", minWidth: 130,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                 },
                 {
-                    prop: "paidAmt",
-                    label: "已支付金额",
-                    minWidth: 130,
+                    prop: "paidAmt", label: "已支付金额", minWidth: 130,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     clickable: true, // 点击单元格触发 onClick 事件
                     onClick: (row, column) => {
@@ -266,9 +245,7 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "unpaidAmt",
-                    label: "未支付金额",
-                    minWidth: 120,
+                    prop: "unpaidAmt", label: "未支付金额", minWidth: 120,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -283,9 +260,7 @@ const columns: any = computed(() => {
             label: "目标成本对比",
             children: [
                 {
-                    prop: "paidDiffAmt",
-                    label: "目标成本与已付差异",
-                    minWidth: 160,
+                    prop: "paidDiffAmt", label: "目标成本与已付差异", minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -295,21 +270,17 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "paidRate",
-                    label: "已付占目标成本比例",
-                    minWidth: 160,
+                    prop: "paidRate", label: "已付占目标成本比例", minWidth: 170,
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "已付占目标成本比例=已支付金额÷目标成本金额",
                         placement: "top",
                         width: "200px",
                     },
-                    formatter: (value) => formatPercent(value, 2),
+                    formatter: (value) => formatPercent(value),
                 },
                 {
-                    prop: "unpaidDiffAmt",
-                    label: "目标成本与未付差异",
-                    minWidth: 160,
+                    prop: "unpaidDiffAmt", label: "目标成本与未付差异", minWidth: 170,
                     formatter: (value: any) => formatThousandWithPlaces(value, deci.value),
                     headerTip: {
                         icon: "QuestionFilled",
@@ -319,16 +290,14 @@ const columns: any = computed(() => {
                     },
                 },
                 {
-                    prop: "unpaidRate",
-                    label: "未付占目标成本比例",
-                    minWidth: 160,
+                    prop: "unpaidRate", label: "未付占目标成本比例", minWidth: 170,
+                    formatter: (value) => formatPercent(value),
                     headerTip: {
                         icon: "QuestionFilled",
                         content: "未付占目标成本比例=未支付金额÷目标成本金额",
                         placement: "top",
                         width: "200px",
                     },
-                    formatter: (value) => formatPercent(value, 2),
                 },
             ],
         },
@@ -336,9 +305,8 @@ const columns: any = computed(() => {
 })
 // 跳转到请款执行明细表
 const handleCellEventClick = (row, column) => {
-    console.log("点击单元格事件:", row, column);
+    // console.log("点击单元格事件:", row, column);
     if (row) {
-        const timestamp = new Date().getTime();
         let segId = 9999;
         if (queryParams.value.seg === 'ALL') {
             segId = 9999; // 匹配请款执行明细的业务板块 全部
@@ -349,63 +317,42 @@ const handleCellEventClick = (row, column) => {
         }
         const month = queryParams.value.statMonth || dayjs().format('YYYY-MM');
         const endDate = dayjs(month).endOf('month').format('YYYY-MM-DD');
+        // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
         const params = {
+            source: "targetPayAnalysis", // 来源：财务成本支付对比分析报表（payDate 为截止日，明细页按 2000-01-01 起算累计区间）
             segId: segId,
             projId: queryParams.value.projId,
             subId: row.subId,
             payDate: endDate, // 支付日期
             wfStatus: 40, // 已审批
+            manageType: 2, // 外部合同，当前页面数据排除了内部合同，穿透到明细页时，需固定传外部合同
         };
         router.push({
             path: "/report/pay-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }
 }
 const buildParams = () => {
-    const { seg, projId, costMid, amountType, statMonth, unit } = queryParams.value;
+    const { seg, projId, costMid, amountType, statMonth, unit, finaSubIds } = queryParams.value;
     return {
         seg,
         projId: projId || undefined,
         costMid,
         amountType,
         statMonth,
-        unit
+        unit,
+        finaSubIds,
     };
 };
 
-// 更新最大深度
-const updateMaxDepth = () => {
-    const depth = calcMaxDepth(tableData.value);
-    maxDepth.value = Math.max(0, depth);
-    // 如果当前选中的层级大于最大深度，修正为1
-    if (expandLevel.value > maxDepth.value && maxDepth.value > 0) {
-        expandLevel.value = 1;
-    } else if (maxDepth.value === 0) {
-        expandLevel.value = 0;
-    }
-};
-
-//  展开层级变更 
-const handleExpandLevel = (level: number) => {
-    if (!vxeTableRef.value) {
-        ElMessage.warning('暂无数据');
-        return;
-    }
-    expandLevel.value = level;
-    if (level === 999) {
-        vxeTableRef.value.expandAll();
-    } else if (level === 0) {
-        vxeTableRef.value.collapseAll();
-    } else {
-        vxeTableRef.value.expandToLevel(level);
-    }
-};
-
-// 获取列表数据
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     tableData.value = [];
     if (!queryParams.value.projId) {
@@ -424,13 +371,8 @@ const getDataList = async () => {
             tableData.value = treeData;
 
             // 数据加载完成后，计算深度并默认展开第1级
-            await nextTick();
-            updateMaxDepth();
-            if (maxDepth.value > 0) {
-                expandLevel.value = 1;
-                await nextTick();
-                handleExpandLevel(1);
-            }
+            // 重算层级并默认展开一级
+            await resetExpand();
         }
     } catch (error) {
         console.error("获取数据失败:", error);
@@ -454,6 +396,7 @@ const handleReset = async () => {
     queryParams.value.amountType = 'TAX';
     queryParams.value.unit = '万元';
     queryParams.value.statMonth = dayjs().format("YYYY-MM");
+    queryParams.value.finaSubIds = []
     // 恢复默认板块
     setDefaultSeg();
     await nextTick();
@@ -509,7 +452,9 @@ const handleSegChange = async (val: string) => {
     // 清空目标成本版本
     queryParams.value.versionNo = undefined;
     queryParams.value.costMid = undefined;
+    queryParams.value.finaSubIds = []
     await nextTick();
+    handleSearch();
 };
 
 //  项目变更 
@@ -604,52 +549,16 @@ onMounted(async () => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        padding: 12px 12px;
 
         .demo-controls {
             display: flex;
             align-items: center;
             gap: 12px;
             flex-shrink: 0;
-            padding: 15px 20px 0;
+            margin-bottom: 12px;
             background: #fafbfc;
             position: relative;
-
-            .unit-badge {
-                display: inline-flex;
-                align-items: center;
-                gap: 4px;
-                padding: 4px 12px;
-                font-size: 13px;
-                font-weight: 500;
-                color: #b26a00; // 深琥珀，字清晰
-                background: #fff7e6; // 极浅暖黄
-                border: 1px solid #ffd591; // 柔和橙边
-                border-radius: 14px;
-                white-space: nowrap;
-                user-select: none;
-                position: absolute;
-                right: 15px;
-                top: 15px;
-
-                .el-icon {
-                    font-size: 14px;
-                }
-            }
-
-            .control-label {
-                font-size: 14px;
-                font-weight: 500;
-                color: #4a5568;
-                white-space: nowrap;
-                user-select: none;
-            }
-
-            .level-btn-group {
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                flex-wrap: wrap;
-            }
 
             .unit-switch {
                 margin-left: auto;

@@ -5,12 +5,21 @@ import { http } from "@/axios/service";
  */
 export const paymentAdjustApi = {
   /** 查询合同奖罚列表-合同ID */
-  getDedList: (data: { conId: number }) => {
-    return http.formPost("/con/ded/list", data);
+  getDedList: (data: any) => {
+    return http.post("/con/ded/list", data);
+  },
+  /** 导出款项调整列表 */
+  exportDedList: (data: any, filename: string = "款项调整.xlsx") => {
+    return http.exportFile(
+      "/con/ded/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
   /** 查询单个合同奖罚 */
-  getDedDetail: (id: number) => {
-    return http.post(`/con/ded/get?id=${id}`);
+  getDedDetail: (data: { id: number; isWithFlow?: boolean }) => {
+    return http.post(`/con/ded/get`, data);
   },
   /** 保存合同奖罚（新增/修改） */
   saveDed: (data: any) => {
@@ -21,11 +30,11 @@ export const paymentAdjustApi = {
     return http.post("/con/ded/submit", data);
   },
   /** 删除合同奖罚 */
-  delDed: (data: { id: number }) => {
-    return http.formPost("/con/ded/del", data);
+  delDed: (id: number) => {
+    return http.formPost(`/con/ded/del?id=${id}`);
   },
   /** 作废合同奖罚 */
-  voidDed: (data: { id: number }) => {
-    return http.formPost("/con/ded/void", data);
+  voidDed: (id: number) => {
+    return http.formPost(`/con/ded/void?id=${id}`);
   },
 };

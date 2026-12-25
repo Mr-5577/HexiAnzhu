@@ -3,37 +3,23 @@
   <div class="contact-way-page">
     <el-form :inline="true">
       <el-form-item>
-        <el-button type="primary" @click="handleAdd" v-if="!isView">
+        <el-button type="primary" @click="handleAdd" v-if="!isReadonly">
           新增联系方式
         </el-button>
         <el-button icon="Refresh" @click="handleRefresh">刷新列表</el-button>
       </el-form-item>
     </el-form>
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :loading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :loading="tableLoading" :pagination="false">
       <template #isEnable="{ row }">
-        <el-tag :type="row.isEnable ? 'success' : 'warning'" v-if="isView">
+        <el-tag :type="row.isEnable ? 'success' : 'warning'" v-if="isReadonly">
           {{ row.isEnable ? "启用" : "禁用" }}
         </el-tag>
-        <el-switch
-          v-else
-          v-model="row.isEnable"
-          :active-value="true"
-          :inactive-value="false"
-          size="small"
-          :loading="enabledLoading"
-          @change="handleEnabledChange(row)"
-        />
+        <el-switch v-else v-model="row.isEnable" :active-value="true" :inactive-value="false" size="small"
+          :loading="enabledLoading" @change="handleEnabledChange(row)" />
       </template>
       <!-- 操作列 -->
-      <template #actions="{ row }" v-if="!isView">
+      <template #actions="{ row }">
         <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
         <el-button link type="danger" @click="handleDelete(row)">
           删除
@@ -42,21 +28,19 @@
     </base-table>
 
     <!-- 新增/编辑 联系方式弹窗 -->
-    <add-edit-way-dialog
-      v-model="modalVisible"
-      :edit-data="editData"
-      :sup-id="props.supplierId"
-      @success="handleModalSuccess"
-    />
+    <add-edit-way-dialog v-model="modalVisible" :edit-data="editData" :sup-id="props.supplierId"
+      @success="handleModalSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import AddEditWayDialog from "./add-edit-way-dialog.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api.ts";
 import { SupplierContact } from "@/types/cost/supplier/supplier-ledger-type.ts";
+import { useUserStore } from "@/stores/user-store";
 
 defineOptions({ name: "contact-way" });
 
@@ -66,7 +50,13 @@ const props = defineProps<{
   mode?: "add" | "edit" | "view";
 }>();
 
-const isView = computed(() => props.mode === "view"); // 是否为查看模式
+const userStore = useUserStore();
+
+// 超级管理员可编辑；否则查看模式下只读
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return props.mode === "view";
+});
 
 const tableLoading = ref(false);
 const modalVisible = ref(false);
@@ -75,22 +65,28 @@ const enabledLoading = ref(false);
 
 const tableData = ref();
 
-const tableColumns = ref([
-  { type: "index", label: "序号", width: 60 },
-  { label: "联系人", prop: "contactPerson" },
-  { label: "职务", prop: "jobTitle" },
-  { label: "电话", prop: "contactPhone" },
-  { label: "身份证", prop: "contactCardNo" },
-  {
-    label: "是否主要联系人",
-    prop: "isMain",
-    width: 130,
-    formatter: (row: SupplierContact) => (row.isMain ? "是" : "否"),
-  },
-  { label: "是否启用", slot: "isEnable", width: 120 },
-  { label: "备注", prop: "remark" },
-  { label: "操作", slot: "actions", width: 180, fixed: "right" },
-]);
+// 表格列配置
+const tableColumns = computed(() => {
+  const cols: any = [
+    { type: "index", label: "序号", width: 60 },
+    { label: "联系人", prop: "contactPerson" },
+    { label: "职务", prop: "jobTitle" },
+    { label: "电话", prop: "contactPhone" },
+    { label: "身份证", prop: "contactCardNo" },
+    {
+      label: "是否主要联系人",
+      prop: "isMain",
+      width: 130,
+      formatter: (row: SupplierContact) => (row.isMain ? "是" : "否"),
+    },
+    { label: "是否启用", slot: "isEnable", width: 120 },
+    { label: "备注", prop: "remark" },
+  ];
+  if (!isReadonly.value) {
+    cols.push({ label: "操作", slot: "actions", width: 180, fixed: "right" });
+  }
+  return cols;
+});
 
 // 启用/禁用
 const handleEnabledChange = async (row: SupplierContact) => {
@@ -125,24 +121,15 @@ const handleEnabledChange = async (row: SupplierContact) => {
 };
 
 // 删除
-const handleDelete = (row: SupplierContact) => {
-  ElMessageBox.confirm(`确定要删除联系人"${row.contactPerson}"吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delContact({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          handleRefresh();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => {});
+const handleDelete = async (row: SupplierContact) => {
+  await confirmAction({
+    message: `确定要删除联系人"${row.contactPerson}"吗？`,
+    action: () => supplierApi.delContact({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => handleRefresh(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 
 // 新增
@@ -194,7 +181,7 @@ const getDataList = async () => {
 //   { immediate: true },
 // );
 onMounted(() => {
-  if(props.supplierId) {
+  if (props.supplierId) {
     getDataList();
   }
 })

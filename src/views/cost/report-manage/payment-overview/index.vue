@@ -6,95 +6,69 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
           <el-form-item label="业务板块" prop="segId">
-            <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px" @change="changeSeg">
-              <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName" valueKey="id"
+              :clearable="false" placeholder="请选择业务板块" :width="'220px'" @change="changeSeg" />
           </el-form-item>
-
           <el-form-item label="项目名称" prop="projIds">
-            <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'orgId',
-                label: 'orgName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+            <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
+              :seg-ids="projLinkSegId" />
           </el-form-item>
-
-          <el-form-item label="支付公司" prop="payCompId">
-            <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable style="width: 220px">
-              <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName" :value="item.id" />
-            </el-select>
-          </el-form-item>
-
-          <!-- <el-form-item label="请款单号" prop="reqNo">
-            <el-input v-model="queryParams.reqNo" placeholder="请输入请款单号" clearable style="width: 220px" />
+          <!-- <el-form-item label="支付公司" prop="payCompId">
+            <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
           </el-form-item> -->
-
+          <el-form-item label="费用所属公司" prop="compId">
+            <BaseEnumSelect v-model="queryParams.compId" :options="companyOptions" labelKey="compName" valueKey="id"
+              placeholder="请选择公司" :width="'220px'" />
+          </el-form-item>
           <el-form-item label="归属月份" prop="belongMonth">
             <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
               value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
           </el-form-item>
-
-          <!-- <el-form-item label="收款方" prop="payeeName">
-            <el-input v-model="queryParams.payeeName" placeholder="请输入收款方" clearable style="width: 220px" />
-          </el-form-item> -->
-
-          <!-- <el-form-item label="申请人" prop="applyUserId">
-            <ChooseEmployee v-model="queryParams.applyUserId" :show-all-levels="false" placeholder="请选择" :width="220"
-              clearable filterable />
-          </el-form-item> -->
-
           <el-form-item label="申请日期" prop="applyDate">
             <el-date-picker v-model="queryParams.applyDate" type="daterange" range-separator="至"
               value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
           </el-form-item>
-
           <el-form-item label="审批状态" prop="wfStatus">
-            <el-select v-model="queryParams.wfStatus" multiple placeholder="请选择审批状态" style="width: 220px">
-              <el-option v-for="item in reportEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.wfStatus" :options="reportEnum" multiple placeholder="请选择审批状态"
+              :width="'220px'" />
           </el-form-item>
-
           <el-form-item label="入账状态" prop="isLocked">
             <el-select v-model="queryParams.isLocked" placeholder="请选择入账状态" style="width: 220px" clearable>
               <el-option label="已入账" :value="true" />
               <el-option label="未入账" :value="false" />
             </el-select>
           </el-form-item>
-
           <el-form-item label="支付状态" prop="payStatus">
-            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" clearable>
+            <el-select v-model="queryParams.payStatus" placeholder="请选择支付状态" style="width: 220px" multiple clearable>
               <el-option label="未支付" value="未支付" />
               <el-option label="部分支付" value="部分支付" />
               <el-option label="全部支付" value="全部支付" />
             </el-select>
           </el-form-item>
-
           <el-form-item label="支付统计月" prop="statMonth">
             <el-date-picker v-model="queryParams.statMonth" type="month" value-format="YYYY-MM" placeholder="请选择支付统计月"
               style="width: 220px" />
           </el-form-item>
           <el-form-item label="费用类型" prop="finaTypeIds">
-            <el-cascader v-model="queryParams.finaTypeIds" :options="feeTypeOptions" :collapse-tags="true"
-              :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                expandTrigger: 'hover',
-                emitPath: false,
-                checkStrictly: false,
-                value: 'id',
-                label: 'finaTypeName',
-                children: 'children',
-                multiple: true,
-              }" placeholder="请选择费用类型" style="width: 220px" filterable clearable />
+            <FeeTypeCascader v-model="queryParams.finaTypeIds" :seg-ids="feeTypeSegIds" width="220px" />
+          </el-form-item>
+          <el-form-item label="归档日期" prop="archDate">
+            <el-date-picker v-model="queryParams.archDate" type="daterange" range-separator="至"
+              value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+          </el-form-item>
+          <el-form-item label="请款类型" prop="reqType">
+            <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+              :width="'220px'" />
+          </el-form-item>
+          <el-form-item label="管理类型" prop="manageType">
+            <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+              placeholder="请选择管理类型" :width="'220px'" />
           </el-form-item>
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" clearable
-          style="width:636px" />
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入请款单号、标题、申请人、合同/事项名称、合同/事项编号、供应商名称、收款方" width="636px" />
         <el-button type="primary" @click="handleSearch" class="btn-search" :loading="submitLoading">
           <el-icon>
             <Search />
@@ -190,27 +164,40 @@
       <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="columns" :rowKey="'id'"
         :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
         :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #action="{ row }">
+          <el-button link type="primary" @click="handleFinanAlloc(row)" :disabled="isFinanAllocDisabled(row)">
+            财务分摊
+          </el-button>
+        </template>
       </vxe-editable-table>
     </div>
+
+    <!-- 财务分摊 -->
+    <FinanceAllocationDialog ref="financeAllocationDialogRef" v-model="financeAllocVisible"
+      :bizBillId="currentRow?.billId" :bizId="currentRow?.bizId" :bizType="currentRow?.bizType">
+    </FinanceAllocationDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
 import { Search, Refresh, Download, Money, Edit, Document, Check, Clock } from '@element-plus/icons-vue';
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { BigNumber, bigSum, formatThousandWithPlaces, toBig } from "@/utils/big-number";
-import dayjs from "dayjs";
 import mdApi from "@/api/system/md-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { ElMessage } from "element-plus";
-import { buildTree } from "@/utils/tree";
 import { useRoute, useRouter } from "vue-router";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportStatusEnum } from "../utils/common";
+import FinanceAllocationDialog from "@/views/cost/finance-allocation/finance-allocation-dialog.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { ManageTypeEnum, ReqTypeEnum } from "@/constants/contract-manage/enums";
+import BaseInput from "@/components/base/base-input.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
+import FeeTypeCascader from "@/components/business/fee-type-cascader.vue";
 
 defineOptions({ name: "payment-overview" });
 
@@ -221,42 +208,59 @@ const queryParams = ref({
   segId: undefined,
   projIds: [],
   payCompId: undefined,
-  // reqNo: undefined,
+  compId: undefined,
   belongMonth: [],
-  // payeeName: undefined,
-  applyUserId: undefined,
   applyDate: [],
   wfStatus: [40], // 默认查询已审批通过的请款单
   isLocked: undefined,
-  payStatus: undefined,
-  // statMonth: dayjs().format("YYYY-MM"),
+  payStatus: [],
   statMonth: undefined,
   finaTypeIds: [],
+  archDate: [],
+  reqType: undefined,
+  manageType: undefined,
   keyWord: undefined,
+});
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+  if (!queryParams.value.segId) return undefined;
+  if (queryParams.value.segId === 9999) return 2;
+  return queryParams.value.segId;
+});
+
+// 费用类型依赖的板块 id：选「全部」时取地产(2)+建筑(7)
+const feeTypeSegIds = computed<number[]>(() => {
+  if (!queryParams.value.segId) return [];
+  if (queryParams.value.segId === 9999) return [2, 7];
+  return [queryParams.value.segId];
 });
 
 const segOptions = ref([]);
-const projectOptions = ref([]);
 const companyOptions = ref([]);
-const feeTypeOptions = ref([]);
+const financeAllocVisible = ref(false);
+const currentRow = ref(null);
+
+const isFinanAllocDisabled = (row) => {
+  if (!row) return true;
+  // 按钮权限才能操作财务分摊
+  switch (row.bizType) {
+    case 'CON_PAY':
+      // 合同支付
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_CON_PAY)
+    case 'NCON_CST':
+      // 非合同支付
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_CST)
+    case 'NCON_FEE':
+      // 费用报销
+      return !menuStore.hasExactPermission(PERMISSIONS.FINA_ALLOC_NCON_FEE)
+    default:
+      return true;
+  }
+}
 
 const reportEnum = computed(() => {
   return reportStatusEnum.filter((item) => item.value == 10 || item.value == 40);
 })
-
-const projectData = computed(() => {
-  const segId = queryParams.value.segId;
-  if (segId) {
-    if (segId === 9999) {
-      // 选择“全部” → 返回地产板块（orgId=2）的项目
-      return projectOptions.value.filter((item) => item.orgId === 2) || [];
-    } else {
-      return projectOptions.value.filter((item) => item.orgId === segId) || [];
-    }
-  } else {
-    return [];
-  }
-});
 
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -275,76 +279,59 @@ const statistics = ref({
 });
 const columns: any = [
   { type: "index", label: "序号", width: 60, fixed: "left" },
-  { prop: "reqNo", label: "请款单号", width: 150, fixed: "left" },
+  {
+    prop: "reqNo", label: "请款单号", width: 200, fixed: "left",
+    clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      handleViewPayDetail(data)
+    },
+  },
   { prop: "reqTitle", label: "请款标题", width: 180, fixed: "left" },
   { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
   { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
-  { prop: "compName", label: "费用所属公司", width: 120 },
+  { prop: "compName", label: "费用所属公司", width: 150 },
   { prop: "payTypeName", label: "款项类型", width: 100 },
   { prop: "applyUser", label: "申请人", width: 90 },
   { prop: "applyDate", label: "申请日期", width: 100 },
-  { prop: "itemNo", label: "合同/事项编号", width: 150 },
+  {
+    prop: "itemNo", label: "合同/事项编号", width: 200,
+    clickable: true,
+    onClick: (data) => {
+      handleViewPayDetail(data)
+    },
+  },
   { prop: "itemName", label: "合同/事项名称", width: 150 },
   { prop: "finaOrgName", label: "费用所属组织", width: 130 },
-  { prop: "finaSubName", label: "报账科目", width: 120 },
+  { prop: "finaSubPlainName", label: "费用科目", width: 120 },
   { prop: "payCompName", label: "支付公司", width: 150 },
   { prop: "reqDesc", label: "摘要", width: 200 },
   { prop: "belongMonth", label: "费用所属月份", width: 110 },
   { prop: "accountName", label: "收款方", width: 150 },
+  { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "dedAmt", label: "其中抵房款", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "changeAmt", label: "款项调整金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   {
-    prop: "reqAmt",
-    label: "请款金额",
-    width: 100,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "dedAmt",
-    label: "其中抵房款",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "changeAmt",
-    label: "款项调整金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  {
-    prop: "factReqAmt",
-    label: "实际请款金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
   {
-    prop: "paidAmt",
-    label: "已付金额(累计)",
-    width: 130,
-    formatter: (v) => formatThousandWithPlaces(v),
+    prop: "paidAmt", label: "已付金额(累计)", width: 130, formatter: (v) => formatThousandWithPlaces(v),
     clickable: true, // 点击单元格触发 onClick 事件
     onClick: (data) => {
       handleCellEventClick(data)
     },
   },
-  {
-    prop: "monthPaidAmt",
-    label: "统计月支付",
-    width: 110,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
-  { prop: "lastPayDate", label: "最近支付时间", width: 160 },
-  {
-    prop: "unpaidAmt",
-    label: "未付金额",
-    width: 120,
-    formatter: (v) => formatThousandWithPlaces(v),
-  },
+  { prop: "monthPaidAmt", label: "统计月支付", width: 110, formatter: (v) => formatThousandWithPlaces(v) },
+  { prop: "lastPayDate", label: "最近支付时间", width: 120 },
+  { prop: "unpaidAmt", label: "未付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
   { prop: "auditStatusName", label: "审批状态", width: 90 },
+  { prop: "archDate", label: "归档日期", width: 150 },
   { prop: "payStatusName", label: "支付状态", width: 90 },
   { prop: "confirmStatusName", label: "入账状态", width: 90 },
+  { prop: "action", label: "操作", width: 100, fixed: "right", showOverflow: false, slots: { default: "action" } },
 ];
 
 const paginatedData = computed(() => {
@@ -363,8 +350,9 @@ const formatAmount = (value: number): string => {
   if (unitMode.value === '万元') {
     num = value / 10000;
   }
+  const decimal = unitMode.value === '万元' ? 4 : 2;
   // 保留两位小数
-  return formatThousandWithPlaces(num, 2);
+  return formatThousandWithPlaces(num, decimal);
 };
 // ============ 计算统计数据 ============
 const calcStatistics = (data: any[]) => {
@@ -404,7 +392,7 @@ const calcStatistics = (data: any[]) => {
 };
 const buildParams = () => {
   let segIdList = []
-  const { belongMonth, applyDate, segId, ...rest } = queryParams.value;
+  const { belongMonth, applyDate, archDate, segId, ...rest } = queryParams.value;
   if (segId) {
     if (segId == 9999) {
       // 全部传空数组
@@ -420,6 +408,8 @@ const buildParams = () => {
     belongMonthEnd: belongMonth?.[1],
     reqDateStart: applyDate?.[0],
     reqDateEnd: applyDate?.[1],
+    archDateStart: archDate?.[0],
+    archDateEnd: archDate?.[1],
   };
   return params;
 }
@@ -489,14 +479,52 @@ const handleExport = async () => {
     exportLoading.value = false;
   }
 };
+// 查看请款详情
+const handleViewPayDetail = (row: any) => {
+  if (!row) return;
+  const { bizType, bizId, projId } = row;
+  if (!bizType || !bizId) return;
+  switch (bizType) {
+    case 'CON_PAY':
+      // 合同支付
+      router.push({
+        path: "/con/payment-application/detail",
+        query: {
+          paymentId: bizId, // 付款ID
+          projId: projId,
+        },
+      });
+      break;
+    case 'NCON_FEE':
+      // 费用报销
+      router.push({
+        path: "/ncon/fee-payment/detail",
+        query: {
+          feePaymentId: bizId, // 费用报销ID
+        },
+      });
+      break;
+    case 'NCON_CST':
+      // 非合同请款
+      router.push({
+        path: "/ncon/cst-payment/detail",
+        query: {
+          cstPaymentId: bizId, // 非合同请款ID
+        },
+      });
+      break;
+    default:
+      break;
+  }
+}
 // 单元格点击查看某个请款单的明细
 const handleCellEventClick = (row: any) => {
   if (row) {
-    const timestamp = new Date().getTime();
+    // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
     const params = {
+      source: "paymentOverview", // 来源：请款汇总报表
       segId: row.segId,
       projId: row.projId,
-      // reqNo: row.reqNo,
       bizType: row.bizType,
       billId: row.billId,
     };
@@ -504,23 +532,12 @@ const handleCellEventClick = (row: any) => {
       path: "/report/pay-detail",
       query: {
         data: JSON.stringify(params),
-        _t: timestamp.toString(),
+        _t: Date.now().toString(),
       },
     });
   }
 }
 
-// 项目数据
-const getProjectOptions = async () => {
-  try {
-    const res = await projectAreaApi.getSegMguProjList();
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
 const getSegOptions = async () => {
   try {
     const res = await dictionaryApi.getsegmentList({ isAuth: true });
@@ -557,28 +574,14 @@ const changeSeg = (val: number) => {
   queryParams.value.projIds = [];        // 清空项目
   queryParams.value.payCompId = undefined;
   companyOptions.value = [];
-  queryParams.value.finaTypeIds = [];
-  feeTypeOptions.value = [];
   if (val) {
     if (val === 9999) {
       // 选择全部 → 加载地产板块的公司
       getCompanyList(2);
-      // 加载地产板块的费用类型
-      getpayTypeOptions(2);
     } else {
       getCompanyList(val);
-      getpayTypeOptions(val);
     }
   }
-};
-// 查询费用类型
-const getpayTypeOptions = async (segId: number) => {
-  try {
-    const res = await dictionaryApi.getCostTypeListBySegId({ segId: segId });
-    if (res.code === 200) {
-      feeTypeOptions.value = buildTree(res.data || []);
-    }
-  } catch (error) { }
 };
 // 获取板块下的公司
 const getCompanyList = async (segId: number) => {
@@ -591,8 +594,15 @@ const getCompanyList = async (segId: number) => {
     console.error("获取公司列表失败:", error);
   }
 };
+// 财务分摊
+const handleFinanAlloc = (row: any) => {
+  console.log("handleFinanAlloc", row);
+  currentRow.value = row;
+  financeAllocVisible.value = true;
+}
+
 onMounted(async () => {
-  await Promise.all([getProjectOptions(), getSegOptions()]);
+  await Promise.all([getSegOptions()]);
   // 先设置默认板块
   selectedDefaultSeg();
   // 再获取数据
@@ -766,26 +776,11 @@ onMounted(async () => {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding: 12px 12px;
 
     .custom-table {
       flex: 1;
       min-height: 0;
-    }
-  }
-
-  // ===== 响应式适配 =====
-  @media screen and (max-width: 1200px) {
-    .search-card .search-form .action-buttons {
-      margin-left: 0;
-      width: 100%;
-      justify-content: flex-end;
-      padding-top: 4px;
-    }
-
-    .statistics-card {
-      .stat-item {
-        min-width: 120px;
-      }
     }
   }
 }

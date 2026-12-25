@@ -40,7 +40,7 @@ import type { AmountItem } from "@/types/cost/bidding/bidding-management-type";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { ElMessage } from "element-plus";
-import { buildTree } from "@/utils/tree";
+import { buildSubjectTreeByPath } from "@/utils/tree";
 import { costAllocationApi } from "@/api/cost/contract-manage/cost-allocation-api";
 
 // Props
@@ -93,14 +93,14 @@ const dynamicColumns = computed<EditableColumn[]>(() => [
     showOverflowTooltip: false,
     width: 200,
     optionLabelField: "subName",
-    optionValueField: "id",
+    optionValueField: "subId",
     options: subjectOptions.value || [],
     showAllLevels: false,
     filterable: true,
     cascaderProps: {
       children: "children", // 指定子节点字段名
       label: "subName", // 指定标签字段名
-      value: "id", // 指定值字段名
+      value: "subId", // 指定值字段名
       emitPath: false, // 只返回叶子节点的值
       showAllLevels: false, // 不显示所有层级
       checkStrictly: false,
@@ -159,7 +159,7 @@ const handleDelete = (row) => {
 const handleDataChange = async ({ row, column, newValue }: any) => {
   if (column === "subId") {
     const selected = flatSubjectOptions.value.find(
-      (opt) => opt.id === newValue,
+      (opt) => opt.subId === newValue,
     );
     if (selected) {
       row.subName = selected.subName;
@@ -219,12 +219,14 @@ const getCostSubjectProjList = async () => {
   try {
     const res = await costCategoryApi.getCostSubjectProjList({
       projId: props.currentRowData?.projId,
+      segId: props.segId,
       withDetail: true,
-      segId: props.segId
+      buildTree: true,
     });
     if (res.code === 200) {
       flatSubjectOptions.value = res.data || [];
-      subjectOptions.value = buildTree(res.data || []);
+      // 接口 id 为主键ID、且只返回已关联科目（父级常缺失），按 idPath 建树并补占位父节点
+      subjectOptions.value = buildSubjectTreeByPath(res.data || []);
     } else {
       ElMessage.error(res.msg || "获取数据失败");
     }

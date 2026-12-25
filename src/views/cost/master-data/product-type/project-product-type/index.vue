@@ -3,19 +3,8 @@
   <div class="project-product-type-page">
     <el-form :model="queryParams" inline>
       <el-form-item label="项目名称">
-        <el-tree-select
-          v-model="queryParams.projId"
-          :data="projectTreeData"
-          :props="projectTreeProps"
-          node-key="orgId"
-          :render-after-expand="false"
-          placeholder="请选择项目"
-          :clearable="false"
-          :check-strictly="false"
-          :filterable="false"
-          style="width: 240px"
-          @change="handleChange"
-        />
+        <BaseEnumCascader v-model="queryParams.projId" :options="projectTreeData" value-key="orgId" label-key="orgName"
+          placeholder="请选择项目" :width="240" @change="handleChange" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -24,15 +13,8 @@
       </el-form-item>
     </el-form>
 
-    <base-table
-      ref="tableRef"
-      :columns="tableColumns"
-      :tableData="tableData"
-      rowKey="id"
-      :border="true"
-      :tableLoading="tableLoading"
-      :pagination="false"
-    >
+    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
+      :tableLoading="tableLoading" :pagination="false">
       <template #status="{ row }">
         <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
           {{ row.isEnabled ? "启用" : "禁用" }}
@@ -55,18 +37,16 @@
     </base-table>
 
     <!-- 新增/编辑弹窗 -->
-    <add-edit-project-type-dialog
-      v-model="dialogVisible"
-      :project-tree-data="projectTreeData"
-      :project-id="queryParams.projId"
-      @success="handleDialogSuccess"
-    />
+    <add-edit-project-type-dialog v-model="dialogVisible" :project-tree-data="projectTreeData"
+      :project-id="queryParams.projId" @success="handleDialogSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { productTypeApi } from "@/api/cost/master-data/product-type-api.ts";
 import type { ProductProjDetail } from "@/types/cost/master-data/product-type.ts";
 import AddEditProjectTypeDialog from "./add-edit-project-type-dialog.vue";
@@ -217,26 +197,18 @@ const handleEnabledChange = async (row: ProductProjDetail) => {
  * 删除
  */
 const handleDelete = async (row: ProductProjDetail) => {
-  await ElMessageBox.confirm(`确定移除产品"${row.prodName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
+  await confirmAction({
+    message: `确定移除产品"${row.prodName}"吗？`,
+    action: () =>
+      productTypeApi.delProductProj({
+        projId: queryParams.value.projId,
+        prodId: row.id,
+      }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => getProjectProductList(),
+    onException: (error) => console.error("删除失败:", error),
   });
-
-  try {
-    const res = await productTypeApi.delProductProj({
-      projId: queryParams.value.projId,
-      prodId: row.id,
-    });
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
-      getProjectProductList();
-    } else {
-      ElMessage.error(res.msg || "删除失败");
-    }
-  } catch (error) {
-    console.error("删除失败:", error);
-  }
 };
 
 /**
@@ -272,7 +244,6 @@ onMounted(() => {
 
   .el-form {
     flex-shrink: 0;
-    margin-bottom: 15px;
   }
 
   :deep(.base-table) {

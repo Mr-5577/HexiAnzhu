@@ -76,14 +76,12 @@ export interface HConMain extends BaseEntity {
   settleAmt?: number;
   /** 经办人ID */
   agentId?: number;
-  /** 生产专业（数据字典：结构、景观等） */
-  proProf?: number;
   /** 楼栋ID，多个逗号分隔 */
   bldIds?: string;
   /** 楼栋名称，多个逗号分隔 */
   bldNames?: string;
   /** 履约保证金金额 */
-  pbAmount?: number;
+  perfBondAmt?: number;
   /** 管理类型：1-内部 2-外部 */
   manageType: number;
   /** 付款方式：1-按进度支付 2-按材料到货支付 3-按节点支付 */

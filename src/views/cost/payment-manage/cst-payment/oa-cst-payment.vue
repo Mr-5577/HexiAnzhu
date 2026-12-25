@@ -10,7 +10,7 @@
     </div>
 
     <!-- 单据内容 -->
-    <CstPaymentForm v-else mode="detail" :cstPaymentId="bizId" />
+    <CstPaymentForm v-else :mode="'edit'" :cstPaymentId="bizId" />
   </div>
 </template>
 

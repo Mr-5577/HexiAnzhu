@@ -1,31 +1,40 @@
 import { http } from "@/axios/service";
-import {
-  ContractVoidAddParams,
-  ContractVoidEditParams,
-} from "@/types/cost/contract-manage/contract-void-type";
 
 /**
  * 合同解除（合同作废） 相关接口
  */
 export const contractVoidApi = {
   /** 查询合同作废列表 */
-  getVoidist: (data: { conId: number }) => {
-    return http.formPost("/con/void/list", data);
+  getVoidist: (data: any) => {
+    return http.post("/con/void/list", data);
+  },
+  /** 导出合同作废列表 */
+  exportVoidList: (data: any, filename: string = "合同解除单据.xlsx") => {
+    return http.exportFile(
+      "/con/void/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
   /** 查询合同作废 */
   getVoidById: (data: { id: number }) => {
     return http.formPost("/con/void/get", data);
   },
-  /** 新增合同作废 */
-  addVoid: (data: ContractVoidAddParams) => {
-    return http.post("/con/void/add", data);
+  /** 保存合同作废（新增/修改） */
+  saveVoid: (data: any) => {
+    return http.post("/con/void/save", data);
   },
-  /** 修改合同作废 */
-  editVoid: (data: ContractVoidEditParams) => {
-    return http.post("/con/void/edit", data);
+  /** 提交合同作废审批 */
+  submitVoid: (data: any) => {
+    return http.post("/con/void/submit", data);
   },
   /** 删除合同作废 */
   delVoid: (data: { id: number }) => {
     return http.formPost("/con/void/del", data);
+  },
+  /** 作废合同作废 */
+  voidVoid: (data: { id: number }) => {
+    return http.formPost("/con/void/void", data);
   },
 };

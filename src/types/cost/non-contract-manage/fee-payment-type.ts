@@ -207,6 +207,19 @@ export interface NconAllocD extends BaseEntity {
   allocWarn: number;
 }
 
+// 发票冲账明细（对应后端 HNconPaymentInvcSplit，来票冲账时对上传发票总金额的分摊明细）
+// 合同支付用 HConPaymentInvcSplit，结构相同但单据ID字段为 conBillId
+export interface NconPaymentInvcSplit extends BaseEntity {
+  /** 主键，自增 */
+  id?: number;
+  /** 非合同单据ID（h_ncon_bill.id） */
+  nconBillId?: number;
+  /** 拆分摘要 */
+  splitDesc?: string;
+  /** 拆分金额 */
+  splitAmt?: number;
+}
+
 // 费用支付 保存参数（接口请求参数）
 export interface NconFeePaymentSaveParam {
   /** 付款 主表 */
@@ -219,6 +232,8 @@ export interface NconFeePaymentSaveParam {
   invoiceDs?: NconBillInvoiceD[];
   /** 付款方式 */
   payWays?: NconPaymentWay[];
+  /** 发票冲账明细（来票冲账时发票总金额的分摊明细） */
+  invcSplits?: NconPaymentInvcSplit[];
   /** 财务分摊 */
   payAllocs?: NconPaymentSub[];
   /** 成本分摊 */

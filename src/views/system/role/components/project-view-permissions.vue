@@ -1,8 +1,8 @@
 <!-- 项目查看权限 -->
 <template>
     <div class="permissions-container">
-        <base-table v-if="refreshTable" :isExpandAll="isExpandAll" :columns="columns" :tableData="tableData"
-            :loading="loading" :rowKey="'treeId'" :pagination="false">
+        <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'treeId'"
+            :loading="loading" :height="'100%'" :readonly="true" :pagination="false" :treeConfig="treeConfig">
             <!-- 列表外操作栏 -->
             <template #actionBar>
                 <div class="actionBar-buttons">
@@ -17,15 +17,16 @@
             </template>
             <!-- 自定义插槽 ==> scope 包含：row, column, $index 等 -->
             <template #isPower="scope">
-                <!-- 是否授权 -->
-                <el-checkbox v-model="scope.row.isPower" @change="handlePowerChange(scope.row)"></el-checkbox>
+                <!-- 是否授权；已删除且无授权行的容器节点不允许新勾选 -->
+                <el-checkbox v-model="scope.row.isPower" :disabled="isPowerCheckboxDisabled(scope.row)"
+                    @change="handlePowerChange(scope.row)"></el-checkbox>
             </template>
             <template #isAutoRefresh="scope">
                 <!-- 是否自动权限扩张 -->
-                <el-checkbox v-model="scope.row.isAutoRefresh"
+                <el-checkbox v-model="scope.row.isAutoRefresh" :disabled="scope.row.isDelTarget === true"
                     @change="handleAutoRefreshChange(scope.row)"></el-checkbox>
             </template>
-        </base-table>
+        </vxe-editable-table>
     </div>
 </template>
 
@@ -35,6 +36,7 @@ import { Sort } from "@element-plus/icons-vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api";
 import { ElMessage } from "element-plus";
+import { isPowerCheckboxDisabled, markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -49,33 +51,22 @@ const props = withDefaults(defineProps<Props>(), {
     roleId: null,
     isSuper: null,
 });
-const refreshTable = ref(true);
+// ---------- 树形配置 ----------
+const treeConfig = {
+    childrenField: 'children',
+    hasChildrenField: 'hasChildren',
+    expandAll: false,
+    accordion: false,
+}
+const vxeTableRef = ref();
 const isExpandAll = ref(false);
 const saveLoading = ref(false);
 const loading = ref(false);
 const columns: TableColumnItem[] = [
-    {
-        type: "index",
-        label: "序号",
-        width: "60",
-    },
-    {
-        prop: "orgName",
-        label: "项目名称",
-        align: "left",
-    },
-    {
-        prop: "isPower",
-        label: "授权",
-        slot: "isPower",
-        showOverflowTooltip: false,
-    },
-    {
-        prop: "isAutoRefresh",
-        label: "自动权限扩张",
-        slot: "isAutoRefresh",
-        showOverflowTooltip: false,
-    },
+    // { type: "index", label: "序号", width: "60" },
+    { prop: "orgName", label: "项目名称", treeNode: true, align: "left" },
+    { prop: "isPower", label: "授权", slots: { default: "isPower" } },
+    { prop: "isAutoRefresh", label: "自动权限扩张", slots: { default: "isAutoRefresh" }, },
 ];
 const tableData = ref([]);
 // 获取数据列表
@@ -85,9 +76,9 @@ const getDataList = async () => {
         const res = await roleApi.getRoleDataPowerProjViewList({
             roleId: props.roleId,
         });
-        console.log("项目权限数据：", res);
         if (res.code === 200) {
-            tableData.value = res.data || [];
+            // 已删除项目的名称追加「（已删除）」，便于区分历史节点
+            tableData.value = markPowerTargetNames(res.data || [], "orgName");
         }
     } finally {
         loading.value = false;
@@ -140,11 +131,15 @@ const handleSave = async () => {
         saveLoading.value = false;
     }
 };
+// 展开/折叠
 const toggleExpandAll = () => {
-    refreshTable.value = false;
     isExpandAll.value = !isExpandAll.value;
     nextTick(() => {
-        refreshTable.value = true;
+        if (isExpandAll.value) {
+            vxeTableRef.value?.expandAll();
+        } else {
+            vxeTableRef.value?.collapseAll();
+        }
     });
 };
 watch(
@@ -170,8 +165,11 @@ onUnmounted(() => { });
 .permissions-container {
     margin-top: 8px;
     flex: 1;
-    overflow: auto;
     background: #fff;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 
     .actionBar-buttons {
         height: 24px;

@@ -14,19 +14,37 @@
 
     <!-- 筛选区域 -->
     <div class="pa-filter">
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item label="请款说明" prop="bizTitle">
-          <el-input v-model="queryParams.bizTitle" placeholder="请输入名称" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="单据号" prop="bizNo">
-          <el-input v-model="queryParams.bizNo" placeholder="请输入单据号" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.status" placeholder="请选择审批状态" style="width: 150px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
+            <!-- <el-form-item label="付款单号" prop="bizNo">
+              <el-input v-model="queryParams.bizNo" placeholder="请输入付款单号" clearable style="width: 200px" />
+            </el-form-item> -->
+            <el-form-item label="审批状态" prop="status">
+              <BaseEnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
+                :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="合同分类" prop="conTypeIdList">
+              <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                :multiple="true" clearable filterable />
+            </el-form-item>
+
+            <el-form-item label="请款类型" prop="reqType">
+              <BaseEnumSelect v-model="queryParams.reqType" :options="ReqTypeEnum" clearable placeholder="请选择请款类型"
+                :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+            <el-form-item label="归属月份" prop="belongMonth">
+              <el-date-picker v-model="queryParams.belongMonth" type="monthrange" range-separator="至"
+                value-format="YYYY-MM" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、请款说明、付款单号、合同编号、合同名称、供应商名称" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -41,63 +59,62 @@
             </el-icon>
             <span>新增</span>
           </el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
     </div>
 
-    <base-table :columns="tableColumns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
-      <template #status="{ row }">
-        <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
-          {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
-        </el-tag>
-      </template>
-      <template #reqType="{ row }">
-        <el-tag size="small" :type="getEnumType(ReqTypeEnum, row?.reqType || 0)">
-          {{ getEnumLabel(ReqTypeEnum, row?.reqType || 0) }}
-        </el-tag>
-      </template>
-      <template #payTypeId="{ row }">
-        <el-tag size="small" :type="getOptionsTypeById(paymentTypeOptions, row?.payTypeId || 0)">
-          {{ getOptionsLabelById(paymentTypeOptions, row?.payTypeId || 0) }}
-        </el-tag>
-      </template>
-
-      <template #actions="{ row }">
-        <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-          编辑
-        </el-button>
-        <el-button type="primary" link class="row-link" @click="handleDetail(row)">
-          详情
-        </el-button>
-        <!-- <el-button type="primary" link class="row-link" @click="handleApprove(row)">
-            审批
-          </el-button> -->
-        <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+    <div class="table-container">
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #status="{ row }">
+          <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
+            {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
+          </el-tag>
+        </template>
+        <template #payTypeId="{ row }">
+          <el-tag size="small" :type="getOptionsTypeById(paymentTypeOptions, row?.payTypeId || 0)">
+            {{ getOptionsLabelById(paymentTypeOptions, row?.payTypeId || 0) }}
+          </el-tag>
+        </template>
+        <template #action="{ row }">
+          <el-button type="primary" link class="row-link" @click="handleEdit(row)"
+            :disabled="!canOperate(row, { allowStatus: [0] })">
+            编辑
+          </el-button>
+          <el-button type="primary" link class="row-link" @click="handleDetail(row)">
+            详情
+          </el-button>
+          <el-button type="danger" link class="row-link" @click="handleDelete(row)"
+            :disabled="!canOperate(row, { allowStatus: [0] })">
+            删除
+          </el-button>
+        </template>
+      </vxe-editable-table>
+    </div>
   </div>
-  <!-- </div>  -->
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { dayjs, ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useRouter } from "vue-router";
 import { paymentRequestApi } from "@/api/cost/contract-manage/payment-application-api";
-import { HConPayment } from "@/types/cost/contract-manage/payment-application-type";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType, getOptionsTypeById, getOptionsLabelById } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { ReqTypeEnum } from "@/constants/contract-manage/enums";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { attachmentApi } from "@/api/cost/contract-manage/attachment-api";
+import { formatThousandWithPlaces } from "@/utils/big-number";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { formatDateRange } from "@/utils/date-util";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "payment-application" });
 
@@ -114,84 +131,52 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 const paymentTypeOptions = ref<any[]>([]);
 
 
 const queryParams = ref({
   conId: props.conId,
-  bizTitle: "",
-  bizNo: "",
-  status: null,
+  status: undefined,
+  conTypeIdList: [],
+  reqType: undefined,
+  createDate: [],
+  belongMonth: [],
+  keyWord: undefined,
 });
 
 const handleReset = () => {
-  queryParams.value.bizTitle = "";
-  queryParams.value.bizNo = "";
-  queryParams.value.status = null;
+  queryParams.value.status = undefined;
+  queryParams.value.conTypeIdList = [];
+  queryParams.value.reqType = undefined;
+  queryParams.value.createDate = [];
+  queryParams.value.belongMonth = []
+  queryParams.value.keyWord = undefined;
   resetPagination();
   getDataList();
 };
 
 const tableColumns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60 },
-  {
-    prop: "bizNo",
-    label: "单据号",
-    width: 180,
-    showOverflowTooltip: true,
-  },
-  {
-    prop: "bizTitle",
-    label: "付款申请说明",
-    minWidth: 200,
-    showOverflowTooltip: true,
-  },
-  {
-    slot: "reqType",
-    label: "请款类型",
-    width: 100,
-  },
-  {
-    prop: "belongMonth",
-    label: "归属月份",
-    width: 90,
-    align: "center",
-    formatter: (row) => row.belongMonth?.substring(0, 7) || '-'
-  },
-  {
-    prop: "reqAmt",
-    label: "申请请款金额",
-    width: 140,
-    formatType: "#,##0.00",
-  },
-  {
-    prop: "changeAmt",
-    label: "扣款总金额",
-    width: 140,
-    formatType: "#,##0.00",
-  },
-  {
-    prop: "factReqAmt",
-    label: "实际请款金额",
-    width: 140,
-    formatType: "#,##0.00",
-  },
-  {
-    slot: "payTypeId",
-    label: "款项类型",
-    width: 90,
-    align: "center",
-  },
-  { slot: "status", label: "审批状态", minWidth: 90 },
+  { type: "index", label: "序号", width: 60, fixed: "left" },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 150, fixed: "left" },
+  { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
+  { prop: "bizNo", label: "付款单号", minWidth: 200, fixed: "left" },
+  { prop: "conSysNo", label: "合同编号", minWidth: 200, fixed: "left" },
+  { prop: "supName", label: "供应商名称", minWidth: 150 },
+  { prop: "conTypeName", label: "合同分类", minWidth: 150 },
+  { prop: 'reqTypeName', label: "请款类型", width: 90 },
+  { prop: "belongMonth", label: "归属月份", width: 90 },
+  { prop: "reqAmt", label: "申请请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "changeAmt", label: "扣款总金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "paidAmt", label: "实付金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "unpaidAmt", label: "未付金额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  // { slots: { default: "payTypeId" }, label: "款项类型", width: 90 },
+  { slots: { default: "status" }, label: "审批状态", minWidth: 90 },
   { prop: "createName", label: "创建人", minWidth: 90 },
   { prop: "createDate", label: "创建时间", minWidth: 150 },
-  {
-    label: "操作",
-    width: 140,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "action", label: "操作", width: 150, fixed: "right", slots: { default: "action" } },
 ];
 
 // 初始化数据字典
@@ -206,13 +191,6 @@ const initDictData = async () => {
   paymentTypeOptions.value = getDictList(dictMapping.paymentType);//款项类型
 };
 
-// 手动分页
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return tableData.value.slice(start, end)
-});
-
 // 获取列表数据
 const getDataList = async () => {
   if (!props.conId) {
@@ -220,10 +198,21 @@ const getDataList = async () => {
   }
   try {
     tableLoading.value = true;
-    const res = await paymentRequestApi.getPayList({ conId: props.conId, ...queryParams.value, });
+    const { belongMonth, createDate, ...rest } = queryParams.value;
+    const params = {
+      ...rest,
+      conId: props.conId,
+      createDateStart: createDate && createDate.length ? createDate[0] : undefined,
+      createDateEnd: createDate && createDate.length ? createDate[1] : undefined,
+      belongMonthStart: formatDateRange(belongMonth, 'start'),
+      belongMonthEnd: formatDateRange(belongMonth, 'end'),
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
+    }
+    const res = await paymentRequestApi.getPayList(params);
     if (res.code === 200) {
-      tableData.value = res.data || [];
-      total.value = res.data?.length || 0;
+      tableData.value = res.data?.records || [];
+      total.value = res.data?.total || 0;
     }
   } catch (error) {
     console.error("获取列表失败:", error);
@@ -234,6 +223,7 @@ const getDataList = async () => {
 const handlePaginationChange = (params: any) => {
   currentPage.value = params.currentPage;
   pageSize.value = params.pageSize;
+  getDataList();
 };
 const resetPagination = () => {
   currentPage.value = 1;
@@ -311,20 +301,18 @@ const handleDetail = ({ id }) => {
 };
 
 // 删除
-const handleDelete = ({ id }) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await paymentRequestApi.delPay({ id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async ({ id }) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => paymentRequestApi.delPay({ id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 // 监听合同ID变化，自动刷新列表
@@ -428,6 +416,12 @@ onMounted(() => {
   :deep(.el-form-item) {
     margin-bottom: 12px;
   }
+}
+
+.table-container {
+  flex: 1;
+  padding: 0 12px 12px;
+  box-sizing: border-box;
 }
 
 /* —— 刷新按钮：重点优化 —— */

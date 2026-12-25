@@ -45,7 +45,10 @@ const handleConfirm = async () => {
   try {
     confirmLoading.value = true;
     // 提交保存
-    await financeAllocationRef.value?.handleSubmit();
+    const result = await financeAllocationRef.value?.handleSubmit();
+    if (!result) {
+      return;
+    }
     emit("updateData");
     handleClose();
   } catch (error) {

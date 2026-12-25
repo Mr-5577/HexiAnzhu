@@ -56,8 +56,8 @@ body,
   .el-input__wrapper {
     flex-wrap: nowrap !important;
     overflow: hidden !important;
-    height: 32px !important;
-    min-height: 32px !important;
+    /* height: 32px !important;
+    min-height: 32px !important; */
     align-items: center !important;
   }
 

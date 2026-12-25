@@ -57,7 +57,7 @@ const COST_ROUTE: Record<string, string> = {
   CON_QZ: "/oa/con/cost-alloc", // 签证合同
   CON_PROD: "/oa/con/cost-alloc", // 产值合同
   CON_PRE_SETTLE: "/home", // 合同预结算
-  CON_SETTLE: "/home", // 合同结算
+  CON_SETTLE: "/oa/con/cost-alloc", // 合同结算
   NCON_CST: "/oa/ncon/cost-alloc", // 非合同请款
   NCON_PROC: "/oa/ncon/cost-alloc", // 非合同立项
 };
@@ -78,10 +78,14 @@ const DEFAULT_ROUTE: Record<string, string> = {
   CON_PROD: "/oa/output-declaration", // 合同产值
   CON_PAY: "/oa/payment-application", // 合同支付
   CON_PRE_SETTLE: "/home", // 合同预结算
-  CON_SETTLE: "/home", // 合同结算
+  CON_SETTLE: "/oa/con/settle", // 合同结算
   NCON_PROC: "/oa/ncon/cst-process", // 非合同立项
   NCON_CST: "/oa/ncon/cst-payment", // 非合同请款
   NCON_FEE: "/oa/ncon/fee-payment", // 费用报销
+  CON_DED: "/oa/payment-adjust", // 款项调整
+  CON_GCHJ: "/oa/engineering-price", // 工程核价
+  CON_TSSX: "/oa/special-matter", // 特殊事项
+  PAY_OFFSET: "/oa/payment-offset", // 请款冲销
 };
 
 // 安全获取查询参数
@@ -124,6 +128,14 @@ const resolveBizRoute = async (
     case "CON_PRE_SETTLE":
     case "CON_SETTLE":
     case "NCON_PROC": {
+      // 结算最终文件上传
+      if (subBizCode === "SETTLE_FILE") {
+        return buildRoutePath("/oa/con/settle/final-file", {
+          billId, // 单据ID
+          bizId, // 业务ID
+        })
+      }
+      // 成本分摊
       if (subBizCode === "COST") {
         switch (mode) {
           case "edit":
@@ -155,6 +167,7 @@ const resolveBizRoute = async (
     // ========================================
     // subBizCode = FINA 判断（仅 mode 生效）：非合同费用 / 非合同建安支付 / 合同支付
     // ========================================
+    case "PAY_OFFSET":
     case "NCON_FEE":
     case "NCON_CST":
     case "CON_PAY": {
@@ -279,11 +292,16 @@ const resolveBizRoute = async (
       });
     }
 
-    // ---------- 以下业务为单路径占位，待补充真实路由 ----------
-    case "CON_TSSX": // 合同特殊事项申请
+    case "CON_TSSX": // 合同特殊事项
     case "CON_GCHJ": // 合同工程核价
+    case "CON_DED": // 合同奖罚/款项调整
+      // 这里走单据详情页
+      return buildRoutePath(DEFAULT_ROUTE[bizItemCode], {
+        billId, // 单据ID
+        bizId, // 业务ID
+      });
+    // ---------- 以下业务为单路径占位，待补充真实路由 ----------
     case "CON_VOID": // 合同作废
-    case "CON_DED": // 合同奖罚
     case "CON_LV_RECV": // 履约保证金收取
     case "CON_LV_REFU": // 履约保证金退还
       return buildRoutePath("/home", { billId });
@@ -331,7 +349,7 @@ const handleOALogin = async (
 
       ElMessage.success("登录成功，正在跳转...");
       await new Promise((resolve) => setTimeout(resolve, 1000));
-
+      await getRoleList(); // 获取角色列表
       checkIfUnmounted();
       // 核心：根据 bizItemCode -> subBizCode -> mode 三级路由解析
       const targetPath = await resolveBizRoute(
@@ -357,7 +375,7 @@ const handleOALogin = async (
     if (!isUnmounted) {
       const msg = err instanceof Error ? err.message : "OA鉴权失败，请重新登录";
       errorMessage.value = msg;
-      ElMessage.error(msg);
+      console.error("OA鉴权失败:", msg);
     }
   }
 };
@@ -435,6 +453,16 @@ const handleRetry = () => {
   if (isUnmounted) return;
   errorMessage.value = "";
   handleRouteParams();
+};
+const getRoleList = async () => {
+  try {
+    const res = await userApi.getMyRoleList();
+    if (res.code === 200) {
+      userStore.setRoleList(res.data || []);
+    }
+  } catch (error) {
+    console.error("获取角色列表失败:", error);
+  }
 };
 
 onMounted(() => {

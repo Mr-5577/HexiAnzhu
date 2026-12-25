@@ -43,9 +43,23 @@ export const roleApi = {
   addRoleMember: (data: RoleMemberAdd) => {
     return http.post("/auth/addRoleMember", data);
   },
-  // 获取人员列表（树形结构）
+  /**
+   * @name 获取人员列表（树形结构）
+   * @param data.empId 人员id
+   * @param data.empName 人员名称
+   * @param data.isIncludeLeave 是否包含离职人员
+   */
   getEmpTree: (data: MemberSearch) => {
     return http.post("/emp/getEmpTree", data);
+  },
+  /**
+   * @name 获取人员列表（扁平结构）
+   * @param data.empId 人员id
+   * @param data.empName 人员名称
+   * @param data.isIncludeLeave 是否包含离职人员
+   */
+  getEmpList: (data: MemberSearch) => {
+    return http.post("/emp/getEmpList", data);
   },
 
   // 获取角色对应的菜单权限
@@ -114,5 +128,27 @@ export const roleApi = {
    */
   editRoleDataPowerProjViewList: (data: any) => {
     return http.post("/auth/editRoleDataPowerProjViewList", data);
+  },
+  // 获取角色合同分类权限列表
+  getRoleDataPowerConTypeList: (data: {
+    roleId: number;
+    isSuper?: boolean;
+  }) => {
+    return http.post("/auth/getRoleDataPowerConTypeList", data);
+  },
+  /**
+   * @name 修改角色合同分类权限列表
+   * @param data.roleId 角色id
+   * @param data.isSuper 是否是超级管理员
+   * @param data.listConType 合同分类数据列表
+   */
+  editRoleDataPowerConTypeList: (data: any) => {
+    return http.post("/auth/editRoleDataPowerConTypeList", data);
+  },
+  /**
+   * @name 获取本人可编辑人员ID列表
+   */
+  getAuthUserList: () => {
+    return http.post("/auth/getAuthUserList");
   },
 };

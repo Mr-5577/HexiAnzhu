@@ -1,15 +1,16 @@
 // ============ 合同台账表单 Composable（重构版） ============
 // 业务逻辑层，整合拆分后的 useFormLayout / useOptionsLoader / useTableEditor / createContractFormRules
 import { ref, computed, watch, onMounted, nextTick } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
+import { useOaSubmit } from "@/composables/use-oa-submit";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { contractLedgerApi } from "@/api/cost/contract-manage/contract-ledger-api";
-import { commonApi } from "@/api/cost/common-api";
 import { manageunitApi } from "@/api/cost/master-data/management-unit-api";
 import { buildTree } from "@/utils/tree";
 import { useDict } from "@/composables/use-dict";
@@ -20,6 +21,8 @@ import { roleApi } from "@/api/system/role-api.ts";
 import { useMDStore } from "@/stores/md-store.ts";
 import { ManageTypeEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
 import { useTagsStore } from "@/stores/tags-store";
+import { useGoBack } from "@/composables/use-go-back";
+import { useBillArchive } from "@/composables/use-bill-archive";
 
 // 拆分模块
 import type {
@@ -44,6 +47,8 @@ import { requiredRule } from "@/utils/form-rule-validate.ts";
 import { formType } from "@/types/form/form-types.ts";
 import { normalizeCode } from "@/utils/common.ts";
 import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { isNeedCostByConType } from "@/composables/use-contract.ts";
 
 export type { ContractFormProps, ContractFormEmits, ContractFormData };
 
@@ -54,8 +59,11 @@ export function useContractForm(
 ) {
   const router = useRouter();
   const userStore = useUserStore();
+  const { skipOaSubmit } = useOaSubmit();
   const mdStore = useMDStore();
   const tagsStore = useTagsStore();
+  const { goBack } = useGoBack();
+  const { openApproval } = useOaApproval();
 
   // ---- 模式 ----
   const mode = ref<"add" | "edit" | "detail">(props.mode ?? "add");
@@ -64,10 +72,6 @@ export function useContractForm(
   const isDetailMode = computed(() => mode.value === "detail");
   const isEditMode = computed(() => mode.value === "edit");
   const isAddMode = computed(() => mode.value === "add");
-  // 是否是超管角色
-  const isSuperAdmin = computed(() => {
-    return userStore.roleList?.some((role: any) => role.isSuper);
-  });
 
   // ---- 单据数据 ----
   const billData = ref({
@@ -89,7 +93,7 @@ export function useContractForm(
   // 统一只读态（detail 模式 或 单据已有 status）
   const isReadonly = computed(() => {
     // 超管保留编辑权限
-    if (isSuperAdmin.value) return false;
+    if (userStore.isSuperAdmin) return false;
     return isDetailMode.value || !!billData.value.status;
   });
 
@@ -110,6 +114,7 @@ export function useContractForm(
     segNo: "",
     deptName: "",
     mguName: "",
+    compId: null,
     compName: "",
     projId: null,
     acctProjId: null,
@@ -141,10 +146,9 @@ export function useContractForm(
     settleAmt: null,
     flowId: null,
     agentId: null,
-    proProf: null,
     bldIds: [],
     bldNames: "",
-    pbAmount: null,
+    perfBondAmt: null,
     manageType: null,
     payMethod: null,
     // ===== 用印与扩展 =====
@@ -158,6 +162,7 @@ export function useContractForm(
     bankName: "",
     accountName: "",
     bankAccount: "",
+    payCondition: "",
     remark: "",
   });
 
@@ -186,9 +191,10 @@ export function useContractForm(
   const conTypeOptions = ref<any[]>([]);
   const projectOptions = ref<any[]>([]);
   const supplierOptions = ref<any[]>([]);
-  const proProfOptions = ref<any[]>([]);
   const annexContractFileList = ref<any[]>([]);
   const annexFileList = ref<any[]>([]);
+  // 印花税列表
+  const stampListData = ref([]); // 印花税列表（避免与接口返回的 stampList 字段同名遮蔽）
   const paymentTypeOptions = ref<any[]>([]);
   const empTreeOptions = ref<any[]>([]);
 
@@ -315,10 +321,9 @@ export function useContractForm(
   );
 
   // ---- 数据字典 ----
-  const { getDictList, loadDicts } = useDict(
-    [dictMapping.proProf, dictMapping.paymentType],
-    { treeDictCodes: [] },
-  );
+  const { getDictList, loadDicts } = useDict([dictMapping.paymentType], {
+    treeDictCodes: [],
+  });
 
   const JIAN_AN_CODE = "2";
 
@@ -371,6 +376,16 @@ export function useContractForm(
     const code = getRootCodeOf(id);
     return code != null && normalizeCode(code) === normalizeCode(JIAN_AN_CODE);
   });
+
+  // 合同分类是否允许成本分摊（选中节点 isNeedCost === true）
+  const isNeedCostAlloc = computed(() =>
+    isNeedCostByConType(conTypeOptions, formData.value.conTypeId),
+  );
+
+  // 成本分摊卡片显示条件：非新增 且 合同分类允许成本分摊
+  const isShowCostAlloc = computed(
+    () => !isAddMode.value && isNeedCostAlloc.value,
+  );
 
   watch(
     () => formData.value.conTypeId,
@@ -443,28 +458,29 @@ export function useContractForm(
     if (isDetailMode.value) return;
     mainConDialogVisible.value = true;
   };
-  const handleMainConSelect = (data) => {
+  const handleMainConSelect = async (data) => {
     if (data && data.length > 0) {
       let newData = data || [];
-      if (formData.value.supId != newData[0].id) {
-        formData.value.mainConId = newData[0].id;
-        formData.value.mainConName = newData[0].conName;
-        formData.value.mainConExpiryDate =
-          newData[0].expiryDate || newData[0].mainConExpiryDate || null;
-        if (formData.value.supId != newData[0].supId) {
-          formData.value.supId = newData[0].supId;
-          formData.value.supName = newData[0].supName || "";
-          formData.value.supCmanName = newData[0].supCmanName;
-          getSupplierContactAndBank(formData.value.supId);
-        }
-      }
+      // if(formData.value.mainConId == newData[0].id) return;
+      formData.value.mainConId = newData[0].id;
+      formData.value.mainConName = newData[0].conName;
+      formData.value.mainConExpiryDate =
+        newData[0].expiryDate || newData[0].mainConExpiryDate || null;
+      formData.value.supId = newData[0].supId;
+      formData.value.supName = newData[0].supName || "";
+      formData.value.supCmanName = newData[0].supCmanName;
+      getSupplierContactAndBank(formData.value.supId);
+
+      // if (formData.value.projId !== newData[0].projId) {
+      //   await changeProject(newData[0].projId);
+      // }
     }
   };
 
   // ---- 供应商选择 ----
   const supplierDialogVisible = ref(false);
   const openSupplierDialog = () => {
-    if (isSuperAdmin.value) {
+    if (userStore.isSuperAdmin) {
       supplierDialogVisible.value = true;
       return;
     }
@@ -474,15 +490,12 @@ export function useContractForm(
   const handleSupplierSelect = (data) => {
     if (data && data.length > 0) {
       let newData = data || [];
-      if (formData.value.supId != newData[0].id) {
-        // ...带出电话/身份证/职务/银行信息
-
-        if (formData.value.supId != newData[0].id) {
-          getSupplierContactAndBank(newData[0].id);
-        }
-        formData.value.supId = newData[0].id;
-        formData.value.supName = newData[0].supName || "";
-      }
+      // if (formData.value.supId != newData[0].id) {
+      // ...带出电话/身份证/职务/银行信息
+      getSupplierContactAndBank(newData[0].id);
+      formData.value.supId = newData[0].id;
+      formData.value.supName = newData[0].supName || "";
+      // }
     }
   };
 
@@ -510,7 +523,7 @@ export function useContractForm(
   // ---- 招标事项选择 ----
   const awardItemDialogVisible = ref(false);
   const openAwardItemDialog = () => {
-    if (!isSuperAdmin.value && isDetailMode.value) return;
+    if (!userStore.isSuperAdmin && isDetailMode.value) return;
     if (formData.value.projId) {
       awardItemDialogVisible.value = true;
     } else {
@@ -525,11 +538,11 @@ export function useContractForm(
       formData.value.awardId = newData[0].awardId;
       formData.value.bidAmount = newData[0].bidAmount;
       formData.value.conTypeId = newData[0].conTypeId;
-      if (formData.value.supId != newData[0].supId) {
-        formData.value.supId = newData[0].supId;
-        formData.value.supName = newData[0].supName || "";
-        getSupplierContactAndBank(formData.value.supId);
-      }
+      // if (formData.value.supId != newData[0].supId) {
+      formData.value.supId = newData[0].supId;
+      formData.value.supName = newData[0].supName || "";
+      getSupplierContactAndBank(formData.value.supId);
+      // }
     }
     awardItemDialogVisible.value = false;
   };
@@ -562,7 +575,7 @@ export function useContractForm(
     );
   const getConTypeList = () =>
     loadOptions(
-      () => conTypeApi.getConTypeList(),
+      () => conTypeApi.getConTypeList({ segIdList: [formData.value.segId] }),
       conTypeOptions,
       "获取合同分类失败:",
       (d) => buildTree(d),
@@ -614,6 +627,7 @@ export function useContractForm(
         isAddMode.value
       ) {
         formData.value.companyId = companyOptions.value[0].id;
+        formData.value.compId = companyOptions.value[0].id;
         formData.value.compName = companyOptions.value[0].compName;
       }
     } catch (error) {
@@ -625,7 +639,6 @@ export function useContractForm(
   // 初始化数据字典
   const initDictData = async () => {
     await loadDicts();
-    proProfOptions.value = getDictList(dictMapping.proProf);
     paymentTypeOptions.value = getDictList(dictMapping.paymentType);
   };
 
@@ -655,9 +668,10 @@ export function useContractForm(
       getCompanyList(),
       getSegOptions(),
       getEmpTreeData(),
-      getProjectOptions(),
+      // getProjectOptions(),
       getSupplierList(),
-      getConTypeList(),
+      // getConTypeList(),
+      ...(formData.value.segId ? [getConTypeList()] : []),
       initDictData(),
     ]);
   };
@@ -675,7 +689,7 @@ export function useContractForm(
         segName: formData.value.segName,
         segNo: formData.value.segNo,
         projId: formData.value.projId,
-        compId: formData.value.companyId,
+        compId: formData.value.compId,
         compName: formData.value.compName,
         flowId: formData.value.flowId,
       },
@@ -706,10 +720,9 @@ export function useContractForm(
         needSettle: formData.value.needSettle,
         flowId: formData.value.flowId,
         agentId: formData.value.agentId,
-        proProf: formData.value.proProf,
         bldIds: formData.value.bldIds.join(","),
         bldNames: formData.value.bldNames,
-        pbAmount: formData.value.pbAmount,
+        perfBondAmt: formData.value.perfBondAmt,
         manageType: formData.value.manageType,
         payMethod: formData.value.payMethod,
       },
@@ -726,6 +739,7 @@ export function useContractForm(
         bankName: formData.value.bankName,
         accountName: formData.value.accountName,
         bankAccount: formData.value.bankAccount,
+        payCondition: formData.value.payCondition,
         remark: formData.value.remark,
       },
       billPrices: priceTable.value,
@@ -760,6 +774,7 @@ export function useContractForm(
       segNo: flowBase.segNo,
       deptName: flowBase.deptName,
       mguName: flowBase.mguName,
+      compId: flowBase.compId,
       compName: flowBase.compName,
       projId: conMain.projId,
       acctProjId: conMain.acctProjId,
@@ -791,10 +806,9 @@ export function useContractForm(
       settleAmt: conMain.settleAmt,
       flowId: bill.flowId,
       agentId: conMain.agentId,
-      proProf: conMain.proProf,
       bldIds: conMain.bldIds ? conMain.bldIds.split(",").map(Number) : [],
       bldNames: conMain.bldNames || "",
-      pbAmount: conMain.pbAmount,
+      perfBondAmt: conMain.perfBondAmt,
       manageType: conMain.manageType,
       payMethod: conMain.payMethod,
       needSeal: conMainExt?.needSeal ?? false,
@@ -807,6 +821,7 @@ export function useContractForm(
       bankName: conMainExt?.bankName || "",
       accountName: conMainExt?.accountName || "",
       bankAccount: conMainExt?.bankAccount || "",
+      payCondition: conMainExt?.payCondition || "",
       remark: conMainExt?.remark || "",
     };
   };
@@ -817,13 +832,28 @@ export function useContractForm(
       const res = await projectAreaApi.getInfoByProjId({ id: value });
       if (res.code === 200 && res.data) {
         const { compName, compId, segId, segName, segNo } = res.data;
+        formData.value.projId = value;
         formData.value.segId = segId || "";
         formData.value.segName = segName || "";
         formData.value.segNo = segNo || "";
+        formData.value.compId = compId;
+        formData.value.compName = compName;
         formData.value.companyId = null;
-        formData.value.compName = "";
         formData.value.bldIds = [];
         formData.value.bldNames = "";
+        // 清除主合同以及事项信息
+        formData.value.mainConId = null;
+        formData.value.mainConName = "";
+        formData.value.mainConExpiryDate = null;
+        formData.value.tenderItemId = null;
+        formData.value.tenderItemName = "";
+        formData.value.awardId = null;
+        formData.value.bidAmount = null;
+
+        // 切项目清空分类，手动重载合同分类
+        formData.value.conTypeId = null;
+        await getConTypeList();
+
         getBuildingListByProjId(value);
         getCompanyListByProjId(value);
 
@@ -833,12 +863,16 @@ export function useContractForm(
       }
     }
   };
-
+  const handleCompChange = () => {
+    formData.value.conSysNo = "";
+    formData.value.conPhyNo = "";
+  };
   // ---- 公司联动 ----
   const changeCompany = (value: number) => {
     const selectedCompany = companyOptions.value.find(
       (item: any) => item.id === value,
     );
+    formData.value.compId = selectedCompany?.id || "";
     formData.value.compName = selectedCompany?.compName || "";
   };
 
@@ -864,17 +898,6 @@ export function useContractForm(
     annexFileList.value.push(file);
   };
 
-  // 返回操作
-  const goBack = () => {
-    if (isAddMode.value) {
-      tagsStore.closeTagByPath("/con/contract-ledger/add");
-    }
-    if (isEditMode.value) {
-      tagsStore.closeTagByPath("/con/contract-ledger/edit");
-    }
-    router.go(-1); // 返回上个页面
-  };
-
   // ---- 加载合同详情 ----
   const loadContractDetail = async () => {
     if (!conId.value) return;
@@ -894,6 +917,7 @@ export function useContractForm(
           billPrices = [],
           annexList,
           annexContractList,
+          stampList,
           cstM,
         } = res.data;
         cstMData.value = { ...cstMData.value, ...cstM };
@@ -901,15 +925,24 @@ export function useContractForm(
         billData.value = { ...billData.value, ...bill };
         flowListData.value = { ...flowListData.value, ...flowList };
         flowBaseData.value = { ...flowBaseData.value, ...flowBase };
+
+        // ★ 步骤1：先把 segId 写进去，getConTypeList 才能按板块拉到分类树
+        formData.value.segId = conMain.segId;
+        // ★ 步骤2：先加载分类树，确保 conTypeOptions 已就绪
+        await getConTypeList();
+        // ★ 步骤3：再赋值 formData。此刻 watch 触发，isJianAn 能正确算出 true/false
         formData.value = parseContractData(
           conMain,
           conMainExt,
           billData.value,
           flowBaseData.value,
         );
+        // 印花税列表（stampList 为接口解构出的局部变量，stampListData 为外层 ref）
+        stampListData.value = stampList || [];
         console.log("conMain.value", conMain);
         console.log("formData.value", formData.value);
         formData.value.projName = conMain?.projName;
+
         payrateTable.value = billPayrates.map((item: any) => ({
           ...item,
           uuid: uuidv4(),
@@ -1059,7 +1092,6 @@ export function useContractForm(
   // ---- 提交 ----
   const handleSubmit = async () => {
     if (submitLoading.value) return;
-    if (!isSuperAdmin.value && isDetailMode.value) return;
     if (!formRef.value) return;
     try {
       await formRef.value.validate();
@@ -1075,26 +1107,27 @@ export function useContractForm(
 
       submitLoading.value = true;
       if (formData.value.conSysNo === "") {
-        await createConNo()
-      };
+        await createConNo();
+      }
       const params = buildSubmitParams();
+      if (skipOaSubmit.value) {
+        const saveRes = await contractLedgerApi.saveContractLedger(params);
+        if (saveRes.code === 200 && saveRes.data) {
+          formData.value.id = saveRes.data;
+          conId.value = formData.value.id;
+          ElMessage.success("保存成功（测试环境不提交OA）");
+          await loadContractDetail();
+        }
+        return;
+      }
       let res;
       res = await contractLedgerApi.submitContractLedger(params);
       if (res.code === 200) {
         ElMessage.success("提交成功,已发起审批！");
         // 生成OA审批页面重定向地址
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: res.data,
-        });
+        await openApproval(res.data, { delay: 800, rethrow: true });
         // 提交成功后，关闭当前页面，跳转到单据列表页面
         goBack();
-
-        if (redirectRes.code === 200 && redirectRes.data) {
-          // 打开OA审批页面
-          setTimeout(() => {
-            window.open(redirectRes.data, "_blank");
-          }, 800);
-        }
       }
     } catch (error) {
       focusFirstError(error as Record<string, any>);
@@ -1106,10 +1139,7 @@ export function useContractForm(
   const SAVE_FIELDS = Object.keys(saveContractFormRules());
   const handleSave = async () => {
     if (submitLoading.value) return;
-    if (!isSuperAdmin.value) {
-      if (isDetailMode.value) return;
-      if (!formRef.value) return;
-    }
+    if (!formRef.value) return;
     try {
       //await formRef.value.validateField(['bizTitle', 'projId', 'conProperty','conName','conTypeId','supId','priceType','payMethod']);
       await formRef.value.validateField(SAVE_FIELDS);
@@ -1132,60 +1162,42 @@ export function useContractForm(
 
   // 删除
   const handleDelete = async () => {
-    ElMessageBox.confirm("确定要删除吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    }).then(async () => {
-      try {
-        const res = await contractLedgerApi.delContractLedger({
+    await confirmAction({
+      message: "确定要删除吗？",
+      successMessage: "删除成功",
+      errorMessage: false,
+      action: () =>
+        contractLedgerApi.delContractLedger({
           id: formData.value.id,
-        });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
+        }),
+      onSuccess: () => {
+        goBack();
+      },
+      onException: (error) => console.error("删除失败:", error),
     });
   };
   // 作废
   const handleCancel = async () => {
-    ElMessageBox.confirm("确定要作废吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    }).then(async () => {
-      try {
-        const res = await contractLedgerApi.voidContractLedger(
-          formData.value.id,
-        );
-        if (res.code === 200) {
-          ElMessage.success("作废成功");
-          goBack();
-        }
-      } catch (error) {
-        console.error("作废失败:", error);
-      }
+    await confirmAction({
+      message: "确定要作废吗？",
+      successMessage: "作废成功",
+      errorMessage: false,
+      action: () => contractLedgerApi.voidContractLedger(formData.value.id),
+      onSuccess: () => {
+        goBack();
+      },
+      onException: (error) => console.error("作废失败:", error),
     });
   };
 
   const handleViewProcess = async () => {
-    if (flowListData.value && flowListData.value?.wfFlowId) {
-      try {
-        const redirectRes = await commonApi.generateRedirectUrl({
-          oaRequestId: flowListData.value.wfFlowId,
-        });
-        if (redirectRes.code === 200 && redirectRes.data) {
-          window.open(redirectRes.data, "_blank");
-        }
-      } catch (error) {
-        console.error("查看流程失败:", error);
-      }
-    } else {
+    if (!flowListData.value?.wfFlowId) {
       ElMessage.warning("暂无流程信息");
+      return;
     }
+    await openApproval(flowListData.value.wfFlowId, {
+      errorLabel: "查看流程失败",
+    });
   };
 
   // ---- 重置表单 ----
@@ -1213,7 +1225,7 @@ export function useContractForm(
 
     if (isAddMode.value) {
       formData.value.agentId = userStore.userInfo.mdUserId;
-      formData.value.pbAmount = 0;
+      formData.value.perfBondAmt = 0;
       formData.value.manageType = ManageTypeEnum[1].value;
       formData.value.userName = userStore.userInfo?.empName || "";
       formData.value.createDate = dateUtil().format("YYYY-MM-DD");
@@ -1223,6 +1235,10 @@ export function useContractForm(
       // 需求4：新增合同时默认新增一行价税明细
       addPrice();
       priceTable.value[0].itemName = "合同价款";
+      if (props.projId) {
+        formData.value.projId = props.projId;
+        changeProject(props.projId);
+      }
     } else if (isEditMode.value || isDetailMode.value) {
       if (conId.value) {
         await loadContractDetail();
@@ -1239,6 +1255,15 @@ export function useContractForm(
     cstMData.value.allocDs = data?.allocDs || [];
   };
 
+  // ---- 归档（测试环境超管专用）----
+  const { handleArchiving } = useBillArchive({
+    bizItemCode: formType.CON_MAIN,
+    billData,
+    formData,
+    isAdd: isAddMode,
+    onSuccess: loadContractDetail,
+  });
+
   onMounted(() => {
     initData();
   });
@@ -1253,12 +1278,12 @@ export function useContractForm(
     submitLoading,
     formRules,
     isReadonly,
-    isSuperAdmin,
     handleSubmit,
     handleSave,
     handleDelete,
     handleCancel,
     handleViewProcess,
+    handleArchiving,
     resetForm,
     initData,
     // 价款
@@ -1280,10 +1305,10 @@ export function useContractForm(
     conTypeOptions,
     projectOptions,
     supplierOptions,
-    proProfOptions,
     paymentTypeOptions,
     // 联动
     changeProject,
+    handleCompChange,
     handleBuildingChange,
     changeCompany,
     changeConEffectDate,
@@ -1312,9 +1337,13 @@ export function useContractForm(
     // 附件
     annexContractFileList,
     annexFileList,
+    // 印花税列表
+    stampListData,
     handleUploadOtherSuccess,
     handleUploadConSuccess,
     isJianAn,
+    isNeedCostAlloc,
+    isShowCostAlloc,
     getSelectCostAlloc,
   };
 }

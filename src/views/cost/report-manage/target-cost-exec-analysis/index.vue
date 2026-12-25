@@ -6,17 +6,13 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务归属" prop="seg">
-                        <el-select v-model="queryParams.seg" placeholder="请选择业务板块" :clearable="false"
-                            style="width: 220px" @change="handleSegChange">
-                            <el-option v-for="item in segEnum" :key="item.value" :label="item.label"
-                                :value="item.value" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.seg" :options="segEnum" placeholder="请选择业务板块"
+                            :clearable="false" :width="'220px'" @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projId">
                         <el-cascader ref="projectCascaderRef" v-model="queryParams.projId" :options="projectData"
                             :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
+                                expandTrigger: 'click',
                                 emitPath: false,
                                 checkStrictly: false,
                                 value: 'orgId',
@@ -25,21 +21,15 @@
                             }" placeholder="请选择项目" style="width: 220px" :clearable="false" filterable
                             @change="handleProjectChange" />
                     </el-form-item>
-
                     <el-form-item label="产品业态" prop="prodIds">
-                        <el-select v-model="queryParams.prodIds" placeholder="请选择产品业态" multiple collapse-tags clearable
-                            style="width: 220px">
-                            <el-option v-for="item in productOptions" :key="item.id" :label="item.prodName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.prodIds" :options="productOptions" multiple
+                            :labelKey="'prodName'" :valueKey="'id'" placeholder="请选择产品业态" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="目标成本版本" prop="costMid">
                         <!-- <el-select v-model="queryParams.costMid" placeholder="请选择版本" clearable style="width: 220px">
                             <el-option v-for="item in costVersionOptions" :key="item.id" :label="item.versionNo"
                                 :value="item.id" />
                         </el-select> -->
-
                         <el-input v-model="queryParams.versionNo" placeholder="请选择版本" readonly style="width: 220px"
                             @click="handleChooseVersion">
                             <template #suffix>
@@ -75,24 +65,12 @@
             </template>
         </BaseSearchCard>
 
+        <!-- 统计卡片 -->
         <ExecStatistics :data="tableData" :unit="queryParams.unit"></ExecStatistics>
 
         <div class="content-placeholder">
             <div class="demo-controls">
-                <span class="control-label">科目层级</span>
-                <div class="level-btn-group">
-                    <el-button size="small" :type="expandLevel === 999 ? 'primary' : ''"
-                        @click="handleExpandLevel(999)">
-                        全部展开
-                    </el-button>
-                    <el-button size="small" :type="expandLevel === 0 ? 'primary' : ''" @click="handleExpandLevel(0)">
-                        全部收起
-                    </el-button>
-                    <el-button v-for="level in maxDepth" :key="level" size="small"
-                        :type="expandLevel === level ? 'primary' : ''" @click="handleExpandLevel(level)">
-                        {{ levelMap[level] || level + '级' }}
-                    </el-button>
-                </div>
+                <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
 
                 <!-- 单位切换 -->
                 <div class="unit-switch">
@@ -140,10 +118,13 @@ import DetailDialog from './detail-dialog.vue'
 import ChooseCostMDialog from '@/components/business/choose-costM-dialog.vue'
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { buildTreeFromList } from '../utils/target-cost-exec-analysis.ts'
-import { calcMaxDepth, levelMap, warnEnum, segEnum } from '../utils/common.ts'
+import { warnEnum, segEnum } from '../utils/common.ts'
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from '@/constants/permission.ts'
 import ExecStatistics from './exec-statistics.vue'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import LevelControls from '@/components/business/level-controls.vue'
+import { useTreeExpand } from '@/composables/use-tree-expand'
 
 defineOptions({ name: 'target-cost-execution-analysis' })
 
@@ -173,9 +154,12 @@ const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const projectOptions = ref([])
 const productOptions = ref([])
 const costVersionOptions = ref([])
-const maxDepth = ref(0)
-const expandLevel = ref(1)
 const tableData = ref([])
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级），默认展开一级
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData, {
+    initialLevel: 1,
+    emptyMessage: '暂无数据',
+})
 const tableLoading = ref(false)
 const submitLoading = ref(false)
 const exportLoading = ref(false)
@@ -201,72 +185,22 @@ const projectData = computed(() => {
     }
 })
 
-// ---------- 展开层级变更 ----------
-const handleExpandLevel = (level: number) => {
-    if (!vxeTableRef.value) return
-    if (!tableData.value.length) {
-        ElMessage.warning('暂无数据')
-        return
-    }
-    expandLevel.value = level
-    if (level === 999) {
-        vxeTableRef.value.expandAll()
-    } else if (level === 0) {
-        vxeTableRef.value.collapseAll()
-    } else {
-        vxeTableRef.value.expandToLevel(level)
-    }
-}
-
-// ---------- 更新最大深度 ----------
-const updateMaxDepth = () => {
-    const depth = calcMaxDepth(tableData.value)
-    maxDepth.value = Math.max(0, depth)  // 确保非负
-    // 如果当前选中的层级大于最大深度，修正为1
-    if (expandLevel.value > maxDepth.value && maxDepth.value > 0) {
-        expandLevel.value = 1
-    } else if (maxDepth.value === 0) {
-        expandLevel.value = 0
-    }
-}
-
 const columns: any = computed(() => {
     const unit = queryParams.value.unit || '万元'
     const deci = unit === '万元' ? 4 : 2
     return [
-        {
-            prop: 'subCode',
-            label: '科目编码',
-            width: 90,
-            fixed: 'left',
-        },
-        {
-            prop: 'subName',
-            label: '成本科目',
-            width: 240,
-            fixed: 'left',
-            align: 'left',
-            treeNode: true,
-        },
-        {
-            prop: 'warn',
-            label: '预警状态',
-            width: 80,
-            slots: { default: "warn" },
-        },
+        { prop: 'subCode', label: '科目编码', width: 90, fixed: 'left' },
+        { prop: 'subName', label: '成本科目', width: 240, fixed: 'left', align: 'left', treeNode: true },
+        { label: '预警状态', width: 80, slots: { default: "warn" }, },
         {
             label: '目标成本',
             children: [
                 {
-                    prop: 'costAmt',
-                    label: '含税',
-                    minWidth: 100,
+                    prop: 'costAmt', label: '含税', minWidth: 100,
                     formatter: (value) => formatThousandWithPlaces(value, deci),
                 },
                 {
-                    prop: 'costExclAmt',
-                    label: '不含税',
-                    minWidth: 100,
+                    prop: 'costExclAmt', label: '不含税', minWidth: 100,
                     formatter: (value) => formatThousandWithPlaces(value, deci),
                 },
             ],
@@ -275,16 +209,11 @@ const columns: any = computed(() => {
             label: '已发生',
             children: [
                 {
-                    prop: 'dynAmt',
-                    label: '含税',
-                    minWidth: 100,
-                    slots: { default: "dynAmt" },
+                    prop: 'dynAmt', label: '含税', minWidth: 100, slots: { default: "dynAmt" },
                     formatter: (value) => formatThousandWithPlaces(value, deci),
                 },
                 {
-                    prop: 'dynExclAmt',
-                    label: '不含税',
-                    minWidth: 100,
+                    prop: 'dynExclAmt', label: '不含税', minWidth: 100,
                     formatter: (value) => formatThousandWithPlaces(value, deci),
                 },
             ],
@@ -293,24 +222,17 @@ const columns: any = computed(() => {
             label: '未发生',
             children: [
                 {
-                    prop: 'notDynAmt',
-                    label: '含税',
-                    minWidth: 100,
+                    prop: 'notDynAmt', label: '含税', minWidth: 100,
                     formatter: (value) => formatThousandWithPlaces(value, deci)
                 },
                 {
-                    prop: 'notDynExclAmt',
-                    label: '不含税',
-                    minWidth: 100,
+                    prop: 'notDynExclAmt', label: '不含税', minWidth: 100,
                     formatter: (value) => formatThousandWithPlaces(value, deci),
                 },
             ],
         },
         {
-            prop: 'occurRate',
-            label: '发生率',
-            width: 100,
-            formatter: (value) => formatPercent(value, 2),
+            prop: 'occurRate', label: '发生率', width: 100, formatter: (value) => formatPercent(value),
             headerTip: {
                 icon: "QuestionFilled",
                 content: "发生率=已发生不含税÷目标不含税",
@@ -492,7 +414,10 @@ const handleExport = async () => {
         exportLoading.value = false;
     }
 }
-// 获取列表数据
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     tableData.value = [];
     if (!queryParams.value.projId) {
@@ -512,13 +437,8 @@ const getDataList = async () => {
             tableData.value = treeData;
 
             // 数据加载完成后，计算深度并默认展开第1级
-            await nextTick()
-            updateMaxDepth()
-            if (maxDepth.value > 0) {
-                expandLevel.value = 1
-                await nextTick()
-                handleExpandLevel(1)
-            }
+            // 重算层级并默认展开一级
+            await resetExpand()
         }
     } catch (error) {
         console.error("获取列表失败:", error);
@@ -566,7 +486,7 @@ onMounted(async () => {
     flex: 1;
     padding: 15px 16px;
     box-sizing: border-box;
-    background: #f5f7fa;
+    background: #f6f8fb;
     overflow-y: auto;
 
     .content-placeholder {
@@ -574,9 +494,11 @@ onMounted(async () => {
         flex-direction: column;
         flex: 1;
         background: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        border: 1px solid #e9eef5;
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
         overflow: hidden;
+        padding: 10px 12px;
 
         .status-dot {
             display: inline-block;
@@ -592,23 +514,32 @@ onMounted(async () => {
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
-        padding: 15px 20px 0;
-        background: #fafbfc;
+        margin-bottom: 10px;
+        padding: 6px 10px;
+        background: #ffffff;
+        border: 1px solid #e9eef5;
+        border-radius: 8px;
         position: relative;
 
-        .control-label {
+        // 层级条标题前的小竖条装饰（层级按钮组由 LevelControls 组件自带样式）
+        :deep(.level-controls .control-label) {
+            display: inline-flex;
+            align-items: center;
             font-size: 14px;
-            font-weight: 500;
-            color: #4a5568;
+            font-weight: 600;
+            color: #334155;
             white-space: nowrap;
             user-select: none;
-        }
 
-        .level-btn-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
+            &::before {
+                content: '';
+                display: inline-block;
+                width: 3px;
+                height: 14px;
+                margin-right: 8px;
+                border-radius: 2px;
+                background: #14a098;
+            }
         }
 
         .unit-switch {
@@ -619,8 +550,8 @@ onMounted(async () => {
 
             .unit-label {
                 font-size: 14px;
-                font-weight: 500;
-                color: #4a5568;
+                font-weight: 600;
+                color: #334155;
                 user-select: none;
             }
 

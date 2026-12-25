@@ -112,7 +112,8 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type {
   ProjectAreaVersion,
@@ -220,40 +221,22 @@ const handleEdit = (row: ProjectAreaVersion) => {
 
 // 删除版本
 const handleDelete = async (row: ProjectAreaVersion) => {
-  ElMessageBox.confirm(
-    `确定删除版本"${row.verTitle}"吗？删除后不可恢复。`,
-    "提示",
-    {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    },
-  )
-    .then(async () => {
-      const res = await projectAreaApi.delAreaVerM({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getVersionList();
-      }
-    })
-    .catch(() => {});
+  await confirmAction({
+    message: `确定删除版本"${row.verTitle}"吗？删除后不可恢复。`,
+    action: () => projectAreaApi.delAreaVerM({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getVersionList(),
+  });
 };
 // 设置版本生效
 const handleEnableSetting = async (row: ProjectAreaVersion) => {
-  ElMessageBox.confirm(
-    `确定设置版本"${row.verTitle}"生效吗？设置成功后之前已生效的版本将自动失效。`,
-    "提示",
-    {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    },
-  ).then(async () => {
-    const res = await projectAreaApi.setAreaVerMEnable({ id: row.id });
-    if (res.code === 200) {
-      ElMessage.success("设置生效成功");
-      getVersionList();
-    }
+  await confirmAction({
+    message: `确定设置版本"${row.verTitle}"生效吗？设置成功后之前已生效的版本将自动失效。`,
+    action: () => projectAreaApi.setAreaVerMEnable({ id: row.id }),
+    successMessage: "设置生效成功",
+    errorMessage: false,
+    onSuccess: () => getVersionList(),
   });
 };
 

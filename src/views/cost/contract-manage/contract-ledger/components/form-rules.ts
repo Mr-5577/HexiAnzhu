@@ -24,6 +24,7 @@ import {
 export const saveContractFormRules = () => ({
   bizTitle: requiredRule("标题", "change"),
   projId: requiredRule("项目"),
+  compId: requiredRule("公司"),
   conProperty: requiredRule("合同类型"),
   conName: requiredInputRule("合同名称"),
   conTypeId: requiredRule("合同分类"),
@@ -42,6 +43,7 @@ export const submitContractFormRules = () => ({
   mainConId: requiredRule("主合同"),
   companyId: requiredRule("签约公司"),
   projId: requiredRule("项目"),
+  compId: requiredRule("公司"),
   supName: requiredRule("供应商"),
   priceType: requiredRule("计价方式", "blur"),
   manageType: requiredRule("管理类型"),
@@ -52,7 +54,7 @@ export const submitContractFormRules = () => ({
   signDate: requiredRule("签订日期"),
   effectiveDate: requiredRule("生效日期"),
   expiryDate: requiredRule("到期日期"),
-  pbAmount: moneyRule("应缴履约保证金金额"),
+  perfBondAmt: moneyRule("应缴履约保证金金额"),
   bldNames: requiredInputRule("楼栋范围"),
   bldIds: requiredRule("楼栋范围"),
   needSeal: requiredRule("是否用印"),
@@ -65,4 +67,5 @@ export const submitContractFormRules = () => ({
   bankName: optionalInputRule("开户银行"),
   accountName: optionalInputRule("银行户名"),
   bankAccount: bankCardRule("银行账号"),
+  payCondition: requiredInputRule("支付条件"),
 });

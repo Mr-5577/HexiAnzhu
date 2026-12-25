@@ -1,5 +1,6 @@
 import { http } from "@/axios/service";
 import { NconFeePaymentSaveParam } from "@/types/cost/non-contract-manage/fee-payment-type";
+import { ElMessage } from "element-plus";
 
 /**
  * 非合同 费用支付 相关接口
@@ -7,10 +8,8 @@ import { NconFeePaymentSaveParam } from "@/types/cost/non-contract-manage/fee-pa
 export const feePaymentApi = {
   /**
    * @name 获取非合同费用支付列表
-   * @param params.projId 项目id
-   * @returns
    */
-  getFeePaymentList: (params?: { projId?: number }) => {
+  getFeePaymentList: (params?: any) => {
     return http.get("/ncon/feePayment/list", params);
   },
   /**
@@ -65,9 +64,23 @@ export const feePaymentApi = {
   },
   /**
    * @name 发起/更新非合同费用报销审批流程
-   * @param data.id 费用报销ID
+   * @param data.id 费用报销业务ID
    */
   saveNconFeePaymentFlow: (data: { id: number; allowEdit?: boolean }) => {
-    return http.formPost("/ncon/flow/saveNconFeePaymentFlow", data);
+    // showErrorMessage: false表示自己 catch 处理错误信息
+    return http
+      .formPost("/ncon/flow/saveNconFeePaymentFlow", data, {
+        showErrorMessage: false,
+      })
+      .catch((err) => {
+        console.log("catchErr", err.response);
+        const { status, data } = err.response;
+        if (status === 400) {
+          // 您没有该 OA 流程的操作权限，请联系管理员
+          ElMessage.info("数据保存成功！您当前无操作权限，OA未同步");
+        } else {
+          ElMessage.error(data?.message || "业务数据异常");
+        }
+      });
   },
 };

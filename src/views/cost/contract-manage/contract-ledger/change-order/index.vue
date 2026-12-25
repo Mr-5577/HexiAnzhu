@@ -13,21 +13,29 @@
 
     <!-- 筛选区域 -->
     <div class="pa-filter">
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item label="变更事项名称" prop="changeName">
-          <el-input v-model="queryParams.changeName" placeholder="请输入变更事项名称" clearable style="width: 300px" />
-        </el-form-item>
-        <el-form-item label="变更类型" prop="changeType">
-          <el-select v-model="queryParams.changeType" placeholder="请选择变更类型" style="width: 100px" clearable>
-            <el-option v-for="item in ChangeTypeEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.status" placeholder="请选择审批状态" style="width: 100px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true">
+            <el-form-item label="变更类型" prop="changeType">
+              <BaseEnumSelect v-model="queryParams.changeType" :options="ChangeTypeEnum" clearable placeholder="请选择变更类型"
+                :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="审批状态" prop="statusList">
+              <BaseEnumSelect v-model="queryParams.statusList" :options="approvalStatusEnum" clearable multiple
+                placeholder="请选择审批状态" :width="'220px'" />
+            </el-form-item>
+            <el-form-item label="合同分类" prop="conTypeIdList">
+              <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                :multiple="true" clearable filterable />
+            </el-form-item>
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、变更单号、合同编号、合同名称、变更名称、创建人" width="576px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -42,68 +50,73 @@
             </el-icon>
             <span>新增</span>
           </el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
     </div>
-    <base-table :columns="tableColumns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+    <vxe-editable-table ref="vxeTableRef" v-model="paginatedData" :columns="tableColumns" :rowKey="'id'"
+      :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+      :current-page="currentPage" @pagination-change="handlePaginationChange">
+
       <template #changeType="{ row }">
-        {{ getChangeTypeText(row.changeType) }}
+        {{ getEnumLabel(ChangeTypeEnum, row?.changeType || 0) }}
       </template>
+
       <template #status="{ row }">
         <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
           {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
         </el-tag>
       </template>
-      <template #changeReasonId="{ row }">
-        {{ getReasonText(row.changeReasonId) }}
-      </template>
-      <template #actions="{ row }">
+
+      <template #action="{ row }">
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
           详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { allowStatus: [0] })">
           删除
         </el-button>
       </template>
-    </base-table>
+    </vxe-editable-table>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { changeOrderApi } from "@/api/cost/contract-manage/change-order-api.ts";
-import { useDict } from "@/composables/use-dict";
-import { dictMapping } from "@/utils/dict-mapping";
 import { useRouter } from "vue-router";
 import { ChangeTypeEnum } from "@/constants/contract-manage/enums.ts";
-import { associatedApprovalApi } from "@/api/cost/contract-manage/associated-approval-api.ts";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { formatThousandWithPlaces } from "@/utils/big-number";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "change-order" });
 
 const props = defineProps<{
   conId: number | null;
   projId: number | null;
-  conName: string | "";
 }>();
 
 const router = useRouter();
 
 const queryParams = ref({
-  changeName: "",
-  changeType: null,
   conId: props.conId,
-  status: null,
+  changeType: undefined,
+  statusList: [],
+  createDate: [],
+  conTypeIdList: [],
+  keyWord: undefined,
 });
 
 const tableLoading = ref(false);
@@ -111,51 +124,32 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const changeReasonOptions = ref([]); // 变更原因列表
 
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
-const userStore = useUserStore();
-
-// 数据字典
-const { getDictList, loadDicts } = useDict(
-  [
-    dictMapping.changeReason, // 变更原因
-  ],
-  {
-    treeDictCodes: [],
-  },
-);
+const { canOperate } = useDataPermission();
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
-  // { slot: "bizTitle", label: "标题" },
-  { slot: "changeType", label: "变更类型", width: 120 },
-  { prop: "changeName", label: "变更事项名称", width: 300 },
-  { prop: "changeAmt", label: "预估变更金额", width: 150, formatType: "#,##0.00" },
-  // { slot: "ww", label: "执行状态" },
-  { slot: "changeReasonId", label: "变更原因", width: 150 },
-  // { prop: "changeReasonDesc", label: "变更原因说明", width: 200 },
-  // { prop: "changeConent", label: "变更内容", width: 200 },
-  { slot: "status", label: "审批状态", width: 90 },
-  { prop: "createName", label: "创建人", Width: 90 },
-  { prop: "createDate", label: "创建时间", Width: 150 },
-  {
-    label: "操作",
-    width: 160,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "segName", label: "业务板块", width: 90 },
+  { prop: "projName", label: "项目名称", width: 150 },
+  { prop: "bizTitle", label: "标题", minWidth: 150 },
+  { prop: "changeNo", label: "变更单号", minWidth: 200 },
+  { prop: "conSysNo", label: "合同编号", width: 200 },
+  { prop: "conName", label: "合同名称", width: 180 },
+  { prop: "conTypeName", label: "合同分类", width: 120 },
+  { prop: "supName", label: "供应商名称", width: 180 },
+  { slots: { default: "changeType" }, label: "变更类型", width: 90 },
+  { prop: "changeName", label: "变更名称", width: 300 },
+  { prop: "changeAmt", label: "变更金额", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "estChangeAmt", label: "预估变更金额", width: 110, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "changeReasonDesc", label: "变更原因", width: 150 },
+  { prop: "needVisaName", label: "是否需签证", width: 90 },
+  { prop: "status", label: "审批状态", width: 90, slots: { default: "status" } },
+  { prop: "createName", label: "创建人", width: 90 },
+  { prop: "createDate", label: "创建时间", width: 150 },
+  { prop: "action", label: "操作", width: 140, fixed: "right", slots: { default: "action" } },
 ];
 
-const getChangeTypeText = (changeType: number) => {
-  const option = ChangeTypeEnum.find((item) => item.value == changeType);
-  return option ? option.label : "";
-};
-
-const getReasonText = (id: number) => {
-  const option = changeReasonOptions.value.find((item) => item.id === id);
-  return option ? option.dicLabel : "";
-};
 // 手动分页
 const paginatedData = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value;
@@ -170,9 +164,14 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const res = await changeOrderApi.getChangeConList({
-      conId: props.conId, ...queryParams.value,
-    });
+    const { createDate, ...rest } = queryParams.value;
+    const params = {
+      ...rest,
+      conId: props.conId,
+      createDateStart: createDate?.[0],
+      createDateEnd: createDate?.[1],
+    }
+    const res = await changeOrderApi.getChangeConList(params);
     if (res.code === 200) {
       tableData.value = res.data || [];
       total.value = res.data?.length || 0;
@@ -202,9 +201,11 @@ const resetPagination = () => {
   pageSize.value = 20;
 }
 const handleReset = () => {
-  queryParams.value.changeName = "";
-  queryParams.value.changeType = null;
-  queryParams.value.status = null;
+  queryParams.value.changeType = undefined;
+  queryParams.value.statusList = [];
+  queryParams.value.createDate = [];
+  queryParams.value.conTypeIdList = [];
+  queryParams.value.keyWord = undefined;
   resetPagination();
   getDataList();
 };
@@ -216,7 +217,6 @@ const handleAdd = () => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       t: Date.now(),
     },
   });
@@ -228,7 +228,6 @@ const handleEdit = async (row) => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       changeId: row.id,
     },
   });
@@ -241,33 +240,28 @@ const handleDetail = async (row) => {
     query: {
       projId: props.projId,
       conId: props.conId,
-      conName: props.conName,
       changeId: row.id,
     },
   });
 };
 
 // 删除
-const handleDelete = (row) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await changeOrderApi.delChangeCon({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => changeOrderApi.delChangeCon({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 初始化数据字典数据
 const initDictData = async () => {
-  await loadDicts();
   queryParams.value.conId = props.conId;
-  changeReasonOptions.value = getDictList(dictMapping.changeReason); // 变更原因列表
 };
 
 // 监听合同ID变化，自动刷新列表
@@ -292,15 +286,21 @@ onMounted(async () => {
 
 <style lang="scss" scoped>
 .change-order-wrapper {
-  border-radius: 12px;
-  width: 100%;
   height: 100%;
-  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  // flex: 1;
+  /* column 方向下自动撑满剩余空间 */
+  // min-height: 0;
+  /* 防止内部内容溢出 */
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background: #fff;
+  // overflow: hidden;
 }
 
 /* 卡片容器 */
@@ -366,13 +366,8 @@ onMounted(async () => {
   gap: 10px;
 }
 
-/* 筛选区域 */
 .pa-filter {
-  padding: 12px 14px 0;
-
-  :deep(.el-form-item) {
-    margin-bottom: 12px;
-  }
+  padding-top: 10px;
 }
 
 /* —— 刷新按钮：重点优化 —— */

@@ -222,7 +222,6 @@
               :multiple="false"
               :showIcon="true"
               :showTip="true"
-              :maxSize="20"
               :unrestricted="true"
               :accept="''"
               button-text="选择文件"
@@ -269,15 +268,14 @@
 import { ref, computed, onMounted, useTemplateRef, nextTick } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
@@ -294,6 +292,10 @@ import { buildFileUrl } from "@/utils/file-path-util";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
 import { formatNumberDisplay } from "@/utils/common.ts";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
+const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "bid-bond-pay-form" });
 
@@ -633,17 +635,6 @@ const handleAddPay = () => {
 
 const handleDeletePay = (row: any) => {
   tableData.value = tableData.value.filter((item) => item.uuid !== row.uuid);
-  // ElMessageBox.confirm(`确定要删除该行数据吗？`, "提示", {
-  //   confirmButtonText: "确定",
-  //   cancelButtonText: "取消",
-  //   type: "warning",
-  // })
-  //   .then(() => {
-  //     tableData.value = tableData.value.filter(
-  //       (item) => item.uuid !== row.uuid,
-  //     );
-  //   })
-  //   .catch(() => {});
 };
 
 const getProjectOptions = async () => {
@@ -774,17 +765,6 @@ const getBillDetail = async () => {
   } catch (error) {}
 };
 
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-pay/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/bid-bond-pay/edit");
-  }
-  router.go(-1); // 返回上个页面
-};
-
 // 验证表单数据
 const validateForm = () => {
   if (!formData.value.bizTitle) {
@@ -908,18 +888,9 @@ const handleSubmit = async () => {
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
@@ -927,62 +898,47 @@ const handleSubmit = async () => {
   }
 };
 // 删除
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.delBill({
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.delBill({
         billId: billData.value.id,
         bizItemCode: "ZB_BZJ", // 招标保证金
-      });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 // 作废
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.voidBill({
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.voidBill({
         billId: billData.value.id,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 // 查看流程
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 
 // 初始化数据字典数据

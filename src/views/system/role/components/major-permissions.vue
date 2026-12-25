@@ -1,42 +1,23 @@
 <!-- 专业权限 -->
 <template>
   <div class="permissions-container">
-    <base-table
-      :columns="columns"
-      :tableData="tableData"
-      :loading="loading"
-      :total="total"
-      :rowKey="'id'"
-      :current-page="currentPage"
-      :page-size="pageSize"
-      :pagination="false"
-      @pagination-change="handlePaginationChange"
-    >
+    <base-table :columns="columns" :tableData="tableData" :loading="loading" :total="total" :rowKey="'id'"
+      :current-page="currentPage" :page-size="pageSize" :pagination="false" @pagination-change="handlePaginationChange">
       <!-- 列表外操作栏 -->
       <template #actionBar>
         <div class="actionBar-buttons">
-          <el-button
-            class="save-btn"
-            type="primary"
-            size="small"
-            plain
-            :loading="saveLoading"
-            @click="handleSave"
-            :disabled="
-              !menuStore.hasExactPermission(PERMISSIONS.PROJ_PERM_EDIT)
-            "
-          >
+          <el-button class="save-btn" type="primary" size="small" plain :loading="saveLoading" @click="handleSave"
+            :disabled="!menuStore.hasExactPermission(PERMISSIONS.PROJ_PERM_EDIT)
+              ">
             保存设置
           </el-button>
         </div>
       </template>
       <!-- 自定义插槽 ==> scope 包含：row, column, $index 等 -->
       <template #isPower="scope">
-        <!-- 是否授权 -->
-        <el-checkbox
-          v-model="scope.row.isPower"
-          @change="handlePowerChange(scope.row)"
-        ></el-checkbox>
+        <!-- 是否授权；已删除且无授权行的专业不允许新勾选 -->
+        <el-checkbox v-model="scope.row.isPower" :disabled="isPowerCheckboxDisabled(scope.row)"
+          @change="handlePowerChange(scope.row)"></el-checkbox>
       </template>
     </base-table>
   </div>
@@ -46,6 +27,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { roleApi } from "@/api/system/role-api";
 import { ElMessage } from "element-plus";
+import { isPowerCheckboxDisabled, markPowerTargetNames } from "../data-power-util";
 
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { useMenuStore } from "@/stores/menu-store";
@@ -92,9 +74,9 @@ const getDataList = async () => {
       roleId: props.roleId,
       isSuper: props.isSuper,
     });
-    console.log("专业权限数据：", res);
     if (res.code === 200) {
-      tableData.value = res.data || [];
+      // 已删除专业的名称追加「（已删除）」，便于区分历史数据
+      tableData.value = markPowerTargetNames(res.data || [], "majorName");
     }
   } finally {
     loading.value = false;
@@ -161,9 +143,9 @@ watch(
   { immediate: true }
 );
 // 生命周期
-onMounted(() => {});
+onMounted(() => { });
 // 清理
-onUnmounted(() => {});
+onUnmounted(() => { });
 </script>
 
 <style lang="scss" scoped>
@@ -172,6 +154,7 @@ onUnmounted(() => {});
   flex: 1;
   overflow: auto;
   background: #fff;
+
   .actionBar-buttons {
     height: 24px;
     display: flex;

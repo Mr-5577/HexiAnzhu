@@ -1,47 +1,19 @@
 <!-- 新增/编辑 招标事项弹窗 -->
 <template>
-  <base-modal
-    v-model="dialogVisible"
-    :title="dialogTitle"
-    width="1300px"
-    :confirm-loading="submitLoading"
-    @confirm="handleSubmit"
-    @close="handleClose"
-  >
+  <base-modal v-model="dialogVisible" :title="dialogTitle" width="1300px" :confirm-loading="submitLoading"
+    @confirm="handleSubmit" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-        label-position="right"
-      >
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" label-position="right">
         <el-row>
           <el-col :span="8">
             <el-form-item prop="segId" label="业务板块" required>
-              <el-select
-                v-model="formData.segId"
-                placeholder="请选择业务板块"
-                style="width: 100%"
-                @change="handleSeg"
-              >
-                <el-option
-                  v-for="item in segOptions"
-                  :key="item.id"
-                  :label="item.segName"
-                  :value="item.id"
-                />
-              </el-select>
+              <SegSelector v-model="formData.segId" :width="'100%'" :isAuth="true" :clearable="false"
+                @change="handleSeg" />
             </el-form-item>
           </el-col>
           <el-col :span="16">
             <el-form-item prop="tenderName" label="采购事项" required>
-              <el-input
-                v-model="formData.tenderName"
-                placeholder="请输入采购事项"
-                clearable
-                style="width: 100%"
-              />
+              <el-input v-model="formData.tenderName" placeholder="请输入采购事项" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -50,58 +22,21 @@
           <el-col :span="8">
             <!-- 合同分类树形结构数据 -->
             <el-form-item prop="conTypeId" label="合同分类" required>
-              <el-cascader
-                v-model="formData.conTypeId"
-                :options="conTypeOptions"
-                :show-all-levels="false"
-                :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'conTypeName',
-                  children: 'children',
-                }"
-                placeholder="请选择合同分类"
-                style="width: 100%"
-                clearable
-                filterable
-              />
+              <ConTypeSelector v-model="formData.conTypeId" :width="'100%'" :link-seg="true"
+                :seg-ids="formData.segId" />
             </el-form-item>
           </el-col>
 
           <el-col :span="8">
             <el-form-item prop="purchaseMethodId" label="采购方式" required>
-              <el-select
-                v-model="formData.purchaseMethodId"
-                placeholder="请选择采购方式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in purchaseMethodOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
-              </el-select>
+              <BaseEnumSelect v-model="formData.purchaseMethodId" :options="purchaseMethodOptions" placeholder="请选择采购方式"
+                :valueKey="'id'" :labelKey="'dicLabel'" :filterable="false" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="tenderMethodId" label="招标方式" required>
-              <el-select
-                v-model="formData.tenderMethodId"
-                placeholder="请选择招标方式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in tenderMethodOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
-              </el-select>
+              <BaseEnumSelect v-model="formData.tenderMethodId" :options="tenderMethodOptions" placeholder="请选择招标方式"
+                :valueKey="'id'" :labelKey="'dicLabel'" :filterable="false" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -109,41 +44,14 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="billModeId" label="清单模式" required>
-              <el-select
-                v-model="formData.billModeId"
-                placeholder="请选择清单模式"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="item in billModeOptions"
-                  :key="item.id"
-                  :label="item.dicLabel"
-                  :value="item.id"
-                />
-              </el-select>
+              <BaseEnumSelect v-model="formData.billModeId" :options="billModeOptions" placeholder="请选择清单模式"
+                :valueKey="'id'" :labelKey="'dicLabel'" :filterable="false" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="planAmount" label="计划金额" required>
-              <!-- <el-input-number
-                v-model="formData.planAmount"
-                placeholder="请输入计划金额"
-                :precision="2"
-                :min="0"
-                :controls="false"
-                style="width: 100%"
-                :formatter="(value) => `￥ ${value}`"
-                :parser="(value) => value.replace(/￥\s?|(,*)/g, '')"
-              /> -->
-              <el-input-number
-                v-model="formData.planAmount"
-                placeholder="请输入计划金额"
-                :precision="2"
-                :min="0"
-                :controls="false"
-                style="width: 100%"
-              >
+              <el-input-number v-model="formData.planAmount" placeholder="请输入计划金额" :precision="2" :min="0"
+                :controls="false" style="width: 100%">
                 <template #prefix>
                   <span style="color: #909399; font-weight: 500">￥</span>
                 </template>
@@ -152,14 +60,8 @@
           </el-col>
           <el-col :span="8">
             <el-form-item prop="demandDate" label="需求日期" required>
-              <el-date-picker
-                v-model="formData.demandDate"
-                type="date"
-                placeholder="请选择需求日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.demandDate" type="date" placeholder="请选择需求日期" value-format="YYYY-MM-DD"
+                clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -167,53 +69,19 @@
         <el-row>
           <el-col :span="8">
             <el-form-item prop="dutyMan" label="招采责任人" required>
-              <el-cascader
-                ref="projCascaderRef"
-                v-model="formData.dutyMan"
-                :options="empTreeData"
-                :show-all-levels="false"
-                :props="{
-                  expandTrigger: 'click',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'orgId',
-                  label: 'orgName',
-                  children: 'children',
-                  // 通过 leaf 属性标识哪些是叶子节点（可选的）
-                  leaf: (data) => {
-                    // dataType: 0 表示人员，即叶子节点
-                    return data.dataType === 0;
-                  },
-                }"
-                placeholder="请选择"
-                style="width: 100%"
-                clearable
-                filterable
-              />
+              <EmpCascader v-model="formData.dutyMan" placeholder="请选择招采责任人" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="bidStartDate" label="招采开始日期" required>
-              <el-date-picker
-                v-model="formData.bidStartDate"
-                type="date"
-                placeholder="请选择招采开始日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.bidStartDate" type="date" placeholder="请选择招采开始日期"
+                value-format="YYYY-MM-DD" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item prop="bidEndDate" label="招采结束日期" required>
-              <el-date-picker
-                v-model="formData.bidEndDate"
-                type="date"
-                placeholder="请选择招采结束日期"
-                value-format="YYYY-MM-DD"
-                clearable
-                style="width: 100%"
-              />
+              <el-date-picker v-model="formData.bidEndDate" type="date" placeholder="请选择招采结束日期"
+                value-format="YYYY-MM-DD" clearable style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -221,15 +89,8 @@
         <el-row>
           <el-col :span="24">
             <el-form-item prop="tenderRemark" label="事项说明">
-              <el-input
-                v-model="formData.tenderRemark"
-                type="textarea"
-                placeholder="请输入事项说明"
-                :rows="3"
-                maxlength="500"
-                show-word-limit
-                style="width: 100%"
-              />
+              <el-input v-model="formData.tenderRemark" type="textarea" placeholder="请输入事项说明" :rows="3" maxlength="500"
+                show-word-limit style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -243,19 +104,9 @@
             新增明细
           </el-button>
         </div>
-        <editable-table
-          ref="detailtableRef"
-          :row-key="'uuid'"
-          :height="'250px'"
-          v-model="tableList"
-          :columns="dynamicColumns"
-          :loading="tableLoading"
-          :pagination="false"
-          :highlight-current-row="false"
-          :show-summary="false"
-          :compactEmpty="true"
-          :on-save="handleSave"
-        >
+        <editable-table ref="detailtableRef" :row-key="'uuid'" :height="'250px'" v-model="tableList"
+          :columns="dynamicColumns" :loading="tableLoading" :pagination="false" :highlight-current-row="false"
+          :show-summary="false" :compactEmpty="true" :on-save="handleSave">
           <template #actions="{ row }">
             <el-button link type="danger" @click="handleDelete(row)">
               删除
@@ -280,22 +131,23 @@ import type {
 } from "@/types/cost/bidding/bidding-management-type";
 import { biddingManageApi } from "@/api/cost/bidding/bidding-management-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { largeScreenApi } from "@/api/sales/large-screen-api";
 import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
-import { roleApi } from "@/api/system/role-api";
+import mdApi from "@/api/system/md-api";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import SegSelector from "@/components/business/seg-selector.vue";
+import EmpCascader from "@/components/business/emp-cascader.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 
 interface Props<T = any> {
   modelValue: boolean;
   editData?: BidTender | null;
-  conTypeOptions?: T[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: false,
   editData: null,
-  conTypeOptions: () => [],
 });
 
 const emit = defineEmits<{
@@ -308,24 +160,20 @@ const formRef = ref<FormInstance>();
 const submitLoading = ref(false);
 const tableLoading = ref(false);
 const tableList = ref([]);
-// 业务板块
-const segOptions = ref([]);
 // 项目列表
 const projectOptions = ref([]);
-// 采购方式
-const purchaseMethodOptions = ref([]);
-// 招标方式
-const tenderMethodOptions = ref([]);
-// 清单模式
-const billModeOptions = ref([]);
-// 责任人
-const empTreeData = ref([]);
 // 数据字典
 const { getDictList, loadDicts } = useDict([
   dictMapping.purchaseMethod, // 采购方式
   dictMapping.tenderMethod, // 招标方式
   dictMapping.billMode, // 清单模式
 ]);
+// 采购方式
+const purchaseMethodOptions = computed(() => getDictList(dictMapping.purchaseMethod));
+// 招标方式
+const tenderMethodOptions = computed(() => getDictList(dictMapping.tenderMethod));
+// 清单模式
+const billModeOptions = computed(() => getDictList(dictMapping.billMode));
 
 // 得到板块下的项目数据
 const projListBySegIdList = ref([]);
@@ -342,6 +190,17 @@ const dynamicColumns = computed<EditableColumn[]>(() => [
     optionLabelField: "projName",
     optionValueField: "id",
     options: projListBySegIdList.value || [],
+  },
+  {
+    prop: "compId",
+    label: "项目所属公司",
+    editable: true,
+    editType: "select",
+    width: 180,
+    showOverflowTooltip: false,
+    optionLabelField: "compName",
+    optionValueField: "id",
+    getOptions: (row: any) => row.companyOptions || [],
   },
   {
     prop: "tenderItemName",
@@ -493,25 +352,17 @@ const handleSeg = async (val: number) => {
       projId: null,
       bldIds: [],
       buildingOptions: [],
+      compId: null,
+      companyOptions: [],
     }));
   }
+  formData.value.conTypeId = null; // 清除合同分类相关信息
   if (val) {
     projListBySegIdList.value = projectOptions.value.filter((item) => {
       return formData.value.segId === item.segId;
     });
   } else {
     projListBySegIdList.value = [];
-  }
-};
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList({ isAuth: true });
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
   }
 };
 
@@ -525,21 +376,6 @@ const getProjectOptions = async () => {
   } catch (error) {
     console.error("获取项目列表失败:", error);
   }
-};
-// 获取人员树形数据
-const getEmpTreeData = async () => {
-  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: false });
-  // console.log("获取人员列表", res);
-  if (res.code === 200) {
-    empTreeData.value = res.data || [];
-  }
-};
-// 初始化数据字典数据
-const initDictData = async () => {
-  await loadDicts();
-  purchaseMethodOptions.value = getDictList(dictMapping.purchaseMethod); // 采购方式
-  tenderMethodOptions.value = getDictList(dictMapping.tenderMethod); // 招标方式
-  billModeOptions.value = getDictList(dictMapping.billMode); // 清单模式
 };
 
 // 获取详情
@@ -576,6 +412,7 @@ const getInfo = async () => {
         uuid: uuidv4(),
         id: item.id,
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName,
         bldIds: item.bldIds ? item.bldIds.split(",").map(Number) : [],
         bidBondAmount: item.bidBondAmount,
@@ -589,11 +426,16 @@ const getInfo = async () => {
       const buildingPromises = initialTableList.map(async (item, index) => {
         if (item.projId) {
           try {
-            const buildingRes = await projectAreaApi.getBuildingList({
-              projId: item.projId,
-            });
+            // 并行请求楼栋和公司
+            const [buildingRes, companyRes] = await Promise.all([
+              projectAreaApi.getBuildingList({ projId: item.projId }),
+              mdApi.getProjCompanyList({ projId: item.projId, segId: formData.value.segId, expandAcct: true }),
+            ]);
             if (buildingRes.code === 200) {
               initialTableList[index].buildingOptions = buildingRes.data || [];
+            }
+            if (companyRes.code === 200) {
+              initialTableList[index].companyOptions = companyRes.data || [];
             }
           } catch (error) {
             console.error("获取楼栋列表失败:", error);
@@ -638,6 +480,7 @@ const handleAddDetail = () => {
   const newRow = {
     uuid: uuidv4(),
     projId: null,
+    compId: null,
     tenderItemName: "",
     bldIds: [],
     bidBondAmount: 0,
@@ -645,6 +488,7 @@ const handleAddDetail = () => {
     referAmount: 0,
     awardId: 0,
     buildingOptions: [],
+    companyOptions: [],
   };
   tableList.value = [...tableList.value, newRow];
 };
@@ -655,18 +499,21 @@ const handleSave = async (data: any) => {
   if (column === "projId") {
     if (newValue) {
       try {
-        const res = await projectAreaApi.getBuildingList({ projId: newValue });
-        if (res.code === 200) {
-          // 更新当前行的楼栋选项
-          const newTableList = [...tableList.value];
-          newTableList[rowIndex] = {
-            ...row,
-            buildingOptions: res.data || [],
-            bldIds: [], // 清空已选的楼栋
-            projId: newValue,
-          };
-          tableList.value = newTableList;
-        }
+        // 并行请求楼栋和公司
+        const [buildingRes, companyRes] = await Promise.all([
+          projectAreaApi.getBuildingList({ projId: newValue }),
+          mdApi.getProjCompanyList({ projId: newValue, segId: formData.value.segId, expandAcct: true }),
+        ]);
+        const newTableList = [...tableList.value];
+        newTableList[rowIndex] = {
+          ...row,
+          projId: newValue,
+          buildingOptions: buildingRes.code === 200 ? buildingRes.data || [] : [],
+          bldIds: [],                       // 清空已选楼栋
+          companyOptions: companyRes.code === 200 ? companyRes.data || [] : [],
+          compId: null,                  // 切换项目后清空已选公司
+        };
+        tableList.value = newTableList;
       } catch (error) {
         console.error("获取楼栋列表失败:", error);
       }
@@ -678,6 +525,8 @@ const handleSave = async (data: any) => {
         buildingOptions: [],
         bldIds: [],
         projId: null,
+        compId: null,
+        companyOptions: [],
       };
       tableList.value = newTableList;
     }
@@ -719,18 +568,33 @@ const handleSubmit = async () => {
       ElMessage.error("请添加明细");
       return;
     }
-    if (tableList.value.some((item) => !item.tenderItemName)) {
-      ElMessage.error("请填写明细中的招标明细名称");
-      return;
-    }
     if (tableList.value.some((item) => !item.projId)) {
       ElMessage.error("请选择明细中的项目");
+      return;
+    }
+    if (tableList.value.some((item) => !item.compId)) {
+      ElMessage.error("请选择明细中的项目所属公司");
       return;
     }
     if (tableList.value.some((item) => !item.bldIds.length)) {
       ElMessage.error("请选择明细中的楼栋");
       return;
     }
+    if (tableList.value.some((item) => !item.tenderItemName)) {
+      ElMessage.error("请填写明细中的招标明细名称");
+      return;
+    }
+    // 校验所有明细的项目 + 公司必须一致
+    const firstItem = tableList.value[0];
+    const isConsistent = tableList.value.every(
+      (item) =>
+        item.projId === firstItem.projId && item.compId === firstItem.compId,
+    );
+    if (!isConsistent) {
+      ElMessage.error("明细中的项目和项目所属公司必须保持一致");
+      return;
+    }
+
     // if (tableList.value.some((item) => !item.bidBondAmount)) {
     //   ElMessage.error("请填写明细中的投标保证金");
     //   return;
@@ -752,13 +616,14 @@ const handleSubmit = async () => {
         return {
           id: item.id,
           projId: item.projId,
+          compId: item.compId ?? null,
           tenderItemName: item.tenderItemName || "",
           bldIds: bldIds.join(","),
           bldNames: item.buildingOptions?.length
             ? item.buildingOptions
-                .filter((bld: any) => bldIds.includes(bld.id))
-                .map((bld: any) => bld.bldName)
-                .join(",")
+              .filter((bld: any) => bldIds.includes(bld.id))
+              .map((bld: any) => bld.bldName)
+              .join(",")
             : "",
           bidBondAmount: item.bidBondAmount ?? 0,
           perfBondAmount: item.perfBondAmount ?? 0,
@@ -792,10 +657,8 @@ watch(
     dialogVisible.value = val;
     if (val) {
       tableList.value = [];
-      await getSegOptions();
       await getProjectOptions();
-      await initDictData();
-      await getEmpTreeData();
+      await loadDicts();
       initFormData();
     }
   },
@@ -819,6 +682,7 @@ watch(dialogVisible, (val) => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+
     .header-title {
       font-size: 15px;
       color: #333;

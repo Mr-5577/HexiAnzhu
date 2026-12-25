@@ -3,13 +3,13 @@
   <base-modal v-model="dialogVisible" :title="'付款登记明细'" width="1400px" :showConfirmButton="false"
     :showCancelButton="false" @close="handleClose">
     <div style="padding-right: 8px; box-sizing: border-box">
-      <base-table :columns="payLedgerSubColumns" :tableData="combineTable" :rowKey="'uuid'" :pagination="false"
-        :show-toolbar="false" :auto-height="false" :height="'500px'" :border="true" :stripe="true" :isExpandAll="true">
+      <vxe-editable-table ref="tableRef" v-model="combineTable" :columns="payLedgerSubColumns" :rowKey="'uuid'"
+        :readonly="true" :pagination="false" :expand-config="expandConfig" :height="'500px'">
         <!-- 展开行：显示明细表格 -->
-        <template #expand="{ row }">
+        <template #expandContent="{ row }">
           <div class="expand-table-wrapper">
             <div class="expand-title">明细</div>
-            <base-table :columns="tableColumns" :tableData="row.children" :rowKey="'id'" :pagination="false"
+            <base-table :columns="tableColumns" :tableData="row.children" :rowKey="'uuid'" :pagination="false"
               :show-toolbar="false" :auto-height="false" :height="'150px'" :border="true" :stripe="true"
               :compactEmpty="true">
               <!-- 回单照片列自定义渲染 -->
@@ -30,33 +30,41 @@
                   </span>
                 </div>
               </template>
-              <template #actions="{ row: childRow }" v-if="menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
-                <el-button type="primary" link @click="handleEdit(childRow)">
-                  编辑
-                </el-button>
-                <el-button type="danger" link @click="handleDelete(childRow)">
-                  删除
-                </el-button>
+              <template #actions="{ row: childRow }">
+                <!-- 冲销流水只读：只能由冲销单作废/重算回退，不能在实付登记里改删 -->
+                <template
+                  v-if="childRow.recordType !== 'OFFSET' && menuStore.hasExactPermission(PERMISSIONS.PAY_REG_DETAIL)">
+                  <el-button type="primary" link @click="handleEdit(childRow)">
+                    编辑
+                  </el-button>
+                  <el-button type="danger" link @click="handleDelete(childRow)">
+                    删除
+                  </el-button>
+                </template>
               </template>
             </base-table>
           </div>
         </template>
-      </base-table>
+      </vxe-editable-table>
 
       <!-- 图片预览组件 -->
       <el-image-viewer v-if="showViewer" :url-list="previewList" :initial-index="previewIndex" :teleported="true"
         @close="closePreview" @switch="handleSwitch" />
 
       <!-- 编辑登记明细弹窗 -->
-      <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="unpaidAmt" :projId="props.currentRow?.projId"
+      <edit-register-dialog v-model="editDialogVisible" :unpaidAmt="editUnpaidAmt" :projId="props.currentRow?.projId"
         :row-data="editRowData" @success="handleSuccess" />
+
+      <!-- 查看已冲销应付明细 -->
+      <OffsetDetailDialog v-model="offsetDialogVisible" :current-row="currentOffsetRow" />
     </div>
   </base-modal>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
-import { ElMessage, ElMessageBox, formatter, type FormInstance } from "element-plus";
+import { ref, computed, watch, nextTick } from "vue";
+import { type FormInstance } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { ElImageViewer } from "element-plus";
 import { dateUtil } from "@/utils/date-util";
 import { v4 as uuidv4 } from "uuid";
@@ -66,7 +74,8 @@ import { payRegisterApi } from "@/api/cost/payment-manage/payment-register-api";
 import { commonApi } from "@/api/cost/common-api";
 import { buildFileUrl } from "@/utils/file-path-util";
 import EditRegisterDialog from "./edit-register-dialog.vue";
-import { toBig, formatThousandWithPlaces, roundToTwo, BigNumber } from "@/utils/big-number.ts";
+import OffsetDetailDialog from "@/components/business/offset-detail-dialog.vue";
+import { formatThousandWithPlaces, roundToTwo } from "@/utils/big-number.ts";
 import { PERMISSIONS } from "@/constants/permission.ts";
 import { useMenuStore } from "@/stores/menu-store";
 
@@ -89,10 +98,24 @@ const userStore = useUserStore();
 const mdStore = useMDStore();
 const menuStore = useMenuStore();
 
+// ===== 展开行配置 =====
+const expandConfig = ref({
+  // 点击行是否展开/收起
+  trigger: "default", // 'default' | 'row' | 'cell'
+  expandAll: true, // 是否默认展开所有行
+  accordion: false, // 是否同时只允许展开一行
+  showIcon: true, // 是否显示展开图标
+  // 图标展开方向
+  iconOpen: "vxe-icon-square-minus",
+  iconClose: "vxe-icon-square-plus",
+});
 const dialogVisible = ref(props.modelValue);
+const tableRef = ref();
 const formRef = ref<FormInstance>();
 const editDialogVisible = ref(false);
 const editRowData = ref(null);
+const offsetDialogVisible = ref(false);
+const currentOffsetRow = ref(null);
 
 // 预览相关
 const showViewer = ref(false);
@@ -108,43 +131,42 @@ const formData = ref({
   modifyDate: "",
 });
 
-// 计算未付金额 = 请款金额（四舍五入后）- 已支付金额合计（每笔先四舍五入后累加）
-const unpaidAmt = computed(() => {
-  if (!props.currentRow) return 0;
-  // 请款金额先四舍五入
-  const payableAmt = roundToTwo(props.currentRow?.payableAmt || 0);
-  // 每笔已付金额先四舍五入，再累加
-  let paidAmt = 0;
-  tableData.value.forEach((item) => {
-    paidAmt += roundToTwo(item.payAmt || 0);
-  });
-  // 结果四舍五入
-  return roundToTwo(payableAmt - paidAmt);
-});
+// 编辑弹窗的金额上限：取该分摊行的未付净额（后端口径），不再用主台账净值减明细金额硬算
+const editUnpaidAmt = ref(0);
 
 // 表格数据
 const payLedgerSubData = ref([]); // 付款台账子记录
-const tableData = ref([]); // 实付登记列表
+const tableData = ref([]); // 实付登记 + 冲销流水
 const combineTable = ref([]); // 合并后的表格数据
 const payLedgerSubColumns = [
-  { type: "expand", width: "50", slot: "expand" },
+  { type: "expand", width: 50, slots: { content: 'expandContent' } },
   { prop: "finaSubDesc", label: "款项类型/事项" },
-  { prop: "finaOrgName", label: "所属组织" },
+  { prop: "finaOrgName", label: "所属组织", width: 110 },
   { prop: "pmBankName", label: "收款方开户行" },
   { prop: "pmAccountName", label: "收款方账户名" },
   { prop: "pmBankAccount", label: "收款方账号" },
-  { prop: "payWayName", label: "支付方式", width: 100 },
+  { prop: "payWayName", label: "支付方式", width: 90 },
   { prop: "finaSubName", label: "科目名称" },
-  { prop: "finaSubAmt", label: "请款金额", width: 90 },
-  { prop: "unpaidAmt", label: "未付金额", width: 90 },
+  { prop: "finaSubAmt", label: "请款金额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
+  {
+    prop: "offsetAmt", label: "已冲销应付", width: 110, clickable: true, // 点击单元格触发 onClick 事件
+    onClick: (data) => {
+      viewOffsetDetail(data)
+    },
+  },
+  { prop: "unpaidAmt", label: "未付金额", width: 90, formatter: (val) => formatThousandWithPlaces(val) },
 ]
 // 表格列配置
 const tableColumns = computed(() => {
   const baseColumns = [
     { type: "index", label: "序号", width: 60 },
+    {
+      prop: "recordType", label: "类型", width: 70,
+      formatter: (row) => (row.recordType === "OFFSET" ? "冲销" : "支付"),
+    },
     { prop: "finaSubDesc", label: "摘要", width: 150 },
-    { prop: "payWayName", label: "支付方式", width: 100 },
-    { prop: "payAmt", label: "支付金额", width: 100, formatter: (row) => formatThousandWithPlaces(row.payAmt || 0) },
+    { prop: "payWayName", label: "支付方式", width: 90 },
+    { prop: "payAmt", label: "支付金额", width: 110, formatter: (row) => formatThousandWithPlaces(row.payAmt || 0) },
     { prop: "payDate", label: "支付日期", width: 100 },
     { prop: "payDesc", label: "备注", width: 150 },
     { prop: "payCompName", label: "支付公司" },
@@ -156,35 +178,37 @@ const tableColumns = computed(() => {
   if (props?.currentRow?.isLocked) {
     return baseColumns;
   } else {
-    return [...baseColumns, { slot: "actions", label: "操作", width: 120 }];
+    return [...baseColumns, { slot: "actions", label: "操作", width: 100 }];
   }
 });
-
+const viewOffsetDetail = (data) => {
+  currentOffsetRow.value = data;
+  offsetDialogVisible.value = true;
+}
 // 编辑
 const handleEdit = async (row) => {
   console.log("主表数据", props.currentRow);
+  // 金额上限取该分摊行的未付净额（后端已扣应付冲销与实付冲销）
+  const parent = combineTable.value.find((item) => item.finaAllocId === row.finaAllocId);
+  editUnpaidAmt.value = roundToTwo(parent?.unpaidAmt ?? 0);
   editRowData.value = row;
   editDialogVisible.value = true;
 };
 // 删除
-const handleDelete = (row) => {
+const handleDelete = async (row) => {
   if (!row.id) return;
-  ElMessageBox.confirm(`确定删除这条登记明细吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await payRegisterApi.delPayRegister({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        // 更新当前登记列表数据
-        getDetailList();
-        // 更新主列表数据
-        emit("success");
-        // 关闭弹窗
-        // handleClose();
-      }
-    })
-    .catch(() => { });
+  await confirmAction({
+    message: `确定删除这条登记明细吗？`,
+    action: () => payRegisterApi.delPayRegister({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => {
+      // 更新当前登记列表数据
+      getDetailList();
+      // 更新主列表数据
+      emit("success");
+    },
+  });
 };
 const handleSuccess = () => {
   // 更新当前登记列表数据
@@ -241,10 +265,11 @@ const getPayLedgerSubData = async () => {
     if (res.code === 200) {
       const list = res.data || [];
       payLedgerSubData.value = list.map((item) => {
-        // 计算未付金额 = 请款金额（四舍五入）- 已付金额（四舍五入）
-        const finaSubAmt = roundToTwo(item.finaSubAmt || 0);
-        const regPayAmtSum = roundToTwo(item.regPayAmtSum || 0);
-        const unpaidAmtVal = roundToTwo(finaSubAmt - regPayAmtSum);
+        // 未付金额取后端净值口径：分摊净额（分摊金额 − 应付冲销）− 实付净额（实付登记 − 实付冲销）
+        const unpaidAmtVal = roundToTwo(
+          item.unpaidAmt ??
+          (Number(item.finaSubAmt || 0) - Number(item.offsetAmt || 0) - Number(item.regPayAmtSum || 0))
+        );
         return {
           ...item,
           uuid: uuidv4(),
@@ -312,7 +337,12 @@ const getDetailList = async () => {
       });
 
       // 等待所有并发请求完成
-      const processedList = await Promise.all(promises);
+      const processedList = (await Promise.all(promises)).map((item) => ({
+        ...item,
+        recordType: item.recordType || "PAY",
+        // 支付流水与冲销流水来自两张表，主键会重复，行键用「类型-主键」
+        uuid: `${item.recordType || "PAY"}-${item.id}`,
+      }));
 
       // 更新表格数据
       tableData.value = processedList || [];
@@ -321,6 +351,11 @@ const getDetailList = async () => {
       const combinedData = combineTableData(payLedgerSubData.value, processedList);
       console.log("combinedData", combinedData);
       combineTable.value = combinedData;
+      // vxe-grid 的 expandAll 只在表格首次加载数据时生效（内部 initStatus 只判一次），
+      // 二次打开弹窗 / 编辑删除后重载数据时需要手动再展开一次
+      nextTick(() => {
+        tableRef.value?.setAllRowExpand?.(true);
+      });
     }
   } catch (error) {
     console.error("获取明细列表失败:", error);
@@ -381,7 +416,9 @@ watch(dialogVisible, (val) => {
 
 <style lang="scss" scoped>
 .expand-table-wrapper {
-  padding: 8px 0;
+  background: #f7f9fc;
+  padding: 8px 8px 8px 30px;
+  box-sizing: border-box;
 
   .expand-title {
     font-size: 13px;

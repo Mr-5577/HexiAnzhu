@@ -28,8 +28,6 @@ export interface SupplementContract {
   supId: number;
   /** 主合同计价方式：1-总价包干 2-暂定总价 3-单价合同 */
   priceType: number;
-  /** 主合同生产专业ID */
-  proProf?: number;
   /** 主合同楼栋ID（多个用逗号分隔） */
   bldIds: string;
   /** 主合同楼栋名称（多个用逗号分隔） */
@@ -138,6 +136,7 @@ export interface SupplementConMain {
   projId: number;
   projName: string;
   companyId: number;
+  companyName: string;
   conName: string;
   supId: number;
   bldIds: string;      

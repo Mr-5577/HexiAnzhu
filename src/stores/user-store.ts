@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 interface UserInfo {
   isDel: boolean; // 是否删除
@@ -23,6 +23,23 @@ interface UserInfo {
   sort: number; // 排序号
   userName: string; // 用户名
 }
+/** 角色 */
+export interface RoleItem {
+  id: number;
+  /** 角色名称 */
+  roleName: string;
+  /** 角色描述 */
+  roleDesc?: string;
+  /** 是否内置角色（内置角色不可删除） */
+  isInner?: boolean;
+  /** 是否超管角色，由后端返回 */
+  isSuper?: boolean;
+  /** 是否启用 */
+  isEnable?: boolean;
+  /** 是否已删除 */
+  isDel?: boolean;
+  [key: string]: any;
+}
 
 export const useUserStore = defineStore(
   "user-store",
@@ -33,7 +50,9 @@ export const useUserStore = defineStore(
     const stateTag = ref<string>("");
     const isQueryFast = ref<boolean>(true); // 请求是否加速,初始值需要和大屏头部的加速字段值保持一致
     const empNo = ref(""); // 员工工号
-    const roleList = ref([]); // 角色列表
+    const roleList = ref<RoleItem[]>([]); // 角色列表
+    const isSuperAdmin = ref<boolean>(false); // 是否是超管
+    const isSubmitToOA = ref<boolean>(true); // 是否提交到OA，默认提交到OA
 
     const setUserInfo = (info: UserInfo) => {
       userInfo.value = info;
@@ -61,11 +80,13 @@ export const useUserStore = defineStore(
     const setEmpNo = (num: string) => {
       empNo.value = num;
     };
-    const setRoleList = (data: any) => {
-      roleList.value = data;
+    const setRoleList = (data: RoleItem[]) => {
+      roleList.value = data || [];
+      // 判断当前用户是否是超管
+      isSuperAdmin.value = (roleList.value ?? []).some((role) => role.isSuper);
     };
-    //  reset 方法
-    const reset = () => {
+    //  resetUserStore 方法
+    const resetUserStore = () => {
       userInfo.value = null;
       token.value = "";
       isFullScreen.value = false;
@@ -73,6 +94,8 @@ export const useUserStore = defineStore(
       isQueryFast.value = true;
       empNo.value = "";
       roleList.value = [];
+      isSuperAdmin.value = false;
+      isSubmitToOA.value = true;
     };
 
     return {
@@ -84,6 +107,8 @@ export const useUserStore = defineStore(
       isQueryFast,
       empNo,
       roleList,
+      isSuperAdmin,
+      isSubmitToOA,
 
       // 方法
       setUserInfo,
@@ -94,7 +119,7 @@ export const useUserStore = defineStore(
       setQueryFast,
       setEmpNo,
       setRoleList,
-      reset,
+      resetUserStore,
     };
   },
   {

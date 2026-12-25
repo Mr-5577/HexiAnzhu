@@ -3,13 +3,20 @@
   <base-modal v-model="visible" :title="dialogTitle" width="700px" :confirm-loading="submitLoading"
     @confirm="handleSubmit" @cancel="handleClose">
     <div class="form-content">
-      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="130px">
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
+        <el-row :gutter="20">
+          <el-col :span="24">
+            <el-form-item prop="bizTitle" label="标题" required>
+              <el-input v-model="formData.bizTitle" placeholder="请输入" word-limit-position="outside" type="text" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="所属项目" prop="projId" required>
-              <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions"
+              <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions" filterable
                 :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
+                  expandTrigger: 'click',
                   emitPath: false,
                   checkStrictly: false,
                   value: 'orgId',
@@ -20,9 +27,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item prop="segId" label="业务板块" required>
-              <el-select v-model="formData.segId" placeholder="请选择业务板块" style="width: 100%" disabled>
-                <el-option v-for="item in segOptions" :key="item.id" :label="item.segName" :value="item.id" />
-              </el-select>
+              <SegSelector v-model="formData.segId" :width="'100%'" :disabled="true" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -57,8 +62,7 @@
         <el-row :gutter="20">
           <el-col :span="24">
             <el-form-item prop="remark" label="版本说明" required>
-              <el-input v-model="formData.remark" maxlength="50" placeholder="请输入" show-word-limit
-                word-limit-position="outside" type="text" />
+              <el-input v-model="formData.remark" placeholder="请输入" word-limit-position="outside" type="text" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -78,9 +82,11 @@ import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { commonApi } from "@/api/cost/common-api";
+import SegSelector from "@/components/business/seg-selector.vue";
 
 const props = defineProps<{
   modelValue: boolean;
+  projectId?: number | null;
   editData?: HCstProjectCostM | null;
   verTypeOptions: any[] | []; // 版本类型选项
 }>();
@@ -108,6 +114,7 @@ const projCascaderRef = useTemplateRef("projCascaderRef");
 const formData = ref<HCstProjectCostMAddEditParams>({
   segId: 2,
   projId: undefined,
+  bizTitle: "",
   versionNo: "",
   versionType: "",
   costAmt: 0,
@@ -121,6 +128,7 @@ const formData = ref<HCstProjectCostMAddEditParams>({
 
 // 表单验证规则
 const formRules: FormRules = {
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务版块", trigger: "change" }],
   versionType: [
@@ -187,6 +195,7 @@ const initForm = () => {
   if (isEditMode.value && props.editData) {
     formData.value = {
       id: props.editData.id,
+      bizTitle: props.editData.bizTitle,
       segId: props.editData.segId,
       projId: props.editData.projId,
       versionNo: props.editData.versionNo,
@@ -216,6 +225,10 @@ const initForm = () => {
       isEnabled: false,
       remark: "",
     };
+    if (props.projectId) {
+      formData.value.projId = props.projectId;
+      getAreaVersion(props.projectId);
+    }
     formRef.value?.resetFields();
   }
 };
@@ -236,17 +249,6 @@ const getProjectOptions = async () => {
     }
   } catch (error) {
     console.error("获取项目列表失败:", error);
-  }
-};
-// 获取业务板块列表
-const getSegOptions = async () => {
-  try {
-    const res = await dictionaryApi.getsegmentList();
-    if (res.code === 200) {
-      segOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业务板块列表失败:", error);
   }
 };
 // 查询面积版本
@@ -270,7 +272,6 @@ watch(
     visible.value = val;
     if (val) {
       await getProjectOptions();
-      await getSegOptions();
       // await getAreaVersion();
       initForm();
     }

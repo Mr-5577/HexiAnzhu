@@ -1,17 +1,8 @@
+<!-- 基础弹窗组件 -->
 <template>
-  <el-dialog
-    v-model="modalVisible"
-    :title="title"
-    :width="width"
-    :top="top"
-    :close-on-click-modal="closeOnClickModal"
-    :close-on-press-escape="closeOnPressEscape"
-    :show-close="false"
-    :append-to-body="true"
-    destroy-on-close
-    @close="handleClose"
-    class="base-modal-dialog"
-  >
+  <el-dialog v-model="modalVisible" :title="title" :width="width" :top="top" :close-on-click-modal="closeOnClickModal"
+    :close-on-press-escape="closeOnPressEscape" :show-close="false" :append-to-body="true" destroy-on-close
+    @close="handleClose" class="base-modal-dialog">
     <!-- 头部 -->
     <template #header>
       <div class="modal-header">
@@ -31,12 +22,7 @@
         <el-button v-if="showCancelButton" @click="handleCancel">
           {{ cancelText }}
         </el-button>
-        <el-button
-          v-if="showConfirmButton"
-          type="primary"
-          :loading="confirmLoading"
-          @click="handleConfirm"
-        >
+        <el-button v-if="showConfirmButton" type="primary" :loading="confirmLoading" @click="handleConfirm">
           {{ confirmText }}
         </el-button>
       </div>
@@ -155,6 +141,7 @@ defineExpose({
   max-height: 70vh;
   overflow-y: auto;
 }
+
 .base-modal-dialog .el-dialog__footer {
   padding: 0;
 }

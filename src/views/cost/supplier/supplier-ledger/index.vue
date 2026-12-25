@@ -4,38 +4,25 @@
     <!-- 左侧树形结构 - 供应商类别 -->
     <div class="left-content">
       <div class="search-box">
-        <el-input
-          v-model="supTypeName"
-          placeholder="搜索供应商类别"
-          clearable
-          size="default"
-        >
+        <el-input v-model="supTypeName" placeholder="搜索供应商类别" clearable size="default">
           <template #append>
-            <el-icon @click="handleSearch"><Search /></el-icon>
+            <el-icon @click="handleSearch">
+              <Search />
+            </el-icon>
           </template>
         </el-input>
       </div>
       <div class="tree-wrapper">
-        <el-tree
-          ref="treeRef"
-          :data="treeData"
-          :props="treeProps"
-          :current-node-key="currentNodeKey"
-          node-key="id"
-          :highlight-current="false"
-          :default-expand-all="false"
-          :accordion="false"
-          :expand-on-click-node="false"
-          @node-click="handleNodeClick"
-        >
+        <el-tree ref="treeRef" :data="treeData" :props="treeProps" :current-node-key="currentNodeKey" node-key="id"
+          :highlight-current="false" :default-expand-all="false" :accordion="false" :expand-on-click-node="false"
+          @node-click="handleNodeClick">
           <template #default="{ node, data }">
-            <span
-              class="tree-node"
-              :class="{
-                'category-active': currentNodeKey === data.id,
-              }"
-            >
-              <el-icon><Folder /></el-icon>
+            <span class="tree-node" :class="{
+              'category-active': currentNodeKey === data.id,
+            }">
+              <el-icon>
+                <Folder />
+              </el-icon>
               <span class="node-label">{{ node.label }}</span>
             </span>
           </template>
@@ -48,38 +35,18 @@
       <template v-if="selectedCategory">
         <el-form :model="queryParams" ref="queryRef" :inline="true">
           <el-form-item label="统一社会信用代码" prop="uscCardNo">
-            <el-input
-              v-model="queryParams.uscCardNo"
-              placeholder="请输入统一社会信用代码"
-              clearable
-              size="default"
-              style="width: 200px"
-            >
+            <el-input v-model="queryParams.uscCardNo" placeholder="请输入统一社会信用代码" clearable size="default"
+              style="width: 200px">
             </el-input>
           </el-form-item>
           <el-form-item label="供应商名称" prop="supName">
-            <el-input
-              v-model="queryParams.supName"
-              placeholder="请输入供应商名称"
-              clearable
-              size="default"
-              style="width: 200px"
-            >
+            <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable size="default"
+              style="width: 200px">
             </el-input>
           </el-form-item>
           <el-form-item label="供应商状态" prop="supStatus">
-            <el-select
-              v-model="queryParams.supStatus"
-              placeholder="请选择状态"
-              style="width: 200px"
-              clearable
-            >
-              <el-option
-                v-for="item in supStatusEnum"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
+            <el-select v-model="queryParams.supStatus" placeholder="请选择状态" style="width: 200px" clearable>
+              <el-option v-for="item in supStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
@@ -93,53 +60,30 @@
             </el-button>
           </el-form-item>
         </el-form>
-        <base-table
-          :rowKey="'id'"
-          :columns="tableColumns"
-          :tableData="tableData"
-          :loading="tableLoading"
-          :pagination="false"
-          :total="total"
-          :current-page="currentPage"
-          :page-size="pageSize"
-          @pagination-change="handlePaginationChange"
-          @selection-change="handleSelectionChange"
-        >
+        <base-table :rowKey="'id'" :columns="tableColumns" :tableData="paginatedData" :loading="tableLoading"
+          :pagination="true" :total="total" :current-page="currentPage" :page-size="pageSize"
+          @pagination-change="handlePaginationChange">
           <!-- 供应商状态 -->
           <template #supStatus="{ row }">
             <el-tag :type="getStatusType(row.supStatus)">
               {{ getStatusLabel(row.supStatus) }}
             </el-tag>
           </template>
-          <!-- 审批流程 -->
-          <template #apprProcess="{ row }">
-            <!-- 审批后才有审批流程 -->
-            <el-button
-              link
-              type="primary"
-              @click="handleViewProcess(row)"
-              v-if="row.supBillId"
-            >
-              查看流程
-            </el-button>
-          </template>
-          <!-- supStatus 0=草稿；1=已审批；2=黑名单；3=作废，草稿状态可以编辑/删除 -->
+
+          <!-- supStatus 0=草稿；1=已审批；2=黑名单；3=作废，草稿状态且本人创建（或代理人员创建）可编辑/删除 -->
           <template #actions="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)" :disabled="row.supStatus !== 0">
+            <el-button link type="primary" @click="handleEdit(row)"
+              :disabled="!canOperate(row, { allowStatus: [0], statusKey: 'supStatus' })">
               编辑
             </el-button>
             <el-button type="primary" link @click="handleViewDetail(row)">
               详情
             </el-button>
-            <el-button link type="danger" @click="handleDelete(row)" :disabled="row.supStatus !== 0">
+            <el-button link type="danger" @click="handleDelete(row)"
+              :disabled="!canOperate(row, { allowStatus: [0], statusKey: 'supStatus' })">
               删除
             </el-button>
-            <el-button
-              link
-              type="primary"
-              @click="handleViewProcess(row)"
-              v-if="row.supBillId"
-            >
+            <el-button link type="primary" @click="handleViewProcess(row)" :disabled="!row.supBillId">
               查看入库单据
             </el-button>
           </template>
@@ -152,8 +96,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, onMounted, computed } from "vue";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Search, Folder } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
 import { buildTree } from "@/utils/tree";
@@ -168,12 +113,15 @@ import type {
   SupplierQueryParams,
 } from "@/types/cost/supplier/supplier-ledger-type";
 import { supStatusEnum } from "@/constants/supplier/enums";
-import { commonApi } from "@/api/cost/common-api";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 const router = useRouter();
 
 // 组件name，需要和菜单配置里面的name一致
 defineOptions({ name: "supplier-ledger" });
+
+// 行数据操作权限（本人创建 或 我代理的人员创建）
+const { canOperate } = useDataPermission();
 
 // 树形数据
 const supTypeName = ref("");
@@ -211,16 +159,7 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref<Supplier[]>([]);
-const selectedRows = ref<Supplier[]>([]);
 const tableColumns = [
-  // {
-  //   type: "selection",
-  //   width: 55,
-  //   // 使用 selectable 回调控制行可选,返回 true 表示可选，false 表示不可选
-  //   selectable: (row: any, index: number) => {
-  //     return row.supStatus == 0; // 只有草稿状态可以勾选
-  //   },
-  // },
   { type: "index", label: "序号", width: 60, fixed: "left" },
   { label: "供应商名称", prop: "supName", width: 200, fixed: "left" },
   // { label: "供应商编码", prop: "supCode", width: 150 },
@@ -234,13 +173,7 @@ const tableColumns = [
   { label: "信用编码", prop: "uscCardNo", width: 180 },
   { label: "供应商地址", prop: "address", width: 200 },
   { label: "供应商状态", slot: "supStatus", width: 100 },
-  // { label: "审批流程", slot: "apprProcess", width: 120 },
-  {
-    slot: "actions",
-    label: "操作",
-    width: 240,
-    fixed: "right",
-  },
+  { slot: "actions", label: "操作", width: 240, fixed: "right" },
 ];
 
 const getStatusLabel = (status: number) => {
@@ -257,6 +190,11 @@ const handleSearch = () => {
   selectedCategory.value = null;
   getSupplierTypeList();
 };
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return tableData.value.slice(start, end);
+});
 
 // 获取供应商类别数据
 const getSupplierTypeList = async () => {
@@ -291,6 +229,7 @@ const handleNodeClick = (data: SupplierTypeTreeNode) => {
   // 设置当前选中的节点
   currentNodeKey.value = data.id;
   selectedCategory.value = data;
+  currentPage.value = 1;
   // 加载对应类别的供应商列表
   getSupplierListData();
 };
@@ -299,7 +238,6 @@ const handleNodeClick = (data: SupplierTypeTreeNode) => {
 const getSupplierListData = async () => {
   try {
     tableLoading.value = true;
-    selectedRows.value = [];
     tableData.value = [];
     const params: SupplierQueryParams = {
       ...queryParams.value,
@@ -340,12 +278,12 @@ const handleReset = () => {
   handleQuery();
 };
 // 分页改变
-const handlePaginationChange = (page: number, size: number) => {
-  currentPage.value = page;
-  pageSize.value = size;
-  if (selectedCategory.value) {
-    getSupplierListData();
-  }
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
+  // if (selectedCategory.value) {
+  //   getSupplierListData();
+  // }
 };
 
 // 供应商登记
@@ -358,33 +296,21 @@ const handleRegister = () => {
     },
   });
 };
-const handleSelectionChange = (rows: Supplier[]) => {
-  selectedRows.value = rows;
-};
 const handleEdit = (row: Supplier) => {
   router.push({
     path: "/supplier/supplier-register/edit",
     query: { mode: "edit", supplierId: row.id },
   });
 };
-const handleDelete = (row: Supplier) => {
-  ElMessageBox.confirm(`确定要删除供应商"${row.supName}"吗？`, "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplierApi.delSupplier({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getSupplierTypeList();
-        }
-      } catch (error) {
-        console.error("删除失败", error);
-      }
-    })
-    .catch(() => {});
+const handleDelete = async (row: Supplier) => {
+  await confirmAction({
+    message: `确定要删除供应商"${row.supName}"吗？`,
+    action: () => supplierApi.delSupplier({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getSupplierTypeList(),
+    onException: (error) => console.error("删除失败", error),
+  });
 };
 const handleViewDetail = (row: Supplier) => {
   router.push({
@@ -429,9 +355,11 @@ onMounted(async () => {
   padding: 10px;
   box-sizing: border-box;
   background: #f0f2f6;
+  overflow: hidden;
 
   .left-content {
     width: 248px;
+    height: 100%;
     flex-shrink: 0;
     background: #fff;
     border-radius: 8px;
@@ -440,17 +368,18 @@ onMounted(async () => {
     overflow: hidden;
 
     .search-box {
+      flex-shrink: 0;
       padding: 16px 10px;
       box-sizing: border-box;
       border-bottom: 1px solid #e4e7ed;
+
       :deep(.el-input-group__append) {
         padding: 0;
-        background: linear-gradient(
-          135deg,
-          var(--harmony-primary-dark) 0%,
-          var(--harmony-primary-light)
-        );
+        background: linear-gradient(135deg,
+            var(--harmony-primary-dark) 0%,
+            var(--harmony-primary-light));
         border-color: var(--harmony-primary-light);
+
         .el-icon {
           width: 50px;
           height: 100%;
@@ -469,6 +398,7 @@ onMounted(async () => {
       overflow: auto;
       padding: 10px 10px;
       box-sizing: border-box;
+
       :deep(.el-tree) {
         .tree-node {
           display: flex;
@@ -510,7 +440,7 @@ onMounted(async () => {
           }
         }
 
-        .el-tree-node.is-current > .el-tree-node__content {
+        .el-tree-node.is-current>.el-tree-node__content {
           background-color: #ecf5ff;
           color: #606266;
         }

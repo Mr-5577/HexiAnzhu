@@ -15,125 +15,6 @@ export interface BaseEntity {
   /** 更新时间 */
   operDate?: string;
 }
-/** 成本分摊主表实体 */
-export interface CostAllocationMain extends BaseEntity {
-  /** 主键ID */
-  id?: number;
-  /** 项目ID */
-  projId: number;
-  /** 业务类型：1-合同 2-补充合同 3-变更 4-签证 5-结算 6-非合同 */
-  bizType: number;
-  /** 业务单据ID */
-  bizBillId: number;
-  /** 业务明细ID（如变更明细表的主键ID） */
-  bizKeyId: number;
-  /** 分摊总额（含税） */
-  allocAmt: number;
-  /** 分摊总额（不含税） */
-  allocExclAmt: number;
-  /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 3-分摊异常 */
-  allocStatus: number;
-  /** 分摊预警 */
-  allocWarn?: string;
-  /** 分摊说明 */
-  remark: string;
-}
-
-/** 成本分摊明细表实体 */
-export interface CostAllocationDetail extends BaseEntity {
-  /** 主键ID */
-  id: number;
-  /** 主表ID */
-  allocMid: number;
-  /** 科目ID */
-  subId: number;
-  /** 科目名称 */
-  subName: string;
-  /** 业态ID */
-  prodId: number;
-  /** 业态名称 */
-  prodName: string;
-  /** 分摊金额（含税） */
-  costAmt: number;
-  /** 分摊金额（不含税） */
-  costExclAmt: number;
-  /** 分摊预警 */
-  allocWarn?: string;
-}
-
-/** 查询分摊主表 参数 */
-export interface CostAllocationQueryDTO {
-  /** 项目ID（必填） */
-  projId?: number;
-  /** 主键ID */
-  id?: number;
-  /** 业务类型（可选） */
-  bizType?: number;
-  /** 业务单据ID（可选） */
-  bizBillId?: number;
-}
-/**
- * 新增/编辑 成本分摊主表 参数
- */
-export interface CostAllocationDTO {
-  /** 主键ID */
-  id?: number;
-  /** 项目ID */
-  projId: number;
-  /** 项目名称 */
-  projName?: string;
-  /** 业务类型：1-合同 2-补充合同 3-变更 4-签证 5-结算 6-非合同 */
-  bizType: number;
-  /** 业务单据ID（合同：h_con_bill；非合同：h_ncon_bill） */
-  bizBillId: number;
-  /** 业务明细ID（如变更明细表的主键ID） */
-  bizKeyId: number;
-  /** 分摊总额（含税） */
-  allocAmt: number;
-  /** 分摊总额（不含税） */
-  allocExclAmt: number;
-  /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 3-分摊异常 */
-  allocStatus: number;
-  /** 分摊预警 */
-  allocWarn: number;
-  /** 分摊说明 */
-  remark: string;
-}
-
-/** 查询分摊明细表 参数 */
-export interface CostAllocationDetailQueryDTO {
-  /** 主键ID */
-  id?: number;
-  /** 主表ID */
-  allocMid?: number;
-  /** 科目ID */
-  subId?: number;
-  /** 业态ID */
-  prodId?: number;
-}
-/**
- * 新增/编辑 成本分摊明细表 参数
- */
-export interface CostAllocationDetailDTO {
-  /** 主键ID */
-  id?: number;
-  /** 主表ID */
-  allocMid: number;
-  /** 科目ID */
-  subId: number;
-  /** 科目名称 */
-  subName: string;
-  /** 业态ID */
-  prodId: number;
-  /** 业态名称 */
-  prodName: string;
-  /** 分摊金额（含税） */
-  allocAmt: number;
-  /** 分摊金额（不含税） */
-  allocExclAmt: number;
-  /** 分摊预警 */
-  allocWarn: number;
-}
 
 /**
  * 动态成本自动分摊 参数
@@ -149,36 +30,6 @@ export interface AutoAllocateCostDTO {
     /** 分摊金额（不含税） */
     allocExclAmt: number;
   }[];
-}
-
-/**
- * 保存项目成本分摊（主从表）
- */
-export interface SaveCostAllocationDTO {
-  /** 主键ID */
-  id?: number;
-  /** 项目ID */
-  projId: number;
-  /** 项目名称 */
-  projName?: string;
-  /** 业务类型：1-合同 2-补充合同 3-变更 4-签证 5-结算 6-非合同 */
-  bizType: number;
-  /** 业务单据ID（合同：h_con_bill；非合同：h_ncon_bill） */
-  bizBillId: number;
-  /** 业务明细ID（如变更明细表的主键ID） */
-  bizKeyId: number;
-  /** 分摊总额（含税） */
-  allocAmt: number;
-  /** 分摊总额（不含税） */
-  allocExclAmt: number;
-  /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 3-分摊异常 */
-  allocStatus: number;
-  /** 分摊预警 */
-  allocWarn: number;
-  /** 分摊说明 */
-  remark: string;
-  /** 明细 */
-  detailList: CostAllocationDetailDTO[];
 }
 
 /**
@@ -213,4 +64,98 @@ export interface NconAutoAllocDTO {
     /** 是否启用 */
     isEnabled: boolean;
   }[];
+}
+
+/**
+ * 成本分摊总览 - 查询入参
+ * 对应接口：POST /cost/alloc/overview（getAllocOverview）
+ * 导出接口：exportAllocOverview 在此基础上追加 isExport: true
+ */
+export interface AllocOverviewParams {
+  /** 业务板块ID列表；选择「全部」时传空数组 [] */
+  segIdList?: number[];
+  /** 项目ID列表（ProjectSelector 多选，可能含级联父级 orgId） */
+  projIdList?: Array<number | string>;
+  /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 */
+  allocStatus?: number[];
+  /** 事项类别：CON-合同类 / NCON-立项类 */
+  ownerType?: string;
+  /** 生产专业（busiSpecIdEnum 的 value） */
+  proProf?: string | number;
+  /** 合同分类ID列表（多选） */
+  conTypeIdList?: number[];
+  /** 产值确认方式（PayTypeEnum 的 value） */
+  payMethod?: string | number;
+  /** 关键字：合同/事项名称、编号、供应商、甲方签约公司、甲方经办人 */
+  keyWord?: string;
+  /** 页码（后端分页时使用；当前为前端分页，可不传） */
+  pageNum?: number;
+  /** 每页条数（后端分页时使用；当前为前端分页，可不传） */
+  pageSize?: number;
+  /** 是否导出（导出接口传 true） */
+  isExport?: boolean;
+}
+
+/** 查询表单参数（对应组件 queryParams，segId 为单选框） */
+export interface AllocDetailQueryParams {
+  /** 业务主键ID（合同ID / 立项ID 等） */
+  ownerId?: number;
+  /** 业务类型（CON / NCON_PROC / NCON_FEE 等） */
+  ownerType?: string;
+  /** 业务板块ID列表；选择「全部」时传空数组 [] */
+  segIdList?: number[];
+  /** 项目ID列表（el-cascader 多选） */
+  projIdList?: Array<number | string>;
+  /** 分摊状态：0-未分摊 1-已分摊 2-部分分摊 */
+  allocStatus?: number[];
+  /** 单据类型（多选） */
+  bizTypes?: Array<string | number>;
+  /** 事项类别：CON-合同类 / NCON-立项类 */
+  rowType?: string;
+  /** 生产专业 */
+  proProf?: string | number;
+  /** 合同分类ID列表（多选） */
+  conTypeIdList?: number[];
+  /** 产值确认方式 */
+  payMethod?: string | number;
+  /** 关键字：合同/事项名称、编号、供应商、甲方签约公司、甲方经办人 */
+  keyWord?: string;
+  /** 页码 */
+  pageNum?: number;
+  /** 每页条数 */
+  pageSize?: number;
+  /** 是否导出（导出接口传 true） */
+  isExport?: boolean;
+}
+/** 待分摊单据项 */
+export interface AllocBillItem {
+  /** 单据类型（对应行数据的 bizType） */
+  bizType: string;
+  /** 单据业务ID（对应行数据的 bizBillId） */
+  bizBillId: number;
+  /** 业务关联ID（部分场景用于定位子单据，按后端约定传） */
+  bizKeyId?: number;
+}
+
+/** 分摊科目项 */
+export interface AllocSubItem {
+  /** 成本科目ID（树节点 id） */
+  subId: number;
+  /**分摊比例（0-100）*/
+  ratio: number;
+}
+/**
+ * 成本分摊 - 批量自动分摊 参数
+ */
+export interface AllocSubmitParams {
+  /** 业务类型：CON / NCON_PROC / NCON_FEE 等 */
+  ownerType?: string;
+  /** 业务主键ID（合同ID / 立项ID 等） */
+  ownerId?: number;
+  /** 待分摊单据列表（来源：单据明细勾选的行） */
+  billList: AllocBillItem[];
+  /** 分摊科目列表（来源：选择科目弹窗 confirm 后的 selectedTreeTableData） */
+  subList: AllocSubItem[];
+  /** 楼栋ID列表（来源：分摊弹窗里勾选的楼栋） */
+  bldIds: number[];
 }

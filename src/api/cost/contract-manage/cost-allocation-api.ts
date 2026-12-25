@@ -1,11 +1,9 @@
 import { http } from "@/axios/service";
 import {
+  AllocDetailQueryParams,
+  AllocOverviewParams,
+  AllocSubmitParams,
   AutoAllocateCostDTO,
-  CostAllocationDetailDTO,
-  CostAllocationDetailQueryDTO,
-  CostAllocationDTO,
-  CostAllocationQueryDTO,
-  SaveCostAllocationDTO,
   NconAutoAllocDTO,
 } from "@/types/cost/contract-manage/cost-allocation-type";
 
@@ -13,40 +11,42 @@ import {
  * 成本分摊 相关接口
  */
 export const costAllocationApi = {
-  /** 查询项目成本分摊主表 */
-  getProjectAllocMList: (data: CostAllocationQueryDTO) => {
-    return http.formPost("/cost/projectAllocM/getList", data);
+  /** 成本分摊总览报表 */
+  getAllocOverview: (data: AllocOverviewParams) => {
+    return http.post("/cost/alloc/overview", data);
   },
-  /** 新增项目成本分摊主表 */
-  addProjectAllocM: (data: CostAllocationDTO) => {
-    return http.post("/cost/projectAllocM/add", data);
+  /** 导出成本分摊总览 */
+  exportAllocOverview: (
+    data: AllocOverviewParams,
+    filename: string = "成本分摊总览列表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/cost/alloc/overview",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
-  /** 修改项目成本分摊主表 */
-  editProjectAllocM: (data: CostAllocationDTO) => {
-    return http.post("/cost/projectAllocM/edit", data);
+  /** 成本分摊明细报表 */
+  getAllocDetail: (data: AllocDetailQueryParams) => {
+    return http.post("/cost/alloc/billList", data);
   },
-  /** 删除项目成本分摊主表 */
-  delProjectAllocM: (data: { id: number }) => {
-    return http.formPost("/cost/projectAllocM/del", data);
+  /** 导出成本分摊明细报表 */
+  exportAllocBillList: (
+    data: AllocDetailQueryParams,
+    filename: string = "成本分摊明细报表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/cost/alloc/billList",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
-
-  /** 查询项目成本分摊子表 */
-  getProjectAllocDList: (data: CostAllocationDetailQueryDTO) => {
-    return http.formPost("/cost/projectAllocD/getList", data);
+  /** 批量自动分摊 */
+  batchAutoAlloc: (data: AllocSubmitParams) => {
+    return http.post("/cost/alloc/batchAutoAlloc", data);
   },
-  /** 新增项目成本分摊子表 */
-  addProjectAllocD: (data: CostAllocationDetailDTO) => {
-    return http.post("/cost/projectAllocD/add", data);
-  },
-  /** 修改项目成本分摊子表 */
-  editProjectAllocD: (data: CostAllocationDetailDTO) => {
-    return http.post("/cost/projectAllocD/edit", data);
-  },
-  /** 删除项目成本分摊子表 */
-  delProjectAllocD: (data: { id: number }) => {
-    return http.formPost("/cost/projectAllocD/del", data);
-  },
-
   /** 获取合同综合税率 */
   getContractTaxRate: (data: { conId: number }) => {
     return http.formPost("/con/main/taxRate", data);
@@ -58,14 +58,6 @@ export const costAllocationApi = {
   /** 保存项目成本分摊（主从表） */
   saveProjectAlloc: (data: any) => {
     return http.post("/cost/projectAlloc/save", data);
-  },
-  /**
-   * 删除项目成本分摊（主从表）
-   * @param data - 删除参数
-   * @param data.id - 成本分摊主表ID
-   */
-  delProjectAlloc: (data: { id: number }) => {
-    return http.formPost("/cost/projectAlloc/del", data);
   },
   /**
    * 查询项目成本分摊（主从表）
@@ -196,7 +188,7 @@ export const costAllocationApi = {
    * @name 保存合同支付流程（新增/更新）
    * @param data.billId 单据ID
    */
-  saveConPayFlow: (data: { billId: number }) => {
+  saveConPayFlow: (data: { billId: number; allowEdit?: boolean }) => {
     return http.formPost("/con/flow/saveConPayFlow", data);
   },
   /**

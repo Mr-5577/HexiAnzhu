@@ -61,12 +61,27 @@ const props = withDefaults(defineProps<Props>(), {
 const activeCard = ref<string>(props.items[0]?.id ?? "");
 const navCollapsed = ref(false);
 
+// const scrollToCard = (id: string) => {
+//   const el = document.getElementById(id);
+//   if (el) {
+//     el.scrollIntoView({ behavior: "smooth", block: "start" });
+//     activeCard.value = id;
+//   }
+// };
 const scrollToCard = (id: string) => {
   const el = document.getElementById(id);
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    activeCard.value = id;
-  }
+  const container = document.querySelector(props.scrollRoot) as HTMLElement | null;
+  if (!el || !container) return;
+
+  // 计算目标卡片相对于容器的偏移（+ 少量留白）
+  const offset =
+    el.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop -
+    12; // 留白，看需要调整
+
+  container.scrollTo({ top: Math.max(offset, 0), behavior: "smooth" });
+  activeCard.value = id;
 };
 
 // ---- 滚动监听 ----

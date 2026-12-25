@@ -1,93 +1,23 @@
 <!-- 供应商入库审批 -->
 <template>
   <div class="basic-form-content">
-    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.submitter || ''"
-      :submit-time="formData.submiterTime || ''" :status="0" :show-status="true" :button-loading="submitLoading"
-      :save-disabled="false" :submit-disabled="false" :delete-disabled="true" :void-disabled="true"
-      :view-disabled="true" @save="handleSave" @submit="handleSubmit" @delete="handleDelete" @void="handleCancel"
-      @viewFlow="handleViewProcess">
+    <BillHeader :title="'供应商入库审批'" :contract-no="''" :submitter="formData.userName" :submit-time="formData.createDate"
+      :status="0" :button-loading="submitLoading" :save-disabled="false" :submit-disabled="false"
+      :delete-disabled="true" :void-disabled="true" :view-disabled="true" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess">
     </BillHeader>
     <div class="form-scroll-area">
-      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px" class="adapt-form">
+      <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px" class="adapt-form">
+        <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="!!billData?.status"
+          @project-change="changeProject" />
+
         <div class="item-card">
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="18" :xl="18">
-              <el-form-item label="标题" prop="wfTitle" required>
-                <el-input v-model="formData.wfTitle" clearable placeholder="标题" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="审批状态" prop="approvalStatus">
-                <el-tag type="info"> 草稿 </el-tag>
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="业务板块" prop="segId" required>
-                <el-input v-model="formData.segName" disabled placeholder="业务板块" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="板块编码" prop="segNo">
-                <el-input v-model="formData.segNo" disabled placeholder="板块编码" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="部门" prop="deptName">
-                <el-input v-model="formData.deptName" clearable placeholder="部门" disabled />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="分部" prop="mguName">
-                <el-input v-model="formData.mguName" clearable placeholder="分部" disabled />
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="24">
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="所属项目" prop="projId" required>
-                <el-cascader ref="projCascaderRef" v-model="formData.projId" :options="projectOptions"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'hover',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'orgId',
-                    label: 'orgName',
-                    children: 'children',
-                  }" filterable placeholder="请选择项目" style="width: 100%" @change="changeProject" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="项目所属公司" prop="compName">
-                <el-input v-model="formData.compName" placeholder="项目所属公司" disabled />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交人" prop="submitter">
-                <el-input v-model="formData.submitter" clearable placeholder="提交人" disabled />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="提交时间" prop="submiterTime">
-                <el-date-picker v-model="formData.submiterTime" type="date" placeholder="提交时间" style="width: 100%"
-                  clearable value-format="YYYY-MM-DD" disabled />
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </div>
-        <div class="item-card">
-          <div class="section-title" @click="
-            () => {
-              console.log(tableList, validateSupplierData());
-            }
-          ">
+          <div class="section-title">
             准入单位名单
           </div>
-          <div class=""></div>
-          <editable-table ref="payWayTableRef" :row-key="'id'" :height="'300px'" v-model="tableList"
-            :columns="tableColumns" :pagination="false" :highlight-current-row="false" :show-summary="false"
-            :compactEmpty="true" :editable="true">
+
+          <vxe-editable-table ref="payWayTableRef" row-key="id" height="300px" v-model="tableList"
+            :columns="tableColumns" :pagination="false">
             <template #actionBar>
               <div class="actionBar-buttons">
                 <el-button type="primary" size="small" @click="chooseSupplier">
@@ -96,7 +26,7 @@
               </div>
             </template>
             <!-- 自定义考察报告列 -->
-            <template #inspectAnnexName="{ row, column, index, update }">
+            <template #inspectAnnexName="{ row }">
               <div class="inspect-cell">
                 <!-- 有附件显示链接 -->
                 <el-link v-if="row.inspectAnnexId" type="primary" :underline="'hover'" @click="handleViewAnnex(row)">
@@ -116,7 +46,7 @@
                 </el-button>
               </div>
             </template>
-          </editable-table>
+          </vxe-editable-table>
           <!-- 放在表格外面的上传组件（隐藏） -->
           <Teleport to="body">
             <div style="display: none" @click.stop @mousedown.stop>
@@ -140,11 +70,9 @@ import { ref, computed, onMounted, useTemplateRef, nextTick } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { useRouter, useRoute } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
-import EditableTable from "@/components/base/editable-table.vue";
-import { EditableColumn } from "@/components/base/editable-table.vue";
+import VxeEditableTable from "@/components/base/vxe-editable-table.vue";
+import type { EditableColumn } from "@/components/base/vxe-editable-table.vue";
 import { supplierApi } from "@/api/cost/supplier/supplier-ledger-api";
 import { dateUtil } from "@/utils/date-util";
 import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.vue";
@@ -154,6 +82,11 @@ import { supTypeApi } from "@/api/cost/master-data/supplier-category-api";
 import { buildTree } from "@/utils/tree";
 import { buildFileUrl } from "@/utils/file-path-util";
 import BillHeader from "@/components/business/bill-components/bill-header.vue";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import { useOaApproval } from "@/composables/use-oa-approval";
+import { useGoBack } from "@/composables/use-go-back";
+const { openApproval } = useOaApproval();
+const { goBack } = useGoBack();
 
 defineOptions({ name: "supplier-inspection-add" });
 
@@ -168,19 +101,24 @@ const userStore = useUserStore();
 const tagsStore = useTagsStore();
 
 // 使用 useTemplateRef 获取模板引用
-const projCascaderRef = useTemplateRef("projCascaderRef");
 const reportUploadRef = useTemplateRef("reportUploadRef");
+
+const billData = ref({
+  id: null,
+  bizItemCode: "",
+  bizNo: "",
+  bizTitle: "",
+  status: 0,
+}); // 单据数据
 
 const initFormData = () => ({
   id: undefined,
-  wfTitle: "", // 流程标题
-  wfNo: "", // 流程编号
-  wfAnnex: "", // 流程附件
+  bizTitle: "", // 流程标题
 
   segId: undefined, // 板块ID
   segName: "", // 板块名称
-  oaSegId: undefined, // OA板块ID
   segNo: "", // 板块编码
+  oaSegId: undefined, // OA板块ID
 
   mguId: undefined, // 分部ID
   mguName: "", // 分部名称
@@ -199,15 +137,14 @@ const initFormData = () => ({
   compName: "", // 公司名称
   oaCompId: undefined, // OA公司ID
 
-  submitter: "", // 提交人
-  submiterTime: "", // 提交时间
+  userName: "", // 提交人
+  createDate: "", // 提交时间
   bizNo: "", // 业务编号（唯一）
 });
 // 表单数据
 const formData = ref(initFormData());
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
-const projectOptions = ref([]);
 const tempFileList = ref([]);
 const currentUploadRow = ref(null);
 const supplierDialogVisible = ref(false);
@@ -215,92 +152,43 @@ const supplierTypeList = ref([]);
 
 // 表单校验规则
 const formRules: FormRules = {
-  wfTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
+  bizTitle: [{ required: true, message: "请输入标题", trigger: "change" }],
   segId: [{ required: true, message: "请选择业务板块", trigger: "change" }],
   projId: [{ required: true, message: "请选择项目", trigger: "change" }],
+  compId: [{ required: true, message: "请选择公司", trigger: "change" }],
 };
 
 const tableList = ref([]);
 const tableColumns = computed<EditableColumn[]>(() => [
   { type: "index", label: "序号", width: 60, editable: false },
+  { prop: "supName", label: "供应商名称", editable: false, width: 200 },
   {
-    prop: "supName",
-    label: "供应商名称",
-    editable: false,
-    width: 200,
-  },
-  {
-    prop: "supTypeId",
-    label: "主要服务类别",
-    editable: true,
-    editType: "cascader",
-    showOverflowTooltip: false,
-    width: 150,
-    optionLabelField: "supTypeName",
-    optionValueField: "id",
-    options: supplierTypeList.value || [],
-    showAllLevels: false,
-    disabled: true,
+    prop: "supTypeId", label: "主要服务类别", editable: true, editType: "cascader", width: 150,
+    optionLabelField: "supTypeName", optionValueField: "id", options: supplierTypeList.value || [],
     cascaderProps: {
-      children: "children", // 指定子节点字段名
-      label: "supTypeName", // 指定标签字段名
-      value: "id", // 指定值字段名
+      childrenField: "children", // 指定子节点字段名
+      labelField: "supTypeName", // 指定标签字段名
+      valueField: "id", // 指定值字段名
       emitPath: false, // 只返回叶子节点的值
-      showAllLevels: false, // 不显示所有层级
-      checkStrictly: false,
     },
+    disabled: true,
   },
+  { prop: "registeredAmount", label: "注册资金(万)", editable: false, width: 150 },
+  { prop: "legalPerson", label: "联系人", editable: false, width: 150 },
+  { prop: "legalPhone", label: "联系电话", editable: false, width: 150 },
   {
-    prop: "registeredAmount",
-    label: "注册资金(万)",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "legalPerson",
-    label: "联系人",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "legalPhone",
-    label: "联系电话",
-    editable: false,
-    width: 150,
-  },
-  {
-    prop: "isInspect",
-    label: "是否考察",
-    editable: true,
-    editType: "select",
-    showOverflowTooltip: false,
-    optionLabelField: "label",
-    optionValueField: "value",
-    width: 150,
+    prop: "isInspect", label: "是否考察", editable: true, editType: "select",
+    optionLabelField: "label", optionValueField: "value", width: 150, placeholder: "请选择",
     options: [
       { label: "是", value: true },
       { label: "否", value: false },
     ],
   },
   {
-    slot: "inspectAnnexName",
-    label: "考察报告",
-    // editable: false,
-    showOverflowTooltip: false,
+    slots: { default: "inspectAnnexName" }, label: "考察报告", editable: false, minWidth: 150,
   },
-  {
-    prop: "remark",
-    label: "备注",
-    editable: true,
-    editType: "input",
-    showOverflowTooltip: false,
-  },
-  {
-    label: "操作",
-    width: 150,
-    slot: "actions",
-    fixed: "right",
-  },
+  { prop: "remark", label: "备注", editable: true, editType: "input", minWidth: 150, placeholder: "请输入备注", },
+  { label: "操作", width: 150, slots: { default: "actions" }, editable: false, fixed: "right" },
 ]);
 
 const chooseSupplier = () => {
@@ -334,33 +222,9 @@ const handleSupplierSelect = async (data) => {
   }
 };
 
-// 获取项目列表
-const getProjectOptions = async () => {
-  try {
-    // const res = await projectAreaApi.getMguProjList();
-    const res = await projectAreaApi.getSegMguProjList(); // 板块-公司-项目树形结构数据
-    if (res.code === 200) {
-      projectOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取项目列表失败:", error);
-  }
-};
-
 // 选择项目
 const changeProject = async (value: number) => {
-  if (value) {
-    // 通过项目获取项目所属信息
-    const res = await projectAreaApi.getInfoByProjId({ id: value });
-    if (res.code === 200 && res.data) {
-      const { compName, compId, segId, segName, segNo } = res.data;
-      formData.value.compId = compId || "";
-      formData.value.compName = compName || "";
-      formData.value.segId = segId || "";
-      formData.value.segName = segName || "";
-      formData.value.segNo = segNo || "";
-    }
-  }
+  console.log("changeProject", value);
 };
 // 生成业务编号
 const generatebizNo = async () => {
@@ -402,26 +266,32 @@ const saveSuppliers = async () => {
   );
   await Promise.all(savePromises);
 };
-
+const buildParams = () => {
+  const params = {
+    bill: {
+      bizItemCode: "SUP_RK", // 供应商入库
+      bizTitle: formData.value.bizTitle, // 流程标题
+      bizNo: formData.value.bizNo, // 业务编号（唯一）
+      segId: formData.value.segId, // 板块ID
+      projId: formData.value.projId, // 项目ID
+      compId: formData.value.compId, // 公司ID
+      compName: formData.value.compName, // 公司名称
+      id: formData.value.id || undefined, // 这里初次保存时没有ID，保存成功后没有关闭页面需要把ID保存下来，后续保存只是更新
+    },
+    suppliers: tableList.value || [],
+  };
+  return params;
+}
 // 保存
 const handleSave = async () => {
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
     if (!validateSupplierData()) return;
     submitLoading.value = true;
     // 保存单据
-    const params = {
-      bill: {
-        bizItemCode: "SUP_RK", // 供应商入库
-        bizTitle: formData.value.wfTitle, // 流程标题
-        bizNo: formData.value.bizNo, // 业务编号（唯一）
-        segId: formData.value.segId, // 板块ID
-        projId: formData.value.projId, // 项目ID
-        id: formData.value.id || undefined, // 这里初次保存时没有ID，保存成功后没有关闭页面需要把ID保存下来，后续保存只是更新
-      },
-      suppliers: tableList.value || [],
-    };
+    const params = buildParams();
     const billRes = await supplierApi.saveSupBill(params);
     formData.value.id = billRes?.data; // 保存单据id
     // 批量保存供应商，需要把单据ID替换为保存成功后生成的新ID
@@ -435,6 +305,7 @@ const handleSave = async () => {
 // 提交表单
 const handleSubmit = async () => {
   console.log("提交表单", formData.value);
+  if (submitLoading.value) return;
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
@@ -451,33 +322,14 @@ const handleSubmit = async () => {
     await Promise.all(savePromises);
 
     // 保存并提交
-    const params = {
-      bill: {
-        bizItemCode: "SUP_RK", // 供应商入库
-        bizTitle: formData.value.wfTitle, // 流程标题
-        bizNo: formData.value.bizNo, // 业务编号（唯一）
-        segId: formData.value.segId, // 板块ID
-        projId: formData.value.projId, // 项目ID
-        id: formData.value.id || undefined,
-      },
-      suppliers: tableList.value || [],
-    };
+    const params = buildParams();
     const submitRes = await supplierApi.submitSupBill(params);
     if (submitRes.code === 200 && submitRes.data) {
       ElMessage.success("提交成功,审批已发起！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: submitRes.data,
-      });
+      await openApproval(submitRes.data, { delay: 800, rethrow: true });
       // 提交成功后关闭指定的tab页，回到列表页面
-      tagsStore.closeTagByPath("/supplier/inspection/add"); // 关闭供应商入库审批
-      router.go(-1); // 返回上一页
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
+      goBack();
     }
   } catch (error) {
   } finally {
@@ -564,7 +416,6 @@ const handleUploadSuccess = (file: any) => {
 // 初始化所有下拉选项
 const initOptions = async () => {
   await Promise.all([
-    getProjectOptions(),
     getSupplierTypeList(),
   ]);
 };
@@ -578,10 +429,10 @@ const getSupplierTypeList = async () => {
 const initData = async () => {
   await initOptions();
   formData.value = initFormData();
-  formData.value.submitter = userStore.userInfo?.empName;
+  formData.value.userName = userStore.userInfo?.empName;
   formData.value.deptName = userStore.userInfo?.deptName ?? "";
   formData.value.mguName = userStore.userInfo?.mguName ?? "";
-  formData.value.submiterTime = dateUtil().format("YYYY-MM-DD");
+  formData.value.createDate = dateUtil().format("YYYY-MM-DD");
 };
 
 onMounted(async () => {

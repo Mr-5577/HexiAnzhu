@@ -1,13 +1,7 @@
 <!-- 编辑招标计划 -->
 <template>
   <div class="tender-plan-edit-page">
-    <TenderPlanForm
-      mode="edit"
-      :billId="billId"
-      :tenderId="tenderId"
-      @success="handleSuccess"
-      @cancel="handleCancel"
-    />
+    <TenderPlanForm mode="edit" :billId="billId" :tenderId="tenderId" @success="handleSuccess" @cancel="handleCancel" />
   </div>
 </template>
 

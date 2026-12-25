@@ -18,10 +18,9 @@
         <el-form-item label="补充合同名称" prop="addName">
           <el-input v-model="queryParams.addName" placeholder="请输入名称" clearable style="width: 300px" />
         </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.conStatus" placeholder="请选择审批状态" style="width: 100px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+        <el-form-item label="审批状态" prop="conStatus">
+          <BaseEnumSelect v-model="queryParams.conStatus" :options="approvalStatusEnum" placeholder="请选择状态"
+            :width="'220px'" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
@@ -56,14 +55,14 @@
       </template>
       <template #actions="{ row }">
         <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link class="row-link" @click="handleDetail(row)">
           详情
         </el-button>
         <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           删除
         </el-button>
       </template>
@@ -74,24 +73,23 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { useRouter } from "vue-router";
 import { Refresh, Plus } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { supplementContractApi } from "@/api/cost/contract-manage/supplement-contract-api";
 import { SupplementContract } from "@/types/cost/contract-manage/supplement-contract-type";
-import { contractApprovalApi } from "@/api/cost/contract-manage/contract-approval-api";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { AddTypeEnum } from "@/constants/contract-manage/enums";
-import { useUserStore } from "@/stores/user-store";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { useDataPermission } from "@/composables/use-data-permission";
 
 defineOptions({ name: "supplement-contract" });
 
 const props = defineProps<{
   projId: number | null;
   conId: number | null;
-  conName: string | "";
 }>();
 
 const router = useRouter();
@@ -107,7 +105,7 @@ const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const refreshing = ref(false); // 驱动刷新按钮旋转动画
 const tableData = ref<SupplementContract[]>([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: 60 },
@@ -187,7 +185,6 @@ const handleAdd = () => {
     query: {
       projId: props.projId,
       conId: props.conId, // 合同台账ID（合同单据ID）
-      conName: props.conName,
     },
   });
 };
@@ -198,25 +195,21 @@ const handleEdit = (row: SupplementContract) => {
       addId: row.id, // 补充合同ID
       conId: props.conId, // 合同台账ID
       projId: props.projId,
-      conName: props.conName,
     },
   });
 };
 
-const handleDelete = (row: SupplementContract) => {
-  ElMessageBox.confirm(`确定删除"${row.addName}"数据吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await supplementContractApi.delSupplementContract(row.id);
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) { }
-    })
-    .catch(() => { });
+const handleDelete = async (row: SupplementContract) => {
+  await confirmAction({
+    message: `确定删除"${row.addName}"数据吗？`,
+    action: () => supplementContractApi.delSupplementContract(row.id),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 // 详情
 const handleDetail = (row: SupplementContract) => {
@@ -240,7 +233,7 @@ onMounted(() => {
   border-radius: 12px;
   width: 100%;
   height: 100%;
-  padding: 3px;
+  padding: 12px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

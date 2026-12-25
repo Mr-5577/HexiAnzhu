@@ -4,20 +4,10 @@
     <template v-if="groupId">
       <el-form :model="queryParams" ref="queryRef" :inline="true">
         <el-form-item label="字典名称" prop="dicLabel">
-          <el-input
-            v-model="queryParams.dicLabel"
-            placeholder="搜索字典名称"
-            clearable
-            style="width: 200px"
-          />
+          <el-input v-model="queryParams.dicLabel" placeholder="搜索字典名称" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item label="字典编码" prop="dicCode">
-          <el-input
-            v-model="queryParams.dicCode"
-            placeholder="搜索字典编码"
-            clearable
-            style="width: 200px"
-          />
+          <el-input v-model="queryParams.dicCode" placeholder="搜索字典编码" clearable style="width: 200px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="Search" @click="handleSearch">
@@ -27,15 +17,9 @@
           <el-button type="primary" @click="handleAdd"> 新增字典 </el-button>
         </el-form-item>
       </el-form>
-      <base-table
-        ref="tableRef"
-        :columns="tableColumns"
-        :tableData="tableData"
-        rowKey="id"
-        :border="true"
-        :tableLoading="tableLoading"
-        :pagination="false"
-      >
+
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+        :treeConfig="treeConfig" :loading="tableLoading" :readonly="true" :pagination="false">
         <!-- 是否启用列 -->
         <template #status="{ row }">
           <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
@@ -54,26 +38,21 @@
             删除
           </el-button>
         </template>
-      </base-table>
+      </vxe-editable-table>
     </template>
 
     <el-empty v-else description="请从左侧选择字典分组" />
 
     <!-- 新增/编辑 字典项弹窗 -->
-    <add-edit-item-dialog
-      v-model="itemDialogVisible"
-      :edit-data="currentRow"
-      :group-id="props.groupId"
-      :group-data="props.groupData"
-      :parent-id="parentId"
-      @success="handleItemSaveSuccess"
-    />
+    <add-edit-item-dialog v-model="itemDialogVisible" :edit-data="currentRow" :group-id="props.groupId"
+      :group-data="props.groupData" :parent-id="parentId" @success="handleItemSaveSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api.ts";
 import type {
   DictItem,
@@ -94,6 +73,13 @@ const emit = defineEmits<{
   delete: [id: number];
 }>();
 
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
+
 // 查询参数
 const queryParams = ref({
   dicLabel: "",
@@ -111,13 +97,13 @@ const parentId = ref<number>(0);
 // 表格列配置
 const tableColumns = [
   { type: "index", label: "序号", width: 60 },
-  { prop: "dicLabel", label: "字典名称", width: 200 },
+  { prop: "dicLabel", label: "字典名称", width: 200, align: "left", treeNode: true },
   { prop: "dicCode", label: "字典编码", width: 150 },
   { prop: "dicValue", label: "字典值", width: 150 },
   { prop: "dicDesc", label: "描述", minWidth: 200 },
   { prop: "sort", label: "排序", width: 80 },
-  { label: "是否启用", width: 100, slot: "status" },
-  { label: "操作", width: 200, slot: "actions", fixed: "right" },
+  { label: "是否启用", width: 100, slots: { default: "status" } },
+  { label: "操作", width: 200, slots: { default: "actions" }, fixed: "right" },
 ];
 
 // 获取字典项数据
@@ -182,22 +168,16 @@ const handleEdit = (row: DictItem) => {
 
 // 删除
 const handleDelete = async (row: DictItem) => {
-  ElMessageBox.confirm(`确定删除字典"${row.dicLabel}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await dictionaryApi.delDictD({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDictItemData();
-        emit("delete", row.id);
-      } else {
-        ElMessage.error(res.msg || "删除失败");
-      }
-    })
-    .catch(() => {});
+  await confirmAction({
+    message: `确定删除字典"${row.dicLabel}"吗？`,
+    action: () => dictionaryApi.delDictD({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getDictItemData();
+      emit("delete", row.id);
+    },
+  });
 };
 
 // 切换状态

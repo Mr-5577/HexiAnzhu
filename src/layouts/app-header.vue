@@ -87,7 +87,7 @@ const props = withDefaults(defineProps<Props>(), {
 const router = useRouter();
 const activeNav = ref<number>(0);
 const showAccountList = ref(false)
-const colors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c']
+const colors: any = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c']
 const accountList = ref([])
 
 const menuList = computed(() => {
@@ -182,10 +182,10 @@ const handleProfile = () => {
 // 重置全部带有缓存标识的仓库
 const resetAllStores = () => {
   // 重置 userStore
-  userStore.reset();
+  userStore.resetUserStore();
 
   // 重置 tagsStore
-  tagsStore.reset();
+  tagsStore.resetTagsStore();
 };
 const logout = () => {
   ElMessageBox.confirm("确定要退出当前系统吗？", "退出", {

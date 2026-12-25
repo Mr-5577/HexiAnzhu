@@ -40,8 +40,10 @@ export interface PaymentOverviewVO {
   itemName: string;
   /** 费用所属组织 */
   finaOrgName: string;
-  /** 报账科目 */
+  /** 费用科目（含分摊金额，形如「科目名(金额)」；仅后端返回，页面不展示） */
   finaSubName: string;
+  /** 费用科目（纯科目名，不含金额；页面与导出均取本字段） */
+  finaSubPlainName: string;
   /** 收款方 */
   accountName: string;
   /** 已付金额（累计） */
@@ -101,11 +103,15 @@ export interface PaymentOverviewQueryParam {
   /** 入账状态（true-已入账，false-未入账） */
   isLocked?: boolean;
   /** 支付状态（未支付/部分支付/全部支付） */
-  payStatus?: string;
+  payStatus?: string[];
   /** 支付统计月（yyyy-MM） */
   statMonth?: string;
   /** 费用类型ID */
   finaTypeId?: number;
+  /** 请款类型 */
+  reqType?: number,
   /** 是否导出（true 时触发导出接口） */
   isExport?: boolean;
+  /** 导出模式，full=默认  simple=简易导出 */
+  exportMode?: string;
 }

@@ -8,7 +8,7 @@
           type="primary"
           icon="DocumentAdd"
           :loading="submitLoading"
-          :disabled="isDetail || !!billData.status"
+          :disabled="isReadonly"
           @click="handleSave"
         >
           保存
@@ -19,7 +19,7 @@
           icon="Promotion"
           :loading="submitLoading"
           @click="handleSubmit"
-          :disabled="isDetail || !!billData.status"
+          :disabled="isReadonly"
         >
           提交
         </el-button>
@@ -28,7 +28,7 @@
           plain
           icon="Delete"
           @click="handleDelete"
-          :disabled="isDetail || isAdd || !!billData.status"
+          :disabled="isReadonly || isAdd"
         >
           删除
         </el-button>
@@ -37,7 +37,7 @@
           plain
           icon="Remove"
           @click="handleCancel"
-          :disabled="isDetail || isAdd || !!billData.status"
+          :disabled="isReadonly || isAdd"
         >
           作废
         </el-button>
@@ -68,7 +68,7 @@
                 <el-input
                   v-model="formData.bizTitle"
                   clearable
-                  :disabled="isDetail || !!billData.status"
+                  :disabled="isReadonly"
                   placeholder="标题"
                 />
               </el-form-item>
@@ -139,7 +139,7 @@
         <!-- 计划列表 -->
         <div class="item-card">
           <div class="section-title">招标明细</div>
-          <template v-if="isDetail">
+          <template v-if="isReadonly">
             <base-table
               :columns="detailColumns"
               :tableData="tableData"
@@ -188,12 +188,11 @@
               :multiple="false"
               :showIcon="true"
               :showTip="true"
-              :maxSize="20"
               :unrestricted="true"
               :accept="''"
               button-text="选择文件"
               size="default"
-              :disabled="isDetail || !!billData.status"
+              :disabled="isReadonly"
               @success="handleBiddingSuccess"
             ></base-upload>
           </el-form-item>
@@ -209,12 +208,11 @@
               :multiple="false"
               :showIcon="true"
               :showTip="true"
-              :maxSize="20"
               :unrestricted="true"
               :accept="''"
               button-text="选择文件"
               size="default"
-              :disabled="isDetail || !!billData.status"
+              :disabled="isReadonly"
               @success="handleAnnexSuccess"
             ></base-upload>
           </el-form-item>
@@ -228,15 +226,14 @@
 import { ref, computed, onMounted, useTemplateRef } from "vue";
 import {
   ElMessage,
-  ElMessageBox,
   type FormInstance,
   type FormRules,
 } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { v4 as uuidv4 } from "uuid";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user-store";
 import { useTagsStore } from "@/stores/tags-store";
-import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import BaseUpload from "@/components/base/base-upload.vue";
 import EditableTable from "@/components/base/editable-table.vue";
@@ -248,7 +245,9 @@ import BasicInfo from "../basic-info.vue";
 import { dateUtil } from "@/utils/date-util";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
 import { purchaseBillStatusEnum } from "@/constants/bidding/enums.ts";
-import { commonApi } from "@/api/cost/common-api.ts";
+import { useGoBack } from "@/composables/use-go-back";
+import { useOaApproval } from "@/composables/use-oa-approval";
+const { openApproval } = useOaApproval();
 
 defineOptions({ name: "bidding-demand-form" });
 
@@ -272,12 +271,18 @@ const emit = defineEmits<{
 const router = useRouter();
 const userStore = useUserStore();
 const tagsStore = useTagsStore();
+const { goBack } = useGoBack();
 
 const mode = ref<"add" | "edit" | "detail">(props.mode);
 
 const isDetail = computed(() => mode.value === "detail");
 const isEdit = computed(() => mode.value === "edit");
 const isAdd = computed(() => mode.value === "add");
+
+const isReadonly = computed(() => {
+  if (userStore.isSuperAdmin) return false;
+  return isDetail.value || !!billData.value.status
+});
 
 const initFormData = () => ({
   bizTitle: "",
@@ -560,6 +565,7 @@ const handleSave = async () => {
         tenderId: item.tenderId, // 事项ID
         tenderItemId: item.tenderItemId, // 事项明细ID
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName || "",
         itemRemark: item.itemRemark || "",
         bldIds: bldIds.join(","),
@@ -581,6 +587,7 @@ const handleSave = async () => {
       annexList: annexFileList.value, // 附件列表
       tenderAnnexList: biddingFileList.value, // 招标附件
     };
+    console.log("保存参数", params);
     const res = await biddingManageApi.saveBill(params);
     if (res.code === 200 && res.data) {
       billData.value.id = res.data || undefined; // 保存单据id
@@ -605,6 +612,7 @@ const handleSubmit = async () => {
         tenderId: item.tenderId, // 事项ID
         tenderItemId: item.tenderItemId, // 事项明细ID
         projId: item.projId,
+        compId: item.compId,
         tenderItemName: item.tenderItemName || "",
         itemRemark: item.itemRemark || "",
         bldIds: bldIds.join(","),
@@ -630,18 +638,9 @@ const handleSubmit = async () => {
     if (res.code === 200 && res.data) {
       ElMessage.success("提交成功,已发起审批！");
       // 生成OA审批页面重定向地址
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: res.data,
-      });
+      await openApproval(res.data, { delay: 800, rethrow: true });
       // 提交成功后，关闭当前页面，跳转到单据列表页面
       goBack();
-
-      if (redirectRes.code === 200 && redirectRes.data) {
-        // 打开OA审批页面
-        setTimeout(() => {
-          window.open(redirectRes.data, "_blank");
-        }, 800);
-      }
     }
   } catch (error) {
   } finally {
@@ -649,72 +648,47 @@ const handleSubmit = async () => {
   }
 };
 // 删除
-const handleDelete = () => {
-  ElMessageBox.confirm("确定要删除吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.delBill({
+const handleDelete = async () => {
+  await confirmAction({
+    message: "确定要删除吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.delBill({
         billId: billData.value.id,
         bizItemCode: "ZB_JH", // 招标计划
-      });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("删除失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("删除失败:", error),
   });
 };
 // 作废
-const handleCancel = () => {
-  ElMessageBox.confirm("确定要作废吗？", "提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(async () => {
-    try {
-      const res = await biddingManageApi.voidBill({
+const handleCancel = async () => {
+  await confirmAction({
+    message: "确定要作废吗？",
+    successMessage: "作废成功",
+    errorMessage: false,
+    action: () =>
+      biddingManageApi.voidBill({
         billId: billData.value.id,
-      });
-      if (res.code === 200) {
-        ElMessage.success("作废成功");
-        goBack();
-      }
-    } catch (error) {
-      console.error("作废失败:", error);
-    }
+      }),
+    onSuccess: () => {
+      goBack();
+    },
+    onException: (error) => console.error("作废失败:", error),
   });
 };
 // 查看流程
 const handleViewProcess = async () => {
-  if (flowListData.value && flowListData.value?.wfFlowId) {
-    try {
-      const redirectRes = await commonApi.generateRedirectUrl({
-        oaRequestId: flowListData.value.wfFlowId,
-      });
-      if (redirectRes.code === 200 && redirectRes.data) {
-        window.open(redirectRes.data, "_blank");
-      }
-    } catch (error) {
-      console.error("查看流程失败:", error);
-    }
-  } else {
+  if (!flowListData.value?.wfFlowId) {
     ElMessage.warning("暂无流程信息");
+    return;
   }
-};
-// 返回操作
-const goBack = () => {
-  if (isAdd.value) {
-    tagsStore.closeTagByPath("/bidding/tender-plan/add");
-  }
-  if (isEdit.value) {
-    tagsStore.closeTagByPath("/bidding/tender-plan/edit");
-  }
-  router.go(-1); // 返回上个页面
+  await openApproval(flowListData.value.wfFlowId, {
+    errorLabel: "查看流程失败",
+  });
 };
 // 获取事项详情数据
 const getDetailData = async (tenderId: number) => {
@@ -745,6 +719,7 @@ const initAddTableData = async () => {
       id: item.id,
       tenderItemId: item.id, // 事项明细ID
       projId: item.projId,
+      compId: item.compId,
       tenderId: item.tenderId, // 事项ID
       tenderItemName: item.tenderItemName,
       itemRemark: item.itemRemark,

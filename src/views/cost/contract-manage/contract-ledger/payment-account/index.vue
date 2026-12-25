@@ -1,14 +1,9 @@
-<!-- 收款账号 列表（样式优化版 · 合并真实逻辑） -->
+<!-- 收款账号 列表 -->
 <template>
   <div class="payment-account-wrapper">
     <div class="pa-card">
-      <base-table
-        :columns="tableColumns"
-        :tableData="tableData"
-        :loading="tableLoading"
-        :rowKey="'id'"
-        :pagination="false"
-      >
+      <base-table :columns="tableColumns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'"
+        :pagination="false">
         <!-- 列表外操作栏 -->
         <template #actionBar>
           <div class="pa-toolbar">
@@ -20,18 +15,14 @@
             </div>
             <div class="pa-toolbar__actions">
               <!-- 刷新按钮：点击图标旋转 + 悬浮微浮起 + 刷新中禁用 -->
-              <el-button
-                type="primary"
-                class="refresh-btn"
-                :class="{ 'is-refreshing': refreshing }"
-                :disabled="refreshing"
-                @click="handleRefresh"
-              >
-                <el-icon class="refresh-icon"><Refresh /></el-icon>
+              <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }"
+                :disabled="refreshing" @click="handleRefresh">
+                <el-icon class="refresh-icon">
+                  <Refresh />
+                </el-icon>
                 <span>{{ refreshing ? "刷新中" : "刷新列表" }}</span>
               </el-button>
-              <!-- 如需新增按钮，取消注释即可（handleAdd 已就绪） -->
-              <!-- <el-button class="add-btn" @click="handleAdd">＋ 新增</el-button> -->
+              <!-- <el-button class="add-btn" @click="handleAdd">＋新增</el-button> -->
             </div>
           </div>
         </template>
@@ -59,18 +50,14 @@
     </div>
 
     <!-- 新增/编辑 收款账户弹窗 -->
-    <add-edit-account-dialog
-      v-model="dialogVisible"
-      :conId="props.conId"
-      :editData="editData"
-      @success="handleRefresh"
-    />
+    <add-edit-account-dialog v-model="dialogVisible" :conId="props.conId" :editData="editData"
+      @success="handleRefresh" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import { Refresh } from "@element-plus/icons-vue";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { ContractBankAccount } from "@/types/cost/contract-manage/payment-account-type";
@@ -119,7 +106,7 @@ const getDataList = async () => {
   }
 };
 
-// 刷新（包一层 refreshing 状态驱动图标旋转，原 tableLoading 逻辑不动）
+// 刷新
 const handleRefresh = async () => {
   refreshing.value = true;
   try {
@@ -140,22 +127,15 @@ const handleEdit = async (row: ContractBankAccount) => {
   dialogVisible.value = true;
 };
 // 删除
-const handleDelete = (row: ContractBankAccount) => {
-  ElMessageBox.confirm(`确定删除"${row.bankName}"账户吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        const res = await paymentAccountApi.delSupBank({ id: row.id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => {});
+const handleDelete = async (row: ContractBankAccount) => {
+  await confirmAction({
+    message: `确定删除"${row.bankName}"账户吗？`,
+    action: () => paymentAccountApi.delSupBank({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getDataList(),
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 onMounted(() => {
@@ -178,11 +158,14 @@ onMounted(() => {
 .pa-card {
   width: 100%;
   height: 100%;
+  padding: 12px 12px;
+  box-sizing: border-box;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   overflow: hidden;
   transition: box-shadow 0.25s ease;
+
   &:hover {
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.09);
   }
@@ -198,17 +181,20 @@ onMounted(() => {
   border-bottom: 1px solid #f0f2f5;
   background: linear-gradient(180deg, #fafcff 0%, #ffffff 100%);
 }
+
 .pa-toolbar__title {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .pa-toolbar__name {
   position: relative;
   padding-left: 12px;
   font-size: 16px;
   font-weight: 600;
   color: #303133;
+
   &::before {
     content: "";
     position: absolute;
@@ -221,6 +207,7 @@ onMounted(() => {
     background: #409eff;
   }
 }
+
 .pa-toolbar__actions {
   display: flex;
   align-items: center;
@@ -237,23 +224,28 @@ onMounted(() => {
   .refresh-icon {
     transition: transform 0.3s ease;
   }
+
   &:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(64, 158, 255, 0.35);
   }
+
   &:active:not(:disabled) {
     transform: translateY(0);
     box-shadow: 0 2px 6px rgba(64, 158, 255, 0.3);
   }
+
   /* 刷新中：图标持续旋转 */
   &.is-refreshing .refresh-icon {
     animation: pa-spin 0.8s linear infinite;
   }
 }
+
 @keyframes pa-spin {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -262,6 +254,7 @@ onMounted(() => {
 /* 新增按钮（如启用） */
 .add-btn {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+
   &:hover {
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(64, 158, 255, 0.25);
@@ -272,6 +265,7 @@ onMounted(() => {
 .row-link {
   font-weight: 500;
   transition: opacity 0.15s ease;
+
   &:hover {
     opacity: 0.85;
   }

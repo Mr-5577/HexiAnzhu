@@ -1,0 +1,40 @@
+// ============================================================
+// 共享 SCSS mixin
+// 用法：组件 <style lang="scss"> 中通过 `@use "mixins" as *;`（已在
+// vite.config 的 scss.loadPaths 中注入搜索路径）即可直接 @include。
+//
+// 典型表单滚动区：
+//   .form-scroll-area {
+//     @include form-scroll-area;
+//     padding: 16px 24px 30px;   // 各页面可保留自己的内边距
+//   }
+// ============================================================
+
+// 表单滚动区：在 flex 纵向容器中占满剩余空间并内部滚动。
+// 关键点 min-height: 0 —— 允许被 flex 父级压缩，否则 flex 子项
+// 的最小尺寸等于内容高度，overflow-y:auto 永远不会触发（即“滚动
+// 到底部没有留白、元素紧贴底部”的根因）。
+@mixin form-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #c0c4cc;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #909399;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

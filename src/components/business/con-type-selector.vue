@@ -1,3 +1,10 @@
+<!--
+  合同分类选择器
+  职责：展示合同分类下拉。
+  - linkSeg=false（默认）：加载全部；
+  - linkSeg=true：只加载 segIds 指定板块下的分类，未传 segIds 则不加载。
+-->
+
 <script lang="ts">
 export default {
   name: 'ConTypeSelector',
@@ -6,8 +13,9 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from "vue";
-import { useMDStore } from "@/stores/md-store";
+import { ref, onMounted, computed, watch } from "vue";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import { buildTree } from "@/utils/tree";
 
 // Props定义
 interface Props {
@@ -27,6 +35,10 @@ interface Props {
   width?: string | number;
   /** 是否多选（默认单选） */
   multiple?: boolean;
+  /** 是否关联板块：false(默认)不关联、加载全部；true 时只加载 segIds 指定板块下的分类 */
+  linkSeg?: boolean;
+  /** 业务板块 id，支持单个或数组；仅 linkSeg=true 时生效 */
+  segIds?: string | number | (string | number)[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -38,6 +50,8 @@ const props = withDefaults(defineProps<Props>(), {
   showAllLevels: false,
   width: "180px",
   multiple: false,
+  linkSeg: false,
+  segIds: undefined,
 });
 
 // Emits定义
@@ -46,49 +60,64 @@ const emit = defineEmits<{
   (e: "change", value: string | number | (string | number)[]): void;
 }>();
 
-// 初始化store
-const mdStore = useMDStore();
 // 级联选项数据
 const options = ref<any[]>([]);
 // 加载状态
 const loading = ref(false);
+let reqSeq = 0;
 
 /**
  * 级联组件核心配置
- * 👇 这里设置显示的名称字段，必须和接口返回的字段名一致
  */
 const cascaderProps = computed(() => ({
-  expandTrigger: "hover" as const,
+  expandTrigger: "click" as const,
   emitPath: false,       // 只返回最后一级的值，不需要完整路径数组
   checkStrictly: false,  // 只能选最后一级，不允许选父节点
   value: "id",           // 值字段（提交用）
-  label: "conTypeName",  // ✅ 显示名称字段（就是你接口里的分类名称字段）
+  label: "conTypeName",  // 显示名称字段
   children: "children",  // 子节点字段
   multiple: props.multiple
 }));
 
-// 加载分类数据
+/** 板块入参归一化：单值/数组统一转成 number 数组 */
+const normalizeSegIds = (val: string | number | (string | number)[] | undefined): number[] => {
+  if (val === undefined || val === null || val === "") return [];
+  const arr = Array.isArray(val) ? val : [val];
+  return arr.map((v) => Number(v)).filter((v) => !Number.isNaN(v) && v !== 0);
+};
+
+/** 按当前配置加载分类：不关联加载全部；关联则按 segIds，未传板块则不加载 */
 const loadOptions = async () => {
-  // 已有数据则不重复请求
-  if (options.value.length > 0) return;
-  
+  const segIdList = props.linkSeg ? normalizeSegIds(props.segIds) : [];
+  // 关联但未传板块：不加载数据
+  if (props.linkSeg && segIdList.length === 0) {
+    options.value = [];
+    return;
+  }
+  const seq = ++reqSeq;
   loading.value = true;
   try {
-    // 直接调用公共函数，接口已返回树形结构数据，无需二次处理
-    const data = await mdStore.getConTypeTree();
-    options.value = data || [];
+    const res = await conTypeApi.getConTypeList({ segIdList: segIdList });
+    if (seq !== reqSeq) return; // 丢弃过期请求
+    if (res.code === 200) {
+      options.value = buildTree(res.data || []);
+    }
   } catch (error) {
+    if (seq !== reqSeq) return;
     console.error("加载合同分类失败:", error);
     options.value = [];
   } finally {
-    loading.value = false;
+    if (seq === reqSeq) loading.value = false;
   }
 };
 
-// 组件挂载时自动加载数据
-onMounted(() => {
-  loadOptions();
-});
+/** 关联状态或板块变化：按新条件重新加载分类 */
+watch(
+  () => [props.linkSeg, JSON.stringify(normalizeSegIds(props.segIds))].join("|"),
+  () => loadOptions(),
+);
+
+onMounted(loadOptions);
 
 // 宽度样式计算
 const wrapperStyle = computed(() => ({
@@ -103,20 +132,10 @@ const handleUpdate = (value: string | number | (string | number)[]) => {
 </script>
 
 <template>
-  <el-cascader
-    :model-value="modelValue"
-    :options="options"
-    :props="cascaderProps"
-    :placeholder="placeholder"
-    :disabled="disabled"
-    :clearable="clearable"
-    :filterable="filterable"
-    :show-all-levels="showAllLevels"
-    :collapse-tags="multiple"
-    :style="wrapperStyle"
-    popper-class="con-type-selector-popper"
-    @update:model-value="handleUpdate"
-  >
+  <el-cascader :model-value="modelValue" :options="options" :props="cascaderProps" :placeholder="placeholder"
+    :disabled="disabled" :clearable="clearable" :filterable="filterable" :show-all-levels="showAllLevels"
+    :collapse-tags="multiple" :style="wrapperStyle" popper-class="con-type-selector-popper"
+    @update:model-value="handleUpdate">
     <!-- 空状态插槽 -->
     <template #empty>
       <span v-if="loading" style="color: #909399;">加载中...</span>

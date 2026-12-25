@@ -21,7 +21,7 @@ const conId = Number(route.query.conId); // 合同ID
 <style scoped lang="scss">
 .special-matter-add-page {
   width: 100%;
-  height: 100%;
+  height: 100%; display: flex; flex-direction: column; min-height: 0;
   background-color: #fff;
 }
 </style>

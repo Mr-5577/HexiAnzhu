@@ -1,43 +1,23 @@
+<!-- 重置密码 -->
 <template>
   <el-form ref="pwdFormRef" :model="formData" :rules="rules" label-width="80px">
     <el-form-item label="旧密码" prop="oldPassword">
-      <el-input
-        v-model="formData.oldPassword"
-        placeholder="请输入旧密码"
-        type="password"
-        show-password
-        @keyup.enter="handleSubmit"
-      />
+      <el-input v-model="formData.oldPassword" placeholder="请输入旧密码" type="password" show-password
+        @keyup.enter="handleSubmit" />
     </el-form-item>
 
     <el-form-item label="新密码" prop="password">
-      <el-input
-        v-model="formData.password"
-        placeholder="请输入新密码"
-        type="password"
-        show-password
-        @keyup.enter="handleSubmit"
-      />
+      <el-input v-model="formData.password" placeholder="请输入新密码" type="password" show-password
+        @keyup.enter="handleSubmit" />
     </el-form-item>
 
     <el-form-item label="确认密码" prop="confirmPassword">
-      <el-input
-        v-model="formData.confirmPassword"
-        placeholder="请确认新密码"
-        type="password"
-        show-password
-        @keyup.enter="handleSubmit"
-      />
+      <el-input v-model="formData.confirmPassword" placeholder="请确认新密码" type="password" show-password
+        @keyup.enter="handleSubmit" />
     </el-form-item>
 
     <el-form-item>
-      <el-button
-        class="save-btn"
-        type="primary"
-        size="default"
-        :loading="saveLoading"
-        @click="handleSubmit"
-      >
+      <el-button class="save-btn" type="primary" size="default" :loading="saveLoading" @click="handleSubmit">
         保 存
       </el-button>
     </el-form-item>
@@ -135,12 +115,38 @@ const handleSubmit = async () => {
 <style lang="scss" scoped>
 .el-form {
   max-width: 500px;
+  // 与 tab 内容保持少量内边距，视觉更舒展
+  padding: 4px 4px 0;
+
+  // 表单项间距略增大，避免输入框过于拥挤
+  :deep(.el-form-item) {
+    margin-bottom: 22px;
+  }
+
+  // 输入框圆角统一，与卡片风格保持一致
+  :deep(.el-input__wrapper) {
+    border-radius: 6px;
+  }
 
   .el-button {
     margin-right: 10px;
   }
+
   .save-btn {
     margin-top: 22px;
+    // 左右加宽按钮，让主操作更醒目
+    padding-left: 30px;
+    padding-right: 30px;
+    border-radius: 6px;
+    letter-spacing: 2px;
+  }
+}
+
+// 小屏适配：表单占满可用宽度，并去掉左右内边距
+@media (max-width: 767px) {
+  .el-form {
+    max-width: 100%;
+    padding: 4px 0 0;
   }
 }
 </style>

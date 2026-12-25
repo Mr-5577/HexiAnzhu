@@ -15,6 +15,7 @@ export const BOOL_OPTIONS = [
     { id: "card-add", icon: "📄", label: "补充合同信息" },
     { id: "card-sign", icon: "📑", label: "签约信息" },
     { id: "card-price", icon: "💰", label: "价款及税率" },
+    { id: "card-stamptax", icon: "🏷️", label: "印花税信息" },
     { id: "card-process", icon: "📊", label: "事项明细" },
     { id: "card-annex", icon: "📎", label: "合同附件" },
   ];

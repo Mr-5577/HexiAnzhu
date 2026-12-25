@@ -2,12 +2,11 @@
 <template>
   <div class="contract-basic-form">
     <!-- ============ 顶部操作栏 ============ -->
-    <BillHeader :title="'合同审批'" :contract-no="formData.conSysNo || ''" :submitter="formData.userName || ''"
-      :submit-time="formData.createDate || ''" :status="billData.status" :show-status="true"
-      :button-loading="submitLoading" :save-disabled="isReadonly" :submit-disabled="isReadonly"
-      :delete-disabled="isDetailMode || isAddMode || !!billData.status"
-      :void-disabled="isDetailMode || isAddMode || !!billData.status" :view-disabled="isAddMode" @save="handleSave"
-      @submit="handleSubmit" @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" />
+    <BillHeader :title="'合同审批'" :contract-no="formData.conSysNo" :submitter="formData.userName"
+      :submit-time="formData.createDate" :status="billData.status" :button-loading="submitLoading"
+      :save-disabled="isReadonly" :submit-disabled="isReadonly" :delete-disabled="isReadonly || isAddMode"
+      :void-disabled="isReadonly || isAddMode" :view-disabled="isAddMode" @save="handleSave" @submit="handleSubmit"
+      @delete="handleDelete" @void="handleCancel" @viewFlow="handleViewProcess" @archiving="handleArchiving" />
 
     <!-- ============ 表单滚动区 ============ -->
     <div class="form-scroll-area">
@@ -15,7 +14,7 @@
         :rules="formRules" label-position="left" label-width="120px" class="adapt-form">
         <!-- ====== 卡片1：单据信息 ====== -->
         <BillInfo v-model="formData" :status="billData?.status || 0" :disabled="isReadonly"
-          :project-options="projectOptions" @project-change="changeProject" />
+          @project-change="changeProject" @compChange="handleCompChange" />
 
         <!-- ====== 卡片2：基本信息 ====== -->
         <FormCard id="card-basic" icon="📄" title="基本信息" :disabled="isReadonly"
@@ -23,7 +22,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="合同类型" prop="conProperty" required>
-                <EnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型" />
+                <BaseEnumSelect v-model="formData.conProperty" :options="ConPropertyEnum" placeholder="请选择合同类型"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
@@ -42,8 +42,8 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item prop="conTypeId" label="合同分类" required>
-                <ConTypeSelector v-model="formData.conTypeId" :show-all-levels="false" placeholder="请选择合同分类"
-                  style="width: 100%" :width="'100%'" :disabled="isReadonly" clearable filterable />
+                <BaseEnumCascader v-model="formData.conTypeId" :options="conTypeOptions" value-key="id"
+                  label-key="conTypeName" placeholder="请选择合同分类" :width="220" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -74,7 +74,7 @@
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="管理类型" prop="manageType" required>
-                <EnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
+                <BaseEnumSelect v-model="formData.manageType" :options="ManageTypeEnum" placeholder="请选择管理类型"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -96,13 +96,13 @@
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="计价方式" prop="priceType" required>
-                <EnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
+                <BaseEnumSelect v-model="formData.priceType" :options="PriceTypeEnum" placeholder="请选择计价方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col v-if="isJianAn" :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="产值确认方式" prop="payMethod" required>
-                <EnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                <BaseEnumSelect v-model="formData.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
                   :disabled="isReadonly" />
               </el-form-item>
             </el-col>
@@ -110,14 +110,9 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="12" :xl="12">
               <el-form-item label="甲方签约公司" prop="companyId" required>
-                <el-cascader v-model="formData.companyId" :options="companyOptions" :show-all-levels="false" :props="{
-                  expandTrigger: 'hover',
-                  emitPath: false,
-                  checkStrictly: false,
-                  value: 'id',
-                  label: 'compName',
-                  children: 'children',
-                }" placeholder="请选择签约公司" style="width: 100%" clearable @change="changeCompany" />
+                <BaseEnumSelect v-model="formData.companyId" :options="companyOptions" :valueKey="'id'"
+                  :labelKey="'compName'" placeholder="请选择签约公司" :disabled="isReadonly" :width="'100%'"
+                  @change="changeCompany" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -135,16 +130,9 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="甲方经办人" prop="agentId" required>
-                <el-cascader ref="projCascaderRef" v-model="formData.agentId" :options="empTreeOptions"
-                  :show-all-levels="false" :props="{
-                    expandTrigger: 'click',
-                    emitPath: false,
-                    checkStrictly: false,
-                    value: 'orgId',
-                    label: 'orgName',
-                    children: 'children',
-                    leaf: (data) => data.dataType === 0,
-                  }" placeholder="请选择经办人" style="width: 100%" clearable filterable />
+                <BaseEnumCascader v-model="formData.agentId" :options="empTreeOptions" value-key="orgId"
+                  label-key="orgName" :leaf="(data: any) => data.dataType === 0" placeholder="请选择经办人"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
@@ -168,26 +156,35 @@
           </el-row>
           <el-row :gutter="24">
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
-              <el-form-item label="应缴履约保证金" prop="pbAmount" required class="is-money">
-                <el-input-number v-model="formData.pbAmount" :min="0" :precision="2" :controls="false"
+              <el-form-item label="应缴履约保证金" prop="perfBondAmt" required class="is-money">
+                <el-input-number v-model="formData.perfBondAmt" :min="0" :precision="2" :controls="false"
                   placeholder="应缴履约保证金额" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否需办理结算" prop="needSettle">
-                <EnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
-                  placeholder="请选择是否需办理结算" />
+                <BaseEnumSelect v-model="formData.needSettle" :options="BOOL_OPTIONS" :clearable="false"
+                  placeholder="请选择是否需办理结算" :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="是否用印" prop="needSeal" required>
-                <EnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择" />
+                <BaseEnumSelect v-model="formData.needSeal" :options="BOOL_OPTIONS" :clearable="false" placeholder="请选择"
+                  :disabled="isReadonly" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12" :md="12" :lg="6" :xl="6">
               <el-form-item label="印章类型" prop="sealTypes">
-                <EnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
+                <BaseEnumSelect v-model="formData.sealTypes" :options="SealTypesEnum" multiple
                   :disabled="!formData.needSeal || isReadonly" placeholder="请选择印章类型" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="24">
+            <el-col :span="24">
+              <el-form-item label="支付条件" prop="payCondition" required>
+                <el-input v-model="formData.payCondition" type="textarea" :rows="3" maxlength="8000" show-word-limit
+                  placeholder="请输入支付条件" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -214,6 +211,9 @@
             </template>
           </DetailTableCard>
         </FormCard>
+
+        <!-- ====== 卡片：印花税信息 ====== -->
+        <StampTaxCard :data="stampListData" v-model:collapsed="collapsedCards.stamptax" />
 
         <!-- ====== 卡片5：供方信息 ====== -->
         <FormCard id="card-supplier" icon="🏢" title="供方信息" :disabled="isReadonly"
@@ -280,31 +280,33 @@
           </DetailTableCard>
         </FormCard>
 
-
+        <!-- 成本分摊：合同分类允许成本分摊(isNeedCost) 且 非新增 时显示 -->
+        <CostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
+          :visible="isShowCostAlloc" :allocation-status="cstMData.allocStatus"
+          :warning-status="cstMData.allocWarn" :bizType="'CON_MAIN'" :bizBillId="billData.id"
+          @selectData="getSelectCostAlloc" />
 
         <!-- ====== 卡片7：合同附件 ====== -->
         <FormCard id="card-annex" icon="📎" title="合同附件" :disabled="isReadonly"
           v-model:collapsed="collapsedCards.annex">
           <el-form-item label="合同正文" required>
             <base-upload v-model:file-list="annexContractFileList" :limit="1" :multiple="false" :showIcon="true"
-              :showTip="true" :maxSize="20"  :accept="'.docx'"  button-text="选择文件" size="default" :disabled="isReadonly"
+              :showTip="true" :accept="'.docx'" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadConSuccess" />
           </el-form-item>
           <el-form-item label="其他附件">
             <base-upload v-model:file-list="annexFileList" :limit="9" :multiple="false" :showIcon="true" :showTip="true"
-              :maxSize="20" :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
+              :unrestricted="true" :accept="''" button-text="选择文件" size="default" :disabled="isReadonly"
               @success="handleUploadOtherSuccess" />
           </el-form-item>
         </FormCard>
       </el-form>
-      <!-- 成本分摊  :visible="!isAddMode && isJianAn" -->
-      <ConCostAllocCard v-if="menuStore.hasExactPermission(PERMISSIONS.COST_ALLOC_CON_MAIN)" style="margin-top: 15px;"
-        :visible="!isAddMode && isJianAn" :allocation-status="cstMData.allocStatus" :warning-status="cstMData.allocWarn"
-        :bizType="'CON_MAIN'" :bizBillId="billData.id" @selectData="getSelectCostAlloc" />
     </div>
 
     <!-- ============ 悬浮定位栏 ============ -->
     <FloatNav :items="navCards" />
+
+
     <!-- 选择合同弹窗 -->
     <choose-contract-dialog ref="contractDialogRef" v-model="mainConDialogVisible" @select="handleMainConSelect" />
 
@@ -329,10 +331,11 @@ import {
 import BaseUpload from "@/components/base/base-upload.vue";
 import FormCard from "@/components/base/base-form-card.vue";
 import PickInput from "@/components/base/base-pick-input.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import DetailTableCard from "@/components/base/detail-table-card.vue";
 import FloatNav from "@/components/base/base-float-nav.vue";
 import SummaryBar from "@/components/business/summary-bar.vue";
+import StampTaxCard from "@/components/business/stamp-tax-card.vue";
 import ChooseContractDialog from "@/components/business/choose-contract-dialog.vue";
 import ChooseSupplierDialog from "@/components/business/choose-supplier-dialog.vue";
 import ChooseAwardItemDialog from "@/components/business/choose-bid-award-item-dialog.vue";
@@ -345,15 +348,18 @@ import {
   SealTypesEnum,
 } from "@/constants/contract-manage/enums";
 import { BOOL_OPTIONS } from "./contract-form-config";
-import ConCostAllocCard from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-card.vue";
+import CostAllocCard from "@/views/cost/cost-allocation/cost-alloc-card.vue";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
+import BillInfo from "@/components/business/bill-components/bill-info.vue";
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
 
 defineOptions({ name: "contract-ledger-form" });
 
 const props = withDefaults(defineProps<ContractFormProps>(), {
   mode: "add",
   conId: undefined,
+  projId: undefined,
 });
 
 const menuStore = useMenuStore();
@@ -372,6 +378,7 @@ const {
   handleDelete,
   handleCancel,
   handleViewProcess,
+  handleArchiving,
   resetForm,
   initData,
   // 价款
@@ -390,9 +397,9 @@ const {
   empTreeOptions,
   buildingOptions,
   conTypeOptions,
-  projectOptions,
   // 联动
   changeProject,
+  handleCompChange,
   handleBuildingChange,
   changeCompany,
   changeConEffectDate,
@@ -420,9 +427,12 @@ const {
   // 附件
   annexContractFileList,
   annexFileList,
+  // 印花税列表
+  stampListData,
   handleUploadOtherSuccess,
   handleUploadConSuccess,
   isJianAn,
+  isShowCostAlloc,
   getSelectCostAlloc,
 } = useContractForm(props, emit);
 
@@ -443,8 +453,12 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+@use "mixins" as *;
+
 .contract-basic-form {
   height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -455,15 +469,12 @@ defineExpose({
 
 /* ============ 表单滚动区 ============ */
 .form-scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 24px 30px;
-  box-sizing: border-box;
+  @include form-scroll-area;
+  padding: 16px 15px;
 }
 
 .adapt-form {
-  width: 100%;
-  margin: 0 auto;
+  flex: 1;
 
   :deep(.el-form-item) {
     margin-bottom: 16px;

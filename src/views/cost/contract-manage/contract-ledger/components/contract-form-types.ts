@@ -15,6 +15,7 @@ export interface ContractFormData {
   segNo: string;
   deptName: string;
   mguName: string;
+  compId?: any;
   compName: string;
   projId: number | null;
   projName?: string;
@@ -47,10 +48,9 @@ export interface ContractFormData {
   settleAmt: number | null;
   flowId: number | null;
   agentId: number | null;
-  proProf: number | null;
   bldIds: number[];
   bldNames: string;
-  pbAmount: number | null;
+  perfBondAmt: number | null;
   manageType: number | null;
   payMethod: number | null;
 
@@ -65,6 +65,8 @@ export interface ContractFormData {
   bankName: string;
   accountName: string;
   bankAccount: string;
+  /** 支付条件（存于 conMainExt 扩展表） */
+  payCondition: string;
   remark: string;
 }
 
@@ -72,6 +74,7 @@ export interface ContractFormData {
 export interface ContractFormProps<T = any> {
   mode?: FormMode;
   conId?: number;
+  projId?: number;
   empTreeData?: T[];
   conTypeOptions?: T[];
 }

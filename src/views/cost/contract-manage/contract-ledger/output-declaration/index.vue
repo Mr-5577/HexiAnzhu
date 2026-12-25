@@ -1,7 +1,6 @@
 <!-- 产值申报 列表 -->
 <template>
   <div class="output-application-wrapper">
-    <!-- <div class="pa-card">  -->
     <!-- 顶部工具栏：标题 + 数量 + 刷新 -->
     <div class="pa-toolbar">
       <div class="pa-toolbar__title">
@@ -14,19 +13,32 @@
 
     <!-- 筛选区域 -->
     <div class="pa-filter">
-      <el-form :model="queryParams" ref="queryRef" :inline="true">
-        <el-form-item label="请款说明" prop="bizTitle">
-          <el-input v-model="queryParams.bizTitle" placeholder="请输入名称" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="单据号" prop="bizNo">
-          <el-input v-model="queryParams.bizNo" placeholder="请输入单据号" clearable style="width: 200px" />
-        </el-form-item>
-        <el-form-item label="审批状态" prop="status">
-          <el-select v-model="queryParams.status" placeholder="请选择审批状态" style="width: 150px" clearable>
-            <el-option v-for="item in approvalStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
+      <BaseSearchCard>
+        <template #form>
+          <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px">
+            <el-form-item label="审批状态" prop="status">
+              <BaseEnumSelect v-model="queryParams.status" :options="approvalStatusEnum" clearable placeholder="请选择审批状态"
+                :width="'220px'" />
+            </el-form-item>
+
+            <el-form-item label="创建日期" prop="createDate">
+              <el-date-picker v-model="queryParams.createDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+
+            <el-form-item label="合同分类" prop="conTypeIdList">
+              <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                :multiple="true" clearable filterable />
+            </el-form-item>
+
+            <el-form-item label="产值期间" prop="prodValDate">
+              <el-date-picker v-model="queryParams.prodValDate" type="daterange" range-separator="至"
+                value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 220px" />
+            </el-form-item>
+          </el-form>
+        </template>
+        <template #actions>
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入产值单号、标题、合同编号、合同名称、供应商名称、创建人" width="636px" />
           <el-button type="primary" class="refresh-btn" :class="{ 'is-refreshing': refreshing }" :disabled="refreshing"
             @click="handleRefresh">
             <el-icon class="refresh-icon">
@@ -41,58 +53,52 @@
             </el-icon>
             <span>新增</span>
           </el-button>
-        </el-form-item>
-      </el-form>
+        </template>
+      </BaseSearchCard>
     </div>
 
-    <base-table :columns="tableColumns" :tableData="paginatedData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
-      <template #status="{ row }">
-        <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
-          {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
-        </el-tag>
-      </template>
-
-      <!-- <template #payTypeId="{ row }">
-          <el-tag
-            size="small"
-            :type="getOptionsTypeById(paymentTypeOptions, row?.payTypeId || 0)"
-          >
-            {{ getOptionsLabelById(paymentTypeOptions, row?.payTypeId || 0) }}
+    <div class="table-container">
+      <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+        :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+        :current-page="currentPage" @pagination-change="handlePaginationChange">
+        <template #status="{ row }">
+          <el-tag size="small" :type="getEnumType(approvalStatusEnum, row?.status || 0)">
+            {{ getEnumLabel(approvalStatusEnum, row?.status || 0) }}
           </el-tag>
-        </template> -->
-
-      <template #actions="{ row }">
-        <el-button type="primary" link class="row-link" @click="handleEdit(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-          编辑
-        </el-button>
-        <el-button type="primary" link class="row-link" @click="handleDetail(row)">
-          详情
-        </el-button>
-        <!-- <el-button type="primary" link class="row-link" @click="handleApprove(row)">
-            审批
-          </el-button> -->
-        <el-button type="danger" link class="row-link" @click="handleDelete(row)"
-          :disabled="row.status !== 0 || row.createId !== userStore.userInfo.mdUserId">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+        </template>
+        <template #action="{ row }">
+          <el-button type="primary" link class="row-link" @click="handleEdit(row)"
+            :disabled="!canOperate(row, { allowStatus: [0] })">
+            编辑
+          </el-button>
+          <el-button type="primary" link class="row-link" @click="handleDetail(row)">
+            详情
+          </el-button>
+          <el-button type="danger" link class="row-link" @click="handleDelete(row)"
+            :disabled="!canOperate(row, { allowStatus: [0] })">
+            删除
+          </el-button>
+        </template>
+      </vxe-editable-table>
+    </div>
   </div>
-  <!-- </div>  -->
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import { outputDeclarationApi } from "@/api/cost/contract-manage/output-declaration-api";
 import { useRouter } from "vue-router";
 import { approvalStatusEnum } from "@/constants/bidding/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import { formatThousandWithPlaces } from "@/utils/big-number";
+import BaseSearchCard from "@/components/base/base-search-card.vue";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import BaseInput from "@/components/base/base-input.vue";
 
 defineOptions({ name: "output-declaration" });
 
@@ -108,66 +114,77 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
 
 const queryParams = ref({
   conId: props.conId,
-  bizTitle: "",
-  bizNo: "",
-  status: null,
+  status: undefined,
+  createDate: [],
+  conTypeIdList: [],
+  prodValDate: [],
+  keyWord: undefined,
 });
 
 const handleReset = () => {
-  queryParams.value.bizTitle = "";
-  queryParams.value.bizNo = "";
-  queryParams.value.status = null;
+  queryParams.value.status = undefined;
+  queryParams.value.createDate = [];
+  queryParams.value.conTypeIdList = [];
+  queryParams.value.prodValDate = [];
+  queryParams.value.keyWord = undefined;
   resetPagination();
   getDataList();
 };
 
 const tableColumns: TableColumnItem[] = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "bizNo", label: "单据号", width: 200 },
-  { prop: "bizTitle", label: "产值申报说明", width: 250 },
-  { prop: "prodValPeriod", label: "产值月份", width: 100 },
-  { prop: "sumProdVal", label: "期初产值", width: 140, formatter: (row) => formatThousandWithPlaces(row.sumProdVal || 0) },
-  { prop: "sumPayAmt", label: "期初应付", width: 140, formatter: (row) => formatThousandWithPlaces(row.sumPayAmt || 0) },
-  { prop: "applyProdVal", label: "本次申报产值", width: 140, formatter: (row) => formatThousandWithPlaces(row.applyProdVal || 0) },
-  { prop: "applyPayAmt", label: "本次申报应付", width: 140, formatter: (row) => formatThousandWithPlaces(row.applyPayAmt || 0) },
-  { prop: "costProdVal", label: "成本复核产值", width: 140, formatter: (row) => formatThousandWithPlaces(row.costProdVal || 0) },
-  { prop: "costPayAmt", label: "成本复核应付", width: 140, formatter: (row) => formatThousandWithPlaces(row.costPayAmt || 0) },
-  { prop: "totalProdVal", label: "期末总产值", width: 140, formatter: (row) => formatThousandWithPlaces(row.totalProdVal || 0) },
-  { prop: "totalPayVal", label: "期末总应付", width: 140, formatter: (row) => formatThousandWithPlaces(row.totalPayVal || 0) },
-  { slot: "status", label: "审批状态", minWidth: 90 },
-  { prop: "applyDesc", label: "申报说明", width: 250 },
-  { prop: "createName", label: "创建人", minWidth: 90 },
-  { prop: "createDate", label: "创建时间", minWidth: 150 },
-  {
-    label: "操作",
-    width: 150,
-    slot: "actions",
-    fixed: "right",
-  },
+  { type: "index", label: "序号", width: 60, fixed: "left" },
+  { prop: "segName", label: "业务板块", width: 90, fixed: "left" },
+  { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
+  { prop: "bizTitle", label: "标题", minWidth: 150, fixed: "left" },
+  { prop: "bizNo", label: "产值单号", minWidth: 200, fixed: "left" },
+  { prop: "conSysNo", label: "合同编号", width: 200, fixed: "left" },
+  { prop: "conName", label: "合同名称", width: 180 },
+  { prop: "supName", label: "供应商名称", width: 180 },
+  { prop: "conTypeName", label: "合同分类", width: 150 },
+  { prop: "companyName", label: "甲方签约公司", width: 200 },
+  { prop: "applyProdVal", label: "申报产值(元)", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "applyPayAmt", label: "申报应付(元)", width: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "costProdVal", label: "成本确认产值(元)", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "costPayAmt", label: "成本确认应付(元)", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "prodValPeriod", label: "产值期间", width: 100 },
+  // { prop: "sumProdVal", label: "期初产值", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "sumPayAmt", label: "期初应付", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "applyProdVal", label: "本次申报产值", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "applyPayAmt", label: "本次申报应付", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "costProdVal", label: "成本复核产值", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "costPayAmt", label: "成本复核应付", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "totalProdVal", label: "期末总产值", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "totalPayVal", label: "期末总应付", width: 140, formatter: (val) => formatThousandWithPlaces(val) },
+  // { prop: "applyDesc", label: "申报说明", width: 250 },
+  { prop: "status", label: "审批状态", width: 90, slots: { default: "status" } },
+  { prop: "createName", label: "创建人", width: 90 },
+  { prop: "createDate", label: "创建时间", width: 150 },
+  { prop: "action", label: "操作", width: 140, fixed: "right", slots: { default: "action" } },
 ];
-
-// 手动分页
-const paginatedData = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return tableData.value.slice(start, end)
-});
 // 获取列表数据
 const getDataList = async () => {
   if (!props.conId) return;
   try {
     tableLoading.value = true;
-    const res = await outputDeclarationApi.getProdValList({
-      ...queryParams.value,
+    const { prodValDate, createDate, ...rest } = queryParams.value;
+    const params = {
+      ...rest,
       conId: props.conId,
-    });
-    if (res.code === 200) {
-      tableData.value = res.data || [];
-      total.value = res.data?.length || 0;
+      createDateStart: createDate && createDate.length ? createDate[0] : undefined,
+      createDateEnd: createDate && createDate.length ? createDate[1] : undefined,
+      prodValPeriodStart: prodValDate && prodValDate.length ? prodValDate[0] : undefined,
+      prodValPeriodEnd: prodValDate && prodValDate.length ? prodValDate[1] : undefined,
+      pageNum: currentPage.value,
+      pageSize: pageSize.value,
+    };
+    const res = await outputDeclarationApi.getProdValList(params);
+    if (res.code === 200 && res.data) {
+      tableData.value = res.data?.records || [];
+      total.value = res.data?.total || 0;
     }
   } catch (error) {
     console.error("获取列表失败:", error);
@@ -178,6 +195,7 @@ const getDataList = async () => {
 const handlePaginationChange = (params: any) => {
   currentPage.value = params.currentPage;
   pageSize.value = params.pageSize;
+  getDataList();
 };
 // 刷新（包一层 refreshing 状态驱动图标旋转，原 tableLoading 逻辑不动）
 const handleRefresh = async () => {
@@ -228,20 +246,18 @@ const handleDetail = (row: any) => {
 };
 
 // 删除
-const handleDelete = ({ id }) => {
-  ElMessageBox.confirm("确定删除该数据吗？", "提示", { type: "warning" })
-    .then(async () => {
-      try {
-        const res = await outputDeclarationApi.delProdVal({ id: id });
-        if (res.code === 200) {
-          ElMessage.success("删除成功");
-          getDataList();
-        }
-      } catch (error) {
-        console.error("删除失败:", error);
-      }
-    })
-    .catch(() => { });
+const handleDelete = async ({ id }) => {
+  await confirmAction({
+    message: "确定删除该数据吗？",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => outputDeclarationApi.delProdVal({ id: id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 
 // 监听合同ID变化，自动刷新列表
@@ -341,10 +357,12 @@ onMounted(() => {
 /* 筛选区域 */
 .pa-filter {
   padding: 12px 14px 0;
+}
 
-  :deep(.el-form-item) {
-    margin-bottom: 12px;
-  }
+.table-container {
+  flex: 1;
+  padding: 12px 12px;
+  box-sizing: border-box;
 }
 
 /* —— 刷新按钮：重点优化 —— */

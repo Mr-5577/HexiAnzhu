@@ -45,6 +45,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     base: "/",
+    css: {
+      preprocessorOptions: {
+        scss: {
+          // 让组件内的 `@use "mixins" as *;` 能解析到 src/styles/mixins.scss
+          loadPaths: [resolve(__dirname, "src/styles")],
+        },
+      },
+    },
     server: {
       host: true,
       port: 3000,
@@ -55,7 +63,7 @@ export default defineConfig(({ mode }) => {
           // target: env.VITE_API_BASE_URL_ACTUAL, // 开发环境
           // target: "http://sys.hexianzhu.com", // 正式环境
           target: "http://10.215.215.6:8090", // 测试环境
-          // target: "http://192.168.1.200:8091",  // 本地测试环境
+          // target: "http://192.168.20.200:8091",  // 本地调试环境
           changeOrigin: true, // 允许跨域
           ws: true,
           // rewrite: (path) => path,  // 保持路径不变

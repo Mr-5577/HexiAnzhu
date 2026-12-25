@@ -9,7 +9,7 @@
       <span>数据加载中...</span>
     </div>
     <!-- 单据内容 -->
-    <FeePaymentForm v-else mode="detail" :feePaymentId="bizId" />
+    <FeePaymentForm v-else :mode="'edit'" :feePaymentId="bizId" />
   </div>
 </template>
 

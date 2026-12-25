@@ -62,7 +62,7 @@
           <div :class="compactEmpty ? 'empty-container compact' : 'empty-container'
             ">
             <slot name="empty">
-              <el-empty description="暂无数据" />
+              <el-empty :image-size="60" description="暂无数据" />
             </slot>
           </div>
         </template>

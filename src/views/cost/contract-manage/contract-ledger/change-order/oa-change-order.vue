@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <ChangeOrderForm v-if="!loading && businessId" mode="edit" :conId="bizId" :changeId="businessId" />
+        <ChangeOrderForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :changeId="businessId" />
     </div>
 </template>
 
@@ -65,7 +65,7 @@ onMounted(async () => {
 <style scoped lang="scss">
 .oa-open-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
     overflow: hidden;
 }

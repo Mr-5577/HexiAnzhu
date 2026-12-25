@@ -28,36 +28,33 @@
       </div>
       <div class="header-actions">
         <!-- 超级管理员归档按钮 -->
-        <el-button type="primary" @click="handleArchiving" v-if="isSuperAdmin">
+        <el-button type="warning" icon="FolderOpened" @click="handleArchiving" :disabled="viewDisabled"
+          v-if="archivingDisabeld">
           归档
         </el-button>
-        <!-- 保存按钮 -->
+        <!-- 写操作按钮：保存 / 提交 / 删除 / 作废，禁用状态完全由使用方传入 -->
         <el-button class="btn-save" type="primary" icon="DocumentAdd" :loading="buttonLoading" :disabled="saveDisabled"
           @click="handleSave">
           保存
         </el-button>
 
-        <!-- 提交按钮 -->
         <el-button class="btn-submit" type="success" plain icon="Promotion" :loading="buttonLoading"
           :disabled="submitDisabled" @click="handleSubmit">
           提交
         </el-button>
 
-        <!-- 删除按钮 -->
         <el-button class="btn-delete" type="danger" plain icon="Delete" :loading="buttonLoading"
           :disabled="deleteDisabled" @click="handleDelete">
           删除
         </el-button>
 
-        <!-- 作废按钮 -->
         <el-button class="btn-void" type="warning" plain icon="Remove" :loading="buttonLoading" :disabled="voidDisabled"
           @click="handleVoid">
           作废
         </el-button>
 
-        <!-- 查看流程 -->
-        <el-button class="btn-flow" type="info" plain icon="View" :loading="buttonLoading" :disabled="viewDisabled"
-          @click="handleViewFlow">
+        <!-- 查看流程：只读操作，不绑 loading -->
+        <el-button class="btn-flow" type="info" plain icon="View" :disabled="viewDisabled" @click="handleViewFlow">
           查看流程
         </el-button>
 
@@ -92,7 +89,7 @@ export interface ContractHeaderProps {
   buttonLoading?: boolean;
   /** 保存按钮禁用状态 */
   saveDisabled?: boolean;
-  /** 提交按钮加载状态 */
+  /** 提交按钮禁用状态 */
   submitDisabled?: boolean;
   /** 删除按钮禁用状态 */
   deleteDisabled?: boolean;
@@ -134,11 +131,10 @@ const emit = defineEmits<{
 
 const userStore = useUserStore();
 
-// 是否是超管角色
-const isSuperAdmin = computed(() => {
+// 归档按钮状态
+const archivingDisabeld = computed(() => {
   const isTest = getEnvironmentName() === "test";
-  const isSuper = userStore.roleList?.some((role: any) => role.isSuper);
-  return isTest && isSuper;
+  return isTest && userStore.isSuperAdmin;
 });
 
 /** 状态文本 - 使用枚举工具函数获取 */
@@ -172,13 +168,16 @@ const handleViewFlow = () => emit("viewFlow");
   top: 0;
   z-index: 100;
   width: 100%;
+  height: 80px;
   background: #ffffff;
-  padding: 14px 24px;
+  padding: 0 24px;
+  box-sizing: border-box;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
   border-bottom: 1px solid #e4e7ed;
   flex-shrink: 0;
 
   .header-row {
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -260,17 +259,6 @@ const handleViewFlow = () => emit("viewFlow");
 
       .dot {
         background: #e6a23c;
-      }
-    }
-
-    // 默认 fallback
-    &.status-default {
-      background: #f4f4f5;
-      color: #909399;
-      border: 1px solid #e9e9eb;
-
-      .dot {
-        background: #909399;
       }
     }
   }

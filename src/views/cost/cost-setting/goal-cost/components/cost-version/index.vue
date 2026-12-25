@@ -15,8 +15,8 @@
           搜索
         </el-button>
         <el-button icon="Refresh" @click="handleReset">重置</el-button>
-        <!-- 只有地产才可以信息并且业务板块默认地产，不可编辑 -->
-        <el-button type="primary" @click="handleAdd" v-if="!isBuildingtype">新增版本</el-button>
+        <!-- 只有地产板块才可以新增，且业务板块默认地产、不可编辑 -->
+        <el-button type="primary" @click="handleAdd" v-if="isRealEstateSector">新增版本</el-button>
       </el-form-item>
     </el-form>
 
@@ -33,21 +33,19 @@
         </el-tag>
       </template>
       <template #actions="{ row }">
-        <el-button type="primary" link @click="handleEdit(row)" :disabled="row.status != 0 ||
-          row.isEnabled || isBuildingtype">编辑</el-button>
+        <el-button type="primary" link @click="handleEdit(row)" :disabled="!canOperable(row)">
+          编辑
+        </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
           明细
         </el-button>
-        <el-button type="primary" link @click="handleApprove(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="primary" link @click="handleApprove(row)" :disabled="!canOperable(row)">
           提交审批
         </el-button>
-        <el-button type="primary" link @click="handleCancel(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="primary" link @click="handleCancel(row)" :disabled="!canOperable(row)">
           作废
         </el-button>
-        <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.status != 0 || row.isEnabled || isBuildingtype">
+        <el-button type="danger" link @click="handleDelete(row)" :disabled="!canOperable(row)">
           删除
         </el-button>
         <el-button type="primary" link @click="handleViewProcess(row)">
@@ -57,14 +55,15 @@
     </base-table>
 
     <!-- 新增/编辑弹窗 -->
-    <add-edit-version-dialog v-model="dialogVisible" :edit-data="currentEditData" :verTypeOptions="verTypeOptions"
-      @success="handleSuccess" />
+    <add-edit-version-dialog v-model="dialogVisible" :project-id="currentProjectId" :edit-data="currentEditData"
+      :verTypeOptions="verTypeOptions" @success="handleSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type { HCstProjectCostM } from "@/types/cost/cost-setting/goal-cost-type.ts";
 import { goalCostApi } from "@/api/cost/cost-setting/goal-cost-api.ts";
@@ -73,7 +72,6 @@ import { useDict } from "@/composables/use-dict";
 import { dictMapping } from "@/utils/dict-mapping";
 import { useRouter } from "vue-router";
 import { getEnumLabel, getEnumType } from "@/utils/enum.ts";
-import { costBillStatusEnum } from "@/constants/cost/enums.ts";
 import { commonApi } from "@/api/cost/common-api.ts";
 
 defineOptions({ name: "cost-version" });
@@ -85,6 +83,16 @@ const props = defineProps<{
 }>();
 
 const router = useRouter();
+/**
+ * 目标成本 单据审批状态 枚举
+ */
+const costBillStatusEnum = [
+  { value: 0, label: "草稿", type: "info" }, // 待处理 - 灰色
+  { value: 10, label: "审批中", type: "primary" }, // 进行中 - 蓝色
+  { value: 40, label: "已审批", type: "success" }, // 已完成 - 绿色
+  { value: 80, label: "作废", type: "warning" }, // 异常 - 橙色
+  { value: 99, label: "其他", type: "info" }, // 其他 - 灰色
+];
 
 const verTypeOptions = ref([]); // 目标成本版本类型
 // 数据字典
@@ -97,10 +105,18 @@ const { getDictList, loadDicts } = useDict(
   },
 );
 
-// 是否是建筑类型
-const isBuildingtype = computed(() => {
-  return props.buildOrgIds.includes(props.selectedData.orgId)
-})
+// 当前选中的树节点是否属于地产板块(2)
+const isRealEstateSector = computed(
+  () => Number(props.selectedData?.sectorOrgId) === 2,
+);
+
+// 行级可操作判断：仅地产类项目、未启用、草稿状态才可操作
+const canOperable = (row: HCstProjectCostM) => isRealEstateSector.value && Number(row.segId) === 2 && !Boolean(row.isEnabled) && Number(row.status ?? 0) === 0;
+
+// 当前选中的项目ID
+const currentProjectId = computed(() => {
+  return props.selectedData.dataType === 1 ? props.selectedData.orgId : null;
+});
 
 // 查询参数
 const queryParams = ref({
@@ -119,14 +135,15 @@ const currentEditData = ref<HCstProjectCostM | null>(null);
 // 表格列配置
 const tableColumns: TableColumnItem[] = [
   { type: "index", label: "序号", width: "60" },
+  { prop: "bizTitle", label: "标题", minWidth: 200 },
   { prop: "remark", label: "版本说明", minWidth: 200 },
-  { prop: "projName", label: "项目名称", width: 150 },
-  { prop: "versionNo", label: "版本号", minWidth: 200 },
-  { prop: "versionTypeName", label: "版本类型", width: 120 },
+  { prop: "projName", label: "项目名称", width: 140 },
+  { prop: "versionNo", label: "版本号", minWidth: 170 },
+  { prop: "versionTypeName", label: "版本类型", width: 90 },
   { prop: "areaVerMTitle", label: "面积版本", width: 200 },
-  { prop: "segName", label: "业务板块", width: 120 },
+  { prop: "segName", label: "业务板块", width: 90 },
   { slot: "isEnabled", label: "当前使用", width: 90 },
-  { slot: "status", label: "审批状态", width: 100 },
+  { slot: "status", label: "审批状态", width: 90 },
   { label: "操作", width: 320, slot: "actions", fixed: "right" },
 ];
 
@@ -182,27 +199,25 @@ const handleEdit = (row: HCstProjectCostM) => {
 
 // 删除
 const handleDelete = async (row: HCstProjectCostM) => {
-  try {
-    await ElMessageBox.confirm(`确定删除版本"${row.versionNo}"吗？`, "提示", {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
-
-    const res = await goalCostApi.delProjectCostM({ id: row.id });
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
+  await confirmAction({
+    message: `确定删除版本"${row.versionNo}"吗？`,
+    confirmButtonText: "确认",
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => goalCostApi.delProjectCostM({ id: row.id }),
+    onSuccess: () => {
       getDataList();
-    }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("删除失败:", error);
-      ElMessage.error("删除失败");
-    }
-  }
+    },
+    onException: (error) => console.error("删除失败:", error),
+  });
 };
 // 提交审批
 const handleApprove = async (row: HCstProjectCostM) => {
+  console.log("row", row);
+  if (!row.bizTitle) {
+    ElMessage.error("没有标题无法提交审批");
+    return;
+  }
   ElMessageBox.confirm("确定要提交审批吗？", "提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -211,6 +226,7 @@ const handleApprove = async (row: HCstProjectCostM) => {
     try {
       const res = await goalCostApi.saveCostMFlow({
         costMId: row.id,
+        bizTitle: row.bizTitle,
       });
       if (res.code === 200 && res.data) {
         ElMessage.success("提交成功");
@@ -251,7 +267,7 @@ const handleCancel = async (row: HCstProjectCostM) => {
         id: row.id,
       });
       if (res.code === 200) {
-        ElMessage.success("提交成功");
+        ElMessage.success("作废成功");
         getDataList();
       }
     } catch (error) {
@@ -260,9 +276,9 @@ const handleCancel = async (row: HCstProjectCostM) => {
   });
 };
 // 明细
-const handleDetail = (row) => {
-  // 当前使用、草稿状态、建筑类型时不可编辑，只能查看
-  const isDetail = row.status != 0 || row.isEnabled || isBuildingtype.value
+const handleDetail = (row: HCstProjectCostM) => {
+  // 不可操作时仅查看，可操作（地产类项目、未启用、草稿）时进入编辑
+  const isDetail = !canOperable(row);
   router.push({
     path: "/cost/cost-detail",
     query: {

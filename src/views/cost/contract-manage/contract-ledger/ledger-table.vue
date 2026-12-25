@@ -5,56 +5,59 @@
       <template #form>
         <el-form :model="queryParams" ref="queryRef" label-width="90px" :inline="true">
           <el-form-item label="合同分类" prop="conTypeId">
-            <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" style="width: 180px"
-              :multiple="false" clearable filterable />
+            <ConTypeSelector v-model="queryParams.conTypeId" placeholder="请选择合同分类" :width="'220px'" :multiple="true"
+              clearable filterable />
           </el-form-item>
           <el-form-item label="合同状态" prop="conStatus">
-            <el-select v-model="queryParams.conStatus" placeholder="请选择合同状态" clearable style="width: 180px">
-              <el-option v-for="item in ConStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <BaseEnumSelect v-model="queryParams.conStatus" :options="ConStatusEnum" multiple placeholder="请选择合同状态"
+              :width="'220px'" />
           </el-form-item>
           <el-form-item label="产值确认方式" prop="payMethod">
-            <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
-              :width="'180px'" />
+            <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable placeholder="请选择产值确认方式"
+              :width="'220px'" />
           </el-form-item>
-          <el-form-item label="创建时间" prop="time">
+          <el-form-item label="合同类型" prop="conProperty">
+            <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable placeholder="请选择合同类型"
+              :width="'220px'" />
+          </el-form-item>
+          <el-form-item label="签约状态" prop="signStatus">
+            <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable placeholder="请选择签约状态"
+              :width="'220px'" />
+          </el-form-item>
+          <el-form-item label="创建日期" prop="time">
             <el-date-picker v-model="queryParams.time" type="daterange" range-separator="-" start-placeholder="开始日期"
               end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 220px" clearable />
           </el-form-item>
-
-          <!-- <el-form-item label="合同名称" prop="conName">
-            <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 180px" />
+          <el-form-item label="签约日期" prop="signingTime">
+            <el-date-picker v-model="queryParams.signingTime" type="daterange" range-separator="-"
+              start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+              style="width: 220px" clearable />
           </el-form-item>
-          <el-form-item label="供应商名称" prop="supName">
-            <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="合同编号" prop="conSysNo">
-            <el-input v-model="queryParams.conSysNo" placeholder="请输入合同编号" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="关联编号" prop="bizNo">
-            <el-input v-model="queryParams.bizNo" placeholder="请输入关联编号" clearable style="width: 180px" />
-          </el-form-item>
-          <el-form-item label="经办人" prop="agentId">
-            <ChooseEmployee v-model="queryParams.agentId" :show-all-levels="false" placeholder="请选择"
-              style="width: 180px" clearable filterable />
-          </el-form-item>
-          <el-form-item label="创建人" prop="createId">
-            <ChooseEmployee v-model="queryParams.createId" :show-all-levels="false" placeholder="请选择"
-              style="width: 180px" clearable filterable />
-          </el-form-item> -->
         </el-form>
       </template>
       <template #actions>
-        <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" clearable
-          style="width:556px" />
-        <el-button type="primary" @click="handleSearch"> 搜索 </el-button>
-        <el-button @click="handleReset">重置</el-button>
-        <el-button type="primary" @click="handleAdd">新增</el-button>
+        <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、关联编号、经办人、创建人" width="636px" />
+        <el-button type="primary" @click="handleSearch">
+          <el-icon>
+            <Search />
+          </el-icon>搜索
+        </el-button>
+        <el-button @click="handleReset">
+          <el-icon>
+            <Refresh />
+          </el-icon> 重置
+        </el-button>
+        <el-button type="primary" @click="handleAdd">
+          <el-icon>
+            <Plus />
+          </el-icon>新增
+        </el-button>
       </template>
     </BaseSearchCard>
 
-    <base-table :columns="columns" :tableData="tableData" :loading="tableLoading" :rowKey="'id'" :total="total"
-      :current-page="currentPage" :page-size="pageSize" @pagination-change="handlePaginationChange">
+    <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="columns" :rowKey="'id'" :loading="tableLoading"
+      :readonly="true" :pagination="true" :total="total" :page-size="pageSize" :current-page="currentPage"
+      @pagination-change="handlePaginationChange">
       <template #conProperty="{ row }">
         <span>{{ getEnumLabel(ConPropertyEnum, row?.conProperty || 0) }}</span>
       </template>
@@ -66,11 +69,16 @@
           {{ getEnumLabel(conBillStatusEnum, row?.conStatus || 0) }}
         </el-tag>
       </template>
+      <template #signStatus="{ row }">
+        <el-tag size="small" :type="getEnumType(SignStatusEnum, row?.signStatus || 0)">
+          {{ getEnumLabel(SignStatusEnum, row?.signStatus || 0) }}
+        </el-tag>
+      </template>
 
-      <template #actions="{ row }">
+      <template #action="{ row }">
         <!-- 外部常驻按钮 -->
         <el-button type="primary" link @click="handleEdit(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           编辑
         </el-button>
         <el-button type="primary" link @click="handleDetail(row)">
@@ -81,11 +89,11 @@
           台账详情
         </el-button>
         <el-button type="danger" link @click="handleDelete(row)"
-          :disabled="row.conStatus !== 0 || row.createId !== userStore.userInfo.mdUserId">
+          :disabled="!canOperate(row, { statusKey: 'conStatus', allowStatus: [0] })">
           删除
         </el-button>
       </template>
-    </base-table>
+    </vxe-editable-table>
   </div>
 </template>
 
@@ -102,14 +110,18 @@ import {
   PriceTypeEnum,
   ConStatusEnum,
   PayTypeEnum,
+  SignStatusEnum,
 } from "@/constants/contract-manage/enums";
 import { getEnumLabel, getEnumType } from "@/utils/enum";
 import { conBillStatusEnum } from "@/constants/contract-manage/enums.ts"
 import { HConMain } from "@/types/cost/contract-manage/contract-ledger-type";
-import { useUserStore } from "@/stores/user-store";
+import { useDataPermission } from "@/composables/use-data-permission";
 import ConTypeSelector from "@/components/business/con-type-selector.vue";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { formatPercent, formatThousandWithPlaces, roundToTwo } from "@/utils/big-number";
+import BaseInput from "@/components/base/base-input.vue";
+import { confirmAction } from "@/utils/confirm-action";
 
 defineOptions({ name: "contract-ledger-table" });
 
@@ -128,22 +140,23 @@ const currentPage = ref<number>(1);
 const pageSize = ref<number>(20);
 const total = ref<number>(0);
 const tableData = ref([]);
-const userStore = useUserStore();
+const { canOperate } = useDataPermission();
+// 是否选中项目
+const isSelectedProject = computed(() => {
+  return props.selectedData?.dataType === 1;
+});
 
 const queryParams = ref({
   projSegId: undefined,
   projMguId: undefined,
-  conStatus: undefined,
   projId: undefined,
-  conName: undefined,
-  supName: undefined,
-  conTypeId: undefined,
-  agentId: undefined,
-  createId: undefined,
-  conSysNo: undefined,
-  bizNo: undefined,
+  conStatus: [],
+  conTypeId: [],
   payMethod: undefined,
+  conProperty: undefined,
+  signStatus: undefined,
   time: [],
+  signingTime: [],
   keyWord: undefined,
 });
 // 项目列表
@@ -154,31 +167,26 @@ const columns: TableColumnItem[] = [
   { prop: "segName", label: "业务板块", width: 90 },
   { prop: "projName", label: "项目名称", width: 150 },
   { prop: "conTypeName", label: "合同分类", width: 150 },
-  { prop: "conSysNo", label: "合同编号", minWidth: 150 },
+  { prop: "conSysNo", label: "合同编号", minWidth: 200 },
   { prop: "conName", label: "合同名称", width: 250 },
-  { slot: "conProperty", label: "合同类型", width: 90 },
+  { slots: { default: "conProperty" }, label: "合同类型", width: 90 },
   { prop: "companyName", label: "签约公司", minWidth: 200 },
   { prop: "supName", label: "供应商名称", minWidth: 200 },
-  { prop: "signAmt", label: "签约金额(含税)", minWidth: 120, formatType: "#,##0.00" },
-  { prop: "signExclAmt", label: "签约金额(不含税)", minWidth: 120, formatType: "#,##0.00" },
-  { prop: "taxAmt", label: "税额", minWidth: 100, formatType: "#,##0.00" },
-  { prop: "taxRate", label: "税率", minWidth: 90, formatType: "d%" },
+  { prop: "signAmt", label: "签约金额(含税)", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "signExclAmt", label: "签约金额(不含税)", minWidth: 120, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxAmt", label: "税额", minWidth: 100, formatter: (val) => formatThousandWithPlaces(val) },
+  { prop: "taxRate", label: "税率", minWidth: 90, formatter: (value) => `${roundToTwo(value)}%`, },
   { prop: "bldNames", label: "楼栋范围", minWidth: 90 },
-  { slot: "priceType", label: "计价方式", minWidth: 100 },
-  { prop: "signDate", label: "签订日期", minWidth: 120 },
-  { prop: "effectiveDate", label: "生效日期", minWidth: 120 },
-  { prop: "expiryDate", label: "到期日期", minWidth: 120 },
-  { slot: "conStatus", label: "合同状态", minWidth: 100 },
+  { slots: { default: "priceType" }, label: "计价方式", minWidth: 100 },
+  { prop: "signDate", label: "签订日期", minWidth: 100 },
+  { prop: "effectiveDate", label: "生效日期", minWidth: 100 },
+  { prop: "expiryDate", label: "到期日期", minWidth: 100 },
+  { slots: { default: "conStatus" }, label: "合同状态", minWidth: 90 },
+  { slots: { default: "signStatus" }, label: "签约状态", minWidth: 90 },
   { prop: "agentName", label: "经办人", minWidth: 100 },
   { prop: "createName", label: "创建人", minWidth: 100 },
   { prop: "createDate", label: "创建时间", minWidth: 120 },
-  {
-    label: "操作",
-    prop: "actions",
-    width: 260,
-    slot: "actions",
-    fixed: "right",
-  },
+  { label: "操作", width: 240, slots: { default: "action" }, fixed: "right" },
 ];
 
 // 获取列表数据
@@ -195,21 +203,14 @@ const getDataList = async () => {
   try {
     tableLoading.value = true;
     tableData.value = [];
-    const [startDate, endDate] = queryParams.value.time || [];
+    const { time, signingTime, ...rest } = queryParams.value
     const query = {
-      conName: queryParams.value.conName,
-      supName: queryParams.value.supName,
-      conStatus: queryParams.value.conStatus,
-      createId: queryParams.value.createId,
-      agentId: queryParams.value.agentId,
-      conTypeId: queryParams.value.conTypeId,
-      conSysNo: queryParams.value.conSysNo,
-      bizNo: queryParams.value.bizNo,
-      payMethod: queryParams.value.payMethod,
-      keyWord: queryParams.value.keyWord,
+      ...rest,
       ...params,
-      createDateStart: startDate,
-      createDateEnd: endDate,
+      createDateStart: time[0],
+      createDateEnd: time[1],
+      signDateStart: signingTime[0],
+      signDateEnd: signingTime[1],
       pageNum: currentPage.value,
       pageSize: pageSize.value,
     };
@@ -241,30 +242,28 @@ const resetPagination = () => {
   pageSize.value = 20;
 }
 const handleReset = () => {
-  queryParams.value = {
-    projSegId: undefined,
-    projMguId: undefined,
-    conStatus: undefined,
-    projId: undefined,
-    conName: undefined,
-    supName: undefined,
-    conTypeId: undefined,
-    agentId: undefined,
-    createId: undefined,
-    conSysNo: undefined,
-    bizNo: undefined,
-    payMethod: undefined,
-    keyWord: undefined,
-    time: [],
-  };
+  Object.keys(queryParams.value).forEach((key) => {
+    if (Array.isArray(queryParams.value[key])) {
+      queryParams.value[key] = [];
+    } else {
+      queryParams.value[key] = undefined;
+    }
+  });
   resetPagination();
   getDataList();
 };
 // 新增合同台账
 const handleAdd = () => {
+  if (!isSelectedProject.value) {
+    ElMessage.warning("请先选择项目再新增！");
+    return;
+  }
+  const { orgId, dataType } = props.selectedData;
+  const projId = dataType === 1 ? orgId : undefined;
   router.push({
     path: "/con/contract-ledger/add",
     query: {
+      projId,
       t: Date.now(),
     },
   });
@@ -297,25 +296,22 @@ const handleBookDetail = (row: HConMain) => {
     path: "/con/contract-ledger/main",
     query: {
       conId: row.id,
-      projId: row.projId,
-      conName: row.conName,
       tab: "basic",
     },
   });
 };
 
-const handleDelete = (row: HConMain) => {
-  ElMessageBox.confirm(`确定删除“${row.conName}”合同吗？`, "提示", {
-    type: "warning",
-  })
-    .then(async () => {
-      const res = await contractLedgerApi.delContractLedger({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getDataList();
-      }
-    })
-    .catch(() => { });
+const handleDelete = async (row: HConMain) => {
+  await confirmAction({
+    message: `确定删除“${row.conName}”合同吗？`,
+    successMessage: "删除成功",
+    errorMessage: false,
+    action: () => contractLedgerApi.delContractLedger({ id: row.id }),
+    onSuccess: () => {
+      resetPagination();
+      getDataList();
+    },
+  });
 };
 
 // 获取项目列表

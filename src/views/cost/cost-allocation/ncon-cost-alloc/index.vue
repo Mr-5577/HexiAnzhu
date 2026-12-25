@@ -18,7 +18,7 @@
         <el-col :span="6">
           <div class="summary-item bg-gray">
             <div class="label">成本金额</div>
-            <div class="value large">{{ pageParams.allocAmt || 0 }}</div>
+            <div class="value large">{{ formatDecimal(pageParams.allocAmt || 0) }}</div>
           </div>
         </el-col>
         <el-col :span="6">
@@ -67,8 +67,9 @@
           </div>
           <div class="info-item tax-rate">
             <span class="info-label">税率(%)：</span>
-            <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
-              style="width: 100px" :disabled="isView" />
+            <!-- <el-input-number v-model="compositeTaxRate" :precision="2" :min="0" :max="100" :controls="false"
+              style="width: 100px" :disabled="true" /> -->
+               <span class="info-value">{{ compositeTaxRate || 0 }}%</span>
           </div>
         </div>
         <div class="info-row">
@@ -167,7 +168,7 @@ import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { cstPaymentApi } from "@/api/cost/non-contract-manage/cst-payment-api.ts";
 import { cstProcessApi } from "@/api/cost/non-contract-manage/cst-process-api.ts";
 import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api.ts";
-import { toBig, formatDecimal, BigNumber } from "@/utils/big-number.ts";
+import { toBig, formatDecimal, BigNumber, roundToTwo } from "@/utils/big-number.ts";
 
 interface Props {
   bizType?: string; // 业务类型
@@ -176,7 +177,7 @@ interface Props {
   bizBillId?: number;
 }
 const props = withDefaults(defineProps<Props>(), {
-  bizType: "",
+  bizType: "", // NCON_CST:非合同付款  NCON_PROC:非合同立项
   isDialogMode: false, // 页面模式，默认非弹窗模式
   dialogMode: "", // 弹窗模式， view  edit
   bizBillId: undefined,
@@ -198,7 +199,9 @@ const isDialogMode = computed(() => {
 
 // 判断查看还是编辑
 const isView = computed(() => {
-  return route.query.mode == "view" || props.dialogMode == "view";
+  // 默认为编辑模式
+  return false;
+  // return route.query.mode == "view" || props.dialogMode == "view";
 });
 
 const warningVisible = ref(false); // 预警面板展开状态
@@ -208,7 +211,6 @@ const selectedSubIds = ref([]); // 已选中的科目ID列表
 const submitLoading = ref(false); // 提交按钮加载状态
 
 // 下拉选项数据
-const productOptions = ref([]); // 产品选项
 const busiSegOptions = ref([]); // 业务归属选项
 
 // 表格数据
@@ -644,30 +646,13 @@ const mergeTreeDetailData = (currentData: any[], apiDataList: any[]) => {
  */
 const getBusiSegList = async () => {
   try {
-    const res = await dictionaryApi.getsegmentList();
+    const res = await dictionaryApi.getsegmentList({ isAuth: false });
     if (res.code === 200) busiSegOptions.value = res.data || [];
   } catch (error) {
     console.error("获取业务归属失败:", error);
   }
 };
 
-/**
- * 获取项目产品类型列表
- */
-const getProductList = async () => {
-  if (!pageParams.value.projId) return;
-  try {
-    const res = await productTypeApi.getProductProjList({
-      projId: pageParams.value.projId,
-      withDetail: true,
-    });
-    if (res.code === 200) {
-      productOptions.value = res.data || [];
-    }
-  } catch (error) {
-    console.error("获取业态列表失败:", error);
-  }
-};
 // 获取项目下的楼栋数据
 const getBuildingListByProjId = async () => {
   if (!pageParams.value.projId) return;
@@ -738,6 +723,7 @@ const loadAllocationData = async () => {
     if (liteRes.code == 200 && liteRes.data) {
       if (bizType == 'NCON_PROC') {
         // 非合同立项
+        compositeTaxRate.value = roundToTwo(liteRes?.data?.process?.taxRate || 0);
         segId.value = liteRes?.data?.process?.segId || undefined
         pageParams.value.projId = liteRes?.data?.process?.projId || undefined
         pageParams.value.projName = liteRes?.data?.process?.projName || undefined
@@ -749,6 +735,7 @@ const loadAllocationData = async () => {
       }
       if (bizType == 'NCON_CST') {
         // 非合同请款
+        compositeTaxRate.value = roundToTwo(liteRes?.data?.payment?.taxRate || 0);
         segId.value = liteRes?.data?.payment?.segId || undefined
         pageParams.value.projId = liteRes?.data?.payment?.projId || undefined
         pageParams.value.projName = liteRes?.data?.payment?.projName || undefined
@@ -769,14 +756,16 @@ const loadAllocationData = async () => {
       // 当有分摊信息时使用分摊信息
       if (res?.data) {
         apportionInfo.value = { ...apportionInfo.value, ...res.data };
-        segId.value = res.data?.segId || undefined;
+        if (res.data?.segId) {
+          segId.value = res.data?.segId;
+        }
         pageParams.value.projId = res.data?.projId;
         pageParams.value.bizType = bizType;
         pageParams.value.billId = billId;
         pageParams.value.allocAmt = toBig(res.data?.allocAmt || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber();
         pageParams.value.allocExclAmt = res.data?.costExclAmt || 0;
         await getBuildingListByProjId();
-        await Promise.all([getBusiSegList(), getProductList()]);
+        await getBusiSegList();
         // 处理查询到的分摊数据，回显到页面
         const allocDs = res.data?.allocDs || [];
         const newData = allocDs.filter((item: any) => item.prodId);
@@ -784,7 +773,7 @@ const loadAllocationData = async () => {
       } else {
         if (pageParams.value.projId) {
           await getBuildingListByProjId();
-          await Promise.all([getBusiSegList(), getProductList()]);
+          await getBusiSegList();
         }
       }
     }
@@ -995,9 +984,9 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
       level: subject.subLevel || 1,
       isLeaf: true,
       hasChildren: false,
-      // 使用节点自身的值
-      busiSegId: subject.busiSegId ?? subject.busiSegId ?? undefined,
-      segName: subject.busiSegName ?? subject.segName ?? '',
+      // 业务归属以分摊明细（后端按项目科目引用填充）为权威，其次取基准科目 segId 兜底
+      busiSegId: items[0]?.busiSegId ?? subject.segId ?? subject.busiSegId ?? undefined,
+      segName: items[0]?.busiSegName ?? subject.busiSegName ?? subject.segName ?? '',
       allocRule: subject.allocRule ?? '',
       allocRuleName: subject.allocRuleName ?? '',
       allocMid: subject.allocMid ?? 0,
@@ -1040,9 +1029,10 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         level: node.subLevel || 1,
         hasChildren,
         isLeaf: !hasChildren,
-        // 直接使用节点自身的值，有就显示没有就不显示
-        busiSegId: node.busiSegId || undefined,
+        // 直接使用节点自身的值，有就显示没有就不显示（busiSegId 缺失时回落基准科目 segId）
+        busiSegId: node.busiSegId ?? node.segId ?? undefined,
         segName: node.busiSegName ?? node.segName ?? undefined,
+        segId: node.segId,
         allocRule: node.allocRule ?? undefined,
         allocRuleName: node.allocRuleName ?? undefined,
         allocMid: node.allocMid ?? undefined,
@@ -1091,7 +1081,7 @@ const mergeTreeWithDetailApiData = (treeData, prodList) => {
         ...leafData,
         children: [],
         // 叶子节点优先使用明细数据中的值，如果没有则使用节点自身的值
-        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? undefined,
+        busiSegId: leafData?.busiSegId ?? base.busiSegId ?? base.segId ?? undefined,
         segName: leafData?.segName ?? base.segName,
         allocRule: leafData?.allocRule ?? base.allocRule,
         allocRuleName: leafData?.allocRuleName ?? base.allocRuleName,
@@ -1468,7 +1458,6 @@ const validateTable = () => {
   }
   const leafSubjects = getLeafSubjects(editableSubjectData.value);
   // 判断叶子节点每一项的subjectAmt和subjectAmtExcl是否都为0
-  // ===== 修改：使用 isZero() 替代 equals(0) =====
   const isAllZero = leafSubjects.some(
     (item: any) => toBig(item.subjectAmt || 0).isZero() && toBig(item.subjectAmtExcl || 0).isZero(),
   );
@@ -1477,7 +1466,6 @@ const validateTable = () => {
     return false;
   }
   // ====== 校验：不含税金额 ≤ 含税金额 ======
-  // ===== 修改：使用 isGreaterThan() 替代 greaterThan() =====
   const invalidTaxItems: string[] = [];
   leafSubjects.forEach((item: any) => {
     const subjectAmt = toBig(item.subjectAmt || 0);
@@ -1500,7 +1488,6 @@ const validateTable = () => {
     return false;
   }
   // 校验成本金额和分摊金额 - 使用 BigNumber
-  // ===== 修改：使用 isEqualTo() 替代 equals() =====
   const allocated = toBig(allocatedAmount.value);
   const totalAmount = toBig(pageParams.value.allocAmt || 0);
   if (!allocated.isEqualTo(totalAmount)) {
@@ -1541,7 +1528,6 @@ const validateLeafNodesStrict = (leafNodes: any[]) => {
     const subjectAmtExcl = toBig(node.subjectAmtExcl || 0).decimalPlaces(2, BigNumber.ROUND_HALF_UP);
 
     // 4. 校验含税金额是否相等
-    // ===== 修改：使用 isEqualTo() 替代 equals() =====
     if (!totalAllocAmt.isEqualTo(subjectAmt)) {
       errors.push({
         nodeId: node.id,
@@ -1634,7 +1620,6 @@ const getSubmitData = async () => {
     const { totalAllocWarn, statusList = [] } = res.data;
     let allocStatus = 0; // 分摊状态(0:未分摊,1:已分摊,2:部分分摊)
     // 使用 BigNumber 比较
-    // ===== 修改：使用 isZero() 替代 equals(0)，isGreaterThan() 替代 greaterThan() =====
     const allocated = toBig(allocatedAmount.value);
     const pending = toBig(pendingAmount.value);
 

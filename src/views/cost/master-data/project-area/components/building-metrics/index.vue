@@ -77,7 +77,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
+import { confirmAction } from "@/utils/confirm-action";
 import type { TableColumnItem } from "@/components/base/base-table.vue";
 import type { ProjectBuilding } from "@/types/cost/master-data/project-area-type.ts";
 import AddEditBuildingDialog from "./add-edit-building-dialog.vue";
@@ -168,23 +169,13 @@ const handleEdit = (row: ProjectBuilding) => {
 
 // 删除楼栋
 const handleDelete = async (row: ProjectBuilding) => {
-  ElMessageBox.confirm(
-    `确定删除楼栋"${row.bldName}"吗？删除后该楼栋下的业态面积数据也将被删除。`,
-    "提示",
-    {
-      confirmButtonText: "确认",
-      cancelButtonText: "取消",
-      type: "warning",
-    },
-  )
-    .then(async () => {
-      const res = await projectAreaApi.delBuilding({ id: row.id });
-      if (res.code === 200) {
-        ElMessage.success("删除成功");
-        getBuildingList();
-      }
-    })
-    .catch(() => {});
+  await confirmAction({
+    message: `确定删除楼栋"${row.bldName}"吗？删除后该楼栋下的业态面积数据也将被删除。`,
+    action: () => projectAreaApi.delBuilding({ id: row.id }),
+    successMessage: "删除成功",
+    errorMessage: false,
+    onSuccess: () => getBuildingList(),
+  });
 };
 
 // 分页变化

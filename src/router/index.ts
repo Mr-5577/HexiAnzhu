@@ -1,5 +1,8 @@
 import { useMenuStore } from "@/stores/menu-store";
-import { transformMenuDataExact, extractButtonPermissions } from "@/utils/menu-util";
+import {
+  transformMenuDataExact,
+  extractButtonPermissions,
+} from "@/utils/menu-util";
 import { createRouter, createWebHistory, RouteRecordRaw } from "vue-router";
 import { addDynamicRoutes } from "./dynamic-routes";
 import { userApi } from "@/api/system/user-api";
@@ -8,7 +11,13 @@ import { useTagsStore } from "@/stores/tags-store";
 
 // 静态路由名称常量
 const STATIC_ROUTE_NAMES = new Set([
-  "login", "404", "403", "resetPassword", "autoLogin", "scanLogin", "oaLogin"
+  "login",
+  "404",
+  "403",
+  "resetPassword",
+  "autoLogin",
+  "scanLogin",
+  "oaLogin",
 ]);
 
 // 静态路由
@@ -21,7 +30,12 @@ const staticRoutes: Array<RouteRecordRaw> = [
     path: "/login",
     name: "login",
     component: () => import("@/views/login/index.vue"),
-    meta: { title: "登录", requiresAuth: false, hide: true, isKeepAlive: false },
+    meta: {
+      title: "登录",
+      requiresAuth: false,
+      hide: true,
+      isKeepAlive: false,
+    },
   },
   {
     path: "/autoLogin",
@@ -69,7 +83,7 @@ const router = createRouter({
 // 清理动态路由
 const cleanupDynamicRoutes = () => {
   const routes = router.getRoutes();
-  routes.forEach(route => {
+  routes.forEach((route) => {
     if (route.name && !STATIC_ROUTE_NAMES.has(route.name as string)) {
       router.removeRoute(route.name);
     }
@@ -78,13 +92,23 @@ const cleanupDynamicRoutes = () => {
 
 let menuLoaded = false;
 
-const isPasswordExpired = () => localStorage.getItem("accountNonExpired") === "false";
+const isPasswordExpired = () =>
+  localStorage.getItem("accountNonExpired") === "false";
 
-const whiteListPaths = ["/login", "/autoLogin", "/scanLogin", "/oaLogin", "/403", "/404", "/reset-password"];
-
+const whiteListPaths = [
+  "/login",
+  "/autoLogin",
+  "/scanLogin",
+  "/oaLogin",
+  "/403",
+  "/404",
+  "/reset-password",
+];
+// 创建大小写不敏感的白名单
+const whiteListLower = whiteListPaths.map((path) => path.toLowerCase());
 router.beforeEach(async (to, from, next) => {
   // 白名单直接放行
-  if (whiteListPaths.includes(to.path.toLowerCase())) {
+  if (whiteListLower.includes(to.path.toLowerCase())) {
     next();
     return;
   }
@@ -115,23 +139,23 @@ router.beforeEach(async (to, from, next) => {
       const res = await userApi.getUserMenuPowerList();
       if (res.code === 200) {
         const menuData = res.data || [];
-        
+
         // 提取按钮权限
         const buttonPermission = extractButtonPermissions(menuData);
-        
+
         // 转换菜单数据（用于展示）
         const exactData = transformMenuDataExact(menuData);
-        
+
         // 存储到 store
         menuStore.setMenuData(exactData);
         menuStore.setPermissionData(buttonPermission);
 
         // 清理旧动态路由
         cleanupDynamicRoutes();
-        
+
         // 添加新动态路由
         await addDynamicRoutes(router, exactData);
-        
+
         menuLoaded = true;
 
         // 菜单为空则跳转 403

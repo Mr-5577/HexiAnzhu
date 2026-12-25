@@ -1,0 +1,285 @@
+<!-- 费用支付（已审批且费用类型为请款的数据） 选择弹窗组件 -->
+<template>
+  <base-modal v-model="dialogVisible" title="选择费用支付" width="1400px" :confirm-loading="confirmLoading" confirm-text="确定"
+    @confirm="handleConfirm" @close="handleClose">
+    <div class="fee-payment-select-wrapper">
+      <!-- 筛选区域 -->
+      <el-form :model="queryParams" ref="queryRef" :inline="true" size="default" label-width="85px">
+        <el-form-item label="业务板块" prop="segId">
+          <SegSelector v-model="queryParams.segId" :width="220" :isAuth="true" disabled />
+        </el-form-item>
+
+        <el-form-item label="项目名称" prop="projId">
+          <ProjectSelector v-model="queryParams.projId" :width="220" disabled />
+        </el-form-item>
+
+        <!-- <el-form-item label="审批状态" prop="status">
+          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 200px">
+            <el-option v-for="item in conBillStatusEnum" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item> -->
+
+        <!-- <el-form-item label="创建日期" prop="time">
+          <el-date-picker v-model="queryParams.time" type="daterange" range-separator="至" value-format="YYYY-MM-DD"
+            start-placeholder="开始日期" end-placeholder="结束日期" style="width: 200px" />
+        </el-form-item> -->
+
+        <el-form-item label="关键字" prop="keyWord">
+          <BaseInput v-model="queryParams.keyWord" placeholder="请输入标题、付款单号、创建人" width="300px" />
+        </el-form-item>
+
+        <el-form-item>
+          <el-button type="primary" @click="handleQuery">查询</el-button>
+          <!-- <el-button @click="handleReset">重置</el-button> -->
+        </el-form-item>
+      </el-form>
+
+      <!-- 表格区域 -->
+      <div class="table-wrapper">
+        <vxe-editable-table ref="tableRef" v-model="paginatedData" :columns="columns" row-key="id" :height="'450px'"
+          :loading="tableLoading" :readonly="true" :pagination="true" :total="total" :page-size="pageSize"
+          :current-page="currentPage" @pagination-change="handlePaginationChange"
+          @selection-change="handleSelectionChange">
+          <template #status="{ row }">
+            <el-tag size="small" :type="getEnumType(conBillStatusEnum, row?.status || 0)">
+              {{ getEnumLabel(conBillStatusEnum, row?.status || 0) }}
+            </el-tag>
+          </template>
+        </vxe-editable-table>
+      </div>
+    </div>
+  </base-modal>
+</template>
+
+<script setup lang="ts">
+import { ref, watch, computed } from "vue";
+import { ElMessage } from "element-plus";
+import { feePaymentApi } from "@/api/cost/non-contract-manage/fee-payment-api";
+import { getEnumLabel, getEnumType } from "@/utils/enum";
+import { conBillStatusEnum } from "@/constants/contract-manage/enums";
+import { formatThousandWithPlaces } from "@/utils/big-number";
+import SegSelector from "@/components/business/seg-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
+
+// Props
+interface Props {
+  modelValue: boolean;
+  selectionMode?: "single" | "multiple"; // 选择模式，单选或多选
+  projId?: number | null; // 项目ID
+  segId?: number | null; // 板块ID
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: false,
+  selectionMode: "single",
+  projId: null,
+  segId: null,
+});
+
+// Emits
+const emit = defineEmits<{
+  "update:modelValue": [value: boolean];
+  select: [row: any[]];
+}>();
+
+// 弹窗显示状态
+const dialogVisible = ref(props.modelValue);
+// 确认按钮loading
+const confirmLoading = ref(false);
+// 表格loading
+const tableLoading = ref(false);
+// 表格数据
+const tableData = ref<any[]>([]);
+// 选中行数据
+const selectedRows = ref<any[]>([]);
+// 表格ref
+const tableRef = ref();
+
+// 分页
+const currentPage = ref<number>(1);
+const pageSize = ref<number>(20);
+const total = ref<number>(0);
+
+// 查询参数
+const queryParams = ref({
+  segId: props.segId ?? undefined,
+  projId: props.projId ?? undefined,
+  status: 40,
+  time: [] as string[],
+  keyWord: undefined,
+});
+
+// 表格列（无操作列）
+const columns: any = computed(() => {
+  let baseColumns: any = [
+    { type: "index", label: "序号", width: 60, fixed: "left" },
+    { prop: "segName", label: "业务板块", width: 90 },
+    { prop: "bizTitle", label: "标题", minWidth: 200 },
+    { prop: "bizNo", label: "付款单号", width: 200 },
+    { prop: "projName", label: "项目名称", width: 130 },
+    {
+      prop: "reqAmt",
+      label: "实际请款金额",
+      width: 120,
+      formatter: (val) => formatThousandWithPlaces(val),
+    },
+    { prop: "reqDesc", label: "请款说明", minWidth: 180 },
+    { slot: "status", label: "审批状态", width: 90, slots: { default: "status" } },
+    { prop: "createName", label: "创建人", width: 90 },
+    { prop: "createDate", label: "创建日期", width: 120 },
+  ]
+  if (props.selectionMode === "single") {
+    baseColumns.unshift({ type: "radio", width: 50, fixed: "left" })
+  }
+  if (props.selectionMode === "multiple") {
+    baseColumns.unshift({ type: "checkbox", width: 50, fixed: "left" })
+  }
+  return baseColumns
+})
+
+// 手动分页
+const paginatedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return tableData.value.slice(start, end);
+});
+
+// 获取列表数据
+const getDataList = async () => {
+  try {
+    tableLoading.value = true;
+    tableData.value = [];
+    const params = {
+      projId: queryParams.value.projId,
+      segId: queryParams.value.segId,
+      status: queryParams.value.status,
+      createDateStart: queryParams.value.time?.[0] || "",
+      createDateEnd: queryParams.value.time?.[1] || "",
+      keyWord: queryParams.value.keyWord,
+    };
+    const res = await feePaymentApi.getFeePaymentList(params);
+    if (res.code === 200) {
+      const list = res.data || [];
+      // 过滤出请款类型为[请款]的数据
+      tableData.value = list.filter((item) => item.reqType === 0);
+      total.value = tableData.value?.length || 0;
+    }
+  } catch (error) {
+    console.error("获取费用支付列表失败:", error);
+    ElMessage.error("加载列表失败");
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+// 分页变化
+const handlePaginationChange = (params: any) => {
+  currentPage.value = params.currentPage;
+  pageSize.value = params.pageSize;
+};
+
+// 查询
+const handleQuery = () => {
+  currentPage.value = 1;
+  getDataList();
+};
+
+// 重置
+const handleReset = () => {
+  queryParams.value = {
+    segId: props.segId ?? undefined,
+    projId: props.projId ?? undefined,
+    status: 40,
+    time: [],
+    keyWord: undefined,
+  };
+  currentPage.value = 1;
+  pageSize.value = 20;
+  getDataList();
+};
+
+// 表格勾选变化（兼容 vxe 与 element 的事件参数）
+const handleSelectionChange = (params: any) => {
+  if (Array.isArray(params)) {
+    selectedRows.value = params;
+  } else if (params && Array.isArray(params.records)) {
+    selectedRows.value = params.records;
+  }
+};
+
+// 确认选择
+const handleConfirm = () => {
+  if (!selectedRows.value || selectedRows.value.length === 0) {
+    ElMessage.warning("请先选择一条数据");
+    return;
+  }
+  if (props.selectionMode === "single" && selectedRows.value.length > 1) {
+    ElMessage.warning("只能选择一条数据");
+    return;
+  }
+  confirmLoading.value = true;
+  emit("select", [...selectedRows.value]);
+  confirmLoading.value = false;
+  handleClose();
+};
+
+// 关闭弹窗
+const handleClose = () => {
+  dialogVisible.value = false;
+  selectedRows.value = [];
+  tableRef.value?.clearCheckboxRow?.();
+};
+
+// 监听 modelValue
+watch(
+  () => props.modelValue,
+  async (val) => {
+    dialogVisible.value = val;
+    if (val) {
+      handleReset();
+    } else {
+      selectedRows.value = [];
+    }
+  },
+);
+
+watch(dialogVisible, (val) => {
+  emit("update:modelValue", val);
+});
+
+// 暴露方法供父组件调用
+defineExpose({
+  open: () => {
+    dialogVisible.value = true;
+  },
+  close: () => {
+    handleClose();
+  },
+});
+</script>
+
+<style lang="scss" scoped>
+.fee-payment-select-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 500px;
+
+  .table-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+
+    :deep(.base-table) {
+      .el-table__row {
+        cursor: pointer;
+      }
+
+      .current-row {
+        background-color: #ecf5ff;
+      }
+    }
+  }
+}
+</style>

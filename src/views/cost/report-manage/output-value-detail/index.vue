@@ -1,4 +1,4 @@
-<!-- 产值申报明细表 -->
+<!-- 项目产值明细 -->
 <template>
     <div class="output-value-detail-wrapper">
         <!-- 查询卡片 -->
@@ -6,34 +6,18 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData"
-                            :collapse-tags-tooltip="true" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="'220px'" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
-                    <!-- <el-form-item label="合同编号" prop="conSysNo">
-                        <el-input v-model="queryParams.conSysNo" placeholder="请输入合同编号" clearable style="width: 220px" />
-                    </el-form-item> -->
-                    <!-- <el-form-item label="合同名称" prop="conName">
-                        <el-input v-model="queryParams.conName" placeholder="请输入合同名称" clearable style="width: 220px" />
-                    </el-form-item> -->
-                    <!-- <el-form-item label="供应商名称" prop="supName">
-                        <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
-                    </el-form-item> -->
+                    <el-form-item label="合同分类" prop="conTypeIdList">
+                        <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
+                    </el-form-item>
                     <el-form-item label="申报期间" prop="reqDate">
                         <el-date-picker v-model="queryParams.reqDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
@@ -50,9 +34,18 @@
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="审批截止月份" prop="archDate">
+                        <el-date-picker v-model="queryParams.archDate" type="monthrange" value-format="YYYY-MM"
+                            format="YYYY-MM" range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份"
+                            style="width: 220px" />
+                    </el-form-item>
                     <el-form-item label="单位" prop="unit">
                         <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 150px" @change="handleSearch">
+                            style="width: 220px" @change="handleSearch">
                             <el-option label="万元" value="万元" />
                             <el-option label="元" value="元" />
                         </el-select>
@@ -60,8 +53,7 @@
                 </el-form>
             </template>
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、产值单据号、单据标题" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、产值单据号、单据标题" width="636px" />
                 <el-button type="primary" @click="handleSearch" :loading="submitLoading">搜索</el-button>
                 <el-button @click="handleReset" :loading="submitLoading">重置</el-button>
                 <el-button type="primary" :loading="exportLoading" @click="handleExport" class="btn-export" plain
@@ -86,16 +78,22 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from "vue";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import dayjs from "dayjs";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { PERMISSIONS } from "@/constants/permission";
 import { useMenuStore } from "@/stores/menu-store";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
+import { formatDateRange } from "@/utils/date-util";
+import { conTypeApi } from "@/api/cost/master-data/contract-category-api";
+import { buildTree } from "@/utils/tree";
+import BaseInput from "@/components/base/base-input.vue";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import { ManageTypeEnum } from "@/constants/contract-manage/enums";
 
 defineOptions({ name: "output-value-detail" });
 
@@ -106,19 +104,31 @@ const menuStore = useMenuStore();
 const queryParams = ref({
     segId: undefined,
     projIdList: [], // 项目ID列表
-    // conSysNo: undefined, // 合同编号
-    // conName: undefined, // 合同名称
-    // supName: undefined, // 供应商名称
+    conTypeIdList: [], // 合同分类
     reqDate: [], // 申报期间
     buildPeriod: [], // 施工期间
     prodValPeriod: [], // 产值期间
     payDate: [], // 解锁期间
+    manageType: undefined, // 管理类型
+    archDate: [], // 截止审批月份
     unit: "万元", // 单位
     conId: undefined, // 合同ID
     keyWord: undefined, // 关键字
 });
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
 
-const projectOptions = ref([]);
+// 合同分类联动板块：全部(9999)按地产+建筑查询
+const conTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
+});
+
 const segOptions = ref([]);
 const tableLoading = ref(false);
 const tableData = ref([]);
@@ -127,6 +137,7 @@ const pageSize = ref(20);
 const total = ref(0);
 const submitLoading = ref(false);
 const exportLoading = ref(false);
+const conTypeTreeData = ref([]);
 
 // 保存初始查询参数快照（不包含 conId）
 const initialFilters = ref<any>({});
@@ -138,21 +149,6 @@ const getSnapshot = (params: any) => {
     return JSON.parse(JSON.stringify(rest));
 };
 
-// 计算项目数据（根据板块过滤）
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId == 9999) {
-            // 选择全部，返回地产项目（orgId==2）
-            return projectOptions.value.filter((item) => item.orgId == 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId == segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
-
 const paginatedData = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value;
     const end = start + pageSize.value;
@@ -163,11 +159,17 @@ const columns: any = computed(() => {
     const decimalPlaces = unit === '万元' ? 4 : 2; // 根据单位设置小数位数
     return [
         { type: "index", label: "序号", width: 60 },
-        { prop: 'prodBillNo', label: '产值单据号', minWidth: 140 },
+        {
+            prop: 'prodBillNo', label: '产值单据号', minWidth: 200,
+            clickable: true, // 点击单元格触发 onClick 事件
+            onClick: (data) => {
+                handleCellEventClick(data)
+            },
+        },
         { prop: 'bizTitle', label: '标题', minWidth: 150 },
         { prop: 'projName', label: '项目', minWidth: 120 },
         { prop: 'segName', label: '板块', width: 90 },
-        { prop: 'conSysNo', label: '合同编号', minWidth: 130 },
+        { prop: 'conSysNo', label: '合同编号', minWidth: 200 },
         { prop: 'conName', label: '合同名称', minWidth: 150 },
         { prop: 'supName', label: '供应商名称', minWidth: 150 },
         { prop: 'conTypeName', label: '合同分类', minWidth: 120 },
@@ -176,10 +178,21 @@ const columns: any = computed(() => {
         { prop: 'costProdVal', label: `成本确认产值(${unit})`, width: 130, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
         { prop: 'costPayAmt', label: `成本确认应付(${unit})`, width: 130, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
         { prop: 'unlockPayAmt', label: `解锁应付(${unit})`, width: 120, showSummary: true, decimalPlaces: decimalPlaces, formatter: (v) => formatThousandWithPlaces(v, decimalPlaces) },
+        { prop: 'payDate', label: '解锁时间', minWidth: 120 },
     ];
 })
-
+// 查看单据详情
+const handleCellEventClick = (row) => {
+    if (!row.bizId) return
+    router.push({
+        path: "/bill/output/detail",
+        query: {
+            prodId: row.bizId, // 产值ID
+        },
+    });
+}
 const changeSeg = (val: number) => {
+    queryParams.value.conTypeIdList = [];
     queryParams.value.projIdList = [];
 };
 
@@ -207,6 +220,8 @@ const handleReset = () => {
     router.replace({ path: route.path, query: {} })
     // 默认选中第一个板块
     selectedDefaultSeg();
+    // 默认选中合同分类-建安类
+    setDefaultConType();
     handleSearch();
 };
 const handlePageChange = (params: {
@@ -248,35 +263,8 @@ const selectedDefaultSeg = async () => {
     }
 };
 
-// 获取项目
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
-/**
- * 日期范围格式化辅助函数
- * @param dates 日期范围数组
- * @param type 类型（start: 起始日期，end: 结束日期）
- */
-const formatDateRange = (dates, type) => {
-    if (!dates || !Array.isArray(dates) || dates.length < 2) return undefined;
-    const [start, end] = dates;
-    if (type === 'start') {
-        return start ? dayjs(start).startOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    if (type === 'end') {
-        return end ? dayjs(end).endOf('month').format('YYYY-MM-DD') : undefined;
-    }
-    return undefined;
-};
 const buildParams = () => {
-    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, ...rest } = queryParams.value;
+    const { segId, reqDate, buildPeriod, prodValPeriod, payDate, archDate, ...rest } = queryParams.value;
     let segIdList = []
     if (segId) {
         if (segId == 9999) {
@@ -299,6 +287,8 @@ const buildParams = () => {
         buildPeriodEnd: formatDateRange(buildPeriod, 'end'),
         prodValPeriodStart: formatDateRange(prodValPeriod, 'start'),
         prodValPeriodEnd: formatDateRange(prodValPeriod, 'end'),
+        archDateStart: formatDateRange(archDate, 'start'),
+        archDateEnd: formatDateRange(archDate, 'end'),
     };
     return params;
 }
@@ -348,21 +338,54 @@ const initQueryParams = async () => {
                 queryParams.value.projIdList = routeData.projId ? [routeData.projId] : [];
                 queryParams.value.conId = routeData?.conId;
                 queryParams.value.unit = routeData?.unit || '元';
+                queryParams.value.manageType = routeData?.manageType || undefined;
+                queryParams.value.archDate = routeData?.archDate || [];
             }
         } catch (error) {
             console.error("解析路由参数失败，使用默认值", error);
         }
     } else {
         // 没有路由参数，默认
-        selectedDefaultSeg();
+        selectedDefaultSeg(); // 业务板块默认选中第一个
+        setDefaultConType(); // 合同分类默认选中建安类
     }
     // 保存初始快照（在完成所有默认值赋值之后）
     initialFilters.value = getSnapshot(queryParams.value);
 };
 
+/**
+* 获取合同分类
+*/
+const getConTypeData = async () => {
+    try {
+        const res = await conTypeApi.getConTypeList();
+        if (res.code === 200) {
+            conTypeTreeData.value = buildTree(res.data || []); // 构建树形结构
+        }
+    } catch (error) {
+        console.error("获取合同分类失败:", error);
+    }
+};
+// 合同分类默认选中建安类
+const setDefaultConType = () => {
+    const jianAnNode = conTypeTreeData.value.find(item => item.conTypeCode == '2' && item.pid === 0);
+    if (jianAnNode) {
+        queryParams.value.conTypeIdList = collectLeafIds(jianAnNode);
+    }
+}
+// 获取合同分类叶子节点ID集合
+const collectLeafIds = (node, result = []) => {
+    if (!node.children || node.children.length === 0) {
+        // 叶子节点
+        result.push(node.id);
+        return result;
+    }
+    node.children.forEach(child => collectLeafIds(child, result));
+    return result;
+}
+
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions()]);
-    await selectedDefaultSeg();
+    await Promise.all([getSegOptions(), getConTypeData()]);
     await initQueryParams();
     getDataList();
 });
@@ -392,7 +415,7 @@ onMounted(async () => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
-
+        padding: 12px 12px;
     }
 }
 </style>

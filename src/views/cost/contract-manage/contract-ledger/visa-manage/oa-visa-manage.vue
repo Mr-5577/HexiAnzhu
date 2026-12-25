@@ -10,7 +10,7 @@
         </div>
 
         <!-- 单据内容 -->
-        <VisaManageForm v-if="!loading && businessId" mode="edit" :conId="bizId" :visaId="businessId" />
+        <VisaManageForm v-if="!loading && businessId" :mode="'edit'" :conId="bizId" :visaId="businessId" />
     </div>
 </template>
 
@@ -26,7 +26,6 @@ defineOptions({ name: "oa-visa-manage-page" });
 
 const route = useRoute();
 const loading = ref(true);
-const mode = ref<'detail' | 'edit'>("edit");
 
 // 单据ID
 const billId = route.query?.billId ? Number(route.query.billId) : undefined;
@@ -65,7 +64,7 @@ onMounted(async () => {
 <style scoped lang="scss">
 .oa-open-page {
     width: 100%;
-    height: 100%;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
     background-color: #fff;
     overflow: hidden;
 }

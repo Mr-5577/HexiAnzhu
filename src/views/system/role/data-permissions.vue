@@ -6,6 +6,7 @@
       <el-radio-button label="专业权限" value="3" />
       <el-radio-button label="人员权限" value="4" />
       <el-radio-button label="项目查看权限" value="5" />
+      <el-radio-button label="合同分类权限" value="6" />
     </el-radio-group>
     <!-- 组织权限 -->
     <department-permissions v-if="category === '1'" :roleId="props?.roleId"></department-permissions>
@@ -19,6 +20,9 @@
     <!-- 项目查看权限 -->
     <project-view-permissions v-if="category === '5'" :roleId="props?.roleId"
       :isSuper="props?.isSuper"></project-view-permissions>
+    <!-- 合同分类权限 -->
+    <con-category-permissions v-if="category === '6'" :roleId="props?.roleId"
+      :isSuper="props?.isSuper"></con-category-permissions>
   </div>
 </template>
 
@@ -29,6 +33,7 @@ import DepartmentPermissions from "./components/department-permissions.vue";
 import MajorPermissions from "./components/major-permissions.vue";
 import PersonnelPermissions from "./components/personnel-permissions.vue";
 import ProjectViewPermissions from "./components/project-view-permissions.vue";
+import ConCategoryPermissions from "./components/con-category-permissions.vue";
 
 const category = ref("1");
 
@@ -55,5 +60,8 @@ onUnmounted(() => { });
   flex: 1;
   min-height: 0;
   width: 100%;
+  .el-radio-group {
+    margin-left: 2px;
+  }
 }
 </style>

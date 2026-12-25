@@ -3,9 +3,8 @@
   <div class="project-cost-category-page">
     <el-form :model="queryParams" inline>
       <el-form-item label="项目名称">
-        <el-tree-select v-model="queryParams.projId" :data="projectTreeData" :props="projectTreeProps" node-key="orgId"
-          :render-after-expand="false" placeholder="请选择项目" :clearable="false" :check-strictly="false"
-          :filterable="false" style="width: 240px" @change="handleChange" />
+        <BaseEnumCascader v-model="queryParams.projId" :options="projectTreeData" value-key="orgId" label-key="orgName"
+          expand-trigger="hover" placeholder="请选择项目" :width="240" @change="handleChange" />
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -14,43 +13,71 @@
       </el-form-item>
     </el-form>
 
-    <base-table ref="tableRef" :columns="tableColumns" :tableData="tableData" rowKey="id" :border="true"
-      :tableLoading="tableLoading" :pagination="false">
-      <!-- 管控方式 -->
-      <template #ctrlMode="{ row }">
-        <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
-          {{ getCtrlModeLabel(row.ctrlMode) }}
-        </el-tag>
-      </template>
-      <template #status="{ row }">
-        <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
-          {{ row.isEnabled ? "启用" : "禁用" }}
-        </el-tag>
-      </template>
-      <!-- 操作列 -->
-      <template #actions="{ row }">
-        <el-button link type="danger" @click="handleDelete(row)" v-if="!(row.children && row.children.length > 0)">
-          删除
-        </el-button>
-      </template>
-    </base-table>
+    <div class="content">
+      <div class="left">
+        <!-- 科目层级 -->
+        <LevelControls :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
+        <div class="table-wrap">
+          <vxe-editable-table ref="vxeTableRef" v-model="tableData" :columns="tableColumns" :rowKey="'id'"
+            :loading="tableLoading" :treeConfig="treeConfig" :readonly="true" :pagination="false">
+            <!-- 管控方式 -->
+            <template #ctrlMode="{ row }">
+              <el-tag :type="getCtrlModeType(row.ctrlMode)" size="small" effect="light">
+                {{ getCtrlModeLabel(row.ctrlMode) }}
+              </el-tag>
+            </template>
+            <template #status="{ row }">
+              <el-tag :type="row.isEnabled ? 'success' : 'danger'" size="small">
+                {{ row.isEnabled ? "启用" : "禁用" }}
+              </el-tag>
+            </template>
+            <!-- 操作列 -->
+            <template #action="{ row }">
+              <el-button link type="primary" @click="handleEdit(row)" v-if="!(row.children && row.children.length > 0)">
+                编辑
+              </el-button>
+              <el-button link type="danger" @click="handleDelete(row)"
+                v-if="!(row.children && row.children.length > 0)">
+                删除
+              </el-button>
+            </template>
+          </vxe-editable-table>
+        </div>
+      </div>
+    </div>
 
-    <!-- 新增/编辑弹窗 -->
-    <add-edit-project-category-dialog v-model="dialogVisible" :project-tree-data="projectTreeData"
+    <!-- 新增 -->
+    <AddProjectCategoryDialog v-model="dialogVisible" :project-tree-data="projectTreeData"
       :project-id="queryParams.projId" @success="handleDialogSuccess" />
+    <!-- 编辑 -->
+    <EditProjectCategoryDialog v-model="editDialogVisible" :editData="currentRow" :projectId="queryParams.projId"
+      @success="handleDialogSuccess" />
   </div>
 </template>
 
 <script setup lang="ts">
+import BaseEnumCascader from "@/components/base/base-enum-cascader.vue";
+import LevelControls from "@/components/business/level-controls.vue";
 import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import { costCategoryApi } from "@/api/cost/master-data/cost-category-api.ts";
-import AddEditProjectCategoryDialog from "./add-edit-project-category-dialog.vue";
+import AddProjectCategoryDialog from "./add-project-category-dialog.vue";
+import EditProjectCategoryDialog from "./edit-project-category-dialog.vue";
 import { projectAreaApi } from "@/api/cost/master-data/project-area-api.ts";
 import { ctrlModeEnum } from "@/constants/master-data/enums.ts";
-import { buildSubjectTree, buildTree, convertToTree } from "@/utils/tree.ts";
+import { buildSubjectTreeByPath } from "@/utils/tree.ts";
+import { confirmAction } from "@/utils/confirm-action.ts";
+import { useTreeExpand } from "@/composables/use-tree-expand";
 
 defineOptions({ name: "project-cost-category" });
+
+// ---------- 树形配置 ----------
+const treeConfig = {
+  childrenField: 'children',
+  hasChildrenField: 'hasChildren',
+  expandAll: false,
+  accordion: false,
+}
 
 // 查询参数
 const queryParams = ref({
@@ -60,28 +87,28 @@ const queryParams = ref({
 const tableData = ref([]);
 const tableLoading = ref(false);
 const projectTreeData = ref([]);
+const vxeTableRef = ref();
+
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级）
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData);
 
 // 弹窗相关
 const dialogVisible = ref(false);
+const currentRow = ref(null);
+const editDialogVisible = ref(false);
 
 // 表格列配置
 const tableColumns = [
-  { type: "index", label: "序号", width: 60 },
-  { prop: "subName", label: "名称", align: "left" },
-  { prop: "subCode", label: "编码", width: 120 },
-  { prop: "busiSegName", label: "所属业务", width: 150 },
-  { prop: "remark", label: "科目说明" },
-  { slot: "ctrlMode", label: "管控方式", width: 120 },
-  { label: "是否启用", width: 120, slot: "status" },
-  { label: "操作", width: 150, slot: "actions" },
+  { prop: "subName", label: "科目名称", minWidth: 180, align: "left", fixed: "left", treeNode: true },
+  { prop: "subCode", label: "科目编码", width: 100 },
+  { prop: "allocRuleName", label: "分摊规则", width: 150 },
+  { prop: "segName", label: "所属业务", width: 100 },
+  { prop: "finaSubName", label: "财务科目", width: 150 },
+  { prop: "remark", label: "说明", minWidth: 160 },
+  { label: "管控方式", width: 100, slots: { default: "ctrlMode" } },
+  { label: "是否启用", width: 100, slots: { default: "status" } },
+  { label: "操作", width: 120, slots: { default: "action" }, fixed: "right" },
 ];
-
-// 项目树配置
-const projectTreeProps = {
-  children: "children",
-  label: "orgName",
-  value: "orgId",
-};
 
 // 获取标签文字
 const getCtrlModeLabel = (value: number | string | null) => {
@@ -141,6 +168,7 @@ const getProjectTree = async () => {
 const getProjectProductList = async () => {
   if (!queryParams.value.projId) {
     tableData.value = [];
+    await resetExpand();
     ElMessage.warning("请先选择项目");
     return;
   }
@@ -153,9 +181,11 @@ const getProjectProductList = async () => {
       buildTree: true,
     });
     if (res.code === 200) {
-      // tableData.value = convertToTree(res.data || []);
-      tableData.value = buildSubjectTree(res.data || []);
+      // 接口 id 为主键ID、且只返回已关联科目（父级常缺失），按 idPath 建树并补占位父节点
+      tableData.value = buildSubjectTreeByPath(res.data || []);
       console.log(tableData.value);
+      // 数据刷新后重算层级并默认收起
+      await resetExpand();
     } else {
       ElMessage.error(res.msg || "获取数据失败");
     }
@@ -203,29 +233,29 @@ const handleAdd = () => {
  * 删除
  */
 const handleDelete = async (row) => {
-  console.log(row);
-  await ElMessageBox.confirm(`确定删除"${row.subName}"吗？`, "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  });
-
-  try {
-    const params = {
-      projId: queryParams.value.projId,
-      subId: row.id,
-    };
-    const res = await costCategoryApi.delCostSubjectProj(params);
-    if (res.code === 200) {
-      ElMessage.success("删除成功");
-      getProjectProductList();
-    } else {
-      ElMessage.error(res.msg || "删除失败");
-    }
-  } catch (error) {
-    console.error("删除失败:", error);
+  const projId = queryParams.value.projId;
+  if (!projId) {
+    ElMessage.error("请先选择项目");
+    return;
   }
+  await confirmAction({
+    message: `确定删除"${row.subName}"吗？`,
+    // 接口 id 已改为主键ID，删除需传科目ID
+    action: () => costCategoryApi.delCostSubjectProj({ projId, subId: row.subId }),
+    successMessage: "删除成功",
+    errorMessage: (res: any) => res.msg || "删除失败",
+    onSuccess: () => {
+      getProjectProductList();
+    },
+  });
 };
+
+// 编辑
+const handleEdit = (row) => {
+  if (!queryParams.value.projId) return;
+  currentRow.value = row;
+  editDialogVisible.value = true;
+}
 
 /**
  * 弹窗提交成功回调
@@ -259,12 +289,28 @@ onMounted(() => {
 
   .el-form {
     flex-shrink: 0;
-    margin-bottom: 15px;
   }
 
-  :deep(.base-table) {
+  .content {
     flex: 1;
-    overflow: auto;
+    display: flex;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .left {
+    flex: 1 1 55%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // 表格区：占满剩余高度，避免与层级条一起撑破父容器
+    .table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
   }
 }
 </style>

@@ -321,7 +321,7 @@ export const useTagsStore = defineStore(
       return true;
     };
 
-    const reset = () => {
+    const resetTagsStore = () => {
       visitedViews.value = [];
       activeTag.value = "";
       historyStack.value = [];
@@ -349,7 +349,7 @@ export const useTagsStore = defineStore(
       isMultiOpenPage, // 获取页面是否支持多开
       handleMultiOpenView, // 处理多开页面
       handleNormalView, // 处理普通页面
-      reset, // 重置
+      resetTagsStore, // 重置
     };
   },
   {

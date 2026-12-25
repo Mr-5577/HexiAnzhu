@@ -6,32 +6,19 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="changeSeg">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="changeSeg" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIdList">
-                        <el-cascader v-model="queryParams.projIdList" :options="projectData"
-                            :collapse-tags-tooltip="true" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable collapse-tags />
+                        <ProjectSelector v-model="queryParams.projIdList" :width="220" multiple :link-seg="true"
+                            :seg-ids="projLinkSegId" />
                     </el-form-item>
-
                     <el-form-item label="签约日期" prop="signDate">
                         <el-date-picker v-model="queryParams.signDate" type="daterange" range-separator="至"
                             value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期"
                             style="width: 220px" />
                     </el-form-item>
-
                     <!-- <el-form-item label="甲方签约公司" prop="companyId">
                         <el-select v-model="queryParams.companyId" placeholder="请选择公司" clearable filterable
                             style="width: 220px">
@@ -39,44 +26,35 @@
                                 :value="item.id" />
                         </el-select>
                     </el-form-item> -->
-
-                    <!-- <el-form-item label="供应商名称" prop="supName">
-                        <el-input v-model="queryParams.supName" placeholder="请输入供应商名称" clearable style="width: 220px" />
-                    </el-form-item> -->
-
                     <el-form-item label="合同分类" prop="conTypeIdList">
-                        <el-cascader v-model="queryParams.conTypeIdList" :show-all-levels="false"
-                            :collapse-tags-tooltip="true" :options="conCategoryOptions" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'id',
-                                label: 'conTypeName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择合同分类" style="width: 220px" clearable filterable collapse-tags />
+                        <ConTypeSelector v-model="queryParams.conTypeIdList" placeholder="请选择合同分类" :width="'220px'"
+                            :multiple="true" clearable filterable :link-seg="true" :seg-ids="conTypeSegIds" />
                     </el-form-item>
-
                     <el-form-item label="合同类型" prop="conProperty">
-                        <EnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum" clearable
+                        <BaseEnumSelect v-model="queryParams.conProperty" :options="ConPropertyEnum"
                             placeholder="请选择合同类型" :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="产值确认方式" prop="payMethod">
-                        <EnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" clearable
-                            placeholder="请选择产值确认方式" :width="'220px'" />
+                        <BaseEnumSelect v-model="queryParams.payMethod" :options="PayTypeEnum" placeholder="请选择产值确认方式"
+                            :width="'220px'" />
                     </el-form-item>
-
                     <el-form-item label="合同状态" prop="conStatusList">
-                        <EnumSelect v-model="queryParams.conStatusList" :options="conStatusList" clearable multiple
+                        <BaseEnumSelect v-model="queryParams.conStatusList" :options="conStatusList" multiple
                             placeholder="请选择合同状态" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="管理类型" prop="manageType">
+                        <BaseEnumSelect v-model="queryParams.manageType" :options="ManageTypeEnum" :filterable="false"
+                            placeholder="请选择管理类型" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="签约状态" prop="signStatus">
+                        <BaseEnumSelect v-model="queryParams.signStatus" :options="SignStatusEnum" clearable
+                            placeholder="请选择签约状态" :width="'220px'" />
                     </el-form-item>
                 </el-form>
             </template>
             <!-- 操作栏插槽：关键字输入框 + 按钮 -->
             <template #actions>
-                <el-input v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" clearable
-                    style="width:636px" />
+                <BaseInput v-model="queryParams.keyWord" placeholder="请输入合同名称、合同编号、供应商名称、甲方签约公司、甲方经办人" width="636px" />
                 <el-button type="primary" :loading="submitLoading" @click="handleSearch">
                     <el-icon>
                         <Search />
@@ -109,18 +87,22 @@
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { projectAreaApi } from "@/api/cost/master-data/project-area-api";
+import dayjs from "dayjs";
 import { dictionaryApi } from "@/api/cost/master-data/dictionary-api";
 import { formatThousandWithPlaces } from "@/utils/big-number";
 import { useMDStore } from "@/stores/md-store";
-import { ConPropertyEnum, ConStatusEnum, PayTypeEnum } from "@/constants/contract-manage/enums";
-import EnumSelect from "@/components/base/base-enum-select.vue";
+import { ConPropertyEnum, ConStatusEnum, ManageTypeEnum, PayTypeEnum, SignStatusEnum } from "@/constants/contract-manage/enums";
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
 import BaseSearchCard from "@/components/base/base-search-card.vue";
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
 import mdApi from "@/api/system/md-api";
 import { exportExcelWithStyle } from "@/utils/export-excel";
 import { useMenuStore } from "@/stores/menu-store";
 import { PERMISSIONS } from "@/constants/permission";
+import ConTypeSelector from "@/components/business/con-type-selector.vue";
+import BaseInput from "@/components/base/base-input.vue";
+import ProjectSelector from "@/components/business/project-selector.vue";
+import { INITIAL_DATE, INITIAL_MONTH } from "@/utils/date-util";
 
 defineOptions({ name: "contract-overview" });
 
@@ -134,17 +116,28 @@ const queryParams = ref({
     projIdList: [],      // 项目ID列表（多选级联）
     signDate: [],      // 签约日期范围 [开始, 结束]
     companyId: undefined,      // 甲方签约公司
-    // supName: undefined,          // 供应商名称
     conProperty: undefined,      // 合同类型
     conTypeIdList: undefined,       // 合同分类（多选级联）
     payMethod: undefined,        // 产值确认方式
     conStatusList: [40, 60],        // 合同状态,默认已审批40，已结算60
+    manageType: undefined,        // 管理类型
+    signStatus: undefined,        // 签约状态
     keyWord: undefined,        // 关键字
 });
+// 合同分类关联板块：全部(9999)按地产+建筑查询
+const conTypeSegIds = computed<number[]>(() => {
+    if (!queryParams.value.segId) return [];
+    if (queryParams.value.segId === 9999) return [2, 7];
+    return [queryParams.value.segId];
+});
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const projLinkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
 
-const projectOptions = ref([]);
 const segOptions = ref([]);
-const conCategoryOptions = ref([]);
 const companyOptions = ref([]);
 
 const tableLoading = ref(false);
@@ -158,107 +151,53 @@ const exportLoading = ref(false);
 const conStatusList = computed(() => {
     return ConStatusEnum.filter((item) => item.value != 0);
 })
-const projectData = computed(() => {
-    const segId = queryParams.value.segId;
-    if (segId) {
-        if (segId == 9999) {
-            // 选择全部，返回地产项目
-            return projectOptions.value.filter((item) => item.orgId == 2) || [];
-        } else {
-            return projectOptions.value.filter((item) => item.orgId == segId) || [];
-        }
-    } else {
-        return [];
-    }
-});
 
 const columns: any = [
     { type: "index", label: "序号", width: 60, fixed: "left" },
     { prop: "segName", label: "业务板块", width: 80, fixed: "left" },
     { prop: "projName", label: "项目名称", width: 120, fixed: "left" },
     { prop: "conName", label: "合同名称", width: 150, fixed: "left" },
-    { prop: "conSysNo", label: "合同编号", width: 150, fixed: "left" },
+    {
+        prop: "conSysNo", label: "合同编号", width: 220, fixed: "left",
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            handleViewCon(data)
+        },
+    },
     { prop: "conStatusName", label: "合同状态", width: 90, fixed: "left" },
+    { prop: "signStatusName", label: "签约状态", width: 90 },
     {
         label: "合同基本信息",
         children: [
             { prop: "supName", label: "供应商名称", width: 120 },
-            {
-                prop: "conProperty",
-                label: "合同类型",
-                width: 80,
-            },
+            { prop: "conProperty", label: "合同类型", width: 80 },
             { prop: "conTypeName", label: "合同分类", width: 120 },
             { prop: "conTypeOwner", label: "合同分类归属", width: 120 },
-            {
-                prop: "payMethod",
-                label: "产值确认方式",
-                width: 120,
-            },
+            { prop: "payMethod", label: "产值确认方式", width: 120 },
             { prop: "companyName", label: "甲方签约公司", width: 120 },
             { prop: "agentName", label: "甲方经办人", width: 100 },
             { prop: "signDate", label: "签订日期", width: 100 },
             {
-                prop: "taxRate",
-                label: "税率",
-                width: 80,
+                prop: "taxRate", label: "税率", width: 80,
                 formatter: (v, row) => {
                     return v ? `${v}%` : "-"
                 },
             },
-            {
-                prop: "pbAmt",
-                label: "应交履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "pbRecvAmt",
-                label: "已交履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "pbRefundAmt",
-                label: "已退履约保证金",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "perfBondAmt", label: "应交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRecvAmt", label: "已交履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v) },
+            { prop: "perfBondRefundAmt", label: "已退履约保证金", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             { prop: "needSettle", label: "是否需办结算", width: 110 },
         ],
     },
     {
         label: "履约过程",
         children: [
+            { prop: "signAmt", label: "合同签约金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "addAmt", label: "补充合同金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "changeAmt", label: "变更金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "visaAmt", label: "签证金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "signAmt",
-                label: "合同签约金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "addAmt",
-                label: "补充合同金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "changeAmt",
-                label: "变更金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "visaAmt",
-                label: "签证金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "estConAmt",
-                label: "系统预估合同金额",
-                width: 160,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "estConAmt", label: "系统预估合同金额", width: 160, formatter: (v) => formatThousandWithPlaces(v),
                 headerTip: {
                     icon: "QuestionFilled",
                     content: "合同+补充+变更+签证的金额",
@@ -266,11 +205,13 @@ const columns: any = [
                     width: "200px",
                 },
             },
+            { prop: "settleAmt", label: "结算金额", width: 110, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "settleAmt",
-                label: "结算金额",
-                width: 110,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "recvProdAmt", label: "材料接收金额", width: 110, formatter: (v) => formatThousandWithPlaces(v),
+                clickable: true, // 点击单元格触发 onClick 事件
+                onClick: (data) => {
+                    viewMaterialDetail(data)
+                },
             },
         ],
     },
@@ -278,58 +219,31 @@ const columns: any = [
         label: "支付情况",
         children: [
             {
-                prop: "prodAmt",
-                label: "产值金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "prodAmt", label: "产值金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
-                prop: "payAmt",
-                label: "应付金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "payAmt", label: "应付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
             {
-                prop: "unlockPayAmt",
-                label: "解锁应付金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "unlockPayAmt", label: "解锁应付金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
-                    handleCellEventClick(data)
+                    viewOutputValDetail(data)
                 },
             },
+            { prop: "reqAmt", label: "请款金额", width: 100, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "prepayReqAmt", label: "其中预付款请款金额", width: 140, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "dedAmt", label: "款项调整金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
             {
-                prop: "reqAmt",
-                label: "请款金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "prepayReqAmt",
-                label: "其中预付款请款金额",
-                width: 140,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "dedAmt",
-                label: "款项调整金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "factReqAmt",
-                label: "实际请款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "factReqAmt", label: "实际请款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     // 查看请款明细
@@ -337,63 +251,26 @@ const columns: any = [
                 },
             },
             {
-                prop: "paidAmt",
-                label: "已付金额",
-                width: 100,
-                formatter: (v) => formatThousandWithPlaces(v),
+                prop: "paidAmt", label: "已付金额", width: 100, formatter: (v) => formatThousandWithPlaces(v),
                 clickable: true, // 点击单元格触发 onClick 事件
                 onClick: (data) => {
                     // 查看请款明细
                     handleCellPaymentDetail(data)
                 },
             },
-            {
-                prop: "reqOweAmt",
-                label: "请款欠款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "payOweAmt",
-                label: "应付欠款金额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "reqOweAmt", label: "请款欠款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "payOweAmt", label: "应付欠款金额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
         ],
     },
     {
         label: "发票",
         children: [
-            {
-                prop: "invcAmt",
-                label: "开票金额(含税)",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "invcNotTaxAmt",
-                label: "开票金额(不含税)",
-                width: 140,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "reqInvOweAmt",
-                label: "请款欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "payInvOweAmt",
-                label: "应付欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
-            {
-                prop: "paidInvOweAmt",
-                label: "已付欠票额",
-                width: 120,
-                formatter: (v) => formatThousandWithPlaces(v),
-            },
+            { prop: "invcAmt", label: "开票金额(含税)", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "invcNotTaxAmt", label: "开票金额(不含税)", width: 140, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "reqInvOweAmt", label: "请款欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "prodInvOweAmt", label: "产值欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "payInvOweAmt", label: "应付欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
+            { prop: "paidInvOweAmt", label: "已付欠票额", width: 120, formatter: (v) => formatThousandWithPlaces(v), },
         ],
     },
 ];
@@ -403,11 +280,19 @@ const paginatedData = computed(() => {
     const end = start + pageSize.value;
     return tableData.value.slice(start, end);
 });
-
-// 单元格点击点击查看产值明细
-const handleCellEventClick = (row: any) => {
+const handleViewCon = ({ conId }) => {
+    if (!conId) return
+    router.push({
+        path: "/con/contract-ledger/detail",
+        query: {
+            conId: conId,
+            mode: "detail"
+        },
+    });
+}
+// 穿透到 项目产值明细报表
+const viewOutputValDetail = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
             segId: row.segId,
             projId: row.projId,
@@ -417,16 +302,39 @@ const handleCellEventClick = (row: any) => {
             path: "/report/output-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }
 }
+// 穿透到 材料接受产值明细 报表
+const viewMaterialDetail = (row: any) => {
+    const { segId, recvProdAmt, conId, projId } = row;
+    if (!recvProdAmt) {
+        ElMessage.warning("该合同无材料接受产值");
+        return;
+    };
+    const CURRENT_MONTH = dayjs().format('YYYY-MM'); // 当前月份
+    const params = {
+        source: "contractOverview",
+        conId: conId,
+        segId: segId,
+        projId: projId,
+        archDate: [INITIAL_MONTH, CURRENT_MONTH]
+    };
+    router.push({
+        path: "/report/material-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: Date.now().toString(),
+        },
+    });
+}
 // 单元格点击查看某个合同的请款明细
 const handleCellPaymentDetail = (row: any) => {
     if (row) {
-        const timestamp = new Date().getTime();
         const params = {
+            source: "contractOverview",
             segId: row.segId,
             projId: row.projId,
             conId: row.conId,
@@ -435,7 +343,7 @@ const handleCellPaymentDetail = (row: any) => {
             path: "/report/pay-detail",
             query: {
                 data: JSON.stringify(params),
-                _t: timestamp.toString(),
+                _t: Date.now().toString(),
             },
         });
     }
@@ -480,6 +388,7 @@ const getDataList = async () => {
 };
 // 选中业务板块
 const changeSeg = (val: number) => {
+    queryParams.value.conTypeIdList = [];
     queryParams.value.projIdList = [];
     queryParams.value.companyId = undefined;
     companyOptions.value = [];
@@ -603,27 +512,6 @@ const selectedDefaultSeg = () => {
         }
     }
 }
-// 获取项目
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList();
-        if (res.code === 200) {
-            projectOptions.value = res.data || [];
-        }
-    } catch (error) {
-        console.error("获取项目列表失败:", error);
-    }
-};
-// 获取合同分类
-const getConCategoryOptions = async () => {
-    try {
-        const data = await mdStore.getConTypeTree();
-        conCategoryOptions.value = data || [];
-    } catch (error) {
-        console.error("加载合同分类失败:", error);
-        conCategoryOptions.value = [];
-    }
-};
 // 获取板块下的签约公司
 const getCompanyList = async (segId: number) => {
     try {
@@ -637,7 +525,7 @@ const getCompanyList = async (segId: number) => {
 }
 
 onMounted(async () => {
-    await Promise.all([getProjectOptions(), getSegOptions(), getConCategoryOptions()]);
+    await Promise.all([getSegOptions()]);
     // 先设置设置默认板块
     selectedDefaultSeg();
     // 再加载表格数据
@@ -670,6 +558,7 @@ onMounted(async () => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        padding: 12px 12px;
     }
 
     // ===== 响应式适配 =====

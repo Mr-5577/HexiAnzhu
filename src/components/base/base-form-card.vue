@@ -6,11 +6,12 @@
       <div class="card-title">
         <span v-if="icon" class="icon">{{ icon }}</span>
         <span>{{ title }}</span>
+        <slot name="header-action"></slot>
       </div>
       <span class="card-toggle">▼</span>
     </div>
     <div class="card-body">
-      <slot />
+      <slot></slot>
     </div>
   </section>
 </template>
@@ -59,7 +60,8 @@ const handleToggle = () => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 20px;
+    // padding: 14px 20px;
+    padding: 10px 14px;
     border-bottom: 1px solid #ebeef5;
     cursor: pointer;
     user-select: none;
@@ -104,7 +106,7 @@ const handleToggle = () => {
   }
 
   .card-body {
-    padding: 20px 20px 4px;
+    padding: 16px 15px 4px;
   }
 
   &.collapsed {

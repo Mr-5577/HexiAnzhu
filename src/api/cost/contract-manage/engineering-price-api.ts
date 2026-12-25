@@ -5,12 +5,21 @@ import { http } from "@/axios/service";
  */
 export const engineeringPriceApi = {
   /** 查询合同工程核价列表 */
-  getAuditPriceList: (conId: number) => {
-    return http.post(`/con/auditPrice/list?conId=${conId}`);
+  getAuditPriceList: (data: any) => {
+    return http.post(`/con/auditPrice/list`, data);
+  },
+  /** 导出工程核价列表 */
+  exportAuditPriceList: (data: any, filename: string = "工程核价.xlsx") => {
+    return http.exportFile(
+      "/con/auditPrice/list",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
   },
   /** 查询单个合同工程核价-工程核价ID */
-  getAuditPriceDetail: (id: number) => {
-    return http.post(`/con/auditPrice/get?id=${id}`);
+  getAuditPriceDetail: (data: { id: number; isWithFlow?: boolean }) => {
+    return http.post(`/con/auditPrice/get`, data);
   },
   /** 保存合同工程核价（新增/修改） */
   saveAuditPrice: (data: any) => {
@@ -21,11 +30,11 @@ export const engineeringPriceApi = {
     return http.post("/con/auditPrice/submit", data);
   },
   /** 删除工程核价 */
-  delAuditPrice: (data: { id: number }) => {
-    return http.formPost("/con/auditPrice/del", data);
+  delAuditPrice: (id: number) => {
+    return http.formPost(`/con/auditPrice/del?id=${id}`);
   },
   /** 作废工程核价 */
-  voidAuditPrice: (data: { id: number }) => {
-    return http.formPost("/con/auditPrice/void", data);
+  voidAuditPrice: (id: number) => {
+    return http.formPost(`/con/auditPrice/void?id=${id}`);
   },
 };

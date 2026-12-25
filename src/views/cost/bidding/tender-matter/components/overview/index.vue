@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<Props>(), {
 const columns = [
   { type: "index", label: "序号", width: 60 },
   { prop: "projName", label: "项目", width: 200 },
+  { prop: "compName", label: "项目所属公司"},
   { prop: "tenderItemName", label: "招标明细" },
   { prop: "bldNames", label: "楼栋" },
   { prop: "bidBondAmount", label: "应交投标保证金", width: 150 },

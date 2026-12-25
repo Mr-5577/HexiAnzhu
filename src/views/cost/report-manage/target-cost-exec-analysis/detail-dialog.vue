@@ -9,15 +9,15 @@
                     <span class="info-value">{{ props.params?.projName || '-' }}</span>
                 </div>
                 <div class="info-item">
-                    <span class="info-label">设计费(含税)：</span>
+                    <span class="info-label">分摊金额(含税)：</span>
                     <span class="info-value info-value-primary">
-                        {{ formatThousandWithPlaces(props.params?.dynAmt) || '0' }}
+                        {{ allocData.allocAmt }}
                     </span>
                 </div>
                 <div class="info-item">
-                    <span class="info-label">设计费(不含税)：</span>
+                    <span class="info-label">分摊金额(不含税)：</span>
                     <span class="info-value info-value-success">
-                        {{ formatThousandWithPlaces(props.params?.dynExclAmt) || '0' }}
+                        {{ allocData.allocExclAmt }}
                     </span>
                 </div>
             </div>
@@ -25,12 +25,10 @@
                 :loading="tableLoading" :readonly="true" :pagination="false" :height="'400px'" :show-footer="true">
             </vxe-editable-table>
         </div>
-        <!-- 合同成本分摊弹窗 -->
-        <ConCostAllocDialog v-model="conCostAllocDialogVisible" :bizType="currentData?.bizType"
-            :bizBillId="currentData?.bizBillId" :dialogMode="'edit'" />
-        <!-- 非合同成本分摊弹窗 -->
-        <NconCostAllocDialog v-model="nonConCostAllocDialogVisible" :bizBillId="currentData?.bizBillId"
-            :bizType="currentData.bizType" :dialogMode="'edit'" />
+
+        <!-- 成本分摊弹窗 -->
+        <CostAllocDialog v-model="CostAllocDialogVisible" :bizBillId="currentData?.bizBillId"
+            :bizType="currentData.bizType" :bizKeyId="currentData.bizKeyId" :dialogMode="'edit'" />
     </base-modal>
 </template>
 
@@ -39,9 +37,8 @@ import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
 import { reportManageApi } from "@/api/cost/contract-manage/report-manage-api";
-import { formatThousandWithPlaces } from "@/utils/big-number";
-import NconCostAllocDialog from "@/views/cost/cost-allocation/ncon-cost-alloc/ncon-cost-alloc-dialog.vue";
-import ConCostAllocDialog from "@/views/cost/cost-allocation/con-cost-alloc/con-cost-alloc-dialog.vue";
+import { BigNumber, bigSum, formatThousandWithPlaces } from "@/utils/big-number";
+import CostAllocDialog from "@/views/cost/cost-allocation/cost-alloc-dialog.vue";
 
 // Props
 interface Props {
@@ -71,11 +68,19 @@ const vxeTableRef = ref();
 const currentData = ref({
     bizType: '',
     bizBillId: undefined,
+    bizKeyId: 0,
 });
-// 合同成本分摊弹窗
-const conCostAllocDialogVisible = ref(false);
-// 非合同成本分摊弹窗
-const nonConCostAllocDialogVisible = ref(false);
+// 成本分摊弹窗
+const CostAllocDialogVisible = ref(false);
+
+const allocData = computed(() => {
+    const allocAmt = bigSum(tableData.value.map((item) => item.allocAmt ?? 0));
+    const allocExclAmt = bigSum(tableData.value.map((item) => item.allocExclAmt ?? 0));
+    return {
+        allocAmt: allocAmt.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+        allocExclAmt: allocExclAmt.decimalPlaces(2, BigNumber.ROUND_HALF_UP).toNumber(),
+    };
+});
 
 // 表格列配置
 const tableColumns: any = [
@@ -96,21 +101,22 @@ const tableColumns: any = [
 ];
 
 const openCostAlloc = (row) => {
-    console.log("打开成本分摊明细弹窗:", row);
-    const { bizType, billId } = row
-    currentData.value = { bizType, bizBillId: billId }
+    const { bizType, billId, bizKeyId } = row
+    if (!bizType || !billId) {
+        ElMessage.error("单据类型或单据ID不存在");
+        return;
+    }
+    currentData.value = { bizType: bizType, bizBillId: billId, bizKeyId: bizKeyId }
     // NCON_PROC:非合同立项  NCON_CST:非合同请款  CON_MAIN:主合同  CON_ADD:补充合同  CON_BG:合同变更  CON_QZ:合同签证  CON_PROD:合同产值
     switch (bizType) {
         case 'NCON_PROC':
         case 'NCON_CST':
-            nonConCostAllocDialogVisible.value = true;
-            break;
         case 'CON_MAIN':
         case 'CON_ADD':
         case 'CON_BG':
         case 'CON_QZ':
         case 'CON_PROD':
-            conCostAllocDialogVisible.value = true;
+            CostAllocDialogVisible.value = true;
             break;
         default:
             break;
@@ -127,7 +133,7 @@ const getSupplierList = async () => {
             projId: props.params?.projId,
             costMid: props.params?.costMid,
             prodIds: props.params?.prodIds,
-            subId: props.params?.subId,
+            subIds: props.params?.subId ? [props.params?.subId] : undefined,
         }
         const res = await reportManageApi.getDynamicReportDetail(params);
         if (res.code === 200) {
@@ -185,6 +191,7 @@ defineExpose({
         border: 1px solid #edf2f7;
         flex-wrap: wrap;
         gap: 8px 0;
+        margin-bottom: 12px;
 
         .info-item {
             display: flex;

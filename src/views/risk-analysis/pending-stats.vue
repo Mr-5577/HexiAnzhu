@@ -133,7 +133,6 @@ const handleCellEventClick = (data: any) => {
   if (!projectId) return;
   // 点击项目名称跳转到 认购未签约明细
   if (eventName === "projName-click") {
-    const timestamp = new Date().getTime();
     const params = {
       projIds: [projectId],
       data: queryParams.value.time,
@@ -143,7 +142,7 @@ const handleCellEventClick = (data: any) => {
       path: "/risk-analysis/pending-detail",
       query: {
         data: JSON.stringify(params),
-        _t: timestamp.toString(),
+        _t: Date.now().toString(),
       },
     });
   }

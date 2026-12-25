@@ -56,6 +56,7 @@ export const PERMISSIONS = {
   COST_ALLOC_CON_BG: "cost-alloc:con-bg", // 变更合同-成本分摊
   COST_ALLOC_CON_PROD: "cost-alloc:con-prod", // 产值合同-成本分摊
   COST_ALLOC_CON_QZ: "cost-alloc:con-qz", // 签证合同-成本分摊
+  COST_ALLOC_CON_SETTLE: "cost-alloc:con-settle", // 合同结算-成本分摊
   COST_ALLOC_NCON_PROC: "cost-alloc:ncon-proc", // 非合同立项-成本分摊
   COST_ALLOC_NCON_CST: "cost-alloc:ncon-cst", // 非合同请款-成本分摊
   FINA_ALLOC_CON_PAY: "fina-alloc:con-pay", // 合同支付-财务分摊
@@ -63,13 +64,18 @@ export const PERMISSIONS = {
   FINA_ALLOC_NCON_FEE: "fina-alloc:ncon-fee", // 非合同费用报销-财务分摊
   PAY_REG_DETAIL: "payment-register:detail", // 付款登记-明细
   PAY_LEDGER_REG: "payment-ledger:register", // 付款台账-登记
-  PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-录入
+  PAY_LEDGER_ENTRY: "payment-ledger:entry", // 付款台账-入账
+  PAY_LEDGER_REVOKE: "payment-ledger:revoke", // 付款台账-入账撤回
+  INVOICE_MANAGE_VERIFY: "invoice-manage:verify", // 发票管理-发票查验
+  INVOICE_MANAGE_PASS: "invoice-manage:pass", // 发票管理-人工通过
+  INVOICE_MANAGE_REJECT: "invoice-manage:reject", // 发票管理-人工驳回
 
   // 报表管理
   CON_OVERVIEW_EXPORT: "contract-overview:export", // 合同执行概览-导出
   PAY_OVERVIEW_EXPORT: "payment-overview:export", // 请款执行概览-导出
   PAY_DETAIL_EXPORT: "payment-detail:export", // 请款执行明细-导出
   PROJECT_OUTPUT_EXPORT: "project-output:export", // 产值申报概览-导出
+  BATCH_TABULATION_EXPORT: "project-output:tabulation", // 批量制表-导出
   OUTPUT_DETAIL_EXPORT: "output-detail:export", // 产值申报明细-导出
   EXEC_ANALYSIS_EXPORT: "exec-analysis:export", // 目标成本执行分析-导出
   COMPARE_ANALYSIS_EXPORT: "compare-analysis:export", // 目标成本对比分析-导出
@@ -77,10 +83,13 @@ export const PERMISSIONS = {
   PERIOD_PAY_EXPORT: "period-pay:export", // 财务支付分析(期间)-导出
   PROJECT_PAY_EXPORT: "project-pay:export", // 财务支付分析(项目)-导出
   SUP_PERFORM_EXPORT: "sup-perform:export", // 供应商履约支付-导出
+  MATERIAL_DETAIL_EXPORT: "material-detail:export", // 材料接收产值申报明细-导出
+  STAMP_TAX_EXPORT: "stamp-tax:export", // 印花税统计报表-导出
 
   // 系统角色权限
   DEPT_PERM_EDIT: "department-permissions:edit", // 部门权限-编辑
   PROJ_PERM_EDIT: "project-permissions:edit", // 项目权限-编辑
+  CON_CATEGORY_PERM_EDIT: "con-type-permissions:edit", // 合同分类权限-编辑
   PERSON_PERM_ADD: "personnel-permissions:add", // 人员权限-新增
   PERSON_PERM_DEL: "personnel-permissions:del", // 人员权限-删除
   ROLE_ADD: "role:add", // 角色-新增

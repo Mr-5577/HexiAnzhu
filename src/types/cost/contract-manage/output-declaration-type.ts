@@ -17,7 +17,55 @@ export interface BaseEntity {
   /** 更新时间 */
   operDate?: string;
 }
-
+/**
+ * 产值申报列表 查询参数
+ */
+export interface ConProdValQueryParam {
+  /** 合同ID，为空时按数据权限跨合同查全部 */
+  conId?: number;
+  /** 单据状态单选（null 不过滤；statusList 非空时以多选为准） */
+  status?: number;
+  /** 单据状态多选（0=草稿/10=审批中/40=已审批/80=作废/99=其他） */
+  statusList?: number[];
+  /** 产值期间单值（兼容旧前端，等价于区间 start=end） */
+  prodValPeriod?: string;
+  /** 产值期间（申报期间）区间起（含） */
+  prodValPeriodStart?: string;
+  /** 产值期间（申报期间）区间止（含） */
+  prodValPeriodEnd?: string;
+  /** 单据标题模糊匹配 */
+  bizTitle?: string;
+  /** 产值单号（h_con_bill.biz_no）模糊匹配 */
+  bizNo?: string;
+  /** 合同名称模糊筛选 */
+  conName?: string;
+  /** 合同编号模糊筛选 */
+  conSysNo?: string;
+  /** 供应商ID筛选 */
+  supId?: number;
+  /** 供应商名称模糊筛选 */
+  supName?: string;
+  /** 项目ID单选筛选 */
+  projId?: number;
+  /** 项目ID多选筛选（与 projId 同为 h_con_main.proj_id 维度） */
+  projIdList?: number[];
+  /** 业务板块ID多选筛选（h_con_main.seg_id） */
+  segIdList?: number[];
+  /** 合同分类ID多选筛选（允许父级：选父级命中其全部子孙分类；受合同分类数据权限收窄） */
+  conTypeIdList?: number[];
+  /** 创建日期区间起（含，h_con_bill_prod_val.create_date） */
+  createDateStart?: string;
+  /** 创建日期区间止（含当天，查询时加一天） */
+  createDateEnd?: string;
+  /** 综合模糊关键词：标题/产值单号/合同编号/合同名称/供应商名称/创建人，任一命中即返回 */
+  keyWord?: string;
+  /** 是否导出 Excel（true 时写出文件流、不返回 JSON，导出范围不受分页限制） */
+  isExport?: boolean;
+  /** 页码（与 pageSize 同时 >0 时返回分页对象，否则返回原始数组） */
+  pageNum?: number;
+  /** 每页条数（与 pageNum 同时 >0 时返回分页对象） */
+  pageSize?: number;
+}
 /**
  * 产值申报 信息
  * @description 对应数据库表 h_con_prod_val
@@ -126,6 +174,8 @@ export interface ContractBillMaterial extends BaseEntity {
   mtId?: number;
   /** 材料名称 */
   mtName?: string;
+  /** 说明（手工新增模式） */
+  remark?: string;
   /** 材料规格 */
   mtModel?: string;
   /** 品牌 */
@@ -157,37 +207,3 @@ export interface ContractBillMaterial extends BaseEntity {
   /** 成本复核应付金额 */
   costPayAmt?: number;
 }
-
-/**
- * 支付节点明细 信息
- * @description 对应数据库表 h_con_bill_paynode
- */
-export interface ContractBillPayNode extends BaseEntity {
-  /** 主键 */
-  uuid?: string;
-  /** 主键 */
-  id?: number;
-  /** 单据ID */
-  conBillId: number;
-  /** 支付节点ID（如果是修订，则带出节点进行修改） */
-  nodeId?: number;
-  /** 支付节点名称 */
-  nodeName: string;
-  /** 数据字典，款项类型 */
-  payType: number;
-  /** 产值金额 */
-  prodVal?: number;
-  /** 应付比例 */
-  payRate?: number;
-  /** 应付金额 */
-  payAmt?: number;
-  /** 计划付款日期 */
-  payDate?: string;
-  /** 成本复核产值金额 */
-  costProdVal?: number;
-  /** 成本复核应付金额 */
-  costPayAmt?: number;
-  /** 备注 */
-  remark?: string;
-}
-

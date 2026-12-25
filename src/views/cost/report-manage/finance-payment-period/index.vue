@@ -6,45 +6,25 @@
             <template #form>
                 <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="90px" class="search-form">
                     <el-form-item label="业务板块" prop="segId">
-                        <el-select v-model="queryParams.segId" placeholder="请选择业务板块" style="width: 220px"
-                            @change="handleSegChange">
-                            <el-option v-for="item in segOptions" :key="item.id" :label="item.segName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.segId" :options="segOptions" labelKey="segName"
+                            valueKey="id" :clearable="false" placeholder="请选择业务板块" :width="'220px'"
+                            @change="handleSegChange" />
                     </el-form-item>
-
                     <el-form-item label="项目名称" prop="projIds">
-                        <el-cascader v-model="queryParams.projIds" :options="projectData" :collapse-tags="true"
-                            :collapse-tags-tooltip="true" :max-collapse-tags="1" :show-all-levels="false" :props="{
-                                expandTrigger: 'hover',
-                                emitPath: false,
-                                checkStrictly: false,
-                                value: 'orgId',
-                                label: 'orgName',
-                                children: 'children',
-                                multiple: true,
-                            }" placeholder="请选择项目" style="width: 220px" clearable filterable />
+                        <ProjectSelector v-model="queryParams.projIds" :width="220" multiple :link-seg="true"
+                            :seg-ids="linkSegId" />
                     </el-form-item>
-
                     <el-form-item label="付款期间" prop="payDate">
                         <el-date-picker v-model="queryParams.payDate" value-format="YYYY-MM" type="monthrange"
                             range-separator="至" start-placeholder="开始月份" end-placeholder="结束月份" style="width: 220px" />
                     </el-form-item>
-
-                    <!-- <el-form-item label="单位" prop="unit">
-                        <el-select v-model="queryParams.unit" placeholder="请选择单位" :clearable="false"
-                            style="width: 220px" @change="handleSearch">
-                            <el-option label="万元" value="万元" />
-                            <el-option label="元" value="元" />
-                        </el-select>
-                    </el-form-item> -->
-
                     <el-form-item label="支付公司" prop="payCompId">
-                        <el-select v-model="queryParams.payCompId" placeholder="请选择公司" clearable filterable
-                            style="width: 220px">
-                            <el-option v-for="item in companyOptions" :key="item.id" :label="item.compName"
-                                :value="item.id" />
-                        </el-select>
+                        <BaseEnumSelect v-model="queryParams.payCompId" :options="companyOptions" labelKey="compName"
+                            valueKey="id" placeholder="请选择公司" :width="'220px'" />
+                    </el-form-item>
+                    <el-form-item label="科目名称" prop="finaSubIds">
+                        <FinaSubjectCascader v-model="queryParams.finaSubIds" :seg-id="linkSegId" :multiple="true"
+                            :width="'220px'" placeholder="请选择科目名称" />
                     </el-form-item>
                 </el-form>
             </template>
@@ -76,23 +56,7 @@
 
         <div class="content-placeholder">
             <div class="demo-controls">
-                <!-- <div class="unit-badge">
-                    <el-icon>
-                        <Money />
-                    </el-icon>
-                    <span>单位：{{ queryParams.unit }}</span>
-                </div> -->
-                <span class="control-label">科目层级</span>
-                <div class="level-btn-group">
-                    <el-button size="small" :type="expandLevel === 999 ? 'primary' : ''"
-                        @click="handleExpandLevel(999)">全部展开</el-button>
-                    <el-button size="small" :type="expandLevel === 0 ? 'primary' : ''"
-                        @click="handleExpandLevel(0)">全部收起</el-button>
-                    <el-button v-for="level in maxDepth" :key="level" size="small"
-                        :type="expandLevel === level ? 'primary' : ''" @click="handleExpandLevel(level)">
-                        {{ levelMap[level] || level + '级' }}
-                    </el-button>
-                </div>
+                <LevelControls bare :model-value="expandLevel" :max-depth="maxDepth" @change="handleExpandLevel" />
                 <!-- 单位切换 -->
                 <div class="unit-switch">
                     <span class="unit-label">单位</span>
@@ -112,24 +76,31 @@
 </template>
 
 <script setup lang="ts">
+import ProjectSelector from "@/components/business/project-selector.vue";
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import VxeEditableTable from '@/components/base/vxe-editable-table.vue'
-import { projectAreaApi } from '@/api/cost/master-data/project-area-api'
 import { dictionaryApi } from '@/api/cost/master-data/dictionary-api'
 import { reportManageApi } from '@/api/cost/contract-manage/report-manage-api'
-import { formatPercent, formatThousandWithPlaces } from '@/utils/big-number'
+import { formatThousandWithPlaces } from '@/utils/big-number'
 import { ElMessage } from 'element-plus'
-import dayjs from "dayjs";
-import { calcMaxDepth, formatDateRange, getSummaryData, levelMap } from '../utils/common.ts'
+import { getSummaryData } from '../utils/common.ts'
 import StatisticsInfo from "../components/finan-pay-statistics-card.vue";
+import FinaSubjectCascader from "@/components/business/fina-subject-cascader.vue";
 import mdApi from '@/api/system/md-api.ts'
 import { buildTreeAndFillData } from '../utils/finance-payment-period.ts'
 import { PERMISSIONS } from '@/constants/permission.ts'
 import { useMenuStore } from "@/stores/menu-store";
+import { formatDateRange } from '@/utils/date-util.ts'
+import BaseEnumSelect from "@/components/base/base-enum-select.vue";
+import LevelControls from "@/components/business/level-controls.vue";
+import { useTreeExpand } from "@/composables/use-tree-expand";
+import { useRoute, useRouter } from "vue-router";
+import dayjs from 'dayjs'
 
 defineOptions({ name: 'finance-payment-period' })
 
+const router = useRouter();
 const menuStore = useMenuStore();
 
 // ---------- 树形配置 ----------
@@ -145,16 +116,24 @@ const queryParams = ref({
     projIds: [],
     payDate: [],
     payCompId: undefined,
+    finaSubIds: [],
     unit: '万元',
 })
+// 选择“全部” → 查询地产板块（orgId=2）的项目
+const linkSegId = computed<number>(() => {
+    if (!queryParams.value.segId) return undefined;
+    if (queryParams.value.segId === 9999) return 2;
+    return queryParams.value.segId;
+});
+
 
 const vxeTableRef = ref<InstanceType<typeof VxeEditableTable>>()
 const segOptions = ref([])      // 存储板块列表（含"全部"）
-const projectOptions = ref([])  // 全部项目树
+// 全部项目树
 const companyOptions = ref([])  // 当前板块下的公司
-const maxDepth = ref(0)
-const expandLevel = ref(1)
 const tableData = ref([])
+// 层级展开控制（999-全部展开，0-全部收起，1~N-展开到对应层级），默认展开一级
+const { expandLevel, maxDepth, handleExpandLevel, resetExpand } = useTreeExpand(vxeTableRef, tableData, { initialLevel: 1 })
 const headerList = ref([])
 const tableLoading = ref(false)
 const exportLoading = ref(false)
@@ -172,41 +151,6 @@ const deci = computed(() => {
     return unit === '万元' ? 4 : 2; // 根据单位设置小数位数
 })
 
-// ---------- 计算属性：根据板块过滤项目树 ----------
-const projectData = computed(() => {
-    const segId = queryParams.value.segId
-    if (!segId) return []
-    if (segId === 9999) {
-        // "全部" → 返回地产板块（orgId=2）的项目
-        return projectOptions.value.filter((item) => item.orgId === 2) || []
-    } else {
-        return projectOptions.value.filter((item) => item.orgId === segId) || []
-    }
-})
-
-// ---------- 展开层级变更 ----------
-const handleExpandLevel = (level: number) => {
-    if (!vxeTableRef.value) return
-    expandLevel.value = level
-    if (level === 999) {
-        vxeTableRef.value.expandAll()
-    } else if (level === 0) {
-        vxeTableRef.value.collapseAll()
-    } else {
-        vxeTableRef.value.expandToLevel(level)
-    }
-}
-
-const updateMaxDepth = () => {
-    const depth = calcMaxDepth(tableData.value)
-    maxDepth.value = Math.max(0, depth)
-    if (expandLevel.value > maxDepth.value && maxDepth.value > 0) {
-        expandLevel.value = 1
-    } else if (maxDepth.value === 0) {
-        expandLevel.value = 0
-    }
-}
-
 // 动态构建 columns
 const columns: any = computed(() => {
     // 固定列：科目编码、科目名称
@@ -222,6 +166,10 @@ const columns: any = computed(() => {
         label: month,                   // 列头显示，如 '2026-01'
         minWidth: 120,
         formatter: (val) => formatThousandWithPlaces(val, deci.value),
+        clickable: true, // 点击单元格触发 onClick 事件
+        onClick: (data) => {
+            viewPayDetail(data, month)
+        },
     }));
 
     return [...fixedCols, ...monthCols];
@@ -243,18 +191,6 @@ const getSegOptions = async () => {
         }
     } catch (error) {
         console.error('获取业务板块列表失败:', error)
-    }
-}
-
-// ---------- 获取项目树 ----------
-const getProjectOptions = async () => {
-    try {
-        const res = await projectAreaApi.getSegMguProjList()
-        if (res.code === 200) {
-            projectOptions.value = res.data || []
-        }
-    } catch (error) {
-        console.error('获取项目列表失败:', error)
     }
 }
 
@@ -290,6 +226,7 @@ const handleSegChange = async (val: number) => {
     // 清空支付公司
     queryParams.value.payCompId = undefined
     companyOptions.value = []
+    queryParams.value.finaSubIds = []
     // 加载公司列表
     if (val) {
         await getCompanyList(val)
@@ -306,6 +243,7 @@ const handleReset = async () => {
     queryParams.value.projIds = []
     queryParams.value.payCompId = undefined
     queryParams.value.payDate = []
+    queryParams.value.finaSubIds = []
     queryParams.value.unit = '万元'
     setDefaultSeg()
     // 等待板块切换完成后再搜索
@@ -351,7 +289,10 @@ const buildParams = () => {
     }
 }
 
-// ---------- 获取列表数据 ----------
+/**
+ * 列表数据
+ * @description 获取的数据排除了内部合同数据,只保留外部合同数据,当穿透时如果目标页有内外部的查询条件，需固定传外部查询参数
+ */
 const getDataList = async () => {
     try {
         tableLoading.value = true
@@ -367,13 +308,8 @@ const getDataList = async () => {
             // 获取统计数据
             const summyData = getSummaryData(treeData, deci.value)
             summaryData.value = summyData
-            await nextTick()
-            updateMaxDepth()
-            if (maxDepth.value > 0) {
-                expandLevel.value = 1
-                await nextTick()
-                handleExpandLevel(1)
-            }
+            // 重算层级并默认展开一级
+            await resetExpand()
         }
     } catch (error) {
         console.error('获取列表失败:', error)
@@ -381,11 +317,47 @@ const getDataList = async () => {
         tableLoading.value = false
     }
 }
+/**
+ * 递归收集科目树的叶子节点 sub_id（最后一层科目）
+ * 点击父级科目穿透时，展开为其全部叶子科目的集合
+ */
+const collectLeafSubIds = (node: any): number[] => {
+    if (!node) return [];
+    const children = node.children || [];
+    if (children.length === 0) {
+        return node.sub_id ? [node.sub_id] : [];
+    }
+    return children.flatMap((child: any) => collectLeafSubIds(child));
+};
+// 点击穿透到==请款执行明细报表
+const viewPayDetail = (row: any, month: string) => {
+    // 金额按列名取值（month 即列字段，如 '2026-01'），无数据则拦截
+    if (!row || !row[month]) {
+        ElMessage.warning('当前科目当前月份没有数据')
+        return;
+    }
+    // 穿透参数：source 标识来源报表，明细页（/report/pay-detail）据此区分不同报表的参数结构
+    const params: Record<string, any> = {
+        source: 'financePaymentPeriod',    // 来源：财务支付分析-期间维度
+        segId: queryParams.value.segId,    // 业务板块（9999=全部，明细页已有兼容处理）
+        projIds: queryParams.value.projIds || [], // 项目集合（多选，与期间维度查询条件一致）
+        subIds: collectLeafSubIds(row),    // 最后一层科目ID集合（点击父级时展开为其叶子集合）
+        payDateStart: dayjs(month).startOf('month').format('YYYY-MM-DD'), // 当月第一天
+        payDateEnd: dayjs(month).endOf('month').format('YYYY-MM-DD'),     // 当月最后一天
+        manageType: 2, // 外部合同，当前页面数据排除了内部合同，穿透到明细页时，需固定传外部合同
+    }
+    router.push({
+        path: "/report/pay-detail",
+        query: {
+            data: JSON.stringify(params),
+            _t: new Date().getTime().toString(),
+        },
+    });
+}
 
 // ---------- 初始化 ----------
 onMounted(async () => {
     await getSegOptions()
-    await getProjectOptions()
     setDefaultSeg()
     await getDataList()
 })
@@ -412,6 +384,7 @@ onMounted(async () => {
         border-radius: 12px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
         overflow: hidden;
+        padding: 12px 12px;
 
         .status-dot {
             display: inline-block;
@@ -427,46 +400,9 @@ onMounted(async () => {
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
-        padding: 15px 15px 0;
+        margin-bottom: 12px;
         background: #fafbfc;
         position: relative;
-
-        .unit-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 4px 12px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #b26a00; // 深琥珀，字清晰
-            background: #fff7e6; // 极浅暖黄
-            border: 1px solid #ffd591; // 柔和橙边
-            border-radius: 14px;
-            white-space: nowrap;
-            user-select: none;
-            position: absolute;
-            right: 15px;
-            top: 15px;
-
-            .el-icon {
-                font-size: 14px;
-            }
-        }
-
-        .control-label {
-            font-size: 14px;
-            font-weight: 500;
-            color: #4a5568;
-            white-space: nowrap;
-            user-select: none;
-        }
-
-        .level-btn-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
 
         .unit-switch {
             margin-left: auto;

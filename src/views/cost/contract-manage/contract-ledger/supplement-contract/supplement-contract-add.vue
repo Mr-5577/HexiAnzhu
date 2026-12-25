@@ -1,12 +1,7 @@
 <!-- 新增补充合同 -->
 <template>
   <div class="supplement-contract-add-page">
-    <SupplementContractForm
-      mode="add"
-      :proj-id="projId"
-      :con-id="conId"
-      :con-name="conName"
-    />
+    <SupplementContractForm mode="add" :proj-id="projId" :con-id="conId" />
   </div>
 </template>
 
@@ -22,7 +17,6 @@ defineOptions({ name: "supplement-contract-add" });
 // 从路由参数获取合同ID conId
 const conId = Number(route.query.conId);
 const projId = Number(route.query.projId);
-const conName = String(route.query.conName);
 
 </script>
 
@@ -30,6 +24,9 @@ const conName = String(route.query.conName);
 .supplement-contract-add-page {
   width: 100%;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background-color: #fff;
 }
 </style>

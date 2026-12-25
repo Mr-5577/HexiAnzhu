@@ -1,4 +1,4 @@
-<!-- src/components/base/base-search-card.vue -->
+<!-- 列表查询条件布局卡片-->
 <template>
     <div class="search-card">
         <div class="search-form-wrapper" :class="{ 'is-collapsed': !isExpand }">
@@ -24,13 +24,15 @@ import { ArrowDown, ArrowUp } from '@element-plus/icons-vue';
 // Props
 interface Props {
     showExpandButton?: boolean;
+    isExpand?:boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     showExpandButton: true,
+    isExpand:false,
 });
 
-const isExpand = ref(false);
+const isExpand = ref(props.isExpand);
 const toggleExpand = () => { isExpand.value = !isExpand.value; };
 
 </script>
@@ -47,6 +49,7 @@ const toggleExpand = () => { isExpand.value = !isExpand.value; };
 
     .search-form-wrapper {
         max-height: none;
+        padding-top: 2px;
         overflow: hidden;
         transition: max-height 0.3s ease;
 

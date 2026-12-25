@@ -228,7 +228,7 @@ const cascaderProps = computed(() => ({
   multiple: true,
   emitPath: false,
   checkStrictly: true, // 可选：是否严格选择模式
-  expandTrigger: "hover", // 可选：展开方式
+  expandTrigger: "click", // 可选：展开方式
 
   // 关键：根据 projType 设置 disabled
   // disabled: (data: any, node: any) => {

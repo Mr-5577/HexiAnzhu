@@ -1,30 +1,19 @@
 <template>
-  <base-modal
-    v-model="modalVisible"
-    :title="'新增人员'"
-    width="500px"
-    :confirm-loading="confirmLoading"
-    @confirm="handleSubmit"
-    @cancel="handleCancel"
-    @close="handleClose"
-  >
-    <el-form
-      ref="formRef"
-      :model="formData"
-      :rules="formRules"
-      label-width="100px"
-      label-position="right"
-      class="role-form"
-    >
+  <base-modal v-model="modalVisible" :title="'新增人员'" width="500px" :confirm-loading="confirmLoading"
+    @confirm="handleSubmit" @cancel="handleCancel" @close="handleClose">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px" label-position="right"
+      class="role-form">
       <el-form-item label="人员名称" prop="dataId">
-        <el-tree-select
-          v-model="formData.dataId"
-          node-key="treeId"
-          :props="defaultProps"
-          :data="props.treeData"
-          filterable
-          style="width: 240px"
-        />
+        <div style="display: flex;flex-direction: column;">
+          <!-- <el-checkbox v-model="isIncludeLeave">包含离职人员</el-checkbox> -->
+          <el-radio-group v-model="isIncludeLeave">
+            <el-radio :value="true">全部人员</el-radio>
+            <el-radio :value="false">仅在职人员</el-radio>
+          </el-radio-group>
+          <el-tree-select v-model="formData.dataId" node-key="treeId" :props="defaultProps" :data="empTreeData"
+            filterable style="width: 240px" />
+        </div>
+
       </el-form-item>
     </el-form>
   </base-modal>
@@ -40,7 +29,6 @@ interface Props {
   modelValue: boolean;
   roleId: number | null;
   isSuper: boolean | null;
-  treeData: any;
   tableData: any;
 }
 
@@ -67,7 +55,7 @@ const modalVisible = ref(props.modelValue);
 
 // 表单引用
 const formRef = ref<InstanceType<typeof ElForm>>();
-
+const isIncludeLeave = ref(true);
 // 表单数据
 const formData = reactive<any>({
   roleId: props.roleId,
@@ -81,21 +69,17 @@ const formRules: FormRules<any> = {
 
 // 加载状态
 const confirmLoading = ref(false);
-// 监听弹窗显示状态
-watch(
-  () => props.modelValue,
-  (val) => {
-    modalVisible.value = val;
-    if (val) {
-      // 打开弹窗时初始化表单
-      resetForm();
-    }
-  }
-);
+// 人员树形结构数据
+const empTreeData = ref([]);
 
-watch(modalVisible, (val) => {
-  emit("update:modelValue", val);
-});
+// 获取人员树形数据，isIncludeLeave 是否包含离职人员
+const getEmpTreeData = async () => {
+  const res = await roleApi.getEmpTree({ empName: "", isIncludeLeave: isIncludeLeave.value });
+  // console.log("获取人员列表", res);
+  if (res.code === 200) {
+    empTreeData.value = res.data || [];
+  }
+};
 
 // 获取选中的节点信息
 const selectedEmployee = computed(() => {
@@ -111,11 +95,12 @@ const selectedEmployee = computed(() => {
     }
     return null;
   };
-  return find(props.treeData, formData.dataId);
+  return find(empTreeData.value, formData.dataId);
 });
 
 // 重置表单
 const resetForm = () => {
+  isIncludeLeave.value = true;
   Object.assign(formData, {
     roleId: "",
     dataId: "",
@@ -181,6 +166,29 @@ const handleClose = () => {
   resetForm();
 };
 
+// 人员范围切换：清空已选 + 重新拉取
+watch(isIncludeLeave, () => {
+  formData.dataId = "";
+  getEmpTreeData();
+});
+
+// 监听弹窗显示状态
+watch(
+  () => props.modelValue,
+  (val) => {
+    modalVisible.value = val;
+    if (val) {
+      // 打开弹窗时初始化表单
+      resetForm();
+      getEmpTreeData();
+    }
+  }
+);
+
+watch(modalVisible, (val) => {
+  emit("update:modelValue", val);
+});
+
 // 暴露方法
 defineExpose({
   open: () => {
@@ -196,6 +204,8 @@ defineExpose({
 
 <style lang="scss" scoped>
 .role-form {
+  height: 150px;
+
   .el-form-item {
     margin-bottom: 18px;
 

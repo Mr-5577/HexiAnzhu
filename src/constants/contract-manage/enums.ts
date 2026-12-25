@@ -8,6 +8,19 @@ export const ConPropertyEnum = [
   { value: 3, label: "战略执行" },
 ] as const;
 
+/** 签约状态 */
+export const SignStatusEnum = [
+  { value: 0, label: "未签约", type: "info" },
+  { value: 1, label: "已签约", type: "success" },
+] as const;
+
+/** 兑现状态 */
+export const DedUsedStatusEnum = [
+  { value: 0, label: "未兑现", type: "info" },
+  { value: 1, label: "部分兑现", type: "primary" },
+  { value: 2, label: "全部兑现", type: "success" },
+] as const;
+
 /** 计价方式 */
 export const PriceTypeEnum = [
   { value: 1, label: "总价包干" },
@@ -59,13 +72,14 @@ export const FileSourceEnum = [
 
 /** 合同类型 */
 export const AnnexConTypeEnum = [
-  { value: 'CON', label: "主合同" },
-  { value: 'ADD', label: "补充合同" },
+  { value: "CON", label: "主合同" },
+  { value: "ADD", label: "补充合同" },
 ] as const;
 /** 合同附件类型 */
 export const AnnexTypeEnum = [
   { value: 0, label: "电子文档" },
   { value: 1, label: "签署文件" },
+  { value: 2, label: "结算文件" },
 ] as const;
 
 /** 补充合同类型 */
@@ -89,8 +103,8 @@ export const VisaTypeEnum = [
 
 /** 变更类型 */
 export const ChangeTypeEnum = [
-  { value: 1, label: "工程指令", type: "success" },
-  { value: 2, label: "设计变更", type: "info" },
+  { value: 0, label: "工程指令", type: "success" },
+  { value: 1, label: "设计变更", type: "info" },
 ] as const;
 
 /** 扣款类型选项 */
@@ -103,7 +117,7 @@ export const dedTypeEnum = [
   { value: 6, label: "其他扣款" },
 ] as const;
 
-/** 业务类型选项 */
+/** 成本分摊-业务类型选项 */
 export const bizTypeEnum = [
   { label: "合同", value: "CON_MAIN" },
   { label: "补充合同", value: "CON_ADD" },
@@ -117,20 +131,18 @@ export const bizTypeEnum = [
   { label: "非合同请款", value: "NCON_CST" },
   { label: "费用报销", value: "NCON_FEE" },
 ];
-/** 合同业务类型常量 */
-export const bizTypeKey = {
-  CON_MAIN: 'CON_MAIN', // 合同
-  CON_ADD: 'CON_ADD', // 补充合同
-  CON_BG: 'CON_BG', // 变更
-  CON_QZ: 'CON_QZ', // 签证
-  CON_PROD: 'CON_PROD', // 产值
-  CON_PAY: 'CON_PAY', // 合同支付
-  CON_PRE_SETTLE: 'CON_PRE_SETTLE', // 合同预结算
-  CON_SETTLE: 'CON_SETTLE', // 合同结算
-  NCON_PROC: 'NCON_PROC', // 非合同立项
-  NCON_CST: 'NCON_CST', // 非合同请款
-  NCON_FEE: 'NCON_FEE', // 费用报销
-} as const;
+
+/** 合同-成本分摊类型 */
+export const CON_BIZ_TYPES = [
+  "CON_MAIN",
+  "CON_ADD",
+  "CON_BG",
+  "CON_QZ",
+  "CON_PROD",
+  "CON_SETTLE",
+];
+/** 非合同-成本分摊类业务类型 */
+export const NCON_BIZ_TYPES = ["NCON_PROC", "NCON_CST"];
 
 /** 分摊状态选项 */
 export const allocStatusEnum = [
@@ -166,6 +178,82 @@ export const invoiceStatusEnum = [
   { value: 3, label: "人工通过", type: "success" }, // 绿色 - 通过
   { value: 4, label: "人工拒绝", type: "danger" }, // 红色 - 拒绝
 ];
+/** 发票类型 枚举 */
+export const invoiceTypesEnum = [
+  { value: "01", label: "增值税专用发票" },
+  { value: "03", label: "机动车销售统一发票" },
+  { value: "04", label: "增值税普通发票" },
+  { value: "10", label: "增值税电子普通发票" },
+  { value: "11", label: "增值税普通发票（卷票）" },
+  { value: "14", label: "增值税电子普通发票（通行费）" },
+  { value: "15", label: "二手车销售统一发票" },
+  { value: "20", label: "增值税电子专用发票" },
+  { value: "31", label: "电子发票（增值税专用发票）" },
+  { value: "32", label: "电子发票（普通发票）" },
+  { value: "51", label: "电子发票（铁路电子客票）" },
+  { value: "59", label: "电子发票（通行费发票）" },
+  { value: "61", label: "电子发票（航空运输电子客票行程单）" },
+  { value: "其他", label: "未知发票" },
+];
+/** 结算类型 */
+export const settleTypeEnum = [
+  { value: 0, label: "分段结算" },
+  { value: 1, label: "全部结算" },
+];
+/** 事项类别 */
+export const businessTypeEnum = [
+  { value: "CON", label: "合同类" },
+  { value: "NCON_PROC", label: "立项类" },
+];
+/** 冲销类型 */
+export const offsetTypeEnum = [
+  { value: 0, label: "请款及付款冲销" },
+  { value: 1, label: "请款冲销" },
+  { value: 2, label: "付款冲销" },
+];
+/** 请款冲销-类型 */
+export const payOffsetTypeEnum = [
+  { value: "CON_PAY", label: "合同请款冲销" },
+  { value: "NCON_CST", label: "非合同请款冲销" },
+  { value: "NCON_FEE", label: "费用报销冲销" },
+];
+
+/** 成本管理-全部业务类型枚举 */
+export const allBizTypeEnum = [
+  // ---------- 合同类 ----------
+  { label: "合同", value: "CON_MAIN" },
+  { label: "补充合同", value: "CON_ADD" },
+  { label: "合同变更", value: "CON_BG" },
+  { label: "合同签证", value: "CON_QZ" },
+  { label: "合同产值", value: "CON_PROD" },
+  { label: "合同预结算", value: "CON_PRE_SETTLE" },
+  { label: "合同结算", value: "CON_SETTLE" },
+  { label: "合同支付", value: "CON_PAY" },
+  { label: "合同特殊事项", value: "CON_TSSX" },
+  { label: "合同工程核价", value: "CON_GCHJ" },
+  { label: "合同奖罚", value: "CON_DED" },
+  { label: "合同作废", value: "CON_VOID" },
+  { label: "履约保证金收取", value: "CON_LV_RECV" },
+  { label: "履约保证金退还", value: "CON_LV_REFU" },
+  // ---------- 非合同类 ----------
+  { label: "非合同立项", value: "NCON_PROC" },
+  { label: "非合同请款", value: "NCON_CST" },
+  { label: "费用报销", value: "NCON_FEE" },
+  // ---------- 支付类 ----------
+  { label: "请款冲销", value: "PAY_OFFSET" },
+  // ---------- 招投标类 ----------
+  { label: "招标事项", value: "ZB_TND" },
+  { label: "招标需求", value: "ZB_XQ" },
+  { label: "招标计划", value: "ZB_JH" },
+  { label: "招标参考", value: "ZB_CK" },
+  { label: "定标审批", value: "ZB_DB" },
+  { label: "招标保证金", value: "ZB_BZJ" },
+  { label: "招标保证金退还", value: "ZB_BZJTH" },
+  // ---------- 供应商类 ----------
+  { label: "供应商入库", value: "SUP_RK" },
+  // ---------- 目标成本类 ----------
+  { label: "目标成本版本", value: "CST_COST_M" },
+];
 
 // 辅助函数：根据value获取label
 export const getLabel = <T extends { value: number | string; label: string }>(
@@ -181,3 +269,5 @@ export const getLabel = <T extends { value: number | string; label: string }>(
 export const ADVANCE_PAY_TYPE = 2061; // 预付款
 export const PROGRESS_PAY_TYPE = 2062; // 进度款
 export const ACCEPT_PAY_TYPE = 2063; // 验收款
+export const SETTLE_PAY_TYPE = 2064; // 结算款
+export const WARRANTY_PAY_TYPE = 2065; // 质保金

@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue.vue";
+import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue";
 import conTable from "./ledger-table.vue"
 import type { ProjectTreeNode } from "@/types/cost/master-data/project-area-type.ts";
 

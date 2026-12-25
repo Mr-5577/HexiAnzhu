@@ -10,16 +10,28 @@ export interface ContractType {
   pid: number;
   /** 类别编码 */
   conTypeCode: string;
+  /** 类别简码 */
+  conTypePrefix?: string;
   /** 合同类别名称 */
   conTypeName: string;
+  /** 业务分类 */
+  busiTypeId?: number | null;
+  /** 生产专业 */
+  busiSpecId?: number | null;
+  /** 招采主导部门 */
+  purLeadDept?: number | null;
   /** 所属职能专业ID */
   majorId: number | null;
   /** 所属职能专业名称（前端关联展示用） */
   majorName?: string;
   /** 是否报产值：false-否，true-是 */
   isNeedOutValue: boolean;
+  /** 预付款是否占产值：true-占产值，false-不占产值 */
+  isYfkCostProdVal?: boolean;
   /** 是否启用：false-否，true-是 */
   isEnabled: boolean;
+  /** 排序 */
+  sort?: number;
   /** 备注 */
   remark: string | null;
   /** 创建人 */
@@ -36,6 +48,8 @@ export interface ContractType {
   operDate: string | null;
   /** 删除标识：false-未删除，true-已删除 */
   isDel: boolean;
+  /** 业务归属 */
+  segIds?: any;
 }
 
 /**
@@ -78,10 +92,15 @@ export interface ContractTypeSaveParams {
   majorId?: number | null;
   /** 是否报产值：false-否，true-是 */
   isNeedOutValue?: boolean;
+  /** 预付款是否占产值：true-占产值，false-不占产值 */
+  isYfkCostProdVal?: boolean;
   /** 是否启用：false-禁用，true-启用 */
   isEnabled?: boolean;
   /** 备注 */
   remark?: string;
+  /** 业务归属 */
+  segIds?: any;
+  [key: string]: any;
 }
 
 /**
@@ -102,6 +121,10 @@ export interface ContractTypeQueryParams {
   isNeedOutValue?: boolean;
   /** 是否启用 */
   isEnabled?: boolean;
+  /** 业务板块ID */
+  segId?: number | string;
+  /** 业务板块ids,传空数组表示查询全部分类 */
+  segIdList?: number[];
 }
 
 

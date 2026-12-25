@@ -1,5 +1,7 @@
 // ==================== 建安支付 类型定义 ====================
 
+import type { NconPaymentInvcSplit } from "./fee-payment-type";
+
 // 基础实体类型（包含通用字段）
 interface BaseEntity {
   /** 主键，自增 */
@@ -40,8 +42,12 @@ export interface NconPayment extends BaseEntity {
   sumOwedAmt: number;
   /** 本次请款金额 */
   reqAmt: number;
-  /** 实际请款金额 */
+  /** 实际请款金额（含税） */
   factReqAmt: number;
+  /** 付款税率(%)：仅费用类型为建安类时必填，取值 0-100，保留两位小数 */
+  payTaxRate?: number | null;
+  /** 付款税额：实际请款金额为含税金额，价税分离计算（含税 - 含税/(1+税率/100)），金额或税率变化时重算；允许单方面手动调整，不反向联动其他字段；非建安类为空 */
+  payTaxAmt?: number | null;
   /** 请款说明 */
   reqDesc?: string;
   /** 应收发票金额 */
@@ -237,6 +243,8 @@ export interface NconPaymentSaveParam {
   invoiceDs?: NconBillInvoiceD[];
   /** 付款方式 */
   payWays?: NconPaymentWay[];
+  /** 发票冲账明细（来票冲账时发票总金额的分摊明细） */
+  invcSplits?: NconPaymentInvcSplit[];
   /** 财务分摊 */
   payAllocs?: NconPaymentSub[];
   /** 成本分摊 */

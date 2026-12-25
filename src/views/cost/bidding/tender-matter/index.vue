@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue.vue";
+import SectorCompanyProjectTreet from "@/components/business/sector-company-project-treet.vue";
 import TenderTable from "./tender-table.vue";
 import type { ProjectTreeNode } from "@/types/cost/master-data/project-area-type.ts";
 
@@ -50,6 +50,8 @@ onMounted(async () => {});
   padding: 10px;
   box-sizing: border-box;
   background: #f0f2f6;
+  min-height: 0; // 关键：允许被 flex 父级压缩
+  overflow: hidden; // 关键：内容溢出不再撑高容器
 
   .right-content {
     flex: 1;

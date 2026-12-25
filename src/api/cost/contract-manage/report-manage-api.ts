@@ -200,4 +200,49 @@ export const reportManageApi = {
       "post",
     );
   },
+  /** 材料接收产值申报明细报表 */
+  getMaterialRecvReport: (data: any) => {
+    return http.post("/con/prodVal/materialRecvReport", data);
+  },
+  /** 导出 材料接收产值申报明细报表 */
+  exportMaterialRecvReport: (
+    data: any,
+    filename: string = "材料接收产值申报明细报表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/con/prodVal/materialRecvReport",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
+  /** 印花税统计报表 */
+  getStampTaxReport: (data: any) => {
+    return http.post("/con/stampTaxReport", data);
+  },
+  /** 导出 印花税统计报表 */
+  exportStampTaxReport: (
+    data: any,
+    filename: string = "印花税统计报表.xlsx",
+  ) => {
+    return http.exportFile(
+      "/con/stampTaxReport",
+      data,
+      filename || "数据列表.xlsx",
+      "post",
+    );
+  },
+  /**
+   * @name 材料接收产值申报明细报表
+   * @param data.conId - 合同 id
+   * @param data.segIdList - 业务板块 id 列表
+   * @param data.projIdList - 项目 id 列表
+   * @param data.conTypeIdList - 合同分类 id 列表
+   * @param data.keyWord - 关键词：合同编号、合同名称、供应商名称、材料名称、规格型号、接收单号
+   * @param data.endMonth - 截止月份 yyyy-MM，默认本月；至上月=期间<本月首日，至本月=期间<次月首日，本月=期间落在本月
+   * @param data.isExport - 是否导出 Excel
+   */
+  getMaterialRecvSumReport: (data: any) => {
+    return http.post("/con/prodVal/materialRecvSumReport", data);
+  },
 };
